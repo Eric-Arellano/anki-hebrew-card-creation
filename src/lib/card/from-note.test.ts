@@ -118,7 +118,7 @@ describe('draftFromNote', () => {
     });
   });
 
-  describe('for a real note with a labelled Pointed', () => {
+  describe('for a real note with a labelled Word pointed', () => {
     const held = realNote('בית');
 
     test('loads it as the note holds it, on one line', () => {
@@ -131,7 +131,7 @@ describe('draftFromNote', () => {
         noun: { ...inputs.noun, gender: 'm' },
       }));
       expect(changedFields(held, finished)).toEqual({
-        'Production answer': 'בית טוב',
+        Answer: 'בית טוב',
         'Part of speech': 'noun',
         Gender: 'm',
       });
@@ -181,8 +181,8 @@ describe('draftFromNote', () => {
         noun: { ...inputs.noun, gender: 'f' },
       }));
       expect(changedFields(held, finished)).toEqual({
-        Definitions: 'road',
-        'Production answer': 'דרך טובה',
+        Meanings: 'road',
+        Answer: 'דרך טובה',
         'Part of speech': 'noun',
         Gender: 'f',
       });
@@ -322,7 +322,7 @@ describe('draftFromNote', () => {
         ...inputs,
         verb: { ...inputs.verb, unpointedPast: 'הלך' },
       }));
-      expect(changedFields(held, withPast)).toEqual({ 'Production answer': 'ללכת הלך' });
+      expect(changedFields(held, withPast)).toEqual({ Answer: 'ללכת הלך' });
     });
   });
 
@@ -330,9 +330,9 @@ describe('draftFromNote', () => {
     test('leaves each meaning’s unchosen, whatever the production answer held', () => {
       const { inputs, unoffered } = draftFromNote({
         ...blankNote,
-        Hebrew: 'לחכות',
-        Definitions: '1. to wait<br>2. to wait for',
-        'Production answer': 'לחכות ל',
+        Word: 'לחכות',
+        Meanings: '1. to wait<br>2. to wait for',
+        Answer: 'לחכות ל',
         'Part of speech': 'verb',
       });
       expect(inputs.meanings).toStrictEqual([{ english: 'to wait' }, { english: 'to wait for' }]);
@@ -348,15 +348,14 @@ describe('draftFromNote', () => {
       ['', false],
     ])('reads %s as only plural: %s', (answer, pluralOnly) => {
       expect(
-        draftFromNote({ ...blankNote, Hebrew: 'מים', 'Production answer': answer }).inputs.noun
-          .pluralOnly,
+        draftFromNote({ ...blankNote, Word: 'מים', Answer: answer }).inputs.noun.pluralOnly,
       ).toBe(pluralOnly);
     });
   });
 
-  describe('for Definitions', () => {
+  describe('for Meanings', () => {
     function meanings(html: string) {
-      return draftFromNote({ ...blankNote, Definitions: html }).inputs.meanings;
+      return draftFromNote({ ...blankNote, Meanings: html }).inputs.meanings;
     }
 
     test('drops the numbers composition adds', () => {

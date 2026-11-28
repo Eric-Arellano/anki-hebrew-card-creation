@@ -26,20 +26,18 @@ describe('searchByNoteType', () => {
 
 describe('searchByFieldHavingPhrase', () => {
   test('searches for the phrase between word edges', () => {
-    expect(searchByFieldHavingPhrase('Definitions', 'car')).toBe(
-      String.raw`"Definitions:re:\bcar\b"`,
-    );
+    expect(searchByFieldHavingPhrase('Meanings', 'car')).toBe(String.raw`"Meanings:re:\bcar\b"`);
   });
 
   test('lets any spaces or `&nbsp;` part its words', () => {
-    expect(searchByFieldHavingPhrase('Definitions', 'to  go')).toBe(
-      String.raw`"Definitions:re:\bto(\s|&nbsp;)+go\b"`,
+    expect(searchByFieldHavingPhrase('Meanings', 'to  go')).toBe(
+      String.raw`"Meanings:re:\bto(\s|&nbsp;)+go\b"`,
     );
   });
 
   test('escapes what is special to a regex, and a quote', () => {
-    expect(searchByFieldHavingPhrase('Definitions', 'e.g. (a|b)*"\\')).toBe(
-      String.raw`"Definitions:re:\be\.g\.(\s|&nbsp;)+\(a\|b\)\*\"\\\b"`,
+    expect(searchByFieldHavingPhrase('Meanings', 'e.g. (a|b)*"\\')).toBe(
+      String.raw`"Meanings:re:\be\.g\.(\s|&nbsp;)+\(a\|b\)\*\"\\\b"`,
     );
   });
 
@@ -50,22 +48,20 @@ describe('searchByFieldHavingPhrase', () => {
 
 describe('searchByFieldContainingKey', () => {
   test('searches for the key anywhere in the field', () => {
-    expect(searchByFieldContainingKey('Hebrew', 'כלב')).toBe('"Hebrew:*כלב*"');
+    expect(searchByFieldContainingKey('Word', 'כלב')).toBe('"Word:*כלב*"');
   });
 
   test('quotes a field name with spaces', () => {
-    expect(searchByFieldContainingKey('Production answer', 'כלב')).toBe(
-      '"Production answer:*כלב*"',
-    );
+    expect(searchByFieldContainingKey('Answer', 'כלב')).toBe('"Answer:*כלב*"');
   });
 
   test('lets a space match any gap', () => {
-    expect(searchByFieldContainingKey('Hebrew', 'בית ספר')).toBe('"Hebrew:*בית*ספר*"');
+    expect(searchByFieldContainingKey('Word', 'בית ספר')).toBe('"Word:*בית*ספר*"');
   });
 
   test('lets geresh and gershayim match any one character', () => {
-    expect(searchByFieldContainingKey('Hebrew', 'ג׳ירפה')).toBe('"Hebrew:*ג_ירפה*"');
-    expect(searchByFieldContainingKey('Hebrew', 'צה״ל')).toBe('"Hebrew:*צה_ל*"');
+    expect(searchByFieldContainingKey('Word', 'ג׳ירפה')).toBe('"Word:*ג_ירפה*"');
+    expect(searchByFieldContainingKey('Word', 'צה״ל')).toBe('"Word:*צה_ל*"');
   });
 
   test('escapes the characters special inside quotes', () => {

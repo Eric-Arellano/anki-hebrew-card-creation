@@ -2,7 +2,7 @@ import { splitImages } from '#lib/anki/media.ts';
 
 // What a field reads as, whatever HTML spells it. Composition and Anki's editor write the same
 // field differently: a `<div>` round each image or none, an `alt` or none, `&nbsp;` or a space, a
-// `Pointed` across two lines or one. Any other difference in markup, such as bold, is a change.
+// `Word pointed` across two lines or one. Any other difference in markup, such as bold, is a change.
 function reading(html: string): string {
   const { text, images } = splitImages(html.normalize('NFC'));
   const words = text

@@ -4,19 +4,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "כרטיס",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "כַּרְטִיס",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "",
         "order": 3
       },
@@ -90,19 +90,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "דרך",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "דֶּרֶךְ",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "",
         "order": 3
       },
@@ -176,19 +176,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "שכונה",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "שְׁכוּנָה",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "",
         "order": 3
       },
@@ -262,19 +262,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "ילד",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "[ms] יֶלֶד<br>[fs] יַלְדָּה<br>[mp] יְלָדִים",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "boy, girl, children",
         "order": 3
       },

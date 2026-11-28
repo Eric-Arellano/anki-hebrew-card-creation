@@ -4,19 +4,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "בית",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "(ms) בַּיִת<br>(mp)&nbsp;בָּתִּים",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "house",
         "order": 3
       },
@@ -90,19 +90,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "בית משפט",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "בֵּית מִשְׁפָּט",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "",
         "order": 3
       },
@@ -176,19 +176,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "בית ספר",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "[ms] בֵּית סֵפֶר<br>[ps]&nbsp;בָּתֵּי סֵפֶר",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "school",
         "order": 3
       },
@@ -262,19 +262,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "בית חולים",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "בֵּית חוֹלִים",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "",
         "order": 3
       },
@@ -348,19 +348,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "בית כנסת",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "בֵּית כְּנֶסֶת",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "",
         "order": 3
       },

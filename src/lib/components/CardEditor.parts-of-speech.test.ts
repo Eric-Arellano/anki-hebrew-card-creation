@@ -32,10 +32,10 @@ describe('CardEditor', () => {
         allowDuplicate: false,
         fields: {
           ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-          Hebrew: 'כלב',
-          Pointed: 'כֶּלֶב',
-          Definitions: 'dog',
-          'Production answer': 'כלב טוב',
+          Word: 'כלב',
+          'Word pointed': 'כֶּלֶב',
+          Meanings: 'dog',
+          Answer: 'כלב טוב',
           'Part of speech': 'noun',
           Gender: 'm',
           Forms: 'f: כַּלְבָּה<br>m.pl: כְּלָבִים<br>f.pl: כְּלָבוֹת',
@@ -82,10 +82,10 @@ describe('CardEditor', () => {
           allowDuplicate: false,
           fields: {
             ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-            Hebrew: 'שנה',
-            Pointed: 'שָׁנָה',
-            Definitions: 'year',
-            'Production answer': 'שנה טובה',
+            Word: 'שנה',
+            'Word pointed': 'שָׁנָה',
+            Meanings: 'year',
+            Answer: 'שנה טובה',
             'Part of speech': 'noun',
             Gender: 'f',
             Forms: 'pl: שָׁנִים',
@@ -108,10 +108,10 @@ describe('CardEditor', () => {
           allowDuplicate: false,
           fields: {
             ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-            Hebrew: 'מים',
-            Pointed: 'מַיִם',
-            Definitions: 'water',
-            'Production answer': 'מים טובים',
+            Word: 'מים',
+            'Word pointed': 'מַיִם',
+            Meanings: 'water',
+            Answer: 'מים טובים',
             'Part of speech': 'noun',
             Gender: 'm',
           },
@@ -162,10 +162,10 @@ describe('CardEditor', () => {
         allowDuplicate: false,
         fields: {
           ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-          Hebrew: 'לדבר',
-          Pointed: 'לְדַבֵּר',
-          Definitions: 'to speak <span class="prep"><bdi lang="he">עִם</bdi></span>',
-          'Production answer': 'לדבר דיבר',
+          Word: 'לדבר',
+          'Word pointed': 'לְדַבֵּר',
+          Meanings: 'to speak <span class="prep"><bdi lang="he">עִם</bdi></span>',
+          Answer: 'לדבר דיבר',
           'Part of speech': 'verb',
           Binyan: "pi'el",
           Root: 'ד־ב־ר',
@@ -195,11 +195,11 @@ describe('CardEditor', () => {
       await skipImage();
       expect(await addToDeck(requests)).toMatchObject({
         fields: {
-          Definitions:
+          Meanings:
             '1. to talk with <span class="prep"><bdi lang="he">עִם</bdi></span>' +
             '<br>2. to talk about <span class="prep"><bdi lang="he">עַל</bdi></span>' +
             '<br>3. to speak<span class="no-prep"></span>',
-          'Production answer': 'לדבר דיבר',
+          Answer: 'לדבר דיבר',
         },
       });
     });
@@ -229,7 +229,7 @@ describe('CardEditor', () => {
 
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({
-          fields: { 'Production answer': 'להגיד אמר' },
+          fields: { Answer: 'להגיד אמר' },
         });
       });
     });
@@ -244,7 +244,7 @@ describe('CardEditor', () => {
 
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({
-          fields: { Hebrew: 'דובר', 'Production answer': 'דובר' },
+          fields: { Word: 'דובר', Answer: 'דובר' },
         });
       });
     });
@@ -295,10 +295,10 @@ describe('CardEditor', () => {
         allowDuplicate: false,
         fields: {
           ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-          Hebrew: 'גדול',
-          Pointed: 'גָּדוֹל',
-          Definitions: 'big',
-          'Production answer': 'גדול',
+          Word: 'גדול',
+          'Word pointed': 'גָּדוֹל',
+          Meanings: 'big',
+          Answer: 'גדול',
           'Part of speech': 'adjective',
           Forms: 'f: גְּדוֹלָה<br>m.pl: גְּדוֹלִים<br>f.pl: גְּדוֹלוֹת',
         },
@@ -357,10 +357,10 @@ describe('CardEditor', () => {
         allowDuplicate: false,
         fields: {
           ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-          Hebrew: 'מהר',
-          Pointed: 'מַהֵר',
-          Definitions: 'quickly',
-          'Production answer': 'מהר',
+          Word: 'מהר',
+          'Word pointed': 'מַהֵר',
+          Meanings: 'quickly',
+          Answer: 'מהר',
           'Part of speech': 'adverb',
         },
       });
@@ -394,10 +394,10 @@ describe('CardEditor', () => {
         allowDuplicate: false,
         fields: {
           ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-          Hebrew: 'עם',
-          Pointed: 'עִם',
-          Definitions: 'with',
-          'Production answer': 'עם',
+          Word: 'עם',
+          'Word pointed': 'עִם',
+          Meanings: 'with',
+          Answer: 'עם',
           'Part of speech': 'preposition',
           Forms: 'me: אִתִּי',
           'Variant 1 prompt': 'with me',
@@ -413,7 +413,7 @@ describe('CardEditor', () => {
 
       await skipImage();
       expect(await addToDeck(requests)).toMatchObject({
-        fields: { Hebrew: 'חוץ מ־', 'Production answer': 'חוץ מ', 'Part of speech': 'preposition' },
+        fields: { Word: 'חוץ מ־', Answer: 'חוץ מ', 'Part of speech': 'preposition' },
       });
     });
   });
@@ -432,10 +432,10 @@ describe('CardEditor', () => {
         allowDuplicate: false,
         fields: {
           ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-          Hebrew: 'ברוך הבא',
-          Pointed: 'בָּרוּךְ הַבָּא',
-          Definitions: 'welcome',
-          'Production answer': 'ברוך הבא',
+          Word: 'ברוך הבא',
+          'Word pointed': 'בָּרוּךְ הַבָּא',
+          Meanings: 'welcome',
+          Answer: 'ברוך הבא',
           'Part of speech': 'phrase',
           'Variant 1 prompt': 'welcome (to a woman)',
           'Variant 1 answer': 'בְּרוּכָה הַבָּאָה',

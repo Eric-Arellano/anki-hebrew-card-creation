@@ -4,19 +4,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "מכונית",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "מְכוֹנִית",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "car (formal register)",
         "order": 3
       },
@@ -90,19 +90,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "אוטו",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "אוֹטוֹ",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "car (informal register)",
         "order": 3
       },

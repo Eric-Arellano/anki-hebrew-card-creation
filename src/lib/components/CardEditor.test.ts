@@ -44,7 +44,7 @@ describe('CardEditor', () => {
       ]);
       await skipImage();
       expect(await addToDeck(requests)).toMatchObject({
-        fields: { Definitions: '1. fish<br>2. Pisces' },
+        fields: { Meanings: '1. fish<br>2. Pisces' },
       });
     });
 

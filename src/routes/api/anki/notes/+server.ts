@@ -7,7 +7,7 @@ import { readNoteOr404, refuseUnknownFields } from '#lib/server/anki/notes.ts';
 import { parseJsonBody, withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';
 import type { RequestHandler } from './$types';
 
-// The add-on's text when another note has the same first field, `Hebrew`. Matched exactly, since
+// The add-on's text when another note has the same first field, `Word`. Matched exactly, since
 // the add-on gives the refusal no code of its own.
 const DUPLICATE_REFUSAL = 'cannot create note because it is a duplicate';
 

@@ -4,19 +4,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "אמא",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "אִמָּא",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "אמא טובה",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "mother",
         "order": 3
       },

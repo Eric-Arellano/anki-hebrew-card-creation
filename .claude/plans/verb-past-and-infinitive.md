@@ -27,8 +27,9 @@ wrong: דִּבֵּר is spelled דיבר. The past, present and future are also
 its word is its past and it has no `unpointedPast`: its Answer is the word alone.
 `Audio` holds one recording, found in Downloads by the word's spelling (`AudioInput.svelte`).
 
-The code already names the fields as PR 1 will name them in Anki: `FIELDS.word`, `wordPointed`,
-`answer` and `meanings`, and the `wordPointed` and `meanings` inputs.
+The note type's fields are `Word`, `Word pointed`, `Answer` and `Meanings` (`FIELDS.word`,
+`wordPointed`, `answer` and `meanings`), the names the editor uses. Every field holds Hebrew, so a
+field can't be named `Hebrew`, and PR 1's field makes a second pointed one.
 
 ## Decisions
 
@@ -55,29 +56,14 @@ English rather than against ללכת, and it takes one of two variant slots. It 
 beginner to judge which verbs split.*
 *Rejected: a Reading card for the past, because the bare past is Hebrew's most ambiguous
 spelling, and text shows הלכתי and הולכים, which neither card would show.*
+*Rejected: `Production answer pointed` for the new field, because it shows on every back, not just
+Production's.*
 *Rejected: both forms on the Reading front, because the card would pass on whichever form is
 known better.*
 
 ## The app changes, as PRs
 
-### PR 1: the fields' Anki names
-
-Every field holds Hebrew, so `Hebrew` named nothing, and PR 2's field would make a second pointed
-one. The fields become `Hebrew` → `Word`, `Pointed` → `Word pointed`, `Production answer` →
-`Answer` and `Definitions` → `Meanings`, as the editor already calls them.
-
-*Rejected: `Unpointed` for `Word`, because it says the script, not what the field is, and the
-pair would not extend to the answer.*
-*Rejected: `Production answer pointed`, because it shows on every back, not just Production's.*
-
-- The `name`s in `note-type.ts` change, and so does every string that names a field: tests, the
-  Claude prompts and schemas under `src/lib/server/ai/`, editor copy, and the README.
-- `tests/fixtures/anki/` is re-captured from Anki after the human renames, since fixtures are real
-  data, not edited by hand.
-- It lands with the human's rename in Anki: the app writes every field by name, so an app on
-  either side of the rename can't add a note to a note type on the other.
-
-### PR 2: the backs show the answer with niqqud
+### PR 1: the backs show the answer with niqqud
 
 - An `Answer pointed` field, composed entirely, like `Answer`:
   - for a verb, the pointed infinitive and past, לָלֶכֶת הָלַךְ, or, for a verb without an
@@ -94,7 +80,7 @@ pair would not extend to the answer.*
 - *Rejected: both forms in `Word pointed`, because the app reads it as the headword, to check
   the word's spelling, to choose its infinitive and to tell Claude.*
 
-### PR 3: a recording of each form
+### PR 2: a recording of each form
 
 - The media's one `audio` becomes one per form: the word's and, for a verb with an infinitive,
   the past's, which is optional. `Audio` holds them in that order,
@@ -111,33 +97,22 @@ pair would not extend to the answer.*
 ## In Anki, by the human
 
 The app can't edit the note type, so these steps are done by hand, in Tools → Manage Note Types
-→ Hebrew. The note type below is what Anki should hold once PR 2 lands, read through AnkiConnect
+→ Hebrew. The note type below is what Anki should hold once PR 1 lands, read through AnkiConnect
 on 2026-11-28 and then edited for this plan. Its styling isn't here, because AnkiConnect's
 `modelStyling` is off the allowlist, and it doesn't change.
 
-### With PR 1: rename the fields
-
-Do this when PR 1 is ready to merge, and run PR 1's app from then on: an app on the other side
-of the rename can't add a note.
-
-1. Fields… → select each and Rename: `Hebrew` → `Word`, `Pointed` → `Word pointed`,
-   `Production answer` → `Answer`, `Definitions` → `Meanings`. Anki rewrites the templates that
-   use them, so the fronts then match the ones below.
-2. Set each description to the one in the table below.
-3. Preview a card of each type. Then tell Claude, so PR 1 can re-capture its fixtures.
-
-### Before using PR 2's app: the Answer pointed field
+### Before using PR 1's app: the Answer pointed field
 
 The app writes every field in `FIELDS`, so a note type without this field breaks Add to deck.
 
 1. Fields… → Add → `Answer pointed`, spelled exactly so, and move it below `Answer`. Its
    description is in the table below.
 2. Cards… → paste the Reading, Production and Listening Back Templates below over the old ones.
-   A note saved before PR 2 has an empty `Answer pointed`, so its back shows `Word pointed` and
+   A note saved before PR 1 has an empty `Answer pointed`, so its back shows `Word pointed` and
    `Answer` as it does today. The backs also put binyan and root on one line, "pa'al · ה־ל־ך",
    since together they decide how a verb conjugates. A noun or adjective, which has a root and no
    binyan, keeps "root: ח־ת־ל".
-3. Preview ללכת, חתול and any old note. Then tell Claude, so PR 2 can capture a `notesInfo`
+3. Preview ללכת, חתול and any old note. Then tell Claude, so PR 1 can capture a `notesInfo`
    fixture with the new field.
 
 ### Fields

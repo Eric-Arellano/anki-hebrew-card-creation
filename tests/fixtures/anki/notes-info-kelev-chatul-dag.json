@@ -4,19 +4,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "כלב",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "כֶּלֶב",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "כלב טוב",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "dog",
         "order": 3
       },
@@ -90,19 +90,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "חתול",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "חָתוּל",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "חתול טוב",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "cat",
         "order": 3
       },
@@ -176,19 +176,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "דג",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "דָּג",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "דג טוב",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "fish",
         "order": 3
       },

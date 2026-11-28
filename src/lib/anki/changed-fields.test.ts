@@ -67,11 +67,11 @@ describe('changedFields', () => {
       ).toEqual({});
     });
 
-    test('leaves out a Pointed held on two lines, loaded and written back on one', () => {
-      const held = realField('בית', 'Pointed');
+    test('leaves out a Word pointed held on two lines, loaded and written back on one', () => {
+      const held = realField('בית', 'Word pointed');
       expect(held).toContain('<br>');
       const next = textToAnkiFieldHtml(ankiFieldHtmlToText(held));
-      expect(changedFields({ Pointed: held }, { Pointed: next })).toEqual({});
+      expect(changedFields({ 'Word pointed': held }, { 'Word pointed': next })).toEqual({});
     });
 
     test('leaves out Forms spaced with &nbsp;', () => {
@@ -86,7 +86,10 @@ describe('changedFields', () => {
     test('compares under NFC', () => {
       const pointed = 'כֶּלֶב';
       expect(
-        changedFields({ Pointed: pointed.normalize('NFD') }, { Pointed: pointed.normalize('NFC') }),
+        changedFields(
+          { 'Word pointed': pointed.normalize('NFD') },
+          { 'Word pointed': pointed.normalize('NFC') },
+        ),
       ).toEqual({});
     });
 
@@ -97,7 +100,7 @@ describe('changedFields', () => {
 
   describe('for a field that reads differently', () => {
     test('keeps changed text, as next has it', () => {
-      expect(changedFields({ Hebrew: 'כלב', Gender: '' }, { Hebrew: 'כלב', Gender: 'm' })).toEqual({
+      expect(changedFields({ Word: 'כלב', Gender: '' }, { Word: 'כלב', Gender: 'm' })).toEqual({
         Gender: 'm',
       });
     });

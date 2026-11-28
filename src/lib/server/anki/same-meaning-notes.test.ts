@@ -29,7 +29,7 @@ describe('findSameMeaningNotes', () => {
       expect(calls[0]).toEqual({
         action: 'findNotes',
         params: {
-          query: String.raw`"note:Hebrew" ("Definitions:re:\bcar\b" OR "Definitions:re:\bautomobile\b")`,
+          query: String.raw`"note:Hebrew" ("Meanings:re:\bcar\b" OR "Meanings:re:\bautomobile\b")`,
         },
       });
     });

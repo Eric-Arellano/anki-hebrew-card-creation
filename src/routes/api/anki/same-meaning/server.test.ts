@@ -36,7 +36,7 @@ describe('_findSameMeaning', () => {
       const { anki, calls } = fakeAnki({ findNotes: () => [] });
       await _findSameMeaning(anki, sameMeaningUrl('?meaning=car&meaning=to%20go'));
       expect(calls[0]?.params).toEqual({
-        query: String.raw`"note:Hebrew" ("Definitions:re:\bcar\b" OR "Definitions:re:\bto(\s|&nbsp;)+go\b")`,
+        query: String.raw`"note:Hebrew" ("Meanings:re:\bcar\b" OR "Meanings:re:\bto(\s|&nbsp;)+go\b")`,
       });
     });
   });

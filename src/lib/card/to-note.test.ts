@@ -9,7 +9,7 @@ describe('noteFields', () => {
   test('sends what composition gives each field, and every other field blank', () => {
     expect(
       noteFields({ composed: { word: 'דג', gender: 'm' }, edits: {}, shownFields: [] }),
-    ).toEqual({ ...blankFields, Hebrew: 'דג', Gender: 'm' });
+    ).toEqual({ ...blankFields, Word: 'דג', Gender: 'm' });
   });
 
   describe('for a shown field the human edited', () => {
