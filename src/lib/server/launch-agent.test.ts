@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { launchAgentPlist } from './launch-agent.ts';
+import { launchAgentPlist, selfUpdatePlist } from './launch-agent.ts';
 
 describe('launchAgentPlist', () => {
   test('runs npm start from the clone, logging to one file', () => {
@@ -51,5 +51,26 @@ describe('launchAgentPlist', () => {
 
     expect(plist).toContain('<string>/opt/example/Tom &amp; &lt;Jerry&gt;</string>');
     expect(plist).not.toContain('Tom & <Jerry>');
+  });
+});
+
+describe('selfUpdatePlist', () => {
+  const plist = selfUpdatePlist({
+    label: 'local.example.self-update',
+    workingDirectory: '/opt/example/clone',
+    nodeBin: '/opt/example/node/bin',
+    logFile: '/opt/example/logs/example.log',
+  });
+
+  test('runs npm run self-update daily, not at load or on exit', () => {
+    expect(plist).toContain('<string>run</string>\n    <string>self-update</string>');
+    expect(plist).toContain('<key>StartCalendarInterval</key>');
+    expect(plist).not.toContain('RunAtLoad');
+    expect(plist).not.toContain('KeepAlive');
+  });
+
+  test('runs at low priority', () => {
+    expect(plist).toContain('<key>ProcessType</key>\n  <string>Background</string>');
+    expect(plist).toContain('<key>LowPriorityIO</key>\n  <true/>');
   });
 });

@@ -3,6 +3,7 @@
 // never committed: every path in it is absolute, and most sit under the home folder.
 
 export const LAUNCH_AGENT_LABEL = 'local.anki-hebrew-card-creation';
+export const SELF_UPDATE_LABEL = `${LAUNCH_AGENT_LABEL}.self-update`;
 
 export type LaunchAgent = {
   label: string;
@@ -53,6 +54,61 @@ export function launchAgentPlist({
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
+  <true/>
+</dict>
+</plist>
+`;
+}
+
+/**
+ * The plist for a user agent that runs `npm run self-update` once a day at 04:00. If the Mac is
+ * asleep then, launchd runs it once on wake rather than skipping the day. `Background` and
+ * `LowPriorityIO` keep a rebuild from slowing whatever the human is doing. A day is often enough
+ * because the check itself is one `git fetch`; a rebuild happens only when there is something new.
+ */
+export function selfUpdatePlist({
+  label,
+  workingDirectory,
+  nodeBin,
+  logFile,
+}: LaunchAgent): string {
+  const [labelXml, directoryXml, binXml, logXml] = [label, workingDirectory, nodeBin, logFile].map(
+    escapeXml,
+  );
+  // `git` lives in /usr/bin, so the same PATH as the server's agent is enough.
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${labelXml}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${binXml}/npm</string>
+    <string>run</string>
+    <string>self-update</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>${directoryXml}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>${binXml}:/usr/bin:/bin</string>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>${logXml}</string>
+  <key>StandardErrorPath</key>
+  <string>${logXml}</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>LowPriorityIO</key>
   <true/>
 </dict>
 </plist>

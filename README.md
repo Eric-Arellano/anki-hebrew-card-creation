@@ -54,8 +54,11 @@ npm run launch-agent install
 Bookmark `http://127.0.0.1:3000`. Anki desktop must be open to add cards. The log is
 `~/Library/Logs/local.anki-hebrew-card-creation.log`.
 
-To update it to the latest code, run `npm run self-update`. It pulls, reinstalls, rebuilds,
-reindexes the dictionary and restarts the agent; it stops if you have local edits.
+The agent also checks for new code daily at 4 AM, or on wake if the Mac was asleep, and does
+nothing when there is none. To update right away, run `npm run self-update`. It pulls, reinstalls,
+rebuilds, reindexes the dictionary when the indexing code changed, and restarts the app. It stops,
+leaving the running app untouched, if git or the build fails or you have local edits. Run
+`npm run launch-agent install` again once to turn on the daily check.
 
 After you rebuild or edit `.env`, run `npm run launch-agent restart`. To stop it for good, run
 `npm run launch-agent uninstall`. If you upgrade Node with something other than Homebrew or the

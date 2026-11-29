@@ -7,7 +7,12 @@ import { access, mkdir, rm, writeFile } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { promisify } from 'node:util';
-import { LAUNCH_AGENT_LABEL, launchAgentPlist } from '#lib/server/launch-agent.ts';
+import {
+  LAUNCH_AGENT_LABEL,
+  launchAgentPlist,
+  SELF_UPDATE_LABEL,
+  selfUpdatePlist,
+} from '#lib/server/launch-agent.ts';
 
 const run = promisify(execFile);
 
@@ -15,6 +20,8 @@ const domain = `gui/${userInfo().uid}`;
 const service = `${domain}/${LAUNCH_AGENT_LABEL}`;
 const agentsDirectory = join(homedir(), 'Library', 'LaunchAgents');
 const plistFile = join(agentsDirectory, `${LAUNCH_AGENT_LABEL}.plist`);
+const updateService = `${domain}/${SELF_UPDATE_LABEL}`;
+const updatePlistFile = join(agentsDirectory, `${SELF_UPDATE_LABEL}.plist`);
 const logFile = join(homedir(), 'Library', 'Logs', `${LAUNCH_AGENT_LABEL}.log`);
 
 function refuse(reason: string): never {
@@ -53,7 +60,14 @@ async function isLoaded(): Promise<boolean> {
 }
 
 async function bootout(): Promise<void> {
-  if (await isLoaded()) await run('launchctl', ['bootout', service]);
+  for (const target of [service, updateService]) {
+    try {
+      await run('launchctl', ['print', target]);
+    } catch {
+      continue;
+    }
+    await run('launchctl', ['bootout', target]);
+  }
 }
 
 async function install(): Promise<void> {
@@ -70,14 +84,27 @@ async function install(): Promise<void> {
     logFile,
   });
   await writeFile(plistFile, plist);
+  await writeFile(
+    updatePlistFile,
+    selfUpdatePlist({
+      label: SELF_UPDATE_LABEL,
+      workingDirectory: process.cwd(),
+      nodeBin,
+      logFile,
+    }),
+  );
   await bootout();
   await run('launchctl', ['bootstrap', domain, plistFile]);
-  console.log(`Installed. Open http://127.0.0.1:3000. It logs to ${logFile}.`);
+  await run('launchctl', ['bootstrap', domain, updatePlistFile]);
+  console.log(
+    `Installed. Open http://127.0.0.1:3000. It checks for updates daily at 4 AM and logs to ${logFile}.`,
+  );
 }
 
 async function uninstall(): Promise<void> {
   await bootout();
   await rm(plistFile, { force: true });
+  await rm(updatePlistFile, { force: true });
   console.log('Uninstalled.');
 }
 
