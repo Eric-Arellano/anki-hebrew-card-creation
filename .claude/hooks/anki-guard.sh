@@ -40,7 +40,7 @@ fi
 prompt_reason=''
 for action in $actions; do
   case $action in
-    version | deckNames | modelNames | modelFieldNames | modelFieldDescriptions | modelTemplates | findNotes | retrieveMediaFile | notesInfo) ;;
+    version | deckNames | modelNames | modelFieldNames | modelFieldDescriptions | modelTemplates | modelStyling | findNotes | retrieveMediaFile | notesInfo) ;;
     storeMediaFile) prompt_reason='AnkiConnect storeMediaFile writes a file into your Anki media folder' ;;
     addNote) decide deny 'AnkiConnect addNote adds a note, which only Add to deck in the app may do' ;;
     updateNoteFields) decide deny 'AnkiConnect updateNoteFields edits a note, which only Save changes in the app may do' ;;

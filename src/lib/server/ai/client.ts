@@ -1,6 +1,7 @@
 // The one module that reaches api.anthropic.com. Only a route answering the human's click, add or
-// save calls it, and a request holds only the note's own text and part of speech, and the
-// dictionary's definitions of other entries spelled the same.
+// save calls it, and a request holds only the note's own text and part of speech, the
+// dictionary's definitions of other entries spelled the same, and, for a verb's meanings, its own
+// entry's definitions and prepositions.
 import Anthropic, { type AnthropicError } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
