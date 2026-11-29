@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import {
   addToDeck,
   fillDag,
@@ -24,8 +24,9 @@ async function renderPage(replies: Omit<ServerReplies, 'status'> = {}) {
 const kelev = loadedNote('כלב');
 
 // The deck check finds כלב, and Anki holds it.
-async function renderPageFindingKelev() {
+async function renderPageFindingKelev(replies: Omit<ServerReplies, 'status'> = {}) {
   const requests = await renderPage({
+    ...replies,
     existing: {
       exactMatches: [
         {
@@ -136,6 +137,23 @@ describe('the page', () => {
         await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
         expect(screen.queryByRole('heading', { name: /^Editing/ })).toBeNull();
         expect(input('English meaning').value).toBe('hound');
+      });
+    });
+
+    describe('after a recording of the word attaches itself from Downloads', () => {
+      test('opens it without asking', async () => {
+        URL.createObjectURL = vi.fn(() => 'blob:recording');
+        URL.revokeObjectURL = vi.fn();
+        const download = 'pronunciation_he_כלב.mp3';
+        await renderPageFindingKelev({
+          forvoDownloads: () => ({
+            kind: 'found',
+            downloads: [{ filename: download, storeAs: download }],
+          }),
+        });
+        await screen.findByText(download);
+        await clickFoundNote();
+        expect(await screen.findByRole('heading', { name: 'Editing כֶּלֶב' })).toBeTruthy();
       });
     });
 

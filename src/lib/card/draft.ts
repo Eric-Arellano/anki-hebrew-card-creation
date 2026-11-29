@@ -85,7 +85,26 @@ function isPlainContainer(value: unknown): value is object {
   );
 }
 
+// A recording found in Downloads where `start` had none follows from the spelling typed, as the
+// word itself does, so it counts as nothing typed.
+function withoutFoundAudio(start: Recordings, now: Recordings): Recordings {
+  function kept(form: RecordedForm) {
+    const recording = now[form];
+    return start[form] === undefined && recording?.kind === 'new' && recording.foundInDownloads
+      ? undefined
+      : recording;
+  }
+  return { word: kept('word'), verbPast: kept('verbPast') };
+}
+
 /** Whether `now` differs from `start`, the draft the editor began with, in more than its word. */
 export function changedBeyondWord(start: CardDraft, now: CardDraft): boolean {
-  return !isSameValue({ ...now, inputs: { ...now.inputs, word: start.inputs.word } }, start);
+  return !isSameValue(
+    {
+      ...now,
+      inputs: { ...now.inputs, word: start.inputs.word },
+      media: { ...now.media, audio: withoutFoundAudio(start.media.audio, now.media.audio) },
+    },
+    start,
+  );
 }

@@ -91,7 +91,8 @@ async function attachDownload(download: ForvoDownload, forSpelling: string) {
   try {
     const file = await fetchForvoDownload(download);
     if (forSpelling !== wanted) return;
-    audio = audioAttachment(file);
+    const attachment = audioAttachment(file);
+    audio = attachment && { ...attachment, foundInDownloads: true };
     foundFor = forSpelling;
     pickup = undefined;
     refusal = undefined;
