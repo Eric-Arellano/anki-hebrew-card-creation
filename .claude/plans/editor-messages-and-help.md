@@ -90,14 +90,17 @@ says.
 
 ## Before anyone sees it
 
-Claude does this, in `refresh-showcase`'s demo profile, before PRs 2 and 3:
+Claude does this before PRs 2 and 3, in the sandbox from `dev-sandbox.md` once it lands, and
+otherwise in `refresh-showcase`'s demo profile:
 - **Inventory.** Every message the editor can show, by kind, with where it appears and the state
   that triggers it. Each is marked against the rules: keep, reword, summarize or remove.
 - **Walkthrough.** Make cards as someone in a Hebrew class who has never seen Anki: a noun from a
   Wiktionary entry, a verb, a word Wiktionary lacks, and then one with Claude. At each step, ask
   whether they would know what to do next from what is on screen without opening anything, find
   the control, and understand what the editor says back. Each "no" becomes a fix in PRs 2–3.
-- Ask before adding a note to the demo deck, and before the card with Claude, since it costs money.
+- In the demo profile, ask before adding a note. The card with Claude needs the real API, which the
+  sandbox never calls, so it runs in the demo profile either way; ask before it, since it costs
+  money.
 
 ## Watching someone use it
 

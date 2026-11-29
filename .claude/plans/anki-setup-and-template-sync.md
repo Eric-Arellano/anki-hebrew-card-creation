@@ -139,6 +139,9 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 - **Open:** if Anki no longer offers the legacy export, the modern `collection.anki21b` needs
   zstd (`zlib.zstdDecompressSync`, in Node 24) and protobuf decoding for templates. Then check
   only fields and deck names, which are plain SQL tables.
+- **Open:** once `dev-sandbox.md` lands, whether a pytest that imports the `.apkg` into a sandbox
+  collection and reads it through `anki` itself is simpler than the zip reader. It would make the
+  Open above moot.
 
 ## PR 4: Update templates with one click, in the add-on
 
@@ -152,7 +155,8 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 - The notice from PR 2 gains Update for behind parts, and, for customized ones, a diff with "Keep
   mine" and "Use the new version".
 - **Open:** confirm in the dev data folder that updating a template's text doesn't trigger Anki's
-  full-sync modal.
+  full-sync modal. A pytest in the sandbox can likely settle it by comparing the collection's
+  schema time before and after the update.
 
 ## PR 5: Set up Anki with one button, in the add-on
 
