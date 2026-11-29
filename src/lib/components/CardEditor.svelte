@@ -360,10 +360,11 @@ onMount(checkAnki);
 
   {#if draft.inputs.partOfSpeech !== undefined}
     {@const partOfSpeech = draft.inputs.partOfSpeech}
+    {@const request = suggestRequest(draft, partOfSpeech)}
     {#snippet suggest()}
       <SuggestButton
-        request={suggestRequest(draft, partOfSpeech)}
-        blocker={suggestBlocker(draft)}
+        {request}
+        blocker={suggestBlocker(request, draft)}
         edits={draft.edits}
         examples={draft.examples}
         onedit={setEdit}

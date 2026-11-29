@@ -1,16 +1,17 @@
 <script lang="ts">
 import { fetchVerbMeaningSuggestions, type VerbMeaningsRequest } from '#lib/api/ai.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import type { Meaning, PrepositionChoice } from '#lib/card/meanings.ts';
+import { type Meaning, prepositionLabel } from '#lib/card/meanings.ts';
 import {
+  changesAnyMeaning,
   type ProposedVerbMeaning,
   proposedVerbMeanings,
   type VerbMeaningChange,
   verbMeaningsAfterUse,
   verbMeaningsBlocker,
 } from '#lib/card/verb-meaning-suggestions.ts';
-import { POINTED_PREPOSITIONS } from '#lib/hebrew/preposition.ts';
 import Checkbox from '../ui/Checkbox.svelte';
+import ClaudeButton from '../ui/ClaudeButton.svelte';
 
 let {
   request,
@@ -42,10 +43,7 @@ let skipped: number[] = $state.raw([]);
 const blocker = $derived(verbMeaningsBlocker(request));
 /** Its meanings point at ones the human has since changed, so it can't be used as it stands. */
 const stale = $derived(status.kind === 'proposed' && status.askedJson !== JSON.stringify(request));
-/** Whether anything in it changes a meaning, rather than only saying why one stays. */
-const offersChanges = $derived(
-  status.kind === 'proposed' && status.proposed.some(({ change }) => change.kind !== 'unchanged'),
-);
+const offersChanges = $derived(status.kind === 'proposed' && changesAnyMeaning(status.proposed));
 const meaningsIfUsed = $derived(
   status.kind === 'proposed'
     ? verbMeaningsAfterUse(status.askedMeanings, status.proposed, skipped)
@@ -55,10 +53,6 @@ const changesAnything = $derived(
   status.kind === 'proposed' &&
     JSON.stringify(meaningsIfUsed) !== JSON.stringify(status.askedMeanings),
 );
-
-function prepositionLabel(choice: PrepositionChoice): string {
-  return choice === 'none' ? 'None' : POINTED_PREPOSITIONS[choice];
-}
 
 function toggle(index: number, taken: boolean) {
   skipped = taken ? skipped.filter((each) => each !== index) : [...skipped, index];
@@ -81,8 +75,7 @@ async function ask() {
     const proposed = proposedVerbMeanings(sent.meanings, meanings);
     // A note on a meaning Claude kept is still worth reading: it is where Claude names another
     // preposition that fits as well as the human's.
-    const keepsAll = proposed.every(({ change }) => change.kind === 'unchanged');
-    if (keepsAll && proposed.every(({ note }) => note === undefined)) {
+    if (!changesAnyMeaning(proposed) && proposed.every(({ note }) => note === undefined)) {
       status = {
         kind: 'notice',
         message:
@@ -124,22 +117,13 @@ function use() {
 
 <div class="grid gap-2">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-    <button
-      type="button"
-      class="inline-flex items-center gap-2 border-violet-700 bg-violet-950/40 text-violet-300 hover:bg-violet-900/50"
-      disabled={blocker !== undefined || status.kind === 'asking'}
-      aria-busy={status.kind === 'asking'}
-      aria-describedby="verb-meanings-status"
+    <ClaudeButton
+      label="Suggest meanings with Claude"
+      busy={status.kind === 'asking'}
+      disabled={blocker !== undefined}
+      describedBy="verb-meanings-status"
       onclick={ask}
-    >
-      {#if status.kind === 'asking'}
-        <span
-          class="size-4 animate-spin rounded-full border-2 border-violet-900 border-t-violet-400"
-          aria-hidden="true"
-        ></span>
-      {/if}
-      Suggest meanings with Claude
-    </button>
+    />
     <p id="verb-meanings-status" class="hint" aria-live="polite">
       {#if blocker !== undefined}
         {blocker}

@@ -4,7 +4,7 @@ import { FIELD_HELP } from '#lib/field-help.ts';
 import { fakeClaude } from '#tests/fake-claude.ts';
 import suggestSefer from '#tests/fixtures/claude/suggest-sefer.json' with { type: 'json' };
 import type { Homograph } from './homographs.ts';
-import { suggest, suggestionRequest, toSuggestions } from './suggest.ts';
+import { suggest, suggestPrompt, toSuggestions } from './suggest.ts';
 
 const sefer: SuggestRequest = {
   word: 'ספר',
@@ -31,9 +31,9 @@ const seferHomographs: Homograph[] = [
   { pointed: 'סְפָר', partOfSpeech: 'noun', definitions: ['border, frontier'] },
 ];
 
-describe('suggestionRequest', () => {
+describe('suggestPrompt', () => {
   describe('with homographs', () => {
-    const request = suggestionRequest(sefer, seferHomographs);
+    const request = suggestPrompt(sefer, seferHomographs);
 
     test('lists them with their meanings', () => {
       expect(request.user).toBe(
@@ -66,7 +66,7 @@ describe('suggestionRequest', () => {
   });
 
   describe('without homographs', () => {
-    const request = suggestionRequest({ ...sefer, pointed: '' }, []);
+    const request = suggestPrompt({ ...sefer, pointed: '' }, []);
 
     test('neither lists any nor asks for a reading context', () => {
       expect(request.user).toBe(
@@ -83,13 +83,13 @@ describe('suggestionRequest', () => {
   });
 
   test('gives the help for the part of speech', () => {
-    const { system } = suggestionRequest(lishmor, []);
+    const { system } = suggestPrompt(lishmor, []);
     expect(system).toContain(FIELD_HELP.examples.verb);
     expect(system).toContain(FIELD_HELP.productionContext.verb);
   });
 
   describe('for a verb', () => {
-    const request = suggestionRequest(lishmor, []);
+    const request = suggestPrompt(lishmor, []);
 
     test('numbers its meanings, each with its preposition', () => {
       expect(request.user).toBe(
@@ -119,7 +119,7 @@ describe('suggestionRequest', () => {
   });
 
   test('gives another part of speech’s meanings without a preposition', () => {
-    const { user, system } = suggestionRequest(
+    const { user, system } = suggestPrompt(
       { ...sefer, meanings: [{ english: 'book', preposition: 'את' }] },
       [],
     );
@@ -130,7 +130,7 @@ describe('suggestionRequest', () => {
 
   describe('with forms', () => {
     test('lists each after the meanings, with its label where it has one', () => {
-      const { user } = suggestionRequest(
+      const { user } = suggestPrompt(
         {
           ...sefer,
           pointed: '',
@@ -159,7 +159,7 @@ describe('suggestionRequest', () => {
 
   describe('for the examples', () => {
     test('asks for one sentence per use, and at most six', () => {
-      const { system } = suggestionRequest(sefer, []);
+      const { system } = suggestPrompt(sefer, []);
       expect(system).toContain('each shows a use of the word the others don’t');
       expect(system).toContain('Write one for each distinct meaning, in their order');
       expect(system).toContain('Meanings that are shades of one sense share a sentence');
@@ -169,13 +169,13 @@ describe('suggestionRequest', () => {
     });
 
     test('asks for full sentences, punctuated in both languages', () => {
-      const { system } = suggestionRequest(sefer, []);
+      const { system } = suggestPrompt(sefer, []);
       expect(system).toContain('full sentences a native speaker would say');
       expect(system).toContain('End every sentence with `.`, `?` or `!`, in Hebrew and in English');
     });
 
     test('pitches everything but the word at the learner’s level', () => {
-      const { system } = suggestionRequest(sefer, []);
+      const { system } = suggestPrompt(sefer, []);
       expect(system).toContain('The learner’s Hebrew is around A1');
       expect(system).toContain('one short clause of about three to six words');
       expect(system).toContain('Let the word do the work, not a place or object beside it');
@@ -193,11 +193,11 @@ describe('suggestionRequest', () => {
       ['phrase', 'Its form never changes, so make each sentence a different kind'],
       ['other', 'whichever fits a simple sentence, from the forms listed.'],
     ] as const)('says how a %s varies', (partOfSpeech, line) => {
-      expect(suggestionRequest({ ...sefer, partOfSpeech }, []).system).toContain(line);
+      expect(suggestPrompt({ ...sefer, partOfSpeech }, []).system).toContain(line);
     });
 
     test('asks for a new form in each further sentence, not every form', () => {
-      const { system } = suggestionRequest(sefer, []);
+      const { system } = suggestPrompt(sefer, []);
       expect(system).toContain('You needn’t show every form. Just don’t repeat one');
     });
   });
@@ -300,7 +300,7 @@ describe('suggest', () => {
       ],
       readingContext: 'קראתי ספר',
     });
-    const { system, user } = suggestionRequest(sefer, seferHomographs);
+    const { system, user } = suggestPrompt(sefer, seferHomographs);
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ system, messages: [{ role: 'user', content: user }] }),
     );

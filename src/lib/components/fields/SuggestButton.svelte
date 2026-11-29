@@ -9,6 +9,7 @@ import { errorMessage } from '#lib/api/http.ts';
 import type { Example } from '#lib/card/examples.ts';
 import { filledBlanks } from '#lib/card/suggestions.ts';
 import type { FieldKey, FieldValues } from '#lib/note-type.ts';
+import ClaudeButton from '../ui/ClaudeButton.svelte';
 
 let {
   request,
@@ -71,22 +72,13 @@ async function ask() {
 
 <!-- In its section's header, so the status line stacks under the button, kept narrow. -->
 <div class="flex max-w-sm flex-col items-start gap-1 sm:items-end">
-  <button
-    type="button"
-    class="inline-flex items-center gap-2 border-violet-700 bg-violet-950/40 text-violet-300 hover:bg-violet-900/50"
-    disabled={blocker !== undefined || asking.kind === 'asking'}
-    aria-busy={asking.kind === 'asking'}
-    aria-describedby="suggest-status"
+  <ClaudeButton
+    label="Suggest with Claude"
+    busy={asking.kind === 'asking'}
+    disabled={blocker !== undefined}
+    describedBy="suggest-status"
     onclick={ask}
-  >
-    {#if asking.kind === 'asking'}
-      <span
-        class="size-4 animate-spin rounded-full border-2 border-violet-900 border-t-violet-400"
-        aria-hidden="true"
-      ></span>
-    {/if}
-    Suggest with Claude
-  </button>
+  />
   <p id="suggest-status" class="hint sm:text-right" aria-live="polite">
     {#if blocker !== undefined}
       {blocker}
