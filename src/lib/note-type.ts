@@ -1,6 +1,8 @@
 // The one deck and note type this tool makes cards for.
 //
-// Renaming a field in Anki requires updating this file and `tests/fixtures/anki/`.
+// Renaming a field in Anki requires updating this file and `tests/fixtures/anki/`, and
+// re-exporting `starter-deck/Hebrew.apkg`. Editing a card template or the Styling in Anki requires
+// running `npm run snapshot-note-type`, which records them in `src/lib/anki/note-type/`.
 
 // Recall cards land in its `Hebrew::Production` subdeck through Deck Override on those card types
 // in Anki, so they get their own FSRS preset; the tool only ever names this parent deck.

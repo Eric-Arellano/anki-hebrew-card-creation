@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Anki's card templates, whose classes are the cards' and not the editor's. */
+@source not "../lib/anki/note-type";
 
 @theme {
   /* Fonts whose niqqud stays legible, before the system fallback. */
