@@ -135,6 +135,11 @@ const cannotReview = $derived.by(() => blocker !== undefined || saving.kind === 
 const reviewOutdated = $derived.by(
   () => saving.kind === 'reviewing' && saving.withClaude && claudeOutdated,
 );
+// The labels from before the review while it is outdated, since the choice is the same one again.
+const confirmLabel = $derived.by(() => {
+  if (reviewOutdated) return withoutCheckLabel;
+  return heldNote === undefined ? 'Add to deck' : 'Save changes';
+});
 
 function noteToCheck(): CheckRequest | undefined {
   return partOfSpeech === undefined
@@ -270,7 +275,7 @@ function focus(element: HTMLElement) {
   {#if saving.kind === 'reviewing'}
     {#if heldNote === undefined}
       <p class="basis-full">
-        Ready to add. Nothing goes into your deck until you click Add to deck.
+        Ready to add. Nothing goes into your deck until you click {confirmLabel}.
       </p>
     {:else}
       <p class="basis-full">Saving changes these fields in Anki:</p>
@@ -300,14 +305,14 @@ function focus(element: HTMLElement) {
         aria-describedby={checkAgainCostId}
         onclick={checkAgain}
       >
-        Check again
+        {checkLabel}
         <ClaudeCost id={checkAgainCostId} />
       </button>
       <kbd>⌘↵</kbd>
     {/if}
     <!-- Focused, so the Cmd+Enter that opened this step is followed by a deliberate second one.
          A disabled button can't take focus, so it is focused once Claude answers. It stays
-         mounted while Check again leads, so an edit doesn't pull focus out of the field. -->
+         mounted while checking leads, so an edit doesn't pull focus out of the field. -->
     <button
       type="button"
       class={reviewOutdated ? undefined : 'button-primary'}
@@ -316,7 +321,7 @@ function focus(element: HTMLElement) {
       {@attach claudeIsChecking ? undefined : focus}
       onclick={confirm}
     >
-      {heldNote === undefined ? 'Add to deck' : 'Save changes'}
+      {confirmLabel}
     </button>
     {#if !reviewOutdated}
       <kbd>⌘↵</kbd>

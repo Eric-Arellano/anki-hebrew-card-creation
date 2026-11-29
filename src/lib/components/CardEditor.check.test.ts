@@ -208,14 +208,14 @@ describe('CardEditor', () => {
       await fillDagReady();
       await pressCmdEnter();
       await within(checkSection()).findByText(/should be גדול/);
-      expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
       expect(screen.queryByText(OUTDATED)).toBeNull();
     });
 
     test('says the findings are outdated, and says what checking again costs', async () => {
       await reviewThenFix();
       expect(within(checkSection()).getByText(OUTDATED)).toBeTruthy();
-      expect(descriptions(screen.getByRole('button', { name: 'Check again' }))).toEqual([
+      expect(descriptions(screen.getByRole('button', { name: 'Check and add' }))).toEqual([
         CLAUDE_CALL_COST,
       ]);
     });
@@ -226,8 +226,9 @@ describe('CardEditor', () => {
       await claudeAnswered();
       expect(checkRequests(requests)).toHaveLength(2);
       expect(addRequests(requests)).toEqual([]);
-      expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
       expect(screen.queryByText(OUTDATED)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Add to deck' })).toBeTruthy();
 
       await pressCmdEnter();
       await screen.findByText('Added to the deck.');
@@ -236,7 +237,13 @@ describe('CardEditor', () => {
 
     test('adds the fix without checking it again', async () => {
       const requests = await reviewThenFix();
-      await fireEvent.click(screen.getByRole('button', { name: 'Add to deck' }));
+      expect(screen.queryByRole('button', { name: 'Add to deck' })).toBeNull();
+      expect(
+        screen.getByText(
+          'Ready to add. Nothing goes into your deck until you click Add without check.',
+        ),
+      ).toBeTruthy();
+      await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
       await screen.findByText('Added to the deck.');
       expect(addRequests(requests)).toHaveLength(1);
       expect(checkRequests(requests)).toHaveLength(1);
@@ -247,7 +254,7 @@ describe('CardEditor', () => {
       await fillDagReady();
       await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
       await typeExample(1, { hebrew: 'הדג גדול.', english: 'The fish is big.' });
-      expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
     });
   });
 
