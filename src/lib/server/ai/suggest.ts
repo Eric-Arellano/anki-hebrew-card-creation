@@ -65,7 +65,7 @@ const VERB_EXAMPLES =
   'For את, give the object ה or make it a name, so את appears: “ראיתי את הסרט.”, not ' +
   '“ראיתי סרט.” ל, ב and מ join the next word, as in “הלכתי לים.”\n';
 
-export function suggestionRequest(
+export function suggestPrompt(
   { word, pointed, partOfSpeech, meanings, forms }: SuggestRequest,
   homographs: readonly Homograph[],
 ): StructuredRequest<Answer> {
@@ -167,5 +167,5 @@ export async function suggest(
   homographs: readonly Homograph[],
   messages?: ClaudeMessages,
 ): Promise<Suggestions> {
-  return toSuggestions(await askForStructured(suggestionRequest(request, homographs), messages));
+  return toSuggestions(await askForStructured(suggestPrompt(request, homographs), messages));
 }

@@ -5,6 +5,7 @@ import {
   type Meaning,
   meaningsFromHtml,
   meaningsToAnkiFieldHtml,
+  prepositionLabel,
 } from './meanings.ts';
 
 const LISHMOR_HTML =
@@ -102,5 +103,15 @@ describe('completeVerbMeanings', () => {
     test('returns nothing', () => {
       expect(completeVerbMeanings([{ english: ' ', preposition: 'את' }])).toBeUndefined();
     });
+  });
+});
+
+describe('prepositionLabel', () => {
+  test('points a preposition', () => {
+    expect(prepositionLabel('את')).toBe('אֶת');
+  });
+
+  test('names the choice of none', () => {
+    expect(prepositionLabel('none')).toBe('None');
   });
 });

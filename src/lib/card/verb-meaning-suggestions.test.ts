@@ -3,6 +3,7 @@ import type { SuggestedVerbMeaning } from '#lib/api/ai.ts';
 import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
 import type { Meaning } from './meanings.ts';
 import {
+  changesAnyMeaning,
   proposedVerbMeanings,
   type VerbMeaningChange,
   verbMeaningsAfterUse,
@@ -126,6 +127,24 @@ describe('proposedVerbMeanings', () => {
     ['a meaning from no line', toTalk, toSpeak, { kind: 'added' }],
   ])('says what it does, for %s', (_, line, suggested, change) => {
     expect(proposedVerbMeanings([line], [suggested])).toEqual([{ ...suggested, change }]);
+  });
+});
+
+describe('changesAnyMeaning', () => {
+  test('is false while Claude keeps every line as it was', () => {
+    const proposed = proposedVerbMeanings(
+      [{ english: 'to talk', preposition: 'עם' }],
+      [{ english: 'to talk', preposition: 'עם', fromIndex: 0 }],
+    );
+    expect(changesAnyMeaning(proposed)).toBe(false);
+  });
+
+  test('is false for no meanings', () => {
+    expect(changesAnyMeaning([])).toBe(false);
+  });
+
+  test('is true once one meaning changes', () => {
+    expect(changesAnyMeaning(proposedVerbMeanings([toTalk], [toTalkWith]))).toBe(true);
   });
 });
 

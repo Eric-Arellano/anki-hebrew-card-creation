@@ -1,23 +1,20 @@
 <script lang="ts">
 import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
 import type { Held } from '#lib/card/changed-from.ts';
-import { isBlankMeaning, type Meaning, type PrepositionChoice } from '#lib/card/meanings.ts';
+import {
+  isBlankMeaning,
+  type Meaning,
+  PREPOSITION_CHOICES,
+  prepositionLabel,
+} from '#lib/card/meanings.ts';
 import { verbMeaningsRequest } from '#lib/card/verb-meaning-suggestions.ts';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
-import {
-  GOVERNED_PREPOSITIONS,
-  type GovernedPreposition,
-  POINTED_PREPOSITIONS,
-} from '#lib/hebrew/preposition.ts';
+import { type GovernedPreposition, POINTED_PREPOSITIONS } from '#lib/hebrew/preposition.ts';
 import QuotedText from '../ui/QuotedText.svelte';
 import ChoiceChips from './ChoiceChips.svelte';
 import ClaudeVerbMeanings from './ClaudeVerbMeanings.svelte';
 
-// Pointed, as the card shows them.
-const OPTIONS: readonly { value: PrepositionChoice; label: string }[] = [
-  ...GOVERNED_PREPOSITIONS.map((value) => ({ value, label: POINTED_PREPOSITIONS[value] })),
-  { value: 'none', label: 'None' },
-];
+const OPTIONS = PREPOSITION_CHOICES.map((value) => ({ value, label: prepositionLabel(value) }));
 
 let {
   meanings = $bindable(),

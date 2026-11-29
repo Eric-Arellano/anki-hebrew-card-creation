@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { SuggestRequest } from '#lib/api/ai.ts';
 import { PREPOSITION_CHOICES } from '#lib/card/meanings.ts';
-import { CHOOSE_PREPOSITIONS } from '#lib/card/suggestions.ts';
+import { suggestRequestBlocker } from '#lib/card/suggestions.ts';
 import { PARTS_OF_SPEECH } from '#lib/note-type.ts';
 import type { ClaudeMessages } from '#lib/server/ai/client.ts';
 import { lookUpHomographs } from '#lib/server/ai/homographs.ts';
@@ -38,17 +38,11 @@ export async function _suggest(
   );
   const word = body.word.trim();
   const meanings = body.meanings.filter(({ english }) => english !== '');
-  if (word === '' || meanings.length === 0) error(400, 'Type the word and a meaning first.');
-  if (
-    body.partOfSpeech === 'verb' &&
-    meanings.some(({ preposition }) => preposition === undefined)
-  ) {
-    error(400, CHOOSE_PREPOSITIONS);
-  }
+  const trimmed = { ...body, word, meanings };
+  const blocker = suggestRequestBlocker(trimmed);
+  if (blocker !== undefined) error(400, blocker);
 
   // Looked up here, because the editor stops looking up once an entry is picked.
   const homographs = withDictionaryAs503(() => lookUpHomographs(paths, word, body.pointed));
-  return Response.json(
-    await withAiErrorsAs502(() => suggest({ ...body, word, meanings }, homographs, messages)),
-  );
+  return Response.json(await withAiErrorsAs502(() => suggest(trimmed, homographs, messages)));
 }

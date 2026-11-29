@@ -3,27 +3,35 @@
 import { SUGGESTED_HINTS, type Suggestions, type SuggestRequest } from '#lib/api/ai.ts';
 import type { CardDraft } from '#lib/card/draft.ts';
 import { type Example, isBlankExample } from '#lib/card/examples.ts';
-import { completeVerbMeanings, filledMeanings } from '#lib/card/meanings.ts';
+import { filledMeanings } from '#lib/card/meanings.ts';
 import { labeledForms } from '#lib/card/parts-of-speech/forms.ts';
 import type { FieldKey, FieldValues, PartOfSpeech } from '#lib/note-type.ts';
-
-type AskedAbout = Pick<CardDraft, 'inputs' | 'edits' | 'examples'>;
 
 function isBlankHint(edits: FieldValues, field: FieldKey): boolean {
   return (edits[field] ?? '').trim() === '';
 }
 
-export const CHOOSE_PREPOSITIONS = 'Choose a preposition for each meaning first.';
+/** What the suggest route refuses, or `undefined` once the request can be asked. */
+export function suggestRequestBlocker({
+  word,
+  partOfSpeech,
+  meanings,
+}: SuggestRequest): string | undefined {
+  if (word === '' || meanings.length === 0) return 'Type the word and a meaning first.';
+  // The examples show each meaning with its preposition, so Claude needs every one.
+  if (partOfSpeech === 'verb' && meanings.some(({ preposition }) => preposition === undefined)) {
+    return 'Choose a preposition for each meaning first.';
+  }
+  return undefined;
+}
 
 /** Why there is nothing to ask Claude for yet, or `undefined` once there is. */
-export function suggestBlocker({ inputs, edits, examples }: AskedAbout): string | undefined {
-  if (inputs.word.trim() === '' || filledMeanings(inputs.meanings).length === 0) {
-    return 'Type the word and a meaning first.';
-  }
-  // The examples show each meaning with its preposition, so Claude needs every one.
-  if (inputs.partOfSpeech === 'verb' && completeVerbMeanings(inputs.meanings) === undefined) {
-    return CHOOSE_PREPOSITIONS;
-  }
+export function suggestBlocker(
+  request: SuggestRequest,
+  { edits, examples }: Pick<CardDraft, 'edits' | 'examples'>,
+): string | undefined {
+  const requestBlocker = suggestRequestBlocker(request);
+  if (requestBlocker !== undefined) return requestBlocker;
   if (
     !examples.every(isBlankExample) &&
     SUGGESTED_HINTS.every((field) => !isBlankHint(edits, field))
@@ -34,7 +42,7 @@ export function suggestBlocker({ inputs, edits, examples }: AskedAbout): string 
 }
 
 export function suggestRequest(
-  { inputs, edits }: AskedAbout,
+  { inputs, edits }: Pick<CardDraft, 'inputs' | 'edits'>,
   partOfSpeech: PartOfSpeech,
 ): SuggestRequest {
   return {

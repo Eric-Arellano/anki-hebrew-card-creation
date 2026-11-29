@@ -73,6 +73,11 @@ export function proposedVerbMeanings(
   return suggested.map((meaning) => ({ ...meaning, change: changeFrom(askedMeanings, meaning) }));
 }
 
+/** Whether any of Claude's meanings changes the human's, rather than only saying why one stays. */
+export function changesAnyMeaning(proposed: readonly ProposedVerbMeaning[]): boolean {
+  return proposed.some(({ change }) => change.kind !== 'unchanged');
+}
+
 function toMeaning({ english, preposition }: ProposedVerbMeaning): Meaning {
   return { english, preposition };
 }

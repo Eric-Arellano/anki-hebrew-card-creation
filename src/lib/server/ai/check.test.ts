@@ -7,7 +7,7 @@ import checkKelevPlanted from '#tests/fixtures/claude/check-kelev-planted.json' 
   type: 'json',
 };
 import { realNote } from '#tests/real-notes.ts';
-import { checkNote, checkRequest, fieldTexts, toNoteCheck } from './check.ts';
+import { checkNote, checkPrompt, fieldTexts, toNoteCheck } from './check.ts';
 import type { Homograph } from './homographs.ts';
 import { PREPOSITION_RULES } from './verb-meanings.ts';
 
@@ -70,9 +70,9 @@ describe('fieldTexts', () => {
   });
 });
 
-describe('checkRequest', () => {
+describe('checkPrompt', () => {
   test('sends the note’s text, a field a line, with the gender spelled out', () => {
-    expect(checkRequest(kelevWithExamples, []).user).toBe(
+    expect(checkPrompt(kelevWithExamples, []).user).toBe(
       [
         'Part of speech: noun',
         'Word: כלב',
@@ -94,13 +94,13 @@ describe('checkRequest', () => {
   });
 
   test('lists the homographs after the fields', () => {
-    expect(checkRequest(kelev, seferHomographs).user).toMatch(
+    expect(checkPrompt(kelev, seferHomographs).user).toMatch(
       /\nVariant 1 answer: כַּלְבָּה\nWithout niqqud, its spelling could also be:\n- סַפָּר \(noun\): barber\n- סָפַר \(verb\): to count$/,
     );
   });
 
   test('judges against the editor’s help for the part of speech', () => {
-    const { system } = checkRequest({ ...kelev, partOfSpeech: 'verb' }, []);
+    const { system } = checkPrompt({ ...kelev, partOfSpeech: 'verb' }, []);
     expect(system).toContain(FIELD_HELP.examples.verb);
     expect(system).toContain(FIELD_HELP.productionContext.verb);
     expect(system).toContain(FIELD_HELP.readingContext.verb);
@@ -113,13 +113,13 @@ describe('checkRequest', () => {
         ...lalechet,
         fields: { ...lalechet.fields, answerPointed: 'לָלֶכֶת הָלַךְ' },
       };
-      expect(checkRequest(withPast, []).user).toContain(
+      expect(checkPrompt(withPast, []).user).toContain(
         'Word pointed: לָלֶכֶת\nAnswer pointed: לָלֶכֶת הָלַךְ\n',
       );
     });
 
     test('says what the brackets hold, by the rules the examples were written by', () => {
-      const { system, user } = checkRequest(lalechet, []);
+      const { system, user } = checkPrompt(lalechet, []);
       expect(user).toContain('Meanings:\n  1. to walk, go [ל]\n  2. to happen, go on [none]');
       expect(system).toContain('ends in the preposition the verb takes in that meaning');
       expect(system).toContain(PREPOSITION_RULES);
@@ -128,19 +128,19 @@ describe('checkRequest', () => {
 
   describe('when the note is not a verb', () => {
     test('leaves out the rules for prepositions', () => {
-      expect(checkRequest(kelev, []).system).not.toContain(PREPOSITION_RULES);
+      expect(checkPrompt(kelev, []).system).not.toContain(PREPOSITION_RULES);
     });
   });
 
   test('leaves niqqud and blank fields alone, and allows no findings', () => {
-    const { system } = checkRequest(kelev, []);
+    const { system } = checkPrompt(kelev, []);
     expect(system).toContain('Niqqud. It comes from Wiktionary, so never comment on it');
     expect(system).toContain('never ask for one to be filled');
     expect(system).toContain('Most notes have none, and then the right answer is no findings.');
   });
 
   test('asks for findings only on the fields the human wrote, Gender and Binyan', () => {
-    const { schema } = checkRequest(kelev, []);
+    const { schema } = checkPrompt(kelev, []);
     const finding = { problem: 'Wrong.', rewrite: null };
     expect(schema.safeParse(answer([{ ...finding, field: 'Gender' }])).success).toBe(true);
     expect(schema.safeParse(answer([{ ...finding, field: 'Examples' }])).success).toBe(true);
@@ -151,7 +151,7 @@ describe('checkRequest', () => {
   });
 
   test('says the Meanings are the learner’s own, and judges only a meaning that is wrong', () => {
-    const { system } = checkRequest(kelev, []);
+    const { system } = checkPrompt(kelev, []);
     expect(system).toContain('its niqqud, Gender, Binyan, Root and Forms come from Wiktionary');
     expect(system).toContain('The learner wrote the Meanings in their own words');
     expect(system).toContain('A meaning in the Meanings that the word, as it is pointed');
@@ -324,7 +324,7 @@ describe('checkNote', () => {
     expect(await checkNote(kelev, [], { create })).toEqual({
       findings: [{ field: 'variant1Answer', problem: 'It answers “dog”, not “female dog”.' }],
     });
-    const { system, user } = checkRequest(kelev, []);
+    const { system, user } = checkPrompt(kelev, []);
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({ system, messages: [{ role: 'user', content: user }] }),
     );

@@ -226,7 +226,7 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
   ].join('\n\n');
 }
 
-export function checkRequest(
+export function checkPrompt(
   { partOfSpeech, fields }: CheckRequest,
   homographs: readonly Homograph[],
 ): StructuredRequest<Answer> {
@@ -291,5 +291,5 @@ export async function checkNote(
   homographs: readonly Homograph[],
   messages?: ClaudeMessages,
 ): Promise<NoteCheck> {
-  return toNoteCheck(await askForStructured(checkRequest(request, homographs), messages), request);
+  return toNoteCheck(await askForStructured(checkPrompt(request, homographs), messages), request);
 }

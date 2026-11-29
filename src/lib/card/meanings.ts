@@ -27,6 +27,11 @@ export const PREPOSITION_CHOICES = [...GOVERNED_PREPOSITIONS, 'none'] as const;
 
 export type PrepositionChoice = (typeof PREPOSITION_CHOICES)[number];
 
+/** Pointed, as the card shows it. */
+export function prepositionLabel(choice: PrepositionChoice): string {
+  return choice === 'none' ? 'None' : POINTED_PREPOSITIONS[choice];
+}
+
 // A meaning as the editor holds it. The English is plain text, not HTML. Only a verb's meaning
 // takes a preposition, absent until the human chooses one; another part of speech keeps it only so
 // switching back to a verb loses nothing, and never writes it.

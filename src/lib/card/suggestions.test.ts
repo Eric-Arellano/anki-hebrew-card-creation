@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import type { Suggestions } from '#lib/api/ai.ts';
+import type { Suggestions, SuggestRequest } from '#lib/api/ai.ts';
 import { type CardDraft, emptyCardDraft } from './draft.ts';
-import { filledBlanks, isUnreadSuggestion, suggestBlocker, suggestRequest } from './suggestions.ts';
+import {
+  filledBlanks,
+  isUnreadSuggestion,
+  suggestBlocker,
+  suggestRequest,
+  suggestRequestBlocker,
+} from './suggestions.ts';
 
 // As `/api/ai/suggest` answers for סֵפֶר, from the captured reply in `tests/fixtures/claude/`.
 const seferSuggestions: Suggestions = {
@@ -11,6 +17,14 @@ const seferSuggestions: Suggestions = {
     { hebrew: 'הספרים על המדף', english: 'the books are on the shelf' },
   ],
   readingContext: 'קראתי ספר',
+};
+
+const seferRequest: SuggestRequest = {
+  word: 'ספר',
+  pointed: 'סֵפֶר',
+  partOfSpeech: 'noun',
+  meanings: [{ english: 'book' }],
+  forms: [],
 };
 
 const newBook = { hebrew: 'ספר חדש.', english: 'A new book.' };
@@ -32,45 +46,61 @@ function seferDraft(changes: Partial<CardDraft> = {}): CardDraft {
   };
 }
 
-describe('suggestBlocker', () => {
-  test('asks for the word and a meaning first', () => {
-    expect(suggestBlocker(emptyCardDraft())).toBe('Type the word and a meaning first.');
+describe('suggestRequestBlocker', () => {
+  test('asks for the word first', () => {
+    expect(suggestRequestBlocker({ ...seferRequest, word: '' })).toBe(
+      'Type the word and a meaning first.',
+    );
   });
 
-  test('counts a meaning of only spaces as none', () => {
-    const draft = seferDraft();
-    expect(
-      suggestBlocker({ ...draft, inputs: { ...draft.inputs, meanings: [{ english: '  ' }] } }),
-    ).toBe('Type the word and a meaning first.');
+  test('asks for a meaning first', () => {
+    expect(suggestRequestBlocker({ ...seferRequest, meanings: [] })).toBe(
+      'Type the word and a meaning first.',
+    );
+  });
+
+  test('allows asking with the word and a meaning', () => {
+    expect(suggestRequestBlocker(seferRequest)).toBeUndefined();
   });
 
   describe('for a verb', () => {
-    function verbDraft(meanings: CardDraft['inputs']['meanings']): CardDraft {
-      const draft = seferDraft();
-      return {
-        ...draft,
-        inputs: { ...draft.inputs, word: 'לשמור', partOfSpeech: 'verb', meanings },
-      };
-    }
+    const lishmor: SuggestRequest = {
+      word: 'לשמור',
+      pointed: 'לִשְׁמֹר',
+      partOfSpeech: 'verb',
+      meanings: [{ english: 'to keep', preposition: 'את' }, { english: 'to guard' }],
+      forms: [],
+    };
 
     test('asks for each meaning’s preposition first', () => {
-      expect(
-        suggestBlocker(
-          verbDraft([{ english: 'to keep', preposition: 'את' }, { english: 'to guard' }]),
-        ),
-      ).toBe('Choose a preposition for each meaning first.');
+      expect(suggestRequestBlocker(lishmor)).toBe('Choose a preposition for each meaning first.');
     });
 
-    test('allows asking once every filled meaning has one', () => {
+    test('allows asking once every meaning has one', () => {
       expect(
-        suggestBlocker(verbDraft([{ english: 'to keep', preposition: 'את' }, { english: ' ' }])),
+        suggestRequestBlocker({
+          ...lishmor,
+          meanings: [
+            { english: 'to keep', preposition: 'את' },
+            { english: 'to guard', preposition: 'none' },
+          ],
+        }),
       ).toBeUndefined();
     });
+  });
+});
+
+describe('suggestBlocker', () => {
+  test('refuses what the request itself can’t ask', () => {
+    expect(suggestBlocker({ ...seferRequest, word: '' }, seferDraft())).toBe(
+      'Type the word and a meaning first.',
+    );
   });
 
   test('blocks once the examples and both hints are filled', () => {
     expect(
       suggestBlocker(
+        seferRequest,
         seferDraft({
           examples: [newBook],
           edits: { productionContext: 'something you read', readingContext: 'קראתי ספר' },
@@ -80,15 +110,22 @@ describe('suggestBlocker', () => {
   });
 
   test('allows asking while any of the three is blank', () => {
-    expect(suggestBlocker(seferDraft())).toBeUndefined();
+    expect(suggestBlocker(seferRequest, seferDraft())).toBeUndefined();
     expect(
-      suggestBlocker(seferDraft({ edits: { productionContext: 'a', readingContext: 'ב' } })),
-    ).toBeUndefined();
-    expect(
-      suggestBlocker(seferDraft({ examples: [newBook], edits: { productionContext: 'a' } })),
+      suggestBlocker(
+        seferRequest,
+        seferDraft({ edits: { productionContext: 'a', readingContext: 'ב' } }),
+      ),
     ).toBeUndefined();
     expect(
       suggestBlocker(
+        seferRequest,
+        seferDraft({ examples: [newBook], edits: { productionContext: 'a' } }),
+      ),
+    ).toBeUndefined();
+    expect(
+      suggestBlocker(
+        seferRequest,
         seferDraft({ examples: [newBook], edits: { productionContext: 'a', readingContext: ' ' } }),
       ),
     ).toBeUndefined();
