@@ -46,13 +46,15 @@ import SuggestButton from './fields/SuggestButton.svelte';
 import GrammarInputs from './grammar/GrammarInputs.svelte';
 import AudioInputs from './media/AudioInputs.svelte';
 import ImagesInput from './media/ImagesInput.svelte';
+import MeaningsInput from './meanings/MeaningsInput.svelte';
+import VerbMeaningPrepositions from './meanings/VerbMeaningPrepositions.svelte';
+import PartOfSpeechInput from './PartOfSpeechInput.svelte';
 import SaveBar from './save/SaveBar.svelte';
 import ChangedFrom from './ui/ChangedFrom.svelte';
 import Checkbox from './ui/Checkbox.svelte';
 import LinkChip from './ui/LinkChip.svelte';
 import Section from './ui/Section.svelte';
 import TextInput from './ui/TextInput.svelte';
-import MeaningsInput from './word/MeaningsInput.svelte';
 import DeckCheck from './word/DeckCheck.svelte';
 import DictionaryEntries from './word/DictionaryEntries.svelte';
 
@@ -236,8 +238,8 @@ onMount(checkAnki);
     <ConnectionStatus status={ankiStatus} problem={ankiProblem} onrecheck={checkAnki} />
   </header>
 
-  <!-- The word and its meanings come first, because they are all the lookups need, and the
-       lookups are where the niqqud, gender and forms below come from. -->
+  <!-- The word comes first, because it is all the lookups need, and picking a dictionary entry
+       chooses the part of speech, which decides what the meanings and grammar below ask for. -->
   <Section title="Word">
     <div class="grid items-start gap-4 sm:grid-cols-2">
       <TextInput
@@ -249,7 +251,6 @@ onMount(checkAnki);
         bind:value={draft.inputs.word}
         oninput={retype}
       />
-      <MeaningsInput bind:meanings={draft.inputs.meanings} held={marked?.inputs.meanings} />
     </div>
     <DeckCheck
       words={deckWords}
@@ -269,6 +270,28 @@ onMount(checkAnki);
     />
   </Section>
 
+  <Section title="Part of speech">
+    <PartOfSpeechInput
+      bind:partOfSpeech={draft.inputs.partOfSpeech}
+      held={marked && (marked.inputs.partOfSpeech ?? '')}
+      offered={choices.partOfSpeech}
+      unoffered={unoffered.partOfSpeech}
+    />
+  </Section>
+
+  <Section title="Meanings">
+    <MeaningsInput bind:meanings={draft.inputs.meanings} held={marked?.inputs.meanings} />
+    {#if draft.inputs.partOfSpeech === 'verb'}
+      <VerbMeaningPrepositions
+        bind:meanings={draft.inputs.meanings}
+        held={marked?.inputs.meanings}
+        word={draft.inputs.word}
+        pointed={draft.inputs.wordPointed}
+        candidate={picked?.candidate}
+      />
+    {/if}
+  </Section>
+
   <Section title="Grammar">
     {#snippet actions()}
       <LinkChip
@@ -282,7 +305,6 @@ onMount(checkAnki);
       held={marked?.inputs}
       {choices}
       {unoffered}
-      candidate={picked?.candidate}
       edits={draft.edits}
       {shownFields}
       onedit={setEdit}

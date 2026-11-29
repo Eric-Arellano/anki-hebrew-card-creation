@@ -490,12 +490,12 @@ describe('CardEditor', () => {
   describe('the help under the part of speech', () => {
     test('waits for a choice, then follows it', async () => {
       await renderConnectedEditor();
-      const forms = screen.getByRole('region', { name: 'Grammar' });
-      expect(forms.querySelector('p.hint')).toBeNull();
+      const section = screen.getByRole('region', { name: 'Part of speech' });
+      expect(section.querySelector('p.hint')).toBeNull();
       await choosePartOfSpeech('Adverb');
-      expect(forms.querySelector('p.hint')?.textContent).toContain('never changes');
+      expect(section.querySelector('p.hint')?.textContent).toContain('never changes');
       await choosePartOfSpeech('Phrase');
-      expect(forms.querySelector('p.hint')?.textContent).toContain('said as a whole');
+      expect(section.querySelector('p.hint')?.textContent).toContain('said as a whole');
     });
   });
 

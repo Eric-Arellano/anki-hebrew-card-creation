@@ -300,7 +300,7 @@ describe('CardEditor', () => {
 
     test('wait for a part of speech before the note fields', async () => {
       await renderConnectedEditor();
-      expect(sectionHeadings()).toEqual(['Word', 'Grammar', 'Media']);
+      expect(sectionHeadings()).toEqual(['Word', 'Part of speech', 'Meanings', 'Grammar', 'Media']);
     });
 
     test('come in workflow order', async () => {
@@ -308,6 +308,8 @@ describe('CardEditor', () => {
       await fillDag();
       expect(sectionHeadings()).toEqual([
         'Word',
+        'Part of speech',
+        'Meanings',
         'Grammar',
         'Media',
         'Hints and examples',

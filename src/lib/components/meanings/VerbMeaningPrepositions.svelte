@@ -11,7 +11,7 @@ import { verbMeaningsRequest } from '#lib/card/verb-meaning-suggestions.ts';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
 import { type GovernedPreposition, POINTED_PREPOSITIONS } from '#lib/hebrew/preposition.ts';
 import QuotedText from '../ui/QuotedText.svelte';
-import ChoiceChips from './ChoiceChips.svelte';
+import ChoiceChips from '../grammar/ChoiceChips.svelte';
 import ClaudeVerbMeanings from './ClaudeVerbMeanings.svelte';
 
 const OPTIONS = PREPOSITION_CHOICES.map((value) => ({ value, label: prepositionLabel(value) }));

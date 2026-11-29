@@ -17,6 +17,7 @@ let {
   offered = [],
   unoffered,
   clearable = false,
+  legendHidden = false,
 }: {
   legend: string;
   // Distinguishes this group's radios from any other group's on the page. One unique to this
@@ -37,6 +38,8 @@ let {
   // Whether the human may clear a choice, as for a verb's preposition they find they don't know.
   // It is still required to save.
   clearable?: boolean;
+  // Where a heading above already says it, so only a screen reader hears it.
+  legendHidden?: boolean;
 } = $props();
 
 const shownUnoffered = $derived(value === undefined ? unoffered : undefined);
@@ -56,7 +59,7 @@ function labelOf(option: T | ''): string {
       class="flex flex-wrap items-center gap-2"
       aria-describedby={shownUnoffered === undefined ? undefined : errorId}
     >
-      <legend class="required-mark mb-1">{legend}</legend>
+      <legend class={legendHidden ? 'sr-only' : 'required-mark mb-1'}>{legend}</legend>
       {#each options as option (option.value)}
         {@const isSuggested = suggested.includes(option.value)}
         <label
