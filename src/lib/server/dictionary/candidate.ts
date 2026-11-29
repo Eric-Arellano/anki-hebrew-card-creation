@@ -27,8 +27,9 @@ function toCandidate(db: DatabaseSync, lemma: Entry): DictionaryCandidate {
         partOfSpeech,
         noun: {
           gender: nounGender(facts.genders),
-          // A noun used in pairs, like `עַיִן`, may list only its dual.
-          plurals: facts.plurals.length > 0 ? facts.plurals : facts.duals,
+          // A noun used in pairs, like `עַיִן`, may list only its dual, and one like `כָּנָף` a
+          // plural too, `כְּנָפוֹת`, though the dual `כְּנָפַיִם` is what “wings” usually is.
+          plurals: uniquePointedText([...facts.plurals, ...facts.duals]),
           feminineSingulars: facts.feminines,
           femininePlurals: uniquePointedText([
             ...facts.femininePlurals,
