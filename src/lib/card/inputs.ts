@@ -28,16 +28,14 @@ import type { PartOfSpeech, PlainPartOfSpeech } from '#lib/note-type.ts';
 type WordInputs = { word: string; wordPointed: string };
 
 // As `formatRoot` writes it, or blank.
-type RootInputs = { root: string };
+type Root = string;
 
 export type CardInputs = WordInputs &
   (
-    | ({ partOfSpeech: 'verb'; verb: VerbInputs; meanings: VerbMeanings } & RootInputs)
-    | ({ meanings: Meanings } & (
-        | ({ partOfSpeech: 'noun'; noun: NounInputs } & RootInputs)
-        | ({ partOfSpeech: 'adjective'; adjective: AdjectiveInputs } & RootInputs)
-        | { partOfSpeech: PlainPartOfSpeech }
-      ))
+    | { partOfSpeech: 'noun'; meanings: Meanings; root: Root; noun: NounInputs }
+    | { partOfSpeech: 'verb'; meanings: VerbMeanings; root: Root; verb: VerbInputs }
+    | { partOfSpeech: 'adjective'; meanings: Meanings; root: Root; adjective: AdjectiveInputs }
+    | { partOfSpeech: PlainPartOfSpeech; meanings: Meanings }
   );
 
 // The inputs as the editor holds them while the human types: the part of speech starts unchosen,
@@ -151,28 +149,34 @@ export function holdsVerbPast({ partOfSpeech, verb }: CardInputsDraft): boolean 
 export function completeInputs(draft: CardInputsDraft): CardInputs | undefined {
   const { partOfSpeech, noun, verb, adjective, root, meanings: meaningLines, ...word } = draft;
   if (partOfSpeech === undefined || missingInputs(draft).length > 0) return undefined;
-  const rootInputs = { root: formatRoot(root) ?? '' };
-  if (partOfSpeech === 'verb') {
-    const verbInputs = completeVerb(verb);
-    const meanings = completeVerbMeanings(meaningLines);
-    return (
-      verbInputs && meanings && { ...word, ...rootInputs, meanings, partOfSpeech, verb: verbInputs }
-    );
-  }
-  const meanings = completeMeanings(meaningLines);
-  if (meanings === undefined) return undefined;
-  const card = { ...word, meanings };
+  const formattedRoot = formatRoot(root) ?? '';
   switch (partOfSpeech) {
     case 'noun': {
+      const meanings = completeMeanings(meaningLines);
       const nounInputs = completeNoun(noun);
-      return nounInputs && { ...card, ...rootInputs, partOfSpeech, noun: nounInputs };
+      return (
+        meanings &&
+        nounInputs && { ...word, partOfSpeech, meanings, root: formattedRoot, noun: nounInputs }
+      );
     }
-    case 'adjective':
-      return { ...card, ...rootInputs, partOfSpeech, adjective };
+    case 'verb': {
+      const meanings = completeVerbMeanings(meaningLines);
+      const verbInputs = completeVerb(verb);
+      return (
+        meanings &&
+        verbInputs && { ...word, partOfSpeech, meanings, root: formattedRoot, verb: verbInputs }
+      );
+    }
+    case 'adjective': {
+      const meanings = completeMeanings(meaningLines);
+      return meanings && { ...word, partOfSpeech, meanings, root: formattedRoot, adjective };
+    }
     case 'adverb':
     case 'preposition':
     case 'phrase':
-    case 'other':
-      return { ...card, partOfSpeech };
+    case 'other': {
+      const meanings = completeMeanings(meaningLines);
+      return meanings && { ...word, partOfSpeech, meanings };
+    }
   }
 }
