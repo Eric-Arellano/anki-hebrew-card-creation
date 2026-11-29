@@ -6,6 +6,7 @@ import {
   restoredThrough,
   textChange,
   withoutRow,
+  withRowMoved,
 } from './changed-from.ts';
 
 describe('textChange', () => {
@@ -128,6 +129,23 @@ describe('withoutRow', () => {
 
   test('clears the last row rather than removing it', () => {
     expect(withoutRow(['dog'], 0, () => '')).toEqual(['']);
+  });
+});
+
+describe('withRowMoved', () => {
+  test('moves a row up', () => {
+    expect(withRowMoved(['dog', 'hound', 'cur'], 1, -1)).toEqual(['hound', 'dog', 'cur']);
+  });
+
+  test('moves a row down', () => {
+    expect(withRowMoved(['dog', 'hound', 'cur'], 1, 1)).toEqual(['dog', 'cur', 'hound']);
+  });
+
+  describe('past either end', () => {
+    test('leaves the rows as they are', () => {
+      expect(withRowMoved(['dog', 'hound'], 0, -1)).toEqual(['dog', 'hound']);
+      expect(withRowMoved(['dog', 'hound'], 1, 1)).toEqual(['dog', 'hound']);
+    });
   });
 });
 

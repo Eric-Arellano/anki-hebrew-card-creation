@@ -55,7 +55,6 @@ const filled = $derived(
   {#each filled as { meaning, index } (meaning)}
     <ChoiceChips
       legend={meaning.english.trim()}
-      name="preposition-{index}"
       options={OPTIONS}
       suggested={dictionaryPrepositions}
       held={held && (held[index]?.preposition ?? '')}

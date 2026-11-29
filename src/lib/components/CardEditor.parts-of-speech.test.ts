@@ -208,6 +208,40 @@ describe('CardEditor', () => {
       });
     });
 
+    test('keeps each preposition with its meaning as the meanings are reordered', async () => {
+      const requests = await renderConnectedEditor();
+      await fillInputs({ word: 'לדבר', pointed: 'לְדַבֵּר', gloss: 'to talk with' });
+      await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
+      await typeInto(input('English meaning 2'), 'to speak');
+      await fillVerb("pi'el", '', 'דיבר');
+      for (const [meaning, preposition] of [
+        ['to talk with', 'עִם'],
+        ['to speak', 'None'],
+      ] as const) {
+        const group = screen.getByRole('group', { name: meaning });
+        await fireEvent.click(within(group).getByRole('radio', { name: preposition }));
+      }
+      await fireEvent.click(screen.getByRole('button', { name: 'Move English meaning 2 up' }));
+      for (const [meaning, preposition] of [
+        ['to speak', 'None'],
+        ['to talk with', 'עִם'],
+      ] as const) {
+        const group = screen.getByRole('group', { name: meaning });
+        expect(
+          within(group).getByRole('radio', { checked: true }).closest('label')?.textContent,
+        ).toContain(preposition);
+      }
+
+      await skipImage();
+      expect(await addToDeck(requests)).toMatchObject({
+        fields: {
+          Meanings:
+            '1. to speak<span class="no-prep"></span>' +
+            '<br>2. to talk with <span class="prep"><bdi lang="he">עִם</bdi></span>',
+        },
+      });
+    });
+
     test('starts with nothing chosen, and needs its preposition, past and binyan', async () => {
       await renderConnectedEditor();
       await fillInputs({ word: 'לראות', pointed: 'לִרְאוֹת', gloss: 'to see' });

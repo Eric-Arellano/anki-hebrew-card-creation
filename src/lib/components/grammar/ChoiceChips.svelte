@@ -4,9 +4,12 @@ import ChangedFrom from '../ui/ChangedFrom.svelte';
 import WiktionaryHas from '../ui/WiktionaryHas.svelte';
 import UnofferedValue from './UnofferedValue.svelte';
 
+const id = $props.id();
+const errorId = `${id}-error`;
+
 let {
   legend,
-  name,
+  name = id,
   options,
   value = $bindable(),
   held,
@@ -16,8 +19,10 @@ let {
   clearable = false,
 }: {
   legend: string;
-  // Distinguishes this group's radios from any other group's on the page.
-  name: string;
+  // Distinguishes this group's radios from any other group's on the page. One unique to this
+  // component is the default, which stays with it as a row moves, where an index would pass a
+  // checked radio's name to another group, and a browser unchecks one of them.
+  name?: string;
   options: readonly { value: T; label: string }[];
   // `undefined` until the human chooses, so nothing is chosen for them.
   value: T | undefined;
@@ -34,7 +39,6 @@ let {
   clearable?: boolean;
 } = $props();
 
-const errorId = $props.id();
 const shownUnoffered = $derived(value === undefined ? unoffered : undefined);
 // Compared by label, which is what the marker shows.
 const change = $derived(
