@@ -10,7 +10,14 @@ export type Checking =
 <script lang="ts">
 import { FIELDS } from '#lib/note-type.ts';
 
-let { checking }: { checking: Checking } = $props();
+let {
+  checking,
+  outdated,
+}: {
+  checking: Checking;
+  // The note has changed since Claude was asked about it.
+  outdated: boolean;
+} = $props();
 </script>
 
 <section
@@ -19,6 +26,9 @@ let { checking }: { checking: Checking } = $props();
   aria-busy={checking.kind === 'checking'}
   class="max-h-[30vh] basis-full overflow-y-auto border-l-2 border-violet-700 pl-3"
 >
+  {#if outdated && checking.kind !== 'checking'}
+    <p class="text-amber-400">You changed this word after Claude checked it.</p>
+  {/if}
   {#if checking.kind === 'checking'}
     <p class="hint flex items-center gap-2">
       <span

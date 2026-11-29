@@ -69,12 +69,18 @@ let saving: Saving = $state.raw({ kind: 'idle' });
 const id = $props.id();
 const checkCostId = `${id}-check-cost`;
 const checkOnlyCostId = `${id}-check-only-cost`;
+const checkAgainCostId = `${id}-check-again-cost`;
 
 // The last note Claude was asked about, serialized, and its answer. Asking about the same note
 // again reuses the answer, since each check costs money; only a failed one is asked again.
 let claude: { asked: string; checking: Checking } | undefined = $state.raw();
 let claudeController: AbortController | undefined;
 const claudeIsChecking = $derived(claude?.checking.kind === 'checking');
+// The human edited the note after Claude was asked about it, so its answer may no longer hold.
+const claudeOutdated = $derived.by(() => {
+  const check = noteToCheck();
+  return claude !== undefined && check !== undefined && claude.asked !== JSON.stringify(check);
+});
 
 async function askClaude(request: CheckRequest) {
   const asked = JSON.stringify(request);
@@ -124,6 +130,11 @@ const withoutCheckLabel = $derived(
 );
 // In a closure, since at the top level TypeScript narrows `saving` to its initial value.
 const cannotReview = $derived.by(() => blocker !== undefined || saving.kind === 'sending');
+// Checking again leads, since an edit made after Claude's answer is usually a fix worth checking.
+// Saving stays one click away for when the fix was Claude's own rewrite.
+const reviewOutdated = $derived.by(
+  () => saving.kind === 'reviewing' && saving.withClaude && claudeOutdated,
+);
 
 function noteToCheck(): CheckRequest | undefined {
   return partOfSpeech === undefined
@@ -152,6 +163,12 @@ function checkNow() {
   if (check === undefined || saving.kind === 'sending') return;
   saving = { kind: 'checked' };
   askClaude(check);
+}
+
+// Within a review, so fixing what Claude found and checking the fix doesn't start the review over.
+function checkAgain() {
+  const check = noteToCheck();
+  if (check !== undefined) askClaude(check);
 }
 
 // Only once Claude has answered, so its findings are seen before the note is saved. A failed
@@ -219,8 +236,10 @@ async function loadAgain() {
 function onkeydown(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
   event.preventDefault();
-  if (saving.kind === 'reviewing') confirm();
-  else review({ withClaude: claudeReady });
+  if (saving.kind === 'reviewing') {
+    if (reviewOutdated) checkAgain();
+    else confirm();
+  } else review({ withClaude: claudeReady });
 }
 
 function focus(element: HTMLElement) {
@@ -272,13 +291,26 @@ function focus(element: HTMLElement) {
       </dl>
     {/if}
     {#if saving.withClaude && claude !== undefined}
-      <ClaudeCheck checking={claude.checking} />
+      <ClaudeCheck checking={claude.checking} outdated={claudeOutdated} />
+    {/if}
+    {#if reviewOutdated}
+      <button
+        type="button"
+        class="button-primary"
+        aria-describedby={checkAgainCostId}
+        onclick={checkAgain}
+      >
+        Check again
+        <ClaudeCost id={checkAgainCostId} />
+      </button>
+      <kbd>⌘↵</kbd>
     {/if}
     <!-- Focused, so the Cmd+Enter that opened this step is followed by a deliberate second one.
-         A disabled button can't take focus, so it is focused once Claude answers. -->
+         A disabled button can't take focus, so it is focused once Claude answers. It stays
+         mounted while Check again leads, so an edit doesn't pull focus out of the field. -->
     <button
       type="button"
-      class="button-primary"
+      class={reviewOutdated ? undefined : 'button-primary'}
       disabled={blocker !== undefined || claudeIsChecking}
       title={claudeIsChecking ? 'Waiting for Claude to finish checking.' : undefined}
       {@attach claudeIsChecking ? undefined : focus}
@@ -286,7 +318,9 @@ function focus(element: HTMLElement) {
     >
       {heldNote === undefined ? 'Add to deck' : 'Save changes'}
     </button>
-    <kbd>⌘↵</kbd>
+    {#if !reviewOutdated}
+      <kbd>⌘↵</kbd>
+    {/if}
     <button
       type="button"
       onclick={() => {
@@ -333,7 +367,7 @@ function focus(element: HTMLElement) {
       </button>
     {/if}
     {#if saving.kind === 'checked' && claude !== undefined}
-      <ClaudeCheck checking={claude.checking} />
+      <ClaudeCheck checking={claude.checking} outdated={claudeOutdated} />
     {:else if saving.kind === 'added' || saving.kind === 'saved'}
       <p>{saving.kind === 'added' ? 'Added to the deck.' : 'Saved to Anki.'}</p>
       <!-- Focused, so Enter is all the next word takes. -->
