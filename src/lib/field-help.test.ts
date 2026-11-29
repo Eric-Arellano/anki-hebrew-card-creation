@@ -1,11 +1,31 @@
 import { describe, expect, test } from 'vitest';
 import { FIELDS, type FieldKey } from '#lib/note-type.ts';
-import { FIELD_HELP, fieldDisplay, quotedParts } from './field-help.ts';
+import {
+  FIELD_HELP,
+  type FieldHelp,
+  fieldDisplay,
+  type Guidance,
+  guidanceText,
+  isGuidance,
+  quotedParts,
+} from './field-help.ts';
 
 describe('FIELD_HELP', () => {
   const helpByPartOfSpeech = Object.entries(FIELD_HELP).flatMap(([key, help]) =>
-    typeof help === 'object' ? [[key as FieldKey, help] as const] : [],
+    isGuidance(help) ? [] : [[key as FieldKey, help] as const],
   );
+  const summaries = Object.values(FIELD_HELP)
+    .flatMap((help: FieldHelp): Guidance[] => (isGuidance(help) ? [help] : Object.values(help)))
+    .flatMap(({ summary }) => (summary === undefined ? [] : [summary]));
+
+  // A sentence's end may only come inside a quoted example, as in “נסענו ברכבת לחיפה.”
+  test.each(summaries)('gives a summary of one sentence: %s', (summary) => {
+    const unquoted = quotedParts(summary)
+      .filter((part) => !part.quoted)
+      .map((part) => part.text)
+      .join('');
+    expect(unquoted).toMatch(/^[^.?!]*[.?!]$/);
+  });
 
   test.each(helpByPartOfSpeech)(
     'gives %s help for exactly the parts of speech showing it',
@@ -29,9 +49,35 @@ describe('fieldDisplay', () => {
     });
   });
 
+  describe('for a part of speech the field has no help for', () => {
+    test('gives none', () => {
+      expect(fieldDisplay('forms', 'noun')).toEqual({ label: 'Other forms', help: undefined });
+    });
+  });
+
   describe('for a field the editor never shows', () => {
     test('gives only its name', () => {
       expect(fieldDisplay('root', 'verb')).toEqual({ label: 'Root' });
+    });
+  });
+});
+
+describe('guidanceText', () => {
+  test('joins the summary and the example', () => {
+    expect(guidanceText({ summary: 'Say it.', example: '“a” for b.' })).toBe(
+      'Say it. For example, “a” for b.',
+    );
+  });
+
+  describe('without an example', () => {
+    test('gives the summary', () => {
+      expect(guidanceText({ summary: 'Say it.' })).toBe('Say it.');
+    });
+  });
+
+  describe('without a summary', () => {
+    test('gives the example', () => {
+      expect(guidanceText({ example: '“a” for b.' })).toBe('For example, “a” for b.');
     });
   });
 });

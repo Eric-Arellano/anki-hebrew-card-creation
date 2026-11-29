@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { SuggestRequest } from '#lib/api/ai.ts';
-import { FIELD_HELP } from '#lib/field-help.ts';
+import { FIELD_HELP, guidanceText } from '#lib/field-help.ts';
 import { fakeClaude } from '#tests/fake-claude.ts';
 import suggestSefer from '#tests/fixtures/claude/suggest-sefer.json' with { type: 'json' };
 import type { Homograph } from './homographs.ts';
@@ -53,9 +53,9 @@ describe('suggestPrompt', () => {
     });
 
     test('gives the editor’s help for each field', () => {
-      expect(request.system).toContain(FIELD_HELP.examples.noun);
-      expect(request.system).toContain(FIELD_HELP.productionContext.noun);
-      expect(request.system).toContain(FIELD_HELP.readingContext.noun);
+      expect(request.system).toContain(guidanceText(FIELD_HELP.examples.noun));
+      expect(request.system).toContain(guidanceText(FIELD_HELP.productionContext.noun));
+      expect(request.system).toContain(guidanceText(FIELD_HELP.readingContext.noun));
     });
 
     test('asks for a reading context', () => {
@@ -84,8 +84,8 @@ describe('suggestPrompt', () => {
 
   test('gives the help for the part of speech', () => {
     const { system } = suggestPrompt(lishmor, []);
-    expect(system).toContain(FIELD_HELP.examples.verb);
-    expect(system).toContain(FIELD_HELP.productionContext.verb);
+    expect(system).toContain(guidanceText(FIELD_HELP.examples.verb));
+    expect(system).toContain(guidanceText(FIELD_HELP.productionContext.verb));
   });
 
   describe('for a verb', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { CheckRequest } from '#lib/api/ai.ts';
-import { FIELD_HELP, GROUP_HELP } from '#lib/field-help.ts';
+import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
 import { fromAnkiFields } from '#lib/note-type.ts';
 import { claudeMessage, fakeClaude, textBlock } from '#tests/fake-claude.ts';
 import checkKelevPlanted from '#tests/fixtures/claude/check-kelev-planted.json' with {
@@ -101,9 +101,9 @@ describe('checkPrompt', () => {
 
   test('judges against the editor’s help for the part of speech', () => {
     const { system } = checkPrompt({ ...kelev, partOfSpeech: 'verb' }, []);
-    expect(system).toContain(FIELD_HELP.examples.verb);
-    expect(system).toContain(FIELD_HELP.productionContext.verb);
-    expect(system).toContain(FIELD_HELP.readingContext.verb);
+    expect(system).toContain(guidanceText(FIELD_HELP.examples.verb));
+    expect(system).toContain(guidanceText(FIELD_HELP.productionContext.verb));
+    expect(system).toContain(guidanceText(FIELD_HELP.readingContext.verb));
     expect(system).toContain(GROUP_HELP['Unusual variants']);
   });
 

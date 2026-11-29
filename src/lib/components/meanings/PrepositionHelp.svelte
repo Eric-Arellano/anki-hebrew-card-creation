@@ -15,11 +15,11 @@ let {
   <p><QuotedText text={VERB_MEANING_PREPOSITION_HELP.lead} /></p>
   {#if suggested.length > 0}
     <p>
-      Wiktionary suggests
+      Wiktionary lists
       <bdi lang="he"
         >{suggested.map((preposition) => POINTED_PREPOSITIONS[preposition]).join(', ')}</bdi
       >
-      for this verb, but not for which meaning.
+      for this verb, but doesn't say for which meaning.
     </p>
   {/if}
   <details>

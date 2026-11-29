@@ -29,7 +29,7 @@ const formattedRoot = $derived(formatRoot(root));
       {#if formattedRoot === undefined}
         Type only the root's Hebrew letters, without niqqud.
       {:else}
-        Writes the root as <bdi lang="he">{formattedRoot}</bdi>.
+        Saved as <bdi lang="he">{formattedRoot}</bdi>.
       {/if}
     </p>
   {/if}

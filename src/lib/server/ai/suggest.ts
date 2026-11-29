@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import type { Suggestions, SuggestRequest } from '#lib/api/ai.ts';
 import type { Example } from '#lib/card/examples.ts';
-import { FIELD_HELP } from '#lib/field-help.ts';
+import { FIELD_HELP, guidanceText } from '#lib/field-help.ts';
 import { hasHebrewLetters } from '#lib/hebrew/letters.ts';
 import type { PartOfSpeech } from '#lib/note-type.ts';
 import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
@@ -94,7 +94,7 @@ export function suggestPrompt(
     '- Write the Hebrew of today’s Israel, as a native speaker says it, and without niqqud.\n' +
       '- Use the word in the sense its meanings give.\n' +
       '- Write plain text, with no HTML and no line breaks.',
-    `Examples: ${FIELD_HELP.examples[partOfSpeech]}\n` +
+    `Examples: ${guidanceText(FIELD_HELP.examples[partOfSpeech])}\n` +
       '- Write full sentences a native speaker would say in daily life, each about one thing: ' +
       'the word. Its sentence should show what the word means, and nothing else should compete ' +
       'with it for attention.\n' +
@@ -117,10 +117,10 @@ export function suggestPrompt(
       (partOfSpeech === 'verb' ? VERB_EXAMPLES : '') +
       '- End every sentence with `.`, `?` or `!`, in Hebrew and in English. Put the Hebrew in ' +
       '`hebrew`, and a natural English translation in `english`, without parentheses.',
-    `Production context: ${FIELD_HELP.productionContext[partOfSpeech]}\n${PRODUCTION_CONTEXT}`,
+    `Production context: ${guidanceText(FIELD_HELP.productionContext[partOfSpeech])}\n${PRODUCTION_CONTEXT}`,
     ...(withReading
       ? [
-          `Reading context: ${FIELD_HELP.readingContext[partOfSpeech]}\n` +
+          `Reading context: ${guidanceText(FIELD_HELP.readingContext[partOfSpeech])}\n` +
             'Write it in Hebrew, with no English, so it tells the word apart from the other ' +
             'words its spelling could be, which are listed with it. Answer null when you can’t.',
         ]

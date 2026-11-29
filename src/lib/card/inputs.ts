@@ -82,7 +82,7 @@ export const INPUT_NAMES: Readonly<Record<RequiredInput, string>> = {
   gender: 'gender',
   preposition: 'preposition',
   wordPointed: 'Hebrew word with niqqud',
-  unpointedPast: 'past (he) without niqqud',
+  unpointedPast: 'past for “he” without niqqud',
   binyan: 'binyan',
   root: 'root',
 };

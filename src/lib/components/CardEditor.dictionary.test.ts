@@ -211,14 +211,14 @@ describe('CardEditor', () => {
 
     expect(input('Hebrew word, without niqqud').value).toBe('לחכות');
     expect(input('Hebrew word, with niqqud').value).toBe('לְחַכּוֹת');
-    expect(input('Past (he), with niqqud').value).toBe('חִכָּה');
-    expect(input('Present (he), with niqqud').value).toBe('מְחַכֶּה');
-    expect(input('Future (he), with niqqud').value).toBe('יְחַכֶּה');
+    expect(input('Past for “he”, with niqqud').value).toBe('חִכָּה');
+    expect(input('Present for “he”, with niqqud').value).toBe('מְחַכֶּה');
+    expect(input('Future for “he”, with niqqud').value).toBe('יְחַכֶּה');
     expect((screen.getByRole('combobox', { name: 'Binyan' }) as HTMLSelectElement).value).toBe(
       "pi'el",
     );
     expect(input('Root, like דבר or ד.ב.ר').value).toBe('ח־כ־ה');
-    expect(screen.getByText(/Wiktionary suggests/).textContent).toContain('לְ־');
+    expect(screen.getByText(/Wiktionary lists/).textContent).toContain('לְ־');
     await typeInto(input('English meaning'), 'to wait');
     expect(chosenPreposition('to wait')).toBeUndefined();
     const suggested = screen.getByRole('group', { name: 'Wiktionary suggests' });
@@ -265,10 +265,10 @@ describe('CardEditor', () => {
         lookup: found({ ...chika, verb: { ...chika.verb, futures: ['יַחֲדֹר', 'יַחְדֹּר'] } }),
       });
       await pick('חדר', 'חִכָּה');
-      expect(input('Future (he), with niqqud').value).toBe('');
+      expect(input('Future for “he”, with niqqud').value).toBe('');
 
       await fireEvent.click(screen.getByRole('button', { name: 'יַחְדֹּר' }));
-      expect(input('Future (he), with niqqud').value).toBe('יַחְדֹּר');
+      expect(input('Future for “he”, with niqqud').value).toBe('יַחְדֹּר');
     });
   });
 
@@ -279,9 +279,9 @@ describe('CardEditor', () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Choose another' }));
       await choosePartOfSpeech('Verb');
 
-      expect(input('Past (he), with niqqud').value).toBe('');
-      expect(input('Present (he), with niqqud').value).toBe('');
-      expect(input('Future (he), with niqqud').value).toBe('');
+      expect(input('Past for “he”, with niqqud').value).toBe('');
+      expect(input('Present for “he”, with niqqud').value).toBe('');
+      expect(input('Future for “he”, with niqqud').value).toBe('');
     });
   });
 

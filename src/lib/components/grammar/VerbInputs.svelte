@@ -52,7 +52,7 @@ function setBinyan(value: Binyan | '') {
     <!-- A verb without an infinitive goes by its past, so the word's own inputs hold it. -->
     {#if hasInfinitive(verb.binyan)}
       <TextInput
-        label="Past (he), with niqqud"
+        label="Past for “he”, with niqqud"
         lang="he"
         required={false}
         choices={choices.past}
@@ -61,7 +61,7 @@ function setBinyan(value: Binyan | '') {
       />
       <div class="grid content-start gap-1">
         <TextInput
-          label="Past (he), without niqqud"
+          label="Past for “he”, without niqqud"
           lang="he"
           choices={choices.unpointedPast}
           held={held?.unpointedPast}
@@ -75,7 +75,7 @@ function setBinyan(value: Binyan | '') {
       </div>
     {/if}
     <TextInput
-      label="Present (he), with niqqud"
+      label="Present for “he”, with niqqud"
       lang="he"
       required={false}
       choices={choices.present}
@@ -83,7 +83,7 @@ function setBinyan(value: Binyan | '') {
       bind:value={verb.present}
     />
     <TextInput
-      label="Future (he), with niqqud"
+      label="Future for “he”, with niqqud"
       lang="he"
       required={false}
       choices={choices.future}
