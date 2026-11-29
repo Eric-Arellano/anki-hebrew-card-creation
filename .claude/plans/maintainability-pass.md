@@ -7,12 +7,11 @@ infinitive, #122–#134) added a third Claude feature, Suggest meanings, and a s
 Each was built beside the two features already there, so the code now has two names for the same
 kind of function, two copies of the Claude button, and a rule the suggest route re-implements
 instead of sharing, as the verb-meanings route already does. The docs that say what reaches
-Anthropic don't mention the new request. One rule about reading `Audio` was written with a
-narrower predicate than the two places that write it.
+Anthropic don't mention the new request.
 
 The rest held up. The last pass (#98–#108) left the layering and the tests in good shape, and
-little of this pass is structural. Only PR 1 changes behaviour: a reviewer should read every other
-PR as "moved, renamed, merged or said more exactly", and nothing else.
+little of this pass is structural. No PR changes behaviour: a reviewer should read each as
+"moved, renamed, merged or said more exactly", and nothing else.
 
 ## Decisions
 
@@ -44,21 +43,7 @@ PR as "moved, renamed, merged or said more exactly", and nothing else.
   - **Splitting `card/prefill.ts` per part of speech.** It is still one switch, and the verb arm
     has settled.
 
-## PR 1: A verb without an infinitive reads `Audio` as one recording
-
-`draftFromNote` reads two recordings for any verb (`recordingsFrom(sounds, isVerb)` in
-`card/from-note.ts`), while `stillNeeded` and `noteFields` count a past's recording only when the
-binyan has an infinitive (`holdsVerbPast` in `card/inputs.ts`). So a pu'al verb whose `Audio`
-names two recordings loads the second into a box the editor never shows, and the next save drops
-it, with only the review's before and after to say so. That breaks the file's own rule: "a field
-naming more than the note has forms for fills none".
-
-- Build `inputs` first, then pass `holdsVerbPast(inputs)` to `recordingsFrom`, so one predicate
-  decides in all three places. Rename its parameter `withVerbPast`, the name `to-note.ts` uses.
-- Test in `card/from-note.test.ts`, under "for Audio naming two recordings": a pu'al verb attaches
-  none.
-
-## PR 2: The Claude features, named and guarded alike
+## PR 1: The Claude features, named and guarded alike
 
 - **Prompt builders:** `suggestionRequest` → `suggestPrompt` (`server/ai/suggest.ts`), and
   `checkRequest` → `checkPrompt` (`server/ai/check.ts`). Update their tests' `describe`s.
@@ -85,7 +70,7 @@ naming more than the note has forms for fills none".
 - After the renames, `git grep` for `suggestionRequest`, `checkRequest(` and `CHOOSE_PREPOSITIONS`
   across `src/`, `tests/` and `evals/` finds only the route test's own local helper, if anything.
 
-## PR 3: One arm per part of speech in `CardInputs`, and a test helper that shadows none
+## PR 2: One arm per part of speech in `CardInputs`, and a test helper that shadows none
 
 - `CardInputs` in `card/inputs.ts` nests a union inside a union, so the verb's `VerbMeanings`
   and the rest's `Meanings` sit at different depths. Make it one arm per part of speech, each
@@ -99,8 +84,7 @@ naming more than the note has forms for fills none".
 
 - Each PR: `npm run lint && npm run check && npm test`, and `svelte-autofixer` on each Svelte file
   touched until it reports nothing. No test reaches the network, a real Anki or the real API.
-- PR 1: the new test fails before the change and passes after it.
-- PR 2: by hand under `npm run dev`, a noun shows Suggest with Claude and a verb shows Suggest
+- PR 1: by hand under `npm run dev`, a noun shows Suggest with Claude and a verb shows Suggest
   meanings with Claude, both as before, with the button disabled and its blocker shown until the
   inputs allow asking. Don't click either button, or Check and add, since each calls Claude.
 - Before each commit, read `git status` and the diff for secrets, absolute home paths and anything
