@@ -205,6 +205,15 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
       'one of its forms, or a Reading context that translates the word. A Reading context that ' +
       'reads just as well as one of the other words the spelling could be, when those are ' +
       'listed, fails too.\n' +
+      '- A Production context that doesn’t tell the word apart from another Hebrew word, ' +
+      'because it only restates or rewords the Meanings, like “the everyday word for a dog” for ' +
+      '“dog”, or only says which sense of the English is meant. ' +
+      'Say in the problem where it belongs instead, with no rewrite: a sense of the English goes ' +
+      'in brackets in its meaning, like “bank (for money)”, since every card shows the Meanings.\n' +
+      '- A meaning whose English has another sense just as everyday, which Hebrew says with ' +
+      'another word, when nothing in its brackets or the Production context says which is meant. ' +
+      'For בנק, “bank” alone could be a river bank, which is גדה, so its rewrite is “bank (for ' +
+      'money)”. The rewrite is the meaning with the sense in brackets.\n' +
       '- A variant whose answer doesn’t answer its prompt.\n' +
       '- A Gender or Binyan that an example contradicts, like an adjective agreeing as if the ' +
       'noun were the other gender. Report it under the field you think is wrong.\n' +
@@ -219,6 +228,10 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
       'and the choice of examples.\n' +
       '- A meaning that is right, however it is worded, and any meaning left out. The learner ' +
       'lists only the meanings they want to learn.\n' +
+      '- A meaning without brackets that no one would misread, such as:\n' +
+      '  - “plate”, since a dish is what most people think of first.\n' +
+      '  - “train” for a noun, since its other sense is a verb.\n' +
+      '  - “logic, sense”, since “logic” shows which sense is meant.\n' +
       (isVerb ? VERB_NON_FAULTS : '') +
       '- Spelling without niqqud, where the full and the defective spelling are both in use.',
 

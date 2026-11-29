@@ -173,7 +173,7 @@ export const CHECK_CASES: CheckCase[] = [
     {
       word: 'לשאול',
       wordPointed: 'לִשְׁאֹל',
-      meanings: meanings(['to ask', 'את']),
+      meanings: meanings(['to ask (a question)', 'את']),
       binyan: "pa'al",
       root: 'ש־א־ל',
       examples: examples(
@@ -614,6 +614,69 @@ export const CHECK_CASES: CheckCase[] = [
     },
     ['examples'],
   ),
+  // The meanings and hints of these are from the human's notes, but for חבר's hint, which Claude
+  // suggested and the human removed, and its meanings, from which “girlfriend” is cut, since
+  // that is חברה and a fault of its own.
+  note(
+    'oto, the sense in brackets',
+    'noun',
+    { word: 'אוטו', wordPointed: 'אוֹטוֹ', meanings: 'car (colloquial)' },
+    [],
+  ),
+  note(
+    'ima, a hint against another word',
+    'noun',
+    {
+      word: 'אמא',
+      wordPointed: 'אִמָּא',
+      meanings: 'mother',
+      productionContext:
+        'the everyday word you call or talk about your mom with, not the formal term',
+    },
+    [],
+  ),
+  note(
+    'eifo, a hint against another word',
+    'adverb',
+    {
+      word: 'איפה',
+      wordPointed: 'אֵיפֹה',
+      meanings: 'where',
+      productionContext: 'asking about location, not direction',
+    },
+    [],
+  ),
+  note(
+    'rakevet, a noun with a verb homonym',
+    'noun',
+    { word: 'רכבת', wordPointed: 'רַכֶּבֶת', meanings: 'train' },
+    [],
+  ),
+  note(
+    'bank, a hint that explains the English',
+    'noun',
+    {
+      word: 'בנק',
+      wordPointed: 'בַּנְק',
+      meanings: 'bank (finances)',
+      productionContext: 'a place for money, not the side of a river',
+    },
+    ['productionContext'],
+  ),
+  note(
+    'chaver, a hint that restates the Meanings',
+    'noun',
+    {
+      word: 'חבר',
+      wordPointed: 'חָבֵר',
+      meanings: '1. friend<br>2. companion<br>3. boyfriend',
+      productionContext: 'the everyday word for a friend, which also means boyfriend',
+    },
+    ['productionContext'],
+  ),
+  note('bank, a bare meaning', 'noun', { word: 'בנק', wordPointed: 'בַּנְק', meanings: 'bank' }, [
+    'meanings',
+  ]),
 ];
 
 // A verb's meanings are given with their prepositions, and any other word's as its English alone.
