@@ -13,6 +13,13 @@ export function productionTov({
   return gender === 'f' ? 'טובה' : 'טוב';
 }
 
+const POINTED_TOV = { טוב: 'טוֹב', טובה: 'טוֹבָה', טובים: 'טוֹבִים', טובות: 'טוֹבוֹת' } as const;
+
+/** `productionTov` with niqqud. */
+export function pointedProductionTov(noun: { gender: Gender; pluralOnly: boolean }) {
+  return POINTED_TOV[productionTov(noun)];
+}
+
 /** Whether `tov` is what `productionTov` gives a noun that is only plural. */
 export function isPluralTov(tov: string): boolean {
   return tov === 'טובים' || tov === 'טובות';

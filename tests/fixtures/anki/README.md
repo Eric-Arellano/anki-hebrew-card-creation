@@ -8,5 +8,5 @@ Replies from my own AnkiConnect, saved as it returned them (the `result` of each
 - `notes-info-mechonit-oto.json`: `notesInfo` for מכונית and אוטו, two words for “car”.
 - `notes-info-ima.json`: `notesInfo` for אמא, whose `Examples` holds two rows.
 - `notes-info-lalechet.json`: `notesInfo` for ללכת, saved by the app with a preposition for each
-  meaning: לְ־ for one, None for two.
+  meaning, לְ־ and מִ־ for two and None for two, before `Answer pointed` was filled.
 - `model-field-names-hebrew.json`: `modelFieldNames` for the `Hebrew` note type.

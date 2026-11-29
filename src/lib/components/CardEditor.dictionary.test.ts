@@ -82,6 +82,7 @@ describe('CardEditor', () => {
         'Word pointed': 'כֶּלֶב',
         Meanings: 'dog',
         Answer: 'כלב טוב',
+        'Answer pointed': 'כֶּלֶב טוֹב',
         'Part of speech': 'noun',
         Gender: 'm',
         Forms: 'f: כַּלְבָּה<br>m.pl: כְּלָבִים<br>f.pl: כְּלָבוֹת',

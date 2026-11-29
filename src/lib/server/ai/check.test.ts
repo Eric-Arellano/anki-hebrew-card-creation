@@ -14,7 +14,7 @@ import { PREPOSITION_RULES } from './verb-meanings.ts';
 // כלב as Anki holds it, with an image and audio, and an image in its variant's prompt.
 const kelev: CheckRequest = { partOfSpeech: 'noun', fields: fromAnkiFields(realNote('כלב')) };
 
-// ללכת as Anki holds it, a meaning with לְ־ and two with none.
+// ללכת as Anki holds it, two meanings with a preposition and two with none.
 const lalechet: CheckRequest = { partOfSpeech: 'verb', fields: fromAnkiFields(realNote('ללכת')) };
 
 const kelevWithExamples: CheckRequest = {
@@ -64,7 +64,7 @@ describe('fieldTexts', () => {
   describe('when the note is a verb', () => {
     test('gives each meaning numbered, with its preposition in brackets', () => {
       expect(fieldTexts(lalechet).meanings).toBe(
-        '1. to walk, go [ל]\n2. to happen, go on [none]\n3. to go away, depart [none]',
+        '1. to walk, go [ל]\n2. to happen, go on [none]\n3. to go away, depart [none]\n4. to go away from, leave (a place) [מ]',
       );
     });
   });
@@ -108,6 +108,16 @@ describe('checkRequest', () => {
   });
 
   describe('when the note is a verb', () => {
+    test('sends its past in its answer with niqqud, after the pointed word', () => {
+      const withPast = {
+        ...lalechet,
+        fields: { ...lalechet.fields, answerPointed: 'לָלֶכֶת הָלַךְ' },
+      };
+      expect(checkRequest(withPast, []).user).toContain(
+        'Word pointed: לָלֶכֶת\nAnswer pointed: לָלֶכֶת הָלַךְ\n',
+      );
+    });
+
     test('says what the brackets hold, by the rules the examples were written by', () => {
       const { system, user } = checkRequest(lalechet, []);
       expect(user).toContain('Meanings:\n  1. to walk, go [ל]\n  2. to happen, go on [none]');

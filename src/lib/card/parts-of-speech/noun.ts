@@ -1,5 +1,5 @@
 import { type FormLine, formsHtml } from '#lib/card/parts-of-speech/forms.ts';
-import { isPluralTov, productionTov } from '#lib/card/parts-of-speech/tov.ts';
+import { isPluralTov, pointedProductionTov, productionTov } from '#lib/card/parts-of-speech/tov.ts';
 import type { Gender } from '#lib/hebrew/gender.ts';
 import type { FieldValues } from '#lib/note-type.ts';
 
@@ -43,10 +43,15 @@ export function completeNoun({
     : { pluralOnly, gender, plural };
 }
 
-/** The fields a noun's inputs write, given `word` as Anki field HTML. */
-export function composeNounFields(word: string, noun: NounInputs): FieldValues {
+/** The fields a noun's inputs write, given `word` and `wordPointed` as Anki field HTML. */
+export function composeNounFields(
+  word: string,
+  wordPointed: string,
+  noun: NounInputs,
+): FieldValues {
   return {
     answer: `${word} ${productionTov(noun)}`,
+    answerPointed: `${wordPointed} ${pointedProductionTov(noun)}`,
     gender: noun.gender,
     forms: formsHtml(formLines(noun)),
   };

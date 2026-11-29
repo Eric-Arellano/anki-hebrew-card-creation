@@ -71,6 +71,7 @@ describe('CardEditor', () => {
               'Word pointed': 'דָּג',
               Meanings: 'fish',
               Answer: 'דג',
+              'Answer pointed': 'דָּג',
               'Part of speech': 'other',
               Examples:
                 '<bdi lang="he"><b>הדג</b> גדולה.</bdi><span class="sep"> — </span>' +

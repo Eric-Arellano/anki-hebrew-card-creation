@@ -38,6 +38,7 @@ describe('CardEditor', () => {
       'Word pointed': 'דָּג',
       Meanings: 'fish',
       Answer: 'דג',
+      'Answer pointed': 'דָּג',
       'Part of speech': 'other',
     };
 

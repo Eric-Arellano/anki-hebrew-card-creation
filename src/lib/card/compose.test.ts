@@ -35,7 +35,7 @@ function realFields(word: string, fields: readonly FieldKey[]) {
   return Object.fromEntries(fields.map((field) => [field, realField(word, field)]));
 }
 
-// Without `partOfSpeech`, which the real notes predate.
+// Without `partOfSpeech` and `answerPointed`, which the real notes predate.
 const NOUN_FIELDS = [
   'word',
   'wordPointed',
@@ -55,6 +55,7 @@ describe('composeFields', () => {
         wordPointed: 'דָּג',
         meanings: 'fish',
         answer: 'דג',
+        answerPointed: 'דָּג',
       });
     });
   });
@@ -76,6 +77,7 @@ describe('composeFields', () => {
           wordPointed: 'מַה נִּשְׁמַע',
           meanings: 'how are you?',
           answer: 'מה נשמע',
+          answerPointed: 'מַה נִּשְׁמַע',
         });
       });
     },
@@ -96,6 +98,7 @@ describe('composeFields', () => {
         wordPointed: 'חוּץ מִ־',
         meanings: 'except for',
         answer: 'חוץ מ',
+        answerPointed: 'חוּץ מִ־',
       });
     });
   });
@@ -129,9 +132,10 @@ describe('composeFields', () => {
         wordPointed: 'לְדַבֵּר',
         meanings: 'to speak <span class="prep"><bdi lang="he">עִם</bdi></span>',
         answer: 'לדבר דיבר',
+        answerPointed: 'לְדַבֵּר דִּבֵּר',
         binyan: "pi'el",
         root: 'ד־ב־ר',
-        forms: 'past: דִּבֵּר<br>pres: מְדַבֵּר<br>fut: יְדַבֵּר',
+        forms: 'pres: מְדַבֵּר<br>fut: יְדַבֵּר',
       });
     });
 
@@ -140,9 +144,9 @@ describe('composeFields', () => {
         expect(
           composeFields({
             ...ledaber,
-            verb: { ...noForms, binyan: "pi'el", past: 'דִּבֵּר', future: ' ' },
+            verb: { ...noForms, binyan: "pi'el", present: 'מְדַבֵּר', future: ' ' },
           }).forms,
-        ).toBe('past: דִּבֵּר');
+        ).toBe('pres: מְדַבֵּר');
       });
     });
 
@@ -152,16 +156,24 @@ describe('composeFields', () => {
       });
     });
 
+    describe('without its past', () => {
+      test('answers with the pointed infinitive alone', () => {
+        expect(
+          composeFields({ ...ledaber, verb: { ...noForms, binyan: "pi'el", past: ' ' } })
+            .answerPointed,
+        ).toBe('לְדַבֵּר');
+      });
+    });
+
     describe("in pu'al, which has no infinitive", () => {
       test('answers with the past alone', () => {
-        expect(
-          composeFields({
-            ...ledaber,
-            word: 'דובר',
-            wordPointed: 'דֻּבַּר',
-            verb: { binyan: "pu'al", past: 'דֻּבַּר', present: '', future: '' },
-          }).answer,
-        ).toBe('דובר');
+        const { answer, answerPointed } = composeFields({
+          ...ledaber,
+          word: 'דובר',
+          wordPointed: 'דֻּבַּר',
+          verb: { binyan: "pu'al", present: '', future: '' },
+        });
+        expect({ answer, answerPointed }).toEqual({ answer: 'דובר', answerPointed: 'דֻּבַּר' });
       });
     });
   });
@@ -191,6 +203,7 @@ describe('composeFields', () => {
         wordPointed: 'גָּדוֹל',
         meanings: 'big',
         answer: 'גדול',
+        answerPointed: 'גָּדוֹל',
         forms: 'f: גְּדוֹלָה<br>m.pl: גְּדוֹלִים<br>f.pl: גְּדוֹלוֹת',
         root: 'ג־ד־ל',
       });
@@ -210,6 +223,7 @@ describe('composeFields', () => {
       expect(composeFields(nounInputs({ ...masculine, plural: 'דָּגִים' }))).toEqual({
         ...realFields('דג', NOUN_FIELDS),
         partOfSpeech: 'noun',
+        answerPointed: 'דָּג טוֹב',
       });
     });
 
@@ -232,15 +246,16 @@ describe('composeFields', () => {
       ).toEqual({
         ...realFields('חתול', NOUN_FIELDS),
         partOfSpeech: 'noun',
+        answerPointed: 'חָתוּל טוֹב',
       });
     });
   });
 
   describe('for a noun', () => {
     describe.each([
-      ['f', 'דג טובה'],
-      ['mf', 'דג טוב'],
-    ] as const)('of gender %s', (gender, answer) => {
+      ['f', 'דג טובה', 'טוֹבָה'],
+      ['mf', 'דג טוב', 'טוֹב'],
+    ] as const)('of gender %s', (gender, answer, answerPointed) => {
       test(`answers ${answer} and labels its plural pl`, () => {
         expect(composeFields(nounInputs({ pluralOnly: false, gender, plural: 'דָּגִים' }))).toEqual({
           word: 'דג',
@@ -248,6 +263,7 @@ describe('composeFields', () => {
           wordPointed: 'דָּג',
           meanings: 'fish',
           answer,
+          answerPointed: `דָּג ${answerPointed}`,
           gender,
           forms: 'pl: דָּגִים',
           root: '',
@@ -280,6 +296,7 @@ describe('composeFields', () => {
           wordPointed: 'מַיִם',
           meanings: 'water',
           answer: 'מים טובים',
+          answerPointed: 'מַיִם טוֹבִים',
           gender: 'm',
           forms: '',
           root: 'מ־י־ם',
@@ -338,6 +355,7 @@ describe('composeFields', () => {
         wordPointed: 'דָּג',
         meanings: 'fish &amp; chips',
         answer: 'דג',
+        answerPointed: 'דָּג',
       });
     });
 
@@ -376,6 +394,7 @@ describe('composeFields', () => {
         wordPointed: '',
         meanings: '',
         answer: '',
+        answerPointed: '',
       });
     });
   });

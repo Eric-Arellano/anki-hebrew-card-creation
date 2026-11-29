@@ -20,10 +20,21 @@ export const connectedStatus: AnkiStatus = {
   },
 };
 
-/** כלב with its part of speech filled in, the one input the fixture lacks, and `fields` over it. */
+/**
+ * כלב with the part of speech and pointed answer the fixture predates filled in, as the app saves
+ * it, and `fields` over it.
+ */
 export function kelevNote(fields: Record<string, string> = {}): LoadedNote {
   const note = loadedNote('כלב');
-  return { ...note, fields: { ...note.fields, 'Part of speech': 'noun', ...fields } };
+  return {
+    ...note,
+    fields: {
+      ...note.fields,
+      'Part of speech': 'noun',
+      'Answer pointed': 'כֶּלֶב טוֹב',
+      ...fields,
+    },
+  };
 }
 
 // As the lookup answers for the fixture dictionary.
