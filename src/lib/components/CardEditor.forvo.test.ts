@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ForvoDownload, ForvoDownloads } from '#lib/api/forvo.ts';
 import {
   addToDeck,
+  choosePreposition,
   fillDag,
   fillInputs,
   fillVerb,
@@ -94,7 +95,7 @@ describe('CardEditor', () => {
         });
         await fillInputs({ word: 'ללכת', pointed: 'לָלֶכֶת', gloss: 'to go' });
         await fillVerb("pa'al", '', 'הלך');
-        await fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+        await choosePreposition('to go', 'None');
         await skipImage();
         expect(await attachedName()).toBe(lalechet);
         const pastBox = within(screen.getByRole('group', { name: 'Past audio' }));

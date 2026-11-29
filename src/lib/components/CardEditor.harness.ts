@@ -217,6 +217,24 @@ export async function choosePartOfSpeech(label: string) {
   await fireEvent.click(screen.getByRole('radio', { name: label }));
 }
 
+function prepositionSelect(meaning: string): HTMLSelectElement {
+  return screen.getByRole('combobox', { name: `Preposition for ${meaning}` }) as HTMLSelectElement;
+}
+
+/** Chooses a verb meaning's preposition by the label the select shows, or `Choose…` to clear it. */
+export async function choosePreposition(meaning: string, label: string) {
+  const select = prepositionSelect(meaning);
+  const option = [...select.options].find((each) => each.textContent?.trim() === label);
+  if (option === undefined) throw new Error(`No preposition labeled ${label}`);
+  await fireEvent.change(select, { target: { value: option.value } });
+}
+
+/** The label of a verb meaning's chosen preposition, or `undefined` while none is. */
+export function chosenPreposition(meaning: string): string | undefined {
+  const select = prepositionSelect(meaning);
+  return select.value === '' ? undefined : select.selectedOptions[0]?.textContent?.trim();
+}
+
 export async function chooseNoun(gender: string) {
   await choosePartOfSpeech('Noun');
   await fireEvent.click(screen.getByRole('radio', { name: gender }));

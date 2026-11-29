@@ -13,31 +13,22 @@ let {
   options,
   value = $bindable(),
   held,
-  suggested = [],
   offered = [],
   unoffered,
-  clearable = false,
   legendHidden = false,
 }: {
   legend: string;
-  // Distinguishes this group's radios from any other group's on the page. One unique to this
-  // component is the default, which stays with it as a row moves, where an index would pass a
-  // checked radio's name to another group, and a browser unchecks one of them.
+  // Distinguishes this group's radios from any other group's on the page.
   name?: string;
   options: readonly { value: T; label: string }[];
   // `undefined` until the human chooses, so nothing is chosen for them.
   value: T | undefined;
   // '' when unchosen.
   held?: Held<T | ''>;
-  // Options the dictionary suggests, marked but never chosen.
-  suggested?: readonly T[];
   // What the dictionary has where a note holds something else, offered beside the options.
   offered?: readonly T[];
   // What a loaded note holds that no option is, shown until the human chooses.
   unoffered?: string;
-  // Whether the human may clear a choice, as for a verb's preposition they find they don't know.
-  // It is still required to save.
-  clearable?: boolean;
   // Where a heading above already says it, so only a screen reader hears it.
   legendHidden?: boolean;
 } = $props();
@@ -61,13 +52,8 @@ function labelOf(option: T | ''): string {
     >
       <legend class={legendHidden ? 'sr-only' : 'required-mark mb-1'}>{legend}</legend>
       {#each options as option (option.value)}
-        {@const isSuggested = suggested.includes(option.value)}
         <label
-          class={[
-            'chip cursor-pointer has-checked:border-blue-600 has-checked:bg-blue-600 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-blue-400/40',
-            isSuggested && 'border-dashed border-blue-600',
-          ]}
-          title={isSuggested ? 'Suggested by Wiktionary' : undefined}
+          class="chip cursor-pointer has-checked:border-blue-600 has-checked:bg-blue-600 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-blue-400/40"
         >
           <input
             type="radio"
@@ -80,16 +66,6 @@ function labelOf(option: T | ''): string {
           {option.label}
         </label>
       {/each}
-      {#if clearable && value !== undefined}
-        <button
-          type="button"
-          class="text-sm"
-          aria-label="Clear {legend}"
-          onclick={() => (value = undefined)}
-        >
-          Clear
-        </button>
-      {/if}
       {#if shownUnoffered !== undefined}
         <UnofferedValue id={errorId} value={shownUnoffered} />
       {/if}

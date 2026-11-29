@@ -5,6 +5,7 @@ import type { Suggestions } from '#lib/api/ai.ts';
 import {
   chooseNoun,
   choosePartOfSpeech,
+  choosePreposition,
   exampleRows,
   fillInputs,
   heldReply,
@@ -180,7 +181,7 @@ describe('CardEditor', () => {
           'Choose a preposition for each meaning first.',
         ]);
 
-        await fireEvent.click(screen.getByRole('radio', { name: 'אֶת' }));
+        await choosePreposition('to keep', 'אֶת');
         await clickSuggest();
         expect(suggestRequests(requests).map(({ body }) => body)).toEqual([
           {

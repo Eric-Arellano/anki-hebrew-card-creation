@@ -113,7 +113,7 @@ describe('CardEditor', () => {
     test('marks each changed meaning, and restores it', async () => {
       await renderConnectedEditor({}, kelevNote());
       await typeInto(input('English meaning'), 'hound');
-      expect(markerAfter(input('English meaning').parentElement)).toBe('Was “dog” · Restore');
+      expect(markerAfter(input('English meaning'))).toBe('Was “dog” · Restore');
 
       await fireEvent.click(screen.getByRole('button', { name: 'Restore English meaning' }));
       expect(input('English meaning').value).toBe('dog');
@@ -124,8 +124,8 @@ describe('CardEditor', () => {
       await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
       await typeInto(input('English meaning 2'), 'hound');
 
-      expect(markerAfter(input('English meaning 2').parentElement)).toBe('Added');
-      expect(markerAfter(input('English meaning').parentElement)).toBeUndefined();
+      expect(markerAfter(input('English meaning 2'))).toBe('Added');
+      expect(markerAfter(input('English meaning'))).toBeUndefined();
     });
 
     test('marks each side of an example on its own', async () => {

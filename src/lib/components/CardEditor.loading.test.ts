@@ -4,6 +4,8 @@ import { describe, expect, test } from 'vitest';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   choosePartOfSpeech,
+  choosePreposition,
+  chosenPreposition,
   input,
   kelevNote,
   noteField,
@@ -71,29 +73,23 @@ describe('CardEditor', () => {
         '<br>2. to go<span class="no-prep"></span><br>3. to wait',
     });
 
-    function chosen(meaning: string) {
-      const group = screen.getByRole('group', { name: meaning });
-      return within(group)
-        .getAllByRole('radio')
-        .filter((radio) => (radio as HTMLInputElement).checked)
-        .map((radio) => radio.parentElement?.textContent?.trim());
-    }
-
     test('chooses each one’s preposition, or None, and leaves one with neither unchosen', async () => {
       await renderConnectedEditor({}, verb);
-      expect([chosen('to keep'), chosen('to go'), chosen('to wait')]).toEqual([
-        ['אֶת'],
-        ['None'],
-        [],
-      ]);
+      expect([
+        chosenPreposition('to keep'),
+        chosenPreposition('to go'),
+        chosenPreposition('to wait'),
+      ]).toEqual(['אֶת', 'None', undefined]);
       expect(screen.getByText('Still needed: preposition, binyan')).toBeTruthy();
     });
 
     test('marks a changed preposition with what the note held', async () => {
       await renderConnectedEditor({}, verb);
-      const group = screen.getByRole('group', { name: 'to keep' });
-      await fireEvent.click(within(group).getByRole('radio', { name: 'עַל' }));
-      expect(screen.getByRole('button', { name: 'Restore to keep' })).toBeTruthy();
+      await choosePreposition('to keep', 'עַל');
+      await fireEvent.click(
+        screen.getByRole('button', { name: 'Restore Preposition for to keep' }),
+      );
+      expect(chosenPreposition('to keep')).toBe('אֶת');
     });
   });
 

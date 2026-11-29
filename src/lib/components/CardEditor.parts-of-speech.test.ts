@@ -7,6 +7,8 @@ import {
   addToDeck,
   chooseNoun,
   choosePartOfSpeech,
+  choosePreposition,
+  chosenPreposition,
   fillInputs,
   fillVerb,
   input,
@@ -152,7 +154,7 @@ describe('CardEditor', () => {
       const requests = await renderConnectedEditor();
       await fillInputs({ word: 'לדבר', pointed: 'לְדַבֵּר', gloss: 'to speak' });
       await fillVerb("pi'el", 'ד.ב.ר', 'דיבר');
-      await fireEvent.click(screen.getByRole('radio', { name: 'עִם' }));
+      await choosePreposition('to speak', 'עִם');
       await typeInto(input('Past (he), with niqqud'), 'דִּבֵּר');
       await typeInto(input('Present (he), with niqqud'), 'מְדַבֵּר');
       await typeInto(input('Future (he), with niqqud'), 'יְדַבֵּר');
@@ -192,8 +194,7 @@ describe('CardEditor', () => {
         ['to talk about', 'עַל'],
         ['to speak', 'None'],
       ] as const) {
-        const group = screen.getByRole('group', { name: meaning });
-        await fireEvent.click(within(group).getByRole('radio', { name: preposition }));
+        await choosePreposition(meaning, preposition);
       }
 
       await skipImage();
@@ -218,19 +219,18 @@ describe('CardEditor', () => {
         ['to talk with', 'עִם'],
         ['to speak', 'None'],
       ] as const) {
-        const group = screen.getByRole('group', { name: meaning });
-        await fireEvent.click(within(group).getByRole('radio', { name: preposition }));
+        await choosePreposition(meaning, preposition);
       }
       await fireEvent.click(screen.getByRole('button', { name: 'Move English meaning 2 up' }));
-      for (const [meaning, preposition] of [
-        ['to speak', 'None'],
-        ['to talk with', 'עִם'],
-      ] as const) {
-        const group = screen.getByRole('group', { name: meaning });
-        expect(
-          within(group).getByRole('radio', { checked: true }).closest('label')?.textContent,
-        ).toContain(preposition);
-      }
+      expect(
+        screen
+          .getAllByRole('combobox', { name: /^Preposition for / })
+          .map((select) => select.getAttribute('aria-label')),
+      ).toEqual(['Preposition for to speak', 'Preposition for to talk with']);
+      expect([chosenPreposition('to speak'), chosenPreposition('to talk with')]).toEqual([
+        'None',
+        'עִם',
+      ]);
 
       await skipImage();
       expect(await addToDeck(requests)).toMatchObject({
@@ -246,9 +246,7 @@ describe('CardEditor', () => {
       await renderConnectedEditor();
       await fillInputs({ word: 'לראות', pointed: 'לִרְאוֹת', gloss: 'to see' });
       await choosePartOfSpeech('Verb');
-      expect(
-        screen.getAllByRole('radio', { checked: true }).map((radio) => radio.getAttribute('name')),
-      ).toEqual(['part-of-speech']);
+      expect(chosenPreposition('to see')).toBeUndefined();
       expect(
         screen.getByText('Still needed: preposition, past (he) without niqqud, binyan, image'),
       ).toBeTruthy();
@@ -259,7 +257,7 @@ describe('CardEditor', () => {
         const requests = await renderConnectedEditor();
         await fillInputs({ word: 'להגיד', pointed: 'לְהַגִּיד', gloss: 'to say' });
         await fillVerb("hif'il", '', 'אמר');
-        await fireEvent.click(screen.getByRole('radio', { name: 'אֶת' }));
+        await choosePreposition('to say', 'אֶת');
         await typeInto(input('Past (he), with niqqud'), 'הִגִּיד');
         expect(screen.getByText(/Doesn't spell/).textContent).toBe(
           "Doesn't spell הִגִּיד, the past with niqqud.",
@@ -277,7 +275,7 @@ describe('CardEditor', () => {
         const requests = await renderConnectedEditor();
         await fillInputs({ word: 'דובר', pointed: 'דֻּבַּר', gloss: 'to be spoken' });
         await fillVerb("pu'al", '');
-        await fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+        await choosePreposition('to be spoken', 'None');
         expect(screen.queryByLabelText('Past (he), with niqqud')).toBeNull();
         expect(screen.queryByLabelText('Past (he), without niqqud')).toBeNull();
 
@@ -293,7 +291,7 @@ describe('CardEditor', () => {
         const requests = await renderConnectedEditor();
         await fillInputs({ word: 'לדבר', pointed: 'לְדַבֵּר', gloss: 'to speak' });
         await fillVerb("pi'el", '', 'דיבר');
-        await fireEvent.click(screen.getByRole('radio', { name: 'עִם' }));
+        await choosePreposition('to speak', 'עִם');
 
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({ fields: { Root: '' } });
@@ -305,7 +303,7 @@ describe('CardEditor', () => {
         await renderConnectedEditor();
         await fillInputs({ word: 'לדבר', pointed: 'לְדַבֵּר', gloss: 'to speak' });
         await fillVerb("pi'el", 'דִּבֵּר', 'דיבר');
-        await fireEvent.click(screen.getByRole('radio', { name: 'אֶת' }));
+        await choosePreposition('to speak', 'אֶת');
         expect(screen.getByText(/Type only the root's Hebrew letters/)).toBeTruthy();
         expect(screen.getByText('Still needed: root, image')).toBeTruthy();
       });

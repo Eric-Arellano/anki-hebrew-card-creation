@@ -36,6 +36,7 @@ import {
   undoPrefill,
 } from '#lib/card/prefill.ts';
 import { suggestBlocker, suggestRequest } from '#lib/card/suggestions.ts';
+import { verbMeaningsRequest } from '#lib/card/verb-meaning-suggestions.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '#lib/note-type.ts';
@@ -46,8 +47,9 @@ import SuggestButton from './fields/SuggestButton.svelte';
 import GrammarInputs from './grammar/GrammarInputs.svelte';
 import AudioInputs from './media/AudioInputs.svelte';
 import ImagesInput from './media/ImagesInput.svelte';
+import ClaudeVerbMeanings from './meanings/ClaudeVerbMeanings.svelte';
 import MeaningsInput from './meanings/MeaningsInput.svelte';
-import VerbMeaningPrepositions from './meanings/VerbMeaningPrepositions.svelte';
+import PrepositionHelp from './meanings/PrepositionHelp.svelte';
 import PartOfSpeechInput from './PartOfSpeechInput.svelte';
 import SaveBar from './save/SaveBar.svelte';
 import ChangedFrom from './ui/ChangedFrom.svelte';
@@ -135,6 +137,16 @@ const lookup = $derived(
       ),
 );
 const choices = $derived(picked?.choices ?? {});
+// A verb's every meaning takes a preposition. The dictionary names them for few verbs, and for the
+// entry, not for a meaning.
+const prepositions = $derived(
+  draft.inputs.partOfSpeech !== 'verb'
+    ? undefined
+    : {
+        suggested:
+          picked?.candidate.partOfSpeech === 'verb' ? picked.candidate.verb.prepositions : [],
+      },
+);
 const deckWords = $derived([draft.inputs.word, ...(picked ? [picked.candidate.title] : [])]);
 const meanings = $derived(filledMeanings(draft.inputs.meanings).map(({ english }) => english));
 const sameMeaningQuery = $derived(JSON.stringify([meanings, deckWords]));
@@ -280,14 +292,25 @@ onMount(checkAnki);
   </Section>
 
   <Section title="Meanings">
-    <MeaningsInput bind:meanings={draft.inputs.meanings} held={marked?.inputs.meanings} />
-    {#if draft.inputs.partOfSpeech === 'verb'}
-      <VerbMeaningPrepositions
-        bind:meanings={draft.inputs.meanings}
-        held={marked?.inputs.meanings}
-        word={draft.inputs.word}
-        pointed={draft.inputs.wordPointed}
-        candidate={picked?.candidate}
+    {#if prepositions !== undefined}
+      <PrepositionHelp suggested={prepositions.suggested} />
+    {/if}
+    <MeaningsInput
+      bind:meanings={draft.inputs.meanings}
+      held={marked?.inputs.meanings}
+      {prepositions}
+    />
+    {#if prepositions !== undefined}
+      <ClaudeVerbMeanings
+        request={verbMeaningsRequest(
+          {
+            word: draft.inputs.word,
+            pointed: draft.inputs.wordPointed,
+            meanings: draft.inputs.meanings,
+          },
+          picked?.candidate,
+        )}
+        onuse={(used) => (draft.inputs.meanings = used)}
       />
     {/if}
   </Section>
