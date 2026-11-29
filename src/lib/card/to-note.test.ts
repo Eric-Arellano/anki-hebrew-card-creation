@@ -105,10 +105,38 @@ describe('noteFields', () => {
           composed: {},
           edits: {},
           shownFields: [],
-          media: media({ audio: recording }),
+          media: media({ audio: { word: recording, verbPast: undefined } }),
           storedAs: new Map([[recording.filename, 'pronunciation_he_דג-1.mp3']]),
         }),
       ).toEqual({ ...blankFields, Audio: '[sound:pronunciation_he_דג-1.mp3]' });
+    });
+
+    describe("with a verb's past recorded", () => {
+      const audio = {
+        word: { kind: 'stored', filename: 'pronunciation_he_ללכת.mp3' },
+        verbPast: { kind: 'stored', filename: 'pronunciation_he_הלך.mp3' },
+      } as const;
+
+      test("fills Audio with the word's and then the past's", () => {
+        expect(
+          noteFields({
+            composed: {},
+            edits: {},
+            shownFields: [],
+            withVerbPast: true,
+            media: media({ audio }),
+          }),
+        ).toEqual({
+          ...blankFields,
+          Audio: '[sound:pronunciation_he_ללכת.mp3][sound:pronunciation_he_הלך.mp3]',
+        });
+      });
+
+      test("leaves the past's out while the note holds no past", () => {
+        expect(
+          noteFields({ composed: {}, edits: {}, shownFields: [], media: media({ audio }) }),
+        ).toEqual({ ...blankFields, Audio: '[sound:pronunciation_he_ללכת.mp3]' });
+      });
     });
 
     describe('when a file is already in Anki', () => {
@@ -120,7 +148,10 @@ describe('noteFields', () => {
             shownFields: [],
             media: media({
               images: [{ kind: 'stored', filename: 'Synagogue_Plzen_087.JPG' }],
-              audio: { kind: 'stored', filename: 'pronunciation_he_בית_כנסת.mp3' },
+              audio: {
+                word: { kind: 'stored', filename: 'pronunciation_he_בית_כנסת.mp3' },
+                verbPast: undefined,
+              },
             }),
           }),
         ).toEqual({
@@ -155,15 +186,19 @@ describe('attachmentsToStore', () => {
     promptImages: { variant1Prompt: [second], variant2Prompt: [first] },
   };
 
+  const shownNotes = { shownFields: ['notes'], withVerbPast: false } as const;
+
   test('gives each file once, wherever else the note holds it', () => {
-    expect(attachmentsToStore(media, ['variant1Prompt', 'variant2Prompt'])).toEqual([
-      first,
-      second,
-    ]);
+    expect(
+      attachmentsToStore(media, {
+        shownFields: ['variant1Prompt', 'variant2Prompt'],
+        withVerbPast: false,
+      }),
+    ).toEqual([first, second]);
   });
 
   test("leaves out a hidden variant prompt's images", () => {
-    expect(attachmentsToStore(media, ['notes'])).toEqual([first]);
+    expect(attachmentsToStore(media, shownNotes)).toEqual([first]);
   });
 
   test('gives the audio too', () => {
@@ -172,18 +207,35 @@ describe('attachmentsToStore', () => {
       filename: 'pronunciation_he_דג.mp3',
       blob: new Blob(['mp3']),
     } as const;
-    expect(attachmentsToStore({ ...media, audio: recording }, ['notes'])).toEqual([
+    expect(
+      attachmentsToStore({ ...media, audio: { word: recording, verbPast: undefined } }, shownNotes),
+    ).toEqual([first, recording]);
+  });
+
+  test("gives the past's recording only while the note holds a past", () => {
+    const verbPast = {
+      kind: 'new',
+      filename: 'pronunciation_he_הלך.mp3',
+      blob: new Blob(['mp3']),
+    } as const;
+    const withPast = { ...media, audio: { word: undefined, verbPast } };
+    expect(attachmentsToStore(withPast, { ...shownNotes, withVerbPast: true })).toEqual([
       first,
-      recording,
+      verbPast,
     ]);
+    expect(attachmentsToStore(withPast, shownNotes)).toEqual([first]);
   });
 
   test('leaves out what Anki already holds', () => {
     const held = { kind: 'stored', filename: 'cat2-1024x676.jpg' } as const;
     expect(
       attachmentsToStore(
-        { ...media, images: [held, first], audio: { kind: 'stored', filename: 'a.mp3' } },
-        ['notes'],
+        {
+          ...media,
+          images: [held, first],
+          audio: { word: { kind: 'stored', filename: 'a.mp3' }, verbPast: undefined },
+        },
+        shownNotes,
       ),
     ).toEqual([first]);
   });

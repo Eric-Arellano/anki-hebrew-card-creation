@@ -21,7 +21,13 @@ import { attachmentsChange } from '#lib/card/changed-from.ts';
 import { draftFromNote, type NoteDraft } from '#lib/card/from-note.ts';
 import { wordUsage } from '#lib/card/parts-of-speech/forms.ts';
 import { attachmentsToStore, noteFields } from '#lib/card/to-note.ts';
-import { type CardInputsDraft, completeInputs, draftRoot, INPUT_NAMES } from '#lib/card/inputs.ts';
+import {
+  type CardInputsDraft,
+  completeInputs,
+  draftRoot,
+  holdsVerbPast,
+  INPUT_NAMES,
+} from '#lib/card/inputs.ts';
 import {
   type PrefillChoices,
   prefillBlanks,
@@ -31,7 +37,6 @@ import {
 } from '#lib/card/prefill.ts';
 import { suggestBlocker, suggestRequest } from '#lib/card/suggestions.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
-import type { Attachment } from '#lib/media/attach.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '#lib/note-type.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
@@ -39,7 +44,7 @@ import ConnectionStatus from './ConnectionStatus.svelte';
 import FieldGroup from './fields/FieldGroup.svelte';
 import SuggestButton from './fields/SuggestButton.svelte';
 import GrammarInputs from './grammar/GrammarInputs.svelte';
-import AudioInput from './media/AudioInput.svelte';
+import AudioInputs from './media/AudioInputs.svelte';
 import ImagesInput from './media/ImagesInput.svelte';
 import SaveBar from './save/SaveBar.svelte';
 import ChangedFrom from './ui/ChangedFrom.svelte';
@@ -107,7 +112,8 @@ const shownFields = $derived(shownGroups.flatMap((group) => group.fields));
 // The `Grammar` group sits with the word's forms, in their own section.
 const grammarFields = $derived(shownGroups.find(({ group }) => group === 'Grammar')?.fields ?? []);
 const sectionGroups = $derived(shownGroups.filter(({ group }) => group !== 'Grammar'));
-const attachments = $derived(attachmentsToStore(draft.media, shownFields));
+const withVerbPast = $derived(holdsVerbPast(draft.inputs));
+const attachments = $derived(attachmentsToStore(draft.media, { shownFields, withVerbPast }));
 const ankiProblem = $derived(ankiStatus && ankiStatusProblem(ankiStatus));
 const stillNeededMessage = $derived.by(() => {
   const needed = stillNeeded(draft);
@@ -170,10 +176,6 @@ function retype() {
   picked = undefined;
 }
 
-function recordings(audio: Attachment | undefined): Attachment[] {
-  return audio === undefined ? [] : [audio];
-}
-
 function setEdit(field: FieldKey, value: string) {
   draft.edits[field] = value;
 }
@@ -189,6 +191,7 @@ function ankiFields(storedAs: ReadonlyMap<string, string>) {
     },
     edits: draft.edits,
     shownFields,
+    withVerbPast,
     media: draft.media,
     storedAs,
   });
@@ -326,18 +329,12 @@ onMount(checkAnki);
           {/if}
         </ImagesInput>
       </ChangedFrom>
-      <ChangedFrom
-        label="Audio"
-        change={attachmentsChange(
-          marked && recordings(marked.media.audio),
-          recordings(draft.media.audio),
-          'recording',
-        )}
-        quoted={false}
-        onrestore={() => (draft.media.audio = baseline.media.audio)}
-      >
-        <AudioInput bind:audio={draft.media.audio} word={draft.inputs.word} />
-      </ChangedFrom>
+      <AudioInputs
+        bind:audio={draft.media.audio}
+        held={marked?.media.audio}
+        word={draft.inputs.word}
+        verbPast={withVerbPast ? draft.inputs.verb.unpointedPast : undefined}
+      />
     </div>
   </Section>
 

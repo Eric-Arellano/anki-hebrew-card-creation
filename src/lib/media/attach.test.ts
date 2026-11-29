@@ -3,10 +3,12 @@ import { describe, expect, test, vi } from 'vitest';
 import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
   audioAttachment,
+  boxForStrayRecording,
   encodeImages,
   imageFieldAt,
   isAudio,
   pastedFiles,
+  recordedFormAt,
   showingAttachment,
   withAttached,
 } from './attach.ts';
@@ -122,6 +124,50 @@ describe('imageFieldAt', () => {
   ])('names nothing for %s', (_, element) => {
     page();
     expect(imageFieldAt(element())).toBeUndefined();
+  });
+});
+
+describe('recordedFormAt', () => {
+  test('names the form of the box holding the element, however deep', () => {
+    document.body.innerHTML =
+      '<fieldset data-recorded-form="verbPast"><p><b id="inside"></b></p></fieldset>';
+    expect(recordedFormAt(document.getElementById('inside'))).toBe('verbPast');
+  });
+
+  test.each([
+    ['an element outside every box', '<p id="target"></p>'],
+    ['a box naming no form', '<fieldset data-recorded-form="other"><p id="target"></p></fieldset>'],
+  ])('names nothing for %s', (_, html) => {
+    document.body.innerHTML = html;
+    expect(recordedFormAt(document.getElementById('target'))).toBeUndefined();
+  });
+
+  test('names nothing for the window', () => {
+    expect(recordedFormAt(window)).toBeUndefined();
+  });
+});
+
+describe('boxForStrayRecording', () => {
+  describe('with one box', () => {
+    test.each([false, true])('picks it, filled or not (%s)', (filled) => {
+      expect(boxForStrayRecording([{ form: 'word', filled }])).toBe('word');
+    });
+  });
+
+  describe('with two boxes', () => {
+    test.each([
+      [false, true, 'word'],
+      [true, false, 'verbPast'],
+      [false, false, undefined],
+      [true, true, undefined],
+    ] as const)('with the word filled %s and the past %s, picks %s', (word, verbPast, picked) => {
+      expect(
+        boxForStrayRecording([
+          { form: 'word', filled: word },
+          { form: 'verbPast', filled: verbPast },
+        ]),
+      ).toBe(picked);
+    });
   });
 });
 

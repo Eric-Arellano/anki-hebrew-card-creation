@@ -142,6 +142,11 @@ export function missingInputs(draft: CardInputsDraft): RequiredInput[] {
   ];
 }
 
+/** Whether `draft`'s note holds a past: a verb's, while its binyan has an infinitive to go beside. */
+export function holdsVerbPast({ partOfSpeech, verb }: CardInputsDraft): boolean {
+  return partOfSpeech === 'verb' && hasInfinitive(verb.binyan);
+}
+
 /** `draft` as `CardInputs` once every required input is filled, else `undefined`. */
 export function completeInputs(draft: CardInputsDraft): CardInputs | undefined {
   const { partOfSpeech, noun, verb, adjective, root, meanings: meaningLines, ...word } = draft;

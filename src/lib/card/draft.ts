@@ -5,19 +5,24 @@ import { blankExample, type Example } from '#lib/card/examples.ts';
 import {
   type CardInputsDraft,
   emptyInputsDraft,
+  holdsVerbPast,
   INPUT_NAMES,
   missingInputs,
 } from '#lib/card/inputs.ts';
-import type { Attachment } from '#lib/media/attach.ts';
+import type { Attachment, RecordedForm } from '#lib/media/attach.ts';
 import type { FieldValues, VariantPrompt } from '#lib/note-type.ts';
+
+// A recording of each form the note quizzes: the word, and a verb's past, since neither form
+// predicts the other. Either may be blank.
+export type Recordings = Record<RecordedForm, Attachment | undefined>;
 
 export type MediaDraft = {
   images: Attachment[];
   noImage: boolean;
   // Kept while another part of speech hides the variants, as their text is.
   promptImages: Record<VariantPrompt, Attachment[]>;
-  // `Audio` holds one recording, as every note in the deck does.
-  audio: Attachment | undefined;
+  // The verb past's recording is kept while the note holds no past, as the past's inputs are.
+  audio: Recordings;
 };
 
 export type CardDraft = {
@@ -38,7 +43,7 @@ export function emptyCardDraft(): CardDraft {
       images: [],
       noImage: false,
       promptImages: { variant1Prompt: [], variant2Prompt: [] },
-      audio: undefined,
+      audio: { word: undefined, verbPast: undefined },
     },
   };
 }
@@ -48,7 +53,14 @@ export function stillNeeded({ inputs, media }: CardDraft): string[] {
   const missing = missingInputs(inputs).map((key) => INPUT_NAMES[key]);
   // Images are how the human learns, so skipping one is a choice they make, not a slip. It stays a
   // choice because a word like גם has nothing to picture, and a hard rule would force a junk image.
-  return media.images.length === 0 && !media.noImage ? [...missing, 'image'] : missing;
+  const image = media.images.length === 0 && !media.noImage ? ['image'] : [];
+  // `Audio`'s recordings are told apart by their order alone, so a past's alone would load again
+  // as the word's.
+  const audio =
+    holdsVerbPast(inputs) && media.audio.verbPast !== undefined && media.audio.word === undefined
+      ? ['audio']
+      : [];
+  return [...missing, ...image, ...audio];
 }
 
 // Plain objects and arrays by their contents, and anything else, like an attachment's blob, by

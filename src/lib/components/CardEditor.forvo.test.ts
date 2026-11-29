@@ -5,6 +5,8 @@ import type { ForvoDownload, ForvoDownloads } from '#lib/api/forvo.ts';
 import {
   addToDeck,
   fillDag,
+  fillInputs,
+  fillVerb,
   input,
   mediaRequests,
   renderConnectedEditor,
@@ -75,6 +77,34 @@ describe('CardEditor', () => {
         );
         expect(await attachedName()).toBe(DAG);
         expect(audioWidget().queryByRole('list', { name: 'Found in Downloads' })).toBeNull();
+      });
+    });
+
+    describe("for a verb's infinitive and past", () => {
+      test('attaches each to its own box, and adds them in order', async () => {
+        const lalechet = 'pronunciation_he_ללכת.mp3';
+        const halach = 'pronunciation_he_הלך.mp3';
+        const requests = await renderConnectedEditor({
+          forvoDownloads: (word) => ({
+            kind: 'found',
+            downloads: [lalechet, halach]
+              .filter((filename) => filename.includes(word))
+              .map((filename) => ({ filename, storeAs: filename })),
+          }),
+        });
+        await fillInputs({ word: 'ללכת', pointed: 'לָלֶכֶת', gloss: 'to go' });
+        await fillVerb("pa'al", '', 'הלך');
+        await fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+        await skipImage();
+        expect(await attachedName()).toBe(lalechet);
+        const pastBox = within(screen.getByRole('group', { name: 'Past audio' }));
+        expect((await pastBox.findByLabelText('Recording')).nextElementSibling?.textContent).toBe(
+          halach,
+        );
+
+        expect(await addToDeck(requests)).toMatchObject({
+          fields: { Audio: `[sound:${lalechet}][sound:${halach}]` },
+        });
       });
     });
 

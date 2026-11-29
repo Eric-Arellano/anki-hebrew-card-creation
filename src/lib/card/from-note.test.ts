@@ -8,7 +8,7 @@ import { composeFields } from './compose.ts';
 import { emptyCardDraft, type MediaDraft, stillNeeded } from './draft.ts';
 import { examplesToAnkiFieldHtml } from './examples.ts';
 import { draftFromNote } from './from-note.ts';
-import { type CardInputs, type CardInputsDraft, completeInputs } from './inputs.ts';
+import { type CardInputs, type CardInputsDraft, completeInputs, holdsVerbPast } from './inputs.ts';
 import { wordUsage } from './parts-of-speech/forms.ts';
 import { noteFields } from './to-note.ts';
 
@@ -41,6 +41,7 @@ function saved(
     },
     edits,
     shownFields: shownFields(completed.partOfSpeech),
+    withVerbPast: holdsVerbPast(changed),
     media,
   });
 }
@@ -55,6 +56,7 @@ function savedNew(
     composed: composeFields(inputs),
     edits,
     shownFields: shownFields(inputs.partOfSpeech),
+    withVerbPast: inputs.partOfSpeech === 'verb' && 'unpointedPast' in inputs.verb,
     media,
   });
 }
@@ -104,7 +106,7 @@ describe('draftFromNote', () => {
             ],
             variant2Prompt: [],
           },
-          audio: stored('pronunciation_he_כלב.mp3'),
+          audio: { word: stored('pronunciation_he_כלב.mp3'), verbPast: undefined },
         },
         unoffered: {},
       });
@@ -212,7 +214,10 @@ describe('draftFromNote', () => {
       images: [stored('a.jpg'), stored('b.JPG')],
       noImage: false,
       promptImages: { variant1Prompt: [stored('c.png')], variant2Prompt: [] },
-      audio: stored('pronunciation_he_דבר.mp3'),
+      audio: {
+        word: stored('pronunciation_he_דבר.mp3'),
+        verbPast: stored('pronunciation_he_דיבר.mp3'),
+      },
     };
 
     test.each<CardInputs>([
@@ -405,10 +410,31 @@ describe('draftFromNote', () => {
     });
   });
 
-  describe('for Audio naming several recordings', () => {
-    test('attaches none', () => {
-      const audio = `${soundToAnkiField('a.mp3')}${soundToAnkiField('b.mp3')}`;
-      expect(draftFromNote({ ...blankNote, Audio: audio }).media.audio).toBeUndefined();
+  describe('for Audio naming two recordings', () => {
+    const audio = `${soundToAnkiField('a.mp3')}${soundToAnkiField('b.mp3')}`;
+
+    test("reads a verb's as the word's and then the past's", () => {
+      expect(
+        draftFromNote({ ...blankNote, 'Part of speech': 'verb', Audio: audio }).media.audio,
+      ).toEqual({ word: stored('a.mp3'), verbPast: stored('b.mp3') });
+    });
+
+    test('attaches none for any other part of speech', () => {
+      expect(
+        draftFromNote({ ...blankNote, 'Part of speech': 'noun', Audio: audio }).media.audio,
+      ).toEqual({
+        word: undefined,
+        verbPast: undefined,
+      });
+    });
+  });
+
+  describe('for Audio naming three recordings', () => {
+    test('attaches none, even for a verb', () => {
+      const audio = ['a.mp3', 'b.mp3', 'c.mp3'].map(soundToAnkiField).join('');
+      expect(
+        draftFromNote({ ...blankNote, 'Part of speech': 'verb', Audio: audio }).media.audio,
+      ).toEqual({ word: undefined, verbPast: undefined });
     });
   });
 });

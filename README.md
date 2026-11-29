@@ -2,7 +2,7 @@
 
 A local helper for making Hebrew Anki cards. You type a word, and it does the rote part: lookup
 links, the pointed forms, the plural and gender fields, and a check for whether the word is
-already in your deck. Paste, drop or pick images and an MP3 recording, and it stores them in Anki
+already in your deck. Paste, drop or pick images and MP3 recordings, and it stores them in Anki
 when you click Add to deck. Open a note already in the deck and it saves your changes to it when
 you click Save changes, after showing what will change. It writes a note only when you click, and
 never deletes one; review and delete cards in Anki.

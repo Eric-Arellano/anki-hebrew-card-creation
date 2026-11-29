@@ -5,6 +5,8 @@ import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
   addToDeck,
   fillDag,
+  fillInputs,
+  fillVerb,
   mediaRequests,
   noteField,
   renderConnectedEditor,
@@ -33,6 +35,23 @@ function audioWidget() {
 
 function imagesWidget() {
   return within(screen.getByRole('group', { name: 'Images' }));
+}
+
+const LALECHET = new File(['infinitive'], 'pronunciation_he_ללכת.mp3', { type: 'audio/mpeg' });
+const HALACH = new File(['past'], 'pronunciation_he_הלך.mp3', { type: 'audio/mpeg' });
+
+async function fillLalechet() {
+  await fillInputs({ word: 'ללכת', pointed: 'לָלֶכֶת', gloss: 'to go' });
+  await fillVerb("pa'al", '', 'הלך');
+  await fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+}
+
+function box(name: 'Audio' | 'Past audio') {
+  return screen.getByRole('group', { name });
+}
+
+function attachedIn(name: 'Audio' | 'Past audio') {
+  return within(box(name)).queryByLabelText('Recording')?.nextElementSibling?.textContent;
 }
 
 function player() {
@@ -102,7 +121,7 @@ describe('CardEditor', () => {
         await renderConnectedEditor();
         await drop([mp3, new File(['mp3'], 'other.mp3', { type: 'audio/mpeg' })]);
         expect(audioWidget().getByRole('alert').textContent).toBe(
-          'A note holds one recording. Attach just one.',
+          'Attach one recording at a time.',
         );
         expect(player()).toBeNull();
       });
@@ -157,6 +176,81 @@ describe('CardEditor', () => {
           body: { filename: FILENAME, data: btoa('mp3 bytes') },
         },
       ]);
+    });
+  });
+
+  describe('for a verb with an infinitive', () => {
+    test('offers a box for the past, searching Forvo for it', async () => {
+      await renderConnectedEditor();
+      await fillLalechet();
+      expect(
+        within(box('Past audio')).getByRole('link', { name: /Forvo/ }).getAttribute('href'),
+      ).toBe(`https://forvo.com/word/${encodeURIComponent('הלך')}/#he`);
+    });
+
+    test('takes a drop on a box into that box', async () => {
+      await renderConnectedEditor();
+      await fillLalechet();
+      await drop([HALACH], box('Past audio'));
+      expect(attachedIn('Past audio')).toBe(HALACH.name);
+      expect(attachedIn('Audio')).toBeUndefined();
+    });
+
+    test('takes a drop elsewhere into the one box still empty', async () => {
+      await renderConnectedEditor();
+      await fillLalechet();
+      await drop([LALECHET], box('Audio'));
+      await drop([HALACH]);
+      expect(attachedIn('Past audio')).toBe(HALACH.name);
+    });
+
+    test.each([
+      ['both boxes are empty', [], 'Which recording is it? Drop it on Audio or Past audio.'],
+      [
+        'both boxes are full',
+        [LALECHET, HALACH],
+        'Both recordings are attached. Drop it on the one it replaces.',
+      ],
+    ])('refuses a drop elsewhere when %s', async (_, held, refusal) => {
+      await renderConnectedEditor();
+      await fillLalechet();
+      const [word, past] = held;
+      if (word && past) {
+        await drop([word], box('Audio'));
+        await drop([past], box('Past audio'));
+      }
+      await drop([new File(['other'], 'other.mp3', { type: 'audio/mpeg' })]);
+      expect(screen.getByRole('alert').textContent).toBe(refusal);
+      expect(attachedIn('Audio')).toBe(word?.name);
+      expect(attachedIn('Past audio')).toBe(past?.name);
+    });
+
+    test("adds the word's recording and then the past's", async () => {
+      const requests = await renderConnectedEditor();
+      await fillLalechet();
+      await skipImage();
+      await drop([HALACH], box('Past audio'));
+      await drop([LALECHET], box('Audio'));
+      expect(await addToDeck(requests)).toMatchObject({
+        fields: { Audio: `[sound:${LALECHET.name}][sound:${HALACH.name}]` },
+      });
+    });
+
+    test("needs the word's recording before the past's", async () => {
+      await renderConnectedEditor();
+      await fillLalechet();
+      await skipImage();
+      await drop([HALACH], box('Past audio'));
+      expect(screen.getByText('Still needed: audio')).toBeTruthy();
+    });
+  });
+
+  describe('for a verb without an infinitive', () => {
+    test('offers no box for the past', async () => {
+      await renderConnectedEditor();
+      await fillInputs({ word: 'דובר', pointed: 'דֻּבַּר', gloss: 'to be spoken' });
+      await fillVerb("pu'al", '');
+      expect(screen.queryByRole('group', { name: 'Past audio' })).toBeNull();
     });
   });
 });

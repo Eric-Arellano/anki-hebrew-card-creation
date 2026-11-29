@@ -4,7 +4,7 @@
 // for the review before a save to show.
 import { ankiFieldHtmlToText, ankiFieldHtmlToTextarea } from '#lib/anki/html.ts';
 import { soundsInAnkiField, splitImages } from '#lib/anki/media.ts';
-import type { CardDraft } from '#lib/card/draft.ts';
+import type { CardDraft, Recordings } from '#lib/card/draft.ts';
 import { examplesFromHtml } from '#lib/card/examples.ts';
 import { blankMeaning, meaningsFromHtml } from '#lib/card/meanings.ts';
 import { adjectiveInputsFrom } from '#lib/card/parts-of-speech/adjective.ts';
@@ -65,6 +65,19 @@ function stored(filename: string): StoredAttachment {
   return { kind: 'stored', filename };
 }
 
+// `Audio` holds the word's recording, then a verb's past's. A field naming more than the note
+// has forms for fills none, since which is which would be a guess.
+function recordingsFrom(sounds: readonly string[], isVerb: boolean): Recordings {
+  const [word, verbPast, ...others] = sounds;
+  if (others.length > 0 || (verbPast !== undefined && !isVerb)) {
+    return { word: undefined, verbPast: undefined };
+  }
+  return {
+    word: word === undefined ? undefined : stored(word),
+    verbPast: verbPast === undefined ? undefined : stored(verbPast),
+  };
+}
+
 const TEXTAREA_FIELDS = (Object.keys(FIELDS) as FieldKey[]).filter((key) => {
   const field: Field = FIELDS[key];
   return 'group' in field && key !== 'examples';
@@ -93,7 +106,7 @@ export function draftFromNote(ankiFields: Readonly<Record<string, string>>): Not
     binyan: readChip(text('binyan'), toBinyan),
   };
   const meanings = meaningsFromHtml(html('meanings'));
-  const [sound, ...otherSounds] = soundsInAnkiField(html('audio'));
+  const sounds = soundsInAnkiField(html('audio'));
 
   return {
     inputs: {
@@ -129,8 +142,7 @@ export function draftFromNote(ankiFields: Readonly<Record<string, string>>): Not
         variant1Prompt: imagesIn('variant1Prompt'),
         variant2Prompt: imagesIn('variant2Prompt'),
       },
-      // `Audio` holds one recording, so a field naming several fills none.
-      audio: sound === undefined || otherSounds.length > 0 ? undefined : stored(sound),
+      audio: recordingsFrom(sounds, chips.partOfSpeech.value === 'verb'),
     },
     unoffered: Object.fromEntries(
       Object.entries(chips).flatMap(([input, { unoffered }]) =>

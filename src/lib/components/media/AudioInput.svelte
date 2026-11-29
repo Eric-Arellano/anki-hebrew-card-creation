@@ -1,6 +1,5 @@
 <script lang="ts">
-// Listens on the window, beside every `ImagesInput`, which leave audio to this one wherever it is
-// pasted or dropped, since a note has only one place for it.
+// One recording's box. `AudioInputs` routes what is pasted or dropped to `attach`.
 import { untrack } from 'svelte';
 import {
   type ForvoDownload,
@@ -9,38 +8,55 @@ import {
   forvoDownloadUrl,
 } from '#lib/api/forvo.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import { INPUT_NAMES } from '#lib/card/inputs.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import {
   type Attachment,
   audioAttachment,
   isAudio,
-  pastedFiles,
+  type RecordedForm,
   showingAttachment,
 } from '#lib/media/attach.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import LinkChip from '../ui/LinkChip.svelte';
 
-let { audio = $bindable(), word }: { audio: Attachment | undefined; word: string } = $props();
+let {
+  audio = $bindable(),
+  form,
+  label,
+  spelling,
+  spellingInput,
+  whenBlank,
+}: {
+  audio: Attachment | undefined;
+  form: RecordedForm;
+  label: string;
+  // The form's spelling, which Downloads and Forvo are searched for.
+  spelling: string;
+  // How the Forvo link's tooltip names the input `spelling` comes from.
+  spellingInput: string;
+  // What a blank box means for the note.
+  whenBlank: string;
+} = $props();
 
 let refusal: string | undefined = $state.raw();
-// What Downloads holds for the word, while the note has no audio: several downloads to choose
+// What Downloads holds for the spelling, while the box is empty: several downloads to choose
 // from, or why the folder couldn't be read.
 let pickup:
   | { kind: 'choices'; downloads: ForvoDownload[] }
   | { kind: 'problem'; message: string }
   | undefined = $state.raw();
-// The word the attached audio was found in Downloads for. It is that word's recording, so another
-// word drops it.
+// The spelling the attached audio was found in Downloads for. It is that spelling's recording, so
+// another spelling drops it.
 let foundFor: string | undefined;
-// The word whose found recording the human removed. Its downloads become choices rather than
+// The spelling whose found recording the human removed. Its downloads become choices rather than
 // attaching themselves again.
 let declinedFor: string | undefined;
 
-const wanted = $derived(word.trim());
+const wanted = $derived(spelling.trim());
 
-// The human downloads from Forvo in another tab, so this looks when the word changes and whenever
-// the tab regains focus. One download attaches itself, and several are choices, per Never guess.
+// The human downloads from Forvo in another tab, so this looks when the spelling changes and
+// whenever the tab regains focus. One download attaches itself, and several are choices, per Never
+// guess.
 async function lookInDownloads() {
   const lookingFor = wanted;
   if (audio !== undefined || lookingFor === '') {
@@ -71,12 +87,12 @@ async function lookInDownloads() {
   }
 }
 
-async function attachDownload(download: ForvoDownload, forWord: string) {
+async function attachDownload(download: ForvoDownload, forSpelling: string) {
   try {
     const file = await fetchForvoDownload(download);
-    if (forWord !== wanted) return;
+    if (forSpelling !== wanted) return;
     audio = audioAttachment(file);
-    foundFor = forWord;
+    foundFor = forSpelling;
     pickup = undefined;
     refusal = undefined;
   } catch (error) {
@@ -102,13 +118,13 @@ function remove() {
   lookInDownloads();
 }
 
-// Takes nothing unless `files` holds audio, and then at most one MP3.
-function attach(files: readonly File[]): boolean {
+/** Takes nothing unless `files` holds audio, and then at most one MP3. */
+export function attach(files: readonly File[]): boolean {
   const [recording, ...others] = files.filter(isAudio);
   if (recording === undefined) return false;
   const attachment = audioAttachment(recording);
   if (others.length > 0) {
-    refusal = 'A note holds one recording. Attach just one.';
+    refusal = 'Attach one recording at a time.';
   } else if (attachment === undefined) {
     refusal = `Couldn't attach ${recording.name}: only MP3 audio is stored.`;
   } else {
@@ -120,14 +136,6 @@ function attach(files: readonly File[]): boolean {
   return true;
 }
 
-function onpaste(event: ClipboardEvent) {
-  if (attach(pastedFiles(event.clipboardData))) event.preventDefault();
-}
-
-function ondrop(event: DragEvent) {
-  if (attach([...(event.dataTransfer?.files ?? [])])) event.preventDefault();
-}
-
 function onchange(event: Event & { currentTarget: HTMLInputElement }) {
   attach([...(event.currentTarget.files ?? [])]);
   // Otherwise picking the same file again, after removing it, fires no change.
@@ -135,14 +143,15 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 }
 </script>
 
-<svelte:window {onpaste} {ondrop} onfocus={lookInDownloads} />
+<svelte:window onfocus={lookInDownloads} />
 
 <fieldset
-  aria-label="Audio"
+  aria-label={label}
+  data-recorded-form={form}
   class="space-y-2 rounded-md border border-dashed border-neutral-600 p-3"
 >
   <div class="flex flex-wrap items-center gap-2">
-    <span>Audio</span>
+    <span>{label}</span>
     <label class="chip cursor-pointer text-sm hover:bg-neutral-700 has-focus-visible:ring-2">
       Choose file
       <input class="sr-only" type="file" accept=".mp3,audio/mpeg" {onchange}>
@@ -150,14 +159,13 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
     <span class="hint">or paste or drop an MP3</span>
     <LinkChip
       label={LINKS.forvo.label}
-      url={buildLinkUrl(LINKS.forvo, word)}
-      blankInput={INPUT_NAMES.word}
+      url={buildLinkUrl(LINKS.forvo, spelling)}
+      blankInput={spellingInput}
     />
   </div>
 
   {#if audio === undefined}
-    <!-- `{{Audio}}` is the whole Listening front, so the template makes no card without it. -->
-    <p class="hint">Without audio, this note gets no Listening card.</p>
+    <p class="hint">{whenBlank}</p>
   {:else}
     <div class="flex flex-wrap items-center gap-2">
       <!-- biome-ignore lint/a11y/useMediaCaption: A pronunciation is one word, named beside it. -->
@@ -166,7 +174,7 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
       <button
         type="button"
         class="h-6 w-6 p-0 leading-none"
-        aria-label="Remove audio"
+        aria-label={`Remove ${label.toLowerCase()}`}
         onclick={remove}
       >
         ×
