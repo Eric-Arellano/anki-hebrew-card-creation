@@ -268,7 +268,7 @@ describe('completeInputs', () => {
   });
 
   describe("for a pu'al, which has no infinitive", () => {
-    test('drops the past without niqqud', () => {
+    test('drops both pasts, since the word is its past', () => {
       const dubar = {
         ...ledaberDraft,
         word: 'דובר',
@@ -281,7 +281,7 @@ describe('completeInputs', () => {
         meanings: [{ english: 'to speak', preposition: 'עם' }],
         wordPointed: 'דֻּבַּר',
         root: 'ד־ב־ר',
-        verb: { binyan: "pu'al", past: 'דֻּבַּר', present: '', future: '' },
+        verb: { binyan: "pu'al", present: '', future: '' },
       });
     });
   });

@@ -49,15 +49,16 @@ function setBinyan(value: Binyan | '') {
   <legend class="sr-only">Verb</legend>
   <div class="forms-row">
     {@render children()}
-    <TextInput
-      label="Past (he), with niqqud"
-      lang="he"
-      required={false}
-      choices={choices.past}
-      held={held?.past}
-      bind:value={verb.past}
-    />
+    <!-- A verb without an infinitive goes by its past, so the word's own inputs hold it. -->
     {#if hasInfinitive(verb.binyan)}
+      <TextInput
+        label="Past (he), with niqqud"
+        lang="he"
+        required={false}
+        choices={choices.past}
+        held={held?.past}
+        bind:value={verb.past}
+      />
       <div class="grid content-start gap-1">
         <TextInput
           label="Past (he), without niqqud"

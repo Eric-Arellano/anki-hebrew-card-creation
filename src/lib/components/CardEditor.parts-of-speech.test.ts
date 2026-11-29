@@ -36,6 +36,7 @@ describe('CardEditor', () => {
           'Word pointed': 'כֶּלֶב',
           Meanings: 'dog',
           Answer: 'כלב טוב',
+          'Answer pointed': 'כֶּלֶב טוֹב',
           'Part of speech': 'noun',
           Gender: 'm',
           Forms: 'f: כַּלְבָּה<br>m.pl: כְּלָבִים<br>f.pl: כְּלָבוֹת',
@@ -86,6 +87,7 @@ describe('CardEditor', () => {
             'Word pointed': 'שָׁנָה',
             Meanings: 'year',
             Answer: 'שנה טובה',
+            'Answer pointed': 'שָׁנָה טוֹבָה',
             'Part of speech': 'noun',
             Gender: 'f',
             Forms: 'pl: שָׁנִים',
@@ -112,6 +114,7 @@ describe('CardEditor', () => {
             'Word pointed': 'מַיִם',
             Meanings: 'water',
             Answer: 'מים טובים',
+            'Answer pointed': 'מַיִם טוֹבִים',
             'Part of speech': 'noun',
             Gender: 'm',
           },
@@ -166,10 +169,11 @@ describe('CardEditor', () => {
           'Word pointed': 'לְדַבֵּר',
           Meanings: 'to speak <span class="prep"><bdi lang="he">עִם</bdi></span>',
           Answer: 'לדבר דיבר',
+          'Answer pointed': 'לְדַבֵּר דִּבֵּר',
           'Part of speech': 'verb',
           Binyan: "pi'el",
           Root: 'ד־ב־ר',
-          Forms: 'past: דִּבֵּר<br>pres: מְדַבֵּר<br>fut: יְדַבֵּר',
+          Forms: 'pres: מְדַבֵּר<br>fut: יְדַבֵּר',
         },
       });
     });
@@ -235,16 +239,17 @@ describe('CardEditor', () => {
     });
 
     describe("in pu'al, which has no infinitive", () => {
-      test('asks for no second past, and answers with the word alone', async () => {
+      test('asks for no past of its own, and answers with the word alone', async () => {
         const requests = await renderConnectedEditor();
         await fillInputs({ word: 'דובר', pointed: 'דֻּבַּר', gloss: 'to be spoken' });
         await fillVerb("pu'al", '');
         await fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+        expect(screen.queryByLabelText('Past (he), with niqqud')).toBeNull();
         expect(screen.queryByLabelText('Past (he), without niqqud')).toBeNull();
 
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({
-          fields: { Word: 'דובר', Answer: 'דובר' },
+          fields: { Word: 'דובר', Answer: 'דובר', 'Answer pointed': 'דֻּבַּר' },
         });
       });
     });
@@ -299,6 +304,7 @@ describe('CardEditor', () => {
           'Word pointed': 'גָּדוֹל',
           Meanings: 'big',
           Answer: 'גדול',
+          'Answer pointed': 'גָּדוֹל',
           'Part of speech': 'adjective',
           Forms: 'f: גְּדוֹלָה<br>m.pl: גְּדוֹלִים<br>f.pl: גְּדוֹלוֹת',
         },
@@ -361,6 +367,7 @@ describe('CardEditor', () => {
           'Word pointed': 'מַהֵר',
           Meanings: 'quickly',
           Answer: 'מהר',
+          'Answer pointed': 'מַהֵר',
           'Part of speech': 'adverb',
         },
       });
@@ -398,6 +405,7 @@ describe('CardEditor', () => {
           'Word pointed': 'עִם',
           Meanings: 'with',
           Answer: 'עם',
+          'Answer pointed': 'עִם',
           'Part of speech': 'preposition',
           Forms: 'me: אִתִּי',
           'Variant 1 prompt': 'with me',
@@ -436,6 +444,7 @@ describe('CardEditor', () => {
           'Word pointed': 'בָּרוּךְ הַבָּא',
           Meanings: 'welcome',
           Answer: 'ברוך הבא',
+          'Answer pointed': 'בָּרוּךְ הַבָּא',
           'Part of speech': 'phrase',
           'Variant 1 prompt': 'welcome (to a woman)',
           'Variant 1 answer': 'בְּרוּכָה הַבָּאָה',

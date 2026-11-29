@@ -41,22 +41,24 @@ function oneOf<T extends string>(values: readonly T[]): (text: string) => T | un
   return (text) => values.find((value) => value === text);
 }
 
-// Anki's editor keeps some spaces as `&nbsp;`.
-function singleSpaced(text: string): string {
-  return text.normalize('NFC').replace(/\s+/g, ' ');
+// Anki's editor keeps some spaces as `&nbsp;`, which `\s` matches.
+function spaceSeparated(text: string): string[] {
+  const trimmed = text.trim();
+  return trimmed === '' ? [] : trimmed.split(/\s+/);
 }
 
-// What composition wrote after the word in `Answer`: a noun's `טוב`, or a verb's past.
+// What composition wrote after the word in an answer: a noun's `טוב`, or a verb's past.
 // `undefined` for a blank answer, and one that doesn't start with the word, which composition
-// didn't write.
+// didn't write. Only the comparison is NFC-normalized: the ending comes back as the note spells
+// it, since a pointed past is shown exactly as its source has it.
 function afterWord(word: string, answer: string): string | undefined {
-  const spacedWord = singleSpaced(word);
-  const spacedAnswer = singleSpaced(answer);
-  if (spacedAnswer === '') return undefined;
-  if (spacedAnswer === spacedWord) return '';
-  return spacedAnswer.startsWith(`${spacedWord} `)
-    ? spacedAnswer.slice(spacedWord.length + 1)
-    : undefined;
+  const answerWords = spaceSeparated(answer);
+  if (answerWords.length === 0) return undefined;
+  const wordWords = spaceSeparated(word);
+  const startsWithWord = wordWords.every(
+    (wordWord, index) => answerWords[index]?.normalize('NFC') === wordWord.normalize('NFC'),
+  );
+  return startsWithWord ? answerWords.slice(wordWords.length).join(' ') : undefined;
 }
 
 function stored(filename: string): StoredAttachment {
@@ -82,6 +84,7 @@ export function draftFromNote(ankiFields: Readonly<Record<string, string>>): Not
   }
 
   const word = text('word');
+  const wordPointed = text('wordPointed');
   const ending = afterWord(word, text('answer'));
   const forms = formsByLabel(html('forms'));
   const chips = {
@@ -95,7 +98,7 @@ export function draftFromNote(ankiFields: Readonly<Record<string, string>>): Not
   return {
     inputs: {
       word,
-      wordPointed: text('wordPointed'),
+      wordPointed,
       meanings: meanings.length === 0 ? [blankMeaning()] : meanings,
       partOfSpeech: chips.partOfSpeech.value,
       root: text('root'),
@@ -103,8 +106,10 @@ export function draftFromNote(ankiFields: Readonly<Record<string, string>>): Not
       verb: verbDraftFrom({
         binyan: chips.binyan.value,
         forms,
-        // Only a verb's answer holds a past, where a noun's holds its `טוב`.
-        past: chips.partOfSpeech.value === 'verb' ? ending : undefined,
+        // Only a verb's answers hold a past, where a noun's hold its `טוב`.
+        ...(chips.partOfSpeech.value === 'verb'
+          ? { past: afterWord(wordPointed, text('answerPointed')), unpointedPast: ending }
+          : { past: undefined, unpointedPast: undefined }),
       }),
       adjective: adjectiveInputsFrom(forms),
     },

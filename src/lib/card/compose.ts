@@ -10,18 +10,21 @@ import type { FieldValues } from '#lib/note-type.ts';
 /** Every field the editor can fill from `inputs`, as Anki field HTML. */
 export function composeFields(inputs: CardInputs): FieldValues {
   const word = textToAnkiFieldHtml(inputs.word.trim());
+  const wordPointed = textToAnkiFieldHtml(inputs.wordPointed.trim());
   const shared = {
     // What the human typed, never derived from the pointed form: `דִּבֵּר` strips to `דבר`, not `דיבר`.
     word,
     partOfSpeech: inputs.partOfSpeech,
-    wordPointed: textToAnkiFieldHtml(inputs.wordPointed.trim()),
+    wordPointed,
+    // The answer with niqqud, which a noun and a verb add to.
+    answerPointed: wordPointed,
     meanings: meaningsToAnkiFieldHtml(inputs.meanings),
   };
   switch (inputs.partOfSpeech) {
     case 'noun':
-      return { ...shared, root: inputs.root, ...composeNounFields(word, inputs.noun) };
+      return { ...shared, root: inputs.root, ...composeNounFields(word, wordPointed, inputs.noun) };
     case 'verb':
-      return { ...shared, root: inputs.root, ...composeVerbFields(word, inputs.verb) };
+      return { ...shared, root: inputs.root, ...composeVerbFields(word, wordPointed, inputs.verb) };
     case 'adjective':
       return { ...shared, root: inputs.root, ...composeAdjectiveFields(word, inputs.adjective) };
     case 'preposition':

@@ -3,7 +3,7 @@ import { changedFields } from '#lib/anki/changed-fields.ts';
 import { soundToAnkiField } from '#lib/anki/media.ts';
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '#lib/note-type.ts';
 import fieldNames from '#tests/fixtures/anki/model-field-names-hebrew.json' with { type: 'json' };
-import { realNote } from '#tests/real-notes.ts';
+import { realField, realNote } from '#tests/real-notes.ts';
 import { composeFields } from './compose.ts';
 import { emptyCardDraft, type MediaDraft, stillNeeded } from './draft.ts';
 import { examplesToAnkiFieldHtml } from './examples.ts';
@@ -112,9 +112,12 @@ describe('draftFromNote', () => {
   });
 
   describe.each(['כלב', 'חתול', 'דג'])('for the real noun %s, finished as a noun', (word) => {
-    test('changes only its part of speech', () => {
+    test('changes only its part of speech, and adds the answer with niqqud it predates', () => {
       const held = realNote(word);
-      expect(changedFields(held, saved(held, asNoun))).toEqual({ 'Part of speech': 'noun' });
+      expect(changedFields(held, saved(held, asNoun))).toEqual({
+        'Answer pointed': `${realField(word, 'Word pointed')} טוֹב`,
+        'Part of speech': 'noun',
+      });
     });
   });
 
@@ -132,6 +135,7 @@ describe('draftFromNote', () => {
       }));
       expect(changedFields(held, finished)).toEqual({
         Answer: 'בית טוב',
+        'Answer pointed': `${draftFromNote(held).inputs.wordPointed} טוֹב`,
         'Part of speech': 'noun',
         Gender: 'm',
       });
@@ -183,6 +187,7 @@ describe('draftFromNote', () => {
       expect(changedFields(held, finished)).toEqual({
         Meanings: 'road',
         Answer: 'דרך טובה',
+        'Answer pointed': `${realField('דרך', 'Word pointed')} טוֹבָה`,
         'Part of speech': 'noun',
         Gender: 'f',
       });
@@ -255,7 +260,7 @@ describe('draftFromNote', () => {
         partOfSpeech: 'verb',
         root: '',
         meanings: [{ english: 'to be spoken', preposition: 'none' }],
-        verb: { binyan: "pu'al", past: 'דֻּבַּר', present: '', future: '' },
+        verb: { binyan: "pu'al", present: '', future: '' },
       },
       {
         ...word,
@@ -310,19 +315,42 @@ describe('draftFromNote', () => {
         { english: 'to walk, go', preposition: 'ל' },
         { english: 'to happen, go on', preposition: 'none' },
         { english: 'to go away, depart', preposition: 'none' },
+        { english: 'to go away from, leave (a place)', preposition: 'מ' },
       ]);
     });
 
-    test('leaves the past without niqqud blank, since the answer predates it', () => {
-      expect(draftFromNote(held).inputs.verb.unpointedPast).toBe('');
+    test('leaves both pasts blank, since its answers predate them', () => {
+      const { past, unpointedPast } = draftFromNote(held).inputs.verb;
+      expect({ past, unpointedPast }).toEqual({ past: '', unpointedPast: '' });
     });
 
-    test('saves it again changed only in the past the answer adds', () => {
+    test('saves it again with its past moved out of Forms and into the answers', () => {
       const withPast = saved(held, (inputs) => ({
         ...inputs,
-        verb: { ...inputs.verb, unpointedPast: 'הלך' },
+        verb: { ...inputs.verb, past: 'הָלַךְ', unpointedPast: 'הלך' },
       }));
-      expect(changedFields(held, withPast)).toEqual({ Answer: 'ללכת הלך' });
+      expect(changedFields(held, withPast)).toEqual({
+        Answer: 'ללכת הלך',
+        'Answer pointed': 'לָלֶכֶת הָלַךְ',
+        Forms: 'pres: הוֹלֵךְ<br>fut: יֵלֵךְ',
+      });
+    });
+  });
+
+  describe('for a verb whose pasts are in its answers', () => {
+    // The dagesh before the hiriq, where NFC puts the hiriq first.
+    const unnormalizedPast = 'ד\u05bc\u05b4בֵּר';
+
+    test('reads each from its answer, the pointed one as the note spells it', () => {
+      const { past, unpointedPast } = draftFromNote({
+        ...blankNote,
+        Word: 'לדבר',
+        'Word pointed': 'לְדַבֵּר'.normalize('NFD'),
+        Answer: 'לדבר דיבר',
+        'Answer pointed': `לְדַבֵּר ${unnormalizedPast}`,
+        'Part of speech': 'verb',
+      }).inputs.verb;
+      expect({ past, unpointedPast }).toEqual({ past: unnormalizedPast, unpointedPast: 'דיבר' });
     });
   });
 

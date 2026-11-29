@@ -57,7 +57,8 @@ export type Field = { name: string } & (
 //   tell what kind of word a note is without inferring it from `Gender` and `Binyan`.
 //   *Rejected: a `pos::` tag, because the app reads and drift-checks fields.*
 // - `Answer` is composed entirely, so the human can't drift from the form the
-//   Production card checks the typed answer against.
+//   Production card checks the typed answer against. `Answer pointed` is it with niqqud, which
+//   the backs show, and is composed entirely too.
 // - A noun's `Gender`, a verb's `Binyan`, and the `Forms` and `Root` of nouns, verbs and adjectives
 //   are written entirely by their inputs. Wiktionary gives a root for about half of nouns and
 //   adjectives: the rest are loanwords, but also native words like כלב and ספר, so a blank `Root`
@@ -66,6 +67,7 @@ export const FIELDS = {
   word: { name: 'Word', shownFor: [] },
   wordPointed: { name: 'Word pointed', shownFor: [] },
   answer: { name: 'Answer', shownFor: [] },
+  answerPointed: { name: 'Answer pointed', shownFor: [] },
   meanings: { name: 'Meanings', shownFor: [] },
   productionContext: {
     name: 'Production context',
