@@ -3,7 +3,7 @@
 ## Context
 
 **On hold (2026-11-29).** No work starts on this until I pick it back up. Even then, the add-on
-waits until strangers show they want it (see the gate before PR 6).
+waits until strangers show they want it (see the gate before PR 5).
 
 My partner is about to start using the app, and it might help other Hebrew learners too. The deck
 alone isn't enough: making cards without the app was so tedious that I stopped. Setting up another
@@ -73,7 +73,7 @@ this, which is why demand gets tested before the add-on is built.
 - **Test demand before building the add-on**, with a landing page that shows real cards and a
   short recording, posted where Hebrew learners on Anki gather. Decide beforehand what response
   would make the add-on worth building.
-- **No prefactors for the add-on until the gate.** PRs 6–10 make the app worse on their own, PR 9
+- **No prefactors for the add-on until the gate.** PRs 5–9 make the app worse on their own, PR 8
   most of all, because it moves the key into the page. They don't make the add-on cheaper later,
   and an abandoned half-move leaves seams with no reason to exist.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
@@ -144,7 +144,7 @@ this, which is why demand gets tested before the add-on is built.
 - The page can set or clear the key but never read it back; the server only reports whether one
   is set. The server keeps it in a git-ignored file, and `ANTHROPIC_API_KEY` still wins if set.
 - Rewrite the `AGENTS.md` rule that the key is only read from `ANTHROPIC_API_KEY`.
-- **Open:** how this survives PR 9, where the page needs the key itself.
+- **Open:** how this survives PR 8, where the page needs the key itself.
 
 ## PR 3: Say clearly when Claude runs out of credit
 
@@ -155,12 +155,7 @@ this, which is why demand gets tested before the add-on is built.
   failing one click at a time.
 - Use real error bodies from the API as fixtures, captured once with my permission.
 
-## PR 4: Update automatically
-
-- The launch agent also runs `npm run self-update` on a schedule, so my partner gets updates
-  without me.
-
-## PR 5: A landing page and a starter deck
+## PR 4: A landing page and a starter deck
 
 - A static page on GitHub Pages with the pitch, real cards, a short recording of making one, a
   note that Claude is optional, and the Wiktionary credit. The GitHub Pages workflow is a CI change
@@ -171,10 +166,10 @@ this, which is why demand gets tested before the add-on is built.
 
 ## Gate: build the add-on only if people ask
 
-Continue to PR 6 only if the post meets the response I decided on beforehand. Otherwise, delete
-PRs 6–13 from this plan.
+Continue to PR 5 only if the post meets the response I decided on beforehand. Otherwise, delete
+PRs 5–12 from this plan.
 
-## PR 6: An allowlisted pass-through for Anki reads
+## PR 5: An allowlisted pass-through for Anki reads
 
 - A route on the Node server takes `{ action, params }`, refuses any action off the read
   allowlist, and forwards the rest to AnkiConnect. The read allowlist is today's allowlist without
@@ -183,35 +178,35 @@ PRs 6–13 from this plan.
 - A browser-side client for it in `src/lib/anki/`, typed by the read allowlist.
 - Move the status check onto it and delete `/api/anki/status`. A small first PR proves the seam.
 
-## PR 7: The Anki reads in the browser
+## PR 6: The Anki reads in the browser
 
 - Move what the `existing` and `same-meaning` routes do, and the reads of a note and of its
   media, into `src/lib/anki/`, calling the pass-through. Delete the routes they leave empty.
 - The add and save routes stay as they are, with their checks. The add-on will mirror them.
 
-## PR 8: Dictionary lookups through a query by key
+## PR 7: Dictionary lookups through a query by key
 
 - The server keeps only the SQL: one route that returns entry rows for a set of keys. That is the
   shape the add-on will answer with Python's `sqlite3`. The rest of `server/dictionary/lookup.ts`
   moves to the browser, and `/api/lookup` goes.
 - `npm run build-index` stays a Node script.
 
-## PR 9: Claude from the browser with the learner's key
+## PR 8: Claude from the browser with the learner's key
 
 - Move `server/ai/` into `src/lib/`. The client is built from the learner's key with
-  `dangerouslyAllowBrowser: true`, and `homographs.ts` reads the dictionary through PR 8's query.
+  `dangerouslyAllowBrowser: true`, and `homographs.ts` reads the dictionary through PR 7's query.
 - The settings route from PR 2 now serves the key to the page.
 - Add a CSP: `connect-src 'self' https://api.anthropic.com`.
 - Point `evals/claude/` at the moved modules.
 
-## PR 10: A static build
+## PR 9: A static build
 
 - Build the editor as a single-page app with SvelteKit's static adapter. That adapter is a new
   dev dependency and needs approval.
-- The Node backend shrinks to a small script that serves the build and the contract from PRs 6–9.
+- The Node backend shrinks to a small script that serves the build and the contract from PRs 5–8.
   `vite dev` forwards `/api` to it.
 
-## PR 11: The add-on
+## PR 10: The add-on
 
 - A Python package with a Tools menu item that opens the editor in the default browser. It runs a
   `ThreadingHTTPServer` on `127.0.0.1` and, in it:
@@ -227,7 +222,7 @@ PRs 6–13 from this plan.
   collection in a temp folder without the GUI. Each one is a dependency to approve.
 - Document the dev setup: the separate data folder, the symlink, and Vite's proxy.
 
-## PR 12: Packaging, licensing and the first AnkiWeb release
+## PR 11: Packaging, licensing and the first AnkiWeb release
 
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, a license
   file for the index and no `__pycache__`. The license file names CC BY-SA 4.0, credits
@@ -237,7 +232,7 @@ PRs 6–13 from this plan.
 - Try the file with my partner from GitHub Releases, then list it on AnkiWeb.
 - Rewrite the README and the landing page around installing from AnkiWeb.
 
-## PR 13: Retire the Node server
+## PR 12: Retire the Node server
 
 - After a few weeks on the add-on, delete the launch agent, `self-update` and the Node backend.
   Keep `build-index` and the evals.
