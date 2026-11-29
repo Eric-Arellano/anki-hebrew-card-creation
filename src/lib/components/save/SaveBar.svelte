@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onDestroy } from 'svelte';
+import { onDestroy, untrack } from 'svelte';
 import { changedFields } from '#lib/anki/changed-fields.ts';
 import { ankiFieldAsLines } from '#lib/anki/media.ts';
 import {
@@ -69,7 +69,8 @@ let saving: Saving = $state.raw({ kind: 'idle' });
 const id = $props.id();
 const checkCostId = `${id}-check-cost`;
 const checkOnlyCostId = `${id}-check-only-cost`;
-const checkAgainCostId = `${id}-check-again-cost`;
+const recheckCostId = `${id}-recheck-cost`;
+const recheckOnlyCostId = `${id}-recheck-only-cost`;
 
 // The last note Claude was asked about, serialized, and its answer. Asking about the same note
 // again reuses the answer, since each check costs money; only a failed one is asked again.
@@ -130,8 +131,9 @@ const withoutCheckLabel = $derived(
 );
 // In a closure, since at the top level TypeScript narrows `saving` to its initial value.
 const cannotReview = $derived.by(() => blocker !== undefined || saving.kind === 'sending');
-// Checking again leads, since an edit made after Claude's answer is usually a fix worth checking.
-// Saving stays one click away for when the fix was Claude's own rewrite.
+// An edit made after Claude's answer offers the bar's choices again, with checking leading, since
+// the edit is usually a fix worth checking. Saving stays one click away for when the fix was
+// Claude's own rewrite.
 const reviewOutdated = $derived.by(
   () => saving.kind === 'reviewing' && saving.withClaude && claudeOutdated,
 );
@@ -171,9 +173,19 @@ function checkNow() {
 }
 
 // Within a review, so fixing what Claude found and checking the fix doesn't start the review over.
-function checkAgain() {
+async function recheck({ thenConfirm }: { thenConfirm: boolean }) {
   const check = noteToCheck();
-  if (check !== undefined) askClaude(check);
+  if (check === undefined) return;
+  await askClaude(check);
+  // The human has seen the review already, so a clean answer needs no second look. Anything Claude
+  // finds, a failed check, or an edit made while Claude was checking holds the save.
+  if (!thenConfirm || saving.kind !== 'reviewing' || claudeOutdated) return;
+  if (claude?.checking.kind === 'checked' && claude.checking.findings.length === 0) confirm();
+}
+
+function confirmWithoutCheck() {
+  abandonCheck();
+  confirm();
 }
 
 // Only once Claude has answered, so its findings are seen before the note is saved. A failed
@@ -242,13 +254,19 @@ function onkeydown(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
   event.preventDefault();
   if (saving.kind === 'reviewing') {
-    if (reviewOutdated) checkAgain();
+    if (reviewOutdated) recheck({ thenConfirm: true });
     else confirm();
   } else review({ withClaude: claudeReady });
 }
 
 function focus(element: HTMLElement) {
   element.focus();
+}
+
+// Not once the note is outdated, since the human is then editing a field. Untracked, so undoing an
+// edit doesn't pull focus out of that field either.
+function focusUnlessOutdated(element: HTMLElement) {
+  if (!untrack(() => reviewOutdated)) element.focus();
 }
 </script>
 
@@ -273,10 +291,13 @@ function focus(element: HTMLElement) {
   class="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-t-xl border border-b-0 border-neutral-600 border-t-2 border-t-blue-500 bg-neutral-800 p-4 shadow-[0_-8px_24px_-6px_rgb(0_0_0/0.2)]"
 >
   {#if saving.kind === 'reviewing'}
+    <!-- Not once outdated, since Check and add adds too, and the outdated line says what changed. -->
     {#if heldNote === undefined}
-      <p class="basis-full">
-        Ready to add. Nothing goes into your deck until you click {confirmLabel}.
-      </p>
+      {#if !reviewOutdated}
+        <p class="basis-full">
+          Ready to add. Nothing goes into your deck until you click Add to deck.
+        </p>
+      {/if}
     {:else}
       <p class="basis-full">Saving changes these fields in Anki:</p>
       <dl class="max-h-[40vh] basis-full space-y-3 overflow-y-auto">
@@ -302,28 +323,39 @@ function focus(element: HTMLElement) {
       <button
         type="button"
         class="button-primary"
-        aria-describedby={checkAgainCostId}
-        onclick={checkAgain}
+        aria-describedby={recheckCostId}
+        onclick={() => recheck({ thenConfirm: true })}
       >
         {checkLabel}
-        <ClaudeCost id={checkAgainCostId} />
+        <ClaudeCost id={recheckCostId} />
       </button>
       <kbd>⌘↵</kbd>
     {/if}
     <!-- Focused, so the Cmd+Enter that opened this step is followed by a deliberate second one.
          A disabled button can't take focus, so it is focused once Claude answers. It stays
-         mounted while checking leads, so an edit doesn't pull focus out of the field. -->
+         mounted while the review is outdated, so an edit doesn't pull focus out of the field. -->
     <button
       type="button"
       class={reviewOutdated ? undefined : 'button-primary'}
-      disabled={blocker !== undefined || claudeIsChecking}
-      title={claudeIsChecking ? 'Waiting for Claude to finish checking.' : undefined}
-      {@attach claudeIsChecking ? undefined : focus}
-      onclick={confirm}
+      disabled={blocker !== undefined || (claudeIsChecking && !reviewOutdated)}
+      title={claudeIsChecking && !reviewOutdated
+        ? 'Waiting for Claude to finish checking.'
+        : undefined}
+      {@attach claudeIsChecking ? undefined : focusUnlessOutdated}
+      onclick={reviewOutdated ? confirmWithoutCheck : confirm}
     >
       {confirmLabel}
     </button>
-    {#if !reviewOutdated}
+    {#if reviewOutdated}
+      <button
+        type="button"
+        aria-describedby={recheckOnlyCostId}
+        onclick={() => recheck({ thenConfirm: false })}
+      >
+        Check only
+        <ClaudeCost id={recheckOnlyCostId} />
+      </button>
+    {:else}
       <kbd>⌘↵</kbd>
     {/if}
     <button
