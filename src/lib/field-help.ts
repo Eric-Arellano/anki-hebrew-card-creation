@@ -107,7 +107,7 @@ const TRAIN_EXAMPLES = examplesHelp(
 );
 
 function variantAnswerHelp(example: string): Guidance {
-  return { summary: 'The Hebrew you should recall.', example };
+  return { summary: 'The Hebrew you should remember.', example };
 }
 
 // Variant 1's help sits right above Variant 2, so Variant 2 needs none. A variant's images need no
@@ -186,7 +186,7 @@ export const FIELD_HELP = {
     adjective: variantAnswerHelp('“אַחֶרֶת” for “other (feminine)”.'),
     preposition: variantAnswerHelp('“אִתִּי” for “with me”.'),
     phrase: variantAnswerHelp('“בְּרוּכָה הַבָּאָה” for “welcome (to a woman)”.'),
-    other: { summary: 'The Hebrew you should recall, copied from the forms above.' },
+    other: { summary: 'The Hebrew you should remember, copied from the forms above.' },
   },
   examples: {
     noun: TRAIN_EXAMPLES,

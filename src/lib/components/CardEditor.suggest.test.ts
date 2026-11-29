@@ -33,8 +33,8 @@ const seferSuggestions: Suggestions = {
 const EXAMPLES = 'Examples';
 const newBook = { hebrew: 'ספר חדש.', english: 'A new book.' };
 const blankRow = [{ hebrew: '', english: '' }];
-const PRODUCTION_CONTEXT = 'Hint for recalling the Hebrew from its English meaning';
-const READING_CONTEXT = 'Hint for reading the Hebrew without niqqud';
+const PRODUCTION_CONTEXT = 'Hint for remembering the Hebrew';
+const READING_CONTEXT = 'Hint for reading the Hebrew';
 
 function suggestButton() {
   return screen.getByRole('button', { name: 'Suggest with Claude' }) as HTMLButtonElement;

@@ -108,7 +108,7 @@ describe('CardEditor', () => {
     test('explain when to fill a field, outside the field', async () => {
       await renderConnectedEditor();
       await choosePartOfSpeech('Other');
-      const readingContext = noteField('Hint for reading the Hebrew without niqqud');
+      const readingContext = noteField('Hint for reading the Hebrew');
       expect(readingContext.placeholder).toBe('');
       expect(
         document.getElementById(readingContext.getAttribute('aria-describedby') ?? '')?.textContent,
@@ -134,7 +134,7 @@ describe('CardEditor', () => {
     test('send an edit under its name in Anki', async () => {
       const requests = await renderConnectedEditor();
       await fillDag();
-      await typeInto(noteField('Hint for reading the Hebrew without niqqud'), 'הדג גדול');
+      await typeInto(noteField('Hint for reading the Hebrew'), 'הדג גדול');
 
       await skipImage();
       expect(await addToDeck(requests)).toMatchObject({
@@ -192,10 +192,7 @@ describe('CardEditor', () => {
           `/api/anki/same-meaning?meaning=car&word=${encodeURIComponent('אוטו')}`,
         );
 
-        await typeInto(
-          noteField('Hint for recalling the Hebrew from its English meaning'),
-          'slang',
-        );
+        await typeInto(noteField('Hint for remembering the Hebrew'), 'slang');
         expect(screen.getByText('Make sure your hint tells it apart from:')).toBeTruthy();
         expect(screen.queryByText(/so say which one you want/)).toBeNull();
       });
