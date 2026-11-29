@@ -419,6 +419,13 @@ describe('draftFromNote', () => {
       ).toEqual({ word: stored('a.mp3'), verbPast: stored('b.mp3') });
     });
 
+    test("attaches none for a verb whose binyan has no infinitive, so holds no past's", () => {
+      expect(
+        draftFromNote({ ...blankNote, 'Part of speech': 'verb', Binyan: "pu'al", Audio: audio })
+          .media.audio,
+      ).toEqual({ word: undefined, verbPast: undefined });
+    });
+
     test('attaches none for any other part of speech', () => {
       expect(
         draftFromNote({ ...blankNote, 'Part of speech': 'noun', Audio: audio }).media.audio,

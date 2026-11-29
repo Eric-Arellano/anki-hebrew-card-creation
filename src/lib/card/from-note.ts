@@ -6,6 +6,7 @@ import { ankiFieldHtmlToText, ankiFieldHtmlToTextarea } from '#lib/anki/html.ts'
 import { soundsInAnkiField, splitImages } from '#lib/anki/media.ts';
 import type { CardDraft, Recordings } from '#lib/card/draft.ts';
 import { examplesFromHtml } from '#lib/card/examples.ts';
+import { type CardInputsDraft, holdsVerbPast } from '#lib/card/inputs.ts';
 import { blankMeaning, meaningsFromHtml } from '#lib/card/meanings.ts';
 import { adjectiveInputsFrom } from '#lib/card/parts-of-speech/adjective.ts';
 import { formsByLabel } from '#lib/card/parts-of-speech/forms.ts';
@@ -67,9 +68,9 @@ function stored(filename: string): StoredAttachment {
 
 // `Audio` holds the word's recording, then a verb's past's. A field naming more than the note
 // has forms for fills none, since which is which would be a guess.
-function recordingsFrom(sounds: readonly string[], isVerb: boolean): Recordings {
+function recordingsFrom(sounds: readonly string[], withVerbPast: boolean): Recordings {
   const [word, verbPast, ...others] = sounds;
-  if (others.length > 0 || (verbPast !== undefined && !isVerb)) {
+  if (others.length > 0 || (verbPast !== undefined && !withVerbPast)) {
     return { word: undefined, verbPast: undefined };
   }
   return {
@@ -106,26 +107,26 @@ export function draftFromNote(ankiFields: Readonly<Record<string, string>>): Not
     binyan: readChip(text('binyan'), toBinyan),
   };
   const meanings = meaningsFromHtml(html('meanings'));
-  const sounds = soundsInAnkiField(html('audio'));
+  const inputs: CardInputsDraft = {
+    word,
+    wordPointed,
+    meanings: meanings.length === 0 ? [blankMeaning()] : meanings,
+    partOfSpeech: chips.partOfSpeech.value,
+    root: text('root'),
+    noun: nounDraftFrom({ gender: chips.gender.value, forms, tov: ending }),
+    verb: verbDraftFrom({
+      binyan: chips.binyan.value,
+      forms,
+      // Only a verb's answers hold a past, where a noun's hold its `טוב`.
+      ...(chips.partOfSpeech.value === 'verb'
+        ? { past: afterWord(wordPointed, text('answerPointed')), unpointedPast: ending }
+        : { past: undefined, unpointedPast: undefined }),
+    }),
+    adjective: adjectiveInputsFrom(forms),
+  };
 
   return {
-    inputs: {
-      word,
-      wordPointed,
-      meanings: meanings.length === 0 ? [blankMeaning()] : meanings,
-      partOfSpeech: chips.partOfSpeech.value,
-      root: text('root'),
-      noun: nounDraftFrom({ gender: chips.gender.value, forms, tov: ending }),
-      verb: verbDraftFrom({
-        binyan: chips.binyan.value,
-        forms,
-        // Only a verb's answers hold a past, where a noun's hold its `טוב`.
-        ...(chips.partOfSpeech.value === 'verb'
-          ? { past: afterWord(wordPointed, text('answerPointed')), unpointedPast: ending }
-          : { past: undefined, unpointedPast: undefined }),
-      }),
-      adjective: adjectiveInputsFrom(forms),
-    },
+    inputs,
     // A variant prompt's images go to its own image input, after its text.
     edits: Object.fromEntries(
       TEXTAREA_FIELDS.map((key) => [
@@ -142,7 +143,7 @@ export function draftFromNote(ankiFields: Readonly<Record<string, string>>): Not
         variant1Prompt: imagesIn('variant1Prompt'),
         variant2Prompt: imagesIn('variant2Prompt'),
       },
-      audio: recordingsFrom(sounds, chips.partOfSpeech.value === 'verb'),
+      audio: recordingsFrom(soundsInAnkiField(html('audio')), holdsVerbPast(inputs)),
     },
     unoffered: Object.fromEntries(
       Object.entries(chips).flatMap(([input, { unoffered }]) =>
