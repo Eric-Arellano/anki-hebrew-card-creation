@@ -59,6 +59,7 @@ const filled = $derived(
       options={OPTIONS}
       suggested={dictionaryPrepositions}
       held={held && (held[index]?.preposition ?? '')}
+      clearable
       bind:value={meaning.preposition}
     />
   {:else}
