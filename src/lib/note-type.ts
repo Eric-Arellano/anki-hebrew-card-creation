@@ -57,8 +57,10 @@ export type Field = { name: string } & (
 //   tell what kind of word a note is without inferring it from `Gender` and `Binyan`.
 //   *Rejected: a `pos::` tag, because the app reads and drift-checks fields.*
 // - `Answer` is composed entirely, so the human can't drift from the form the
-//   Production card checks the typed answer against. `Answer pointed` is it with niqqud, which
-//   the backs show, and is composed entirely too.
+//   Production card checks the typed answer against. That card's front says what to type, from
+//   the note type's Styling (`.answer-shape`) by part of speech and binyan, so changing what an
+//   answer holds means changing the Styling too. `Answer pointed` is it with niqqud, which the
+//   backs show, and is composed entirely too.
 // - A noun's `Gender`, a verb's `Binyan`, and the `Forms` and `Root` of nouns, verbs and adjectives
 //   are written entirely by their inputs. Wiktionary gives a root for about half of nouns and
 //   adjectives: the rest are loanwords, but also native words like כלב and ספר, so a blank `Root`
