@@ -1,4 +1,4 @@
-# The app keeps Anki's note type in sync
+# Setting up Anki, and keeping its templates in sync
 
 ## Context
 
@@ -25,18 +25,17 @@ difference corrupts no note, but it makes cards ask or show the wrong thing.
 So the app should set Anki up and keep the templates current. It must never overwrite a change
 someone made on purpose, and never ask for a confirmation that isn't needed.
 
+The add-on in `anki-addon.md` replaces AnkiConnect with in-process calls. So the
+reads here land now, through AnkiConnect, and the writes are built once, in the add-on.
+
 ### What was established
 
 - **AnkiConnect never prompts for calls from our server.** `requestPermission` only matters for
   browser origins outside its `webCorsOriginList`. So every prompt the learner sees is one of ours.
-- **The actions:**
-  - `importPackage` imports an `.apkg` from a path;
-  - `updateModelTemplates` and `updateModelStyling` replace the content of existing card types
-    and the CSS.
 - **Adding or removing a card type or field changes the schema**, and Anki then asks for a full
   sync in a modal: exactly the confusing prompt to avoid.
-- **AnkiConnect can't install itself**, so it stays the one manual step. The app can only detect
-  that it's missing and say what to do.
+- **AnkiConnect can't install itself.** The add-on removes it from a learner's setup, so
+  installing the add-on is the one manual step.
 - **The Deck Override never survives an import into another collection.** Tried in a demo profile
   (Anki 26.9.4) with File › Import of an exported notes package:
   - the import created `Hebrew` and `Hebrew::Production` with new deck IDs;
@@ -49,19 +48,13 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
   the variants to `Hebrew::Production`.
 - **Open:** why the variant card landed in `Hebrew`. Importing the starter deck, a deck export, put
   it in `Hebrew::Production`.
-- **`importPackage` runs the same importer as File › Import**: `col.import_anki_package`, with
+- **File › Import, and AnkiConnect's `importPackage`, run `col.import_anki_package`**, with
   `merge_notetypes`, `with_scheduling` and `with_deck_configs` all on.
-- **AnkiConnect's JSON-RPC API, at `/api/v1`, reads and sets the Deck Override**, which the legacy
-  actions at `/` can't. `noteTypes.get` returns each card type's `deck`, and
-  `noteTypes.editStructure` with an `updateTemplate` edit and a `deck` patch sets it.
 - **FSRS is on or off for the whole collection**, in the `fsrs` config key, not in a preset, so
   importing the starter deck can't turn it on. Only the rest of a preset is per deck.
-- **AnkiConnect reads FSRS but can't turn it on.** `collection.get` at `/api/v1` reports
-  `scheduler: 'fsrs' | 'sm2'`; its preset updates keep whatever the collection has.
 - **Presets come with an import only when asked for.** File › Import has "Import any deck
   presets", off by default; with it on, a fresh profile got `Hebrew::Production` on its own
-  `Hebrew Production` preset. `importPackage` always passes `with_deck_configs`. A notes export
-  (Notes › Export Notes) carries no presets at all.
+  `Hebrew Production` preset. A notes export (Notes › Export Notes) carries no presets at all.
 
 ## Decisions
 
@@ -84,27 +77,31 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
 - **Nothing in Anki changes without a visible click.** That matches how notes work today.
   - Behind parts get a banner: what changed, and an Update button.
   - Customized parts get a diff and an explicit choice: keep mine, or take the new version.
-  - *Rejected: updating behind parts automatically after a self-update, because cards that change
+  - *Rejected: updating behind parts automatically after an update, because cards that change
     overnight with no one asking are confusing.*
 - **Template differences warn; they don't block.** Fields keep blocking, as today.
 - **A card type added or removed is never automated**, because of Anki's full-sync modal. The
   editor names the card type, and the update notes say how to add it by hand.
 - **Setting up is one button, offered only when Anki has no `Hebrew` note type.** "Set up Anki
   for me" lists what it will create (the note type, the decks, their presets, three sample notes)
-  and imports `starter-deck/Hebrew.apkg` through `importPackage`. It's additive and runs once, so
-  it needs no prompt per step.
-- **The new writes follow `addNote`'s rule.** `importPackage`, `updateModelTemplates` and
-  `updateModelStyling` are allowed from the app's buttons alone, never from `curl`. That changes
-  the AGENTS.md hard rule, `server/anki/client.ts` and `.claude/hooks/anki-guard.sh` together. The
-  "don't click without asking" rule gains Update and Set up.
+  and imports the starter deck the add-on ships. It's additive and runs once, so it needs no
+  prompt per step.
+- **The reads land now; the writes are built in the add-on.** Snapshot, status and the starter-deck
+  test read through AnkiConnect's allowlisted actions. Update and Set up are add-on requests,
+  reached from the editor's buttons alone, like add and save, each with its own Python check.
+- *Rejected: building Update and Set up against AnkiConnect first, because the add-on replaces
+  AnkiConnect, so both writes and their checks would be written twice, and the Deck Override would
+  need a second client for AnkiConnect's `/api/v1`.*
 - *Rejected: pushing templates from the repo into my own Anki with a script, because editing
   happens in Anki, and a script would be a write reachable from the terminal.*
+- **With FSRS off, Set up says how to turn it on rather than turning it on**, because it changes
+  scheduling for every deck in the learner's collection, not just Hebrew.
 - **The starter deck is checked against the snapshot in `npm test`.** That closes the loop:
   - I edit a template in Anki;
   - my editor marks it customized;
   - I run the snapshot;
   - the test fails until the `.apkg` is re-exported;
-  - after my partner's daily self-update, their editor offers Update.
+  - once an update reaches my partner, their editor offers Update.
 
 ## PR 1: Snapshot the templates and styling into the repo
 
@@ -119,10 +116,10 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
 
 ## PR 2: Show in the editor whether Anki's templates are current
 
-- `getAnkiStatus` also calls `modelTemplates` and `modelStyling`, and classifies each part as
+- The status also reads `modelTemplates` and `modelStyling`, and classifies each part as
   current, behind or customized against the snapshot (imported with Vite's `?raw`) and
   `versions.json`. A card type missing from either side is its own state. The classification is a
-  pure function in `src/lib/anki/`.
+  pure function in `src/lib/anki/`, so it moves to the browser with the other reads.
 - A non-blocking notice beside the connection status. It is read-only here: it says which parts
   are behind or customized, and nothing is written yet.
 - Tests through the fake AnkiConnect client for each state, and a component test for the notice.
@@ -131,7 +128,7 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
 
 ## PR 3: Test that the starter deck matches the snapshot
 
-- Needs `starter-deck/Hebrew.apkg` from `about-page-and-starter-deck.md`.
+- Needs `starter-deck/Hebrew.apkg`, which is in.
 - A first-party zip reader in `tests/` (central directory + `zlib.inflateRawSync`). The test opens
   the legacy `collection.anki21` with `node:sqlite`, reads `col.models` and the decks, and
   asserts:
@@ -143,44 +140,43 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
   zstd (`zlib.zstdDecompressSync`, in Node 24) and protobuf decoding for templates. Then check
   only fields and deck names, which are plain SQL tables.
 
-## PR 4: Update templates with one click
+## PR 4: Update templates with one click, in the add-on
 
-- Allowlist `updateModelTemplates` and `updateModelStyling` for buttons only, and update the hard
-  rule, `client.ts` and `anki-guard.sh` together.
-- A route that updates only the parts the request names. It re-reads Anki first and refuses any
-  part that isn't behind, unless the request says to replace a customized one. That way a stale
-  page can't overwrite an edit made meanwhile, like the `mod` check on a save.
+- Needs the add-on PR from `anki-addon.md`, which ships the snapshot and
+  `versions.json`.
+- An add-on request that updates only the parts it names, through `col.models`. It re-reads the
+  note type first, hashes each part against `versions.json`, and refuses any part that isn't
+  behind, unless the request says to replace a customized one. That way a stale page can't
+  overwrite an edit made meanwhile, like the `mod` check on a save. The check gets shared cases in
+  `tests/contract/`.
 - The notice from PR 2 gains Update for behind parts, and, for customized ones, a diff with "Keep
   mine" and "Use the new version".
-- **Open:** confirm in a demo profile that `updateModelTemplates` doesn't trigger Anki's full-sync
-  modal.
+- **Open:** confirm in the dev data folder that updating a template's text doesn't trigger Anki's
+  full-sync modal.
 
-## PR 5: Set up Anki with one button
+## PR 5: Set up Anki with one button, in the add-on
 
-- Allowlist `importPackage` for buttons only, with the same three files.
 - When the status has no `Hebrew` note type, the editor offers "Set up Anki for me". It lists
-  what will be created, then imports the starter deck from this checkout's
-  `starter-deck/Hebrew.apkg`. The path is resolved at runtime, never hard-coded.
-- Then the same click sets the Deck Override, which the import leaves pointing at the demo
-  profile's decks: `Hebrew::Production` for Production and the variants, `Hebrew` for Reading and
-  Listening. That needs a client for `/api/v1` beside the legacy one, and `noteTypes.editStructure`
-  allowlisted for buttons only, limited to a `deck` patch on our note type's card types.
-- The status also reads the overrides (`noteTypes.get`, a read) and warns, without blocking, when
-  a recall card type's doesn't name `Hebrew::Production`. A collection set up by hand, like my
-  partner's, can drift there too.
-- **Open:** whether `noteTypes.editStructure` with only a `deck` patch triggers the full-sync
-  modal. It shouldn't, since no card type or field is added or removed.
-- When Anki can't be reached, say both likely causes in plain words: Anki isn't open, or
-  AnkiConnect isn't installed (Tools › Add-ons › Get Add-ons, code `2055492159`).
-- README: "Setting up another learner's Anki" steps 2–4 become the button.
-- With FSRS off (`collection.get`), Set up says so and how to turn it on, since no call can.
-- **Open:** how `importPackage` treats an existing `Hebrew` deck.
+  what will be created, then the add-on imports its bundled starter deck with
+  `col.import_anki_package`. The path is resolved from the add-on's folder, never hard-coded.
+- The same click sets each card type's Deck Override, which the import leaves pointing at the
+  demo profile's decks: `Hebrew::Production` for Production and the variants, `Hebrew` for Reading
+  and Listening. Limited to our note type's card types, and to the deck alone.
+- The status also reads the overrides and warns, without blocking, when a recall card type's
+  doesn't name `Hebrew::Production`. A collection set up by hand, like my partner's, can drift
+  there too.
+- With FSRS off, Set up says so and how to turn it on.
+- README: "Setting up another learner's Anki" becomes installing the add-on and clicking the
+  button.
+- **Open:** where a card type's Deck Override lives in `col.models`' dict, and whether setting it
+  triggers the full-sync modal. It shouldn't, since no card type or field is added or removed.
+- **Open:** how the import treats an existing `Hebrew` deck.
 
 ## Verification
 
 - `npm run lint && npm run check && npm test` for each PR.
 - `npm run snapshot-note-type` against my Anki writes no diff on a second run.
-- In a demo profile:
+- In the add-on's dev data folder:
   1. A fresh collection offers Set up, and afterwards cards land in the right decks with the
      presets, and a note added afterwards puts its Production card in `Hebrew::Production`.
   2. Swap in an older template: the editor offers Update, and after it the notice clears, with no
@@ -188,7 +184,7 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
   3. Hand-edit a template: the editor shows a diff and changes nothing until I choose.
   4. Adding a note still works throughout.
 
-## Relation to `share-with-other-learners.md`
+## Relation to `anki-addon.md`
 
-That plan's add-on would replace AnkiConnect with in-process calls. These buttons and their
-checks are what it would port, like the add and save routes.
+PRs 1–3 land now, in any order with that plan's PRs 1–5. PRs 4–5 land after its add-on PR, and its
+first release to a classmate waits for PR 5.
