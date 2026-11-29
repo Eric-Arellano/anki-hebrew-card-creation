@@ -176,6 +176,50 @@ describe('CardEditor', () => {
     });
   });
 
+  describe('skipping the check', () => {
+    test('reviews a new note without asking Claude, and adds on confirming', async () => {
+      const requests = await renderWithClaude();
+      await fillDagReady();
+      await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
+      expect(screen.getByText('Adding this note to the deck.')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: "Claude's check" })).toBeNull();
+      expect(addRequests(requests)).toEqual([]);
+
+      await fireEvent.click(screen.getByRole('button', { name: 'Add to deck' }));
+      await screen.findByText('Added to the deck.');
+      expect(addRequests(requests)).toHaveLength(1);
+      expect(checkRequests(requests)).toEqual([]);
+    });
+
+    test('saves an edit on confirming, without asking Claude', async () => {
+      const requests = await renderWithClaude({ notes: [kelevNote()] }, kelevNote());
+      await screen.findByRole('button', { name: 'Suggest with Claude' });
+      const skip = screen.getByRole('button', { name: 'Save without check' }) as HTMLButtonElement;
+      expect(skip.disabled).toBe(true);
+      await typeInto(input('English meaning'), 'hound');
+      await fireEvent.click(skip);
+      expect(screen.getByText('Saving changes these fields in Anki:')).toBeTruthy();
+
+      await pressCmdEnter();
+      await screen.findByText('Saved to Anki.');
+      expect(saveRequests(requests)).toHaveLength(1);
+      expect(checkRequests(requests)).toEqual([]);
+    });
+
+    test('hides an earlier check, and abandons one still running', async () => {
+      const { reply: check, signal } = heldReply<NoteCheck>();
+      await renderWithClaude({ check });
+      await fillDagReady();
+      await fireEvent.click(screen.getByRole('button', { name: 'Check only' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
+      expect(signal()?.aborted).toBe(true);
+      expect(screen.queryByRole('region', { name: "Claude's check" })).toBeNull();
+      expect(
+        (screen.getByRole('button', { name: 'Add to deck' }) as HTMLButtonElement).disabled,
+      ).toBe(false);
+    });
+  });
+
   describe('checking only', () => {
     function checkOnly() {
       return screen.getByRole('button', { name: 'Check only' });

@@ -42,7 +42,7 @@ let {
 
 type Saving =
   | { kind: 'idle' }
-  | { kind: 'reviewing' }
+  | { kind: 'reviewing'; withClaude: boolean }
   // A check the human asked for outside a review, which saves nothing.
   | { kind: 'checked' }
   | { kind: 'sending' }
@@ -100,6 +100,8 @@ const blocker = $derived(
 );
 
 const checks = $derived(partOfSpeech !== undefined);
+// In a closure, since at the top level TypeScript narrows `saving` to its initial value.
+const cannotReview = $derived.by(() => blocker !== undefined || saving.kind === 'sending');
 
 function noteToCheck(): CheckRequest | undefined {
   return partOfSpeech === undefined
@@ -107,14 +109,19 @@ function noteToCheck(): CheckRequest | undefined {
     : { partOfSpeech, fields: fromAnkiFields(fieldsWith(unstored)) };
 }
 
-// Every add and save is reviewed, so Claude checks the note and a save shows what it will change.
-// The part of speech is a required input, so a note without a blocker always has a check.
-function submit() {
-  if (blocker !== undefined || saving.kind === 'sending') return;
-  const check = noteToCheck();
-  if (check === undefined) return;
-  saving = { kind: 'reviewing' };
-  askClaude(check);
+// Every add and save is reviewed, so a save shows what it will change, and Claude checks the note
+// unless the human skips it. The part of speech is a required input, so a note without a blocker
+// always has a check.
+function review({ withClaude }: { withClaude: boolean }) {
+  if (cannotReview) return;
+  if (withClaude) {
+    const check = noteToCheck();
+    if (check === undefined) return;
+    askClaude(check);
+  } else {
+    abandonCheck();
+  }
+  saving = { kind: 'reviewing', withClaude };
 }
 
 // Even when nothing differs from Anki, so a finished note can be checked.
@@ -191,7 +198,7 @@ function onkeydown(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
   event.preventDefault();
   if (saving.kind === 'reviewing') confirm();
-  else submit();
+  else review({ withClaude: true });
 }
 
 function focus(element: HTMLElement) {
@@ -235,7 +242,7 @@ function focus(element: HTMLElement) {
         {/each}
       </dl>
     {/if}
-    {#if claude !== undefined}
+    {#if saving.withClaude && claude !== undefined}
       <ClaudeCheck checking={claude.checking} />
     {/if}
     <!-- Focused, so the Cmd+Enter that opened this step is followed by a deliberate second one.
@@ -264,13 +271,21 @@ function focus(element: HTMLElement) {
     <button
       type="button"
       class="button-primary"
-      disabled={blocker !== undefined || saving.kind === 'sending'}
+      disabled={cannotReview}
       title={blocker}
-      onclick={submit}
+      onclick={() => review({ withClaude: true })}
     >
       {heldNote === undefined ? 'Check and add' : 'Check and save'}
     </button>
     <kbd>⌘↵</kbd>
+    <button
+      type="button"
+      disabled={cannotReview}
+      title={blocker}
+      onclick={() => review({ withClaude: false })}
+    >
+      {heldNote === undefined ? 'Add without check' : 'Save without check'}
+    </button>
     {#if checks}
       <button type="button" disabled={saving.kind === 'sending'} onclick={checkNow}>
         Check only
