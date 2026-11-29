@@ -269,13 +269,14 @@ describe('CardEditor', () => {
     });
 
     describe("in pu'al, which has no infinitive", () => {
-      test('asks for no past of its own, and answers with the word alone', async () => {
+      test('asks for the past in place of the infinitive, and answers with it alone', async () => {
         const requests = await renderConnectedEditor();
         await fillInputs({ word: 'דובר', pointed: 'דֻּבַּר', gloss: 'to be spoken' });
         await fillVerb("pu'al", '');
         await choosePreposition('to be spoken', 'None');
-        expect(screen.queryByLabelText('Past for “he”, with niqqud')).toBeNull();
-        expect(screen.queryByLabelText('Past for “he”, without niqqud')).toBeNull();
+        expect(input('Past for “he”, with niqqud').value).toBe('דֻּבַּר');
+        expect(input('Past for “he”, without niqqud').value).toBe('דובר');
+        expect(screen.queryByLabelText('Infinitive, with niqqud')).toBeNull();
 
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({
@@ -557,7 +558,7 @@ describe('CardEditor', () => {
         );
         expect(input('Hebrew word, with niqqud').value).toBe('(ms) בַּיִת (mp)\u00a0בָּתִּים');
         expect(screen.getByText(/doesn't have the same letters/).textContent?.trim()).toBe(
-          "The word with niqqud doesn't have the same letters as בית.",
+          "The Hebrew word with niqqud doesn't have the same letters as בית.",
         );
       });
     });

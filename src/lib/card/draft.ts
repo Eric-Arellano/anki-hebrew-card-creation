@@ -6,7 +6,7 @@ import {
   type CardInputsDraft,
   emptyInputsDraft,
   holdsVerbPast,
-  INPUT_NAMES,
+  inputName,
   missingInputs,
 } from '#lib/card/inputs.ts';
 import type { Attachment, RecordedForm } from '#lib/media/attach.ts';
@@ -50,7 +50,7 @@ export function emptyCardDraft(): CardDraft {
 
 /** What still blocks handing `draft` off, as the editor names it, in the order it shows them. */
 export function stillNeeded({ inputs, media }: CardDraft): string[] {
-  const missing = missingInputs(inputs).map((key) => INPUT_NAMES[key]);
+  const missing = missingInputs(inputs).map((key) => inputName(key, inputs));
   // Images are how the human learns, so skipping one is a choice they make, not a slip. It stays a
   // choice because a word like גם has nothing to picture, and a hard rule would force a junk image.
   const image = media.images.length === 0 && !media.noImage ? ['image'] : [];

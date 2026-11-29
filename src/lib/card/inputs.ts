@@ -74,7 +74,7 @@ type RequiredInput =
   | 'binyan'
   | 'root';
 
-/** How the editor's messages name each required input, in the order the editor shows them. */
+/** How the editor's messages name each required input, before a part of speech names the word's. */
 export const INPUT_NAMES: Readonly<Record<RequiredInput, string>> = {
   word: 'Hebrew word without niqqud',
   meanings: 'English meaning',
@@ -86,6 +86,30 @@ export const INPUT_NAMES: Readonly<Record<RequiredInput, string>> = {
   binyan: 'binyan',
   root: 'root',
 };
+
+type Niqqud = 'with' | 'without';
+
+function wordForm({ partOfSpeech, verb }: Pick<CardInputsDraft, 'partOfSpeech' | 'verb'>): string {
+  if (partOfSpeech === 'verb') return hasInfinitive(verb.binyan) ? 'infinitive' : 'past for “he”';
+  if (partOfSpeech === 'adjective') return 'masculine singular';
+  return 'Hebrew word';
+}
+
+/** The label on one of the word's own inputs, which names the form `draft` is learned by. */
+export function wordLabel(
+  draft: Pick<CardInputsDraft, 'partOfSpeech' | 'verb'>,
+  niqqud: Niqqud,
+): string {
+  const form = wordForm(draft);
+  return `${form.charAt(0).toUpperCase()}${form.slice(1)}, ${niqqud} niqqud`;
+}
+
+/** How the editor's messages name each required input of `draft`, as its label does. */
+export function inputName(input: RequiredInput, draft: CardInputsDraft): string {
+  if (input === 'word') return `${wordForm(draft)} without niqqud`;
+  if (input === 'wordPointed') return `${wordForm(draft)} with niqqud`;
+  return INPUT_NAMES[input];
+}
 
 function ifBlank(input: RequiredInput, value: string | undefined): RequiredInput[] {
   return (value ?? '').trim() === '' ? [input] : [];
