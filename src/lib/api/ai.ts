@@ -1,13 +1,24 @@
 // Our `/api/ai/` endpoints: what each answers, and the browser's one way to call each.
-import { postJsonForReply } from '#lib/api/http.ts';
+import { postJsonForReply, RouteError } from '#lib/api/http.ts';
 import type { Example } from '#lib/card/examples.ts';
 import type { Meaning, PrepositionChoice } from '#lib/card/meanings.ts';
 import type { LabeledForm } from '#lib/card/parts-of-speech/forms.ts';
 import type { GovernedPreposition } from '#lib/hebrew/preposition.ts';
 import type { FieldKey, FieldValues, PartOfSpeech } from '#lib/note-type.ts';
 
-// Whether the editor can ask Claude. Without a key it hides what would ask.
-export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' };
+// Whether the editor can ask Claude. When it can't, it hides what would ask.
+export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' } | { kind: 'spendLimit' };
+
+// How a Claude route answers once Anthropic refuses because the account reached a spend limit,
+// which no retry gets past.
+export const SPEND_LIMIT_STATUS = 402;
+
+/** Claude's access once a Claude route failed with `error`, or `undefined` when it is unchanged. */
+export function accessAfterFailure(error: unknown): ClaudeAccess | undefined {
+  return error instanceof RouteError && error.status === SPEND_LIMIT_STATUS
+    ? { kind: 'spendLimit' }
+    : undefined;
+}
 
 // The fields the dictionary can't fill, which Claude suggests, are the examples and these hints.
 export const SUGGESTED_HINTS = [

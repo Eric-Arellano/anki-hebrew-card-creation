@@ -6,7 +6,7 @@ import { verbMeaningsBlocker } from '#lib/card/verb-meaning-suggestions.ts';
 import { GOVERNED_PREPOSITIONS } from '#lib/hebrew/preposition.ts';
 import type { ClaudeMessages } from '#lib/server/ai/client.ts';
 import { suggestVerbMeanings } from '#lib/server/ai/verb-meanings.ts';
-import { parseJsonBody, withAiErrorsAs502 } from '#lib/server/route-errors.ts';
+import { parseJsonBody, withAiErrorsAsHttpErrors } from '#lib/server/route-errors.ts';
 import type { RequestHandler } from './$types';
 
 // A blank meaning is refused rather than dropped, since Claude's answer points at the meanings by
@@ -37,5 +37,5 @@ export async function _suggestVerbMeanings(
   );
   const blocker = verbMeaningsBlocker(body);
   if (blocker !== undefined) error(400, blocker);
-  return Response.json(await withAiErrorsAs502(() => suggestVerbMeanings(body, messages)));
+  return Response.json(await withAiErrorsAsHttpErrors(() => suggestVerbMeanings(body, messages)));
 }

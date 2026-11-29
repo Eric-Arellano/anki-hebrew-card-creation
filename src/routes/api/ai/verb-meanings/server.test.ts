@@ -1,6 +1,10 @@
+import Anthropic from '@anthropic-ai/sdk';
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { fakeClaude } from '#tests/fake-claude.ts';
+import { failingClaude, fakeClaude } from '#tests/fake-claude.ts';
+import spendLimitReached from '#tests/fixtures/claude/spend-limit-reached.json' with {
+  type: 'json',
+};
 import verbMeaningsLishmor from '#tests/fixtures/claude/verb-meanings-lishmor.json' with {
   type: 'json',
 };
@@ -103,6 +107,17 @@ describe('_suggestVerbMeanings', () => {
       const messages = fakeClaude({ ...verbMeaningsLishmor, stop_reason: 'refusal' });
       await expect(_suggestVerbMeanings(verbMeaningsPost(lishmor), messages)).rejects.toSatisfy(
         (error) => isHttpError(error, 502) && error.body.message === 'Claude declined to answer.',
+      );
+    });
+
+    test('answers 402 once the account reached its spend limit', async () => {
+      const refusal = Anthropic.APIError.generate(400, spendLimitReached, undefined, new Headers());
+      await expect(
+        _suggestVerbMeanings(verbMeaningsPost(lishmor), failingClaude(refusal)),
+      ).rejects.toSatisfy(
+        (error) =>
+          isHttpError(error, 402) &&
+          error.body.message === 'Claude reached the Anthropic account’s spend limit.',
       );
     });
   });

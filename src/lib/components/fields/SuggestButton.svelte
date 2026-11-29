@@ -1,5 +1,7 @@
 <script lang="ts">
 import {
+  accessAfterFailure,
+  type ClaudeAccess,
   fetchSuggestions,
   SUGGESTED_HINTS,
   type SuggestRequest,
@@ -18,6 +20,7 @@ let {
   examples,
   onedit,
   onexamples,
+  onclaudeoff,
   suggested = $bindable(),
 }: {
   // What Claude is asked about, as the inputs hold it now.
@@ -28,6 +31,7 @@ let {
   examples: readonly Example[];
   onedit: (field: FieldKey, value: string) => void;
   onexamples: (examples: Example[]) => void;
+  onclaudeoff?: (access: ClaudeAccess) => void;
   // What Claude last wrote into each field, which the field's badge compares with what it holds.
   suggested: Suggestions;
 } = $props();
@@ -66,6 +70,8 @@ async function ask() {
         : { kind: 'idle' };
   } catch (error) {
     asking = { kind: 'failed', message: errorMessage(error) };
+    const off = accessAfterFailure(error);
+    if (off !== undefined) onclaudeoff?.(off);
   }
 }
 </script>

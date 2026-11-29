@@ -1,7 +1,12 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
 import { changedFields } from '#lib/anki/changed-fields.ts';
-import { type CheckRequest, fetchNoteCheck } from '#lib/api/ai.ts';
+import {
+  accessAfterFailure,
+  type CheckRequest,
+  type ClaudeAccess,
+  fetchNoteCheck,
+} from '#lib/api/ai.ts';
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
 import { errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '#lib/media/attach.ts';
@@ -16,6 +21,7 @@ let {
   onsaved,
   onloadagain,
   claudeReady,
+  onclaudeoff,
   ankiBlocker,
   inputsBlocker,
   partOfSpeech,
@@ -36,6 +42,7 @@ let {
   onloadagain?: () => Promise<void>;
   // Without Claude, every add and save skips the check, so the bar offers only that.
   claudeReady: boolean;
+  onclaudeoff?: (access: ClaudeAccess) => void;
   // Why Anki can't take the note yet. The header already shows it, so here it is only a tooltip.
   ankiBlocker: string | undefined;
   // Which inputs are still blank, spelled out in the bar.
@@ -76,6 +83,8 @@ async function askClaude(request: CheckRequest) {
   } catch (error) {
     if (!controller.signal.aborted) {
       claude = { asked, checking: { kind: 'failed', message: errorMessage(error) } };
+      const off = accessAfterFailure(error);
+      if (off !== undefined) onclaudeoff?.(off);
     }
   }
 }

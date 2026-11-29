@@ -2,7 +2,11 @@ import Anthropic, { type APIError } from '@anthropic-ai/sdk';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { claudeMessage, failingClaude, fakeClaude, textBlock } from '#tests/fake-claude.ts';
-import { AiError, askForStructured, claudeAccess } from './client.ts';
+import spendCapReached from '#tests/fixtures/claude/spend-cap-reached.json' with { type: 'json' };
+import spendLimitReached from '#tests/fixtures/claude/spend-limit-reached.json' with {
+  type: 'json',
+};
+import { AiError, askForStructured, claudeAccess, SpendLimitError } from './client.ts';
 
 const request = {
   system: 'Answer with the word’s gender.',
@@ -104,6 +108,24 @@ describe('askForStructured', () => {
       await expect(askForStructured(request, failingClaude(error))).rejects.toThrow(
         new AiError(message),
       );
+    });
+
+    // Through the SDK itself, which picks the error's class from its status and code.
+    test.each([
+      ['a limit the account set', 400, spendLimitReached],
+      ['its tier’s monthly cap', 429, spendCapReached],
+    ])('rejects reaching %s as a spend limit', async (_, status, body) => {
+      const anthropicAnswering = new Anthropic({
+        apiKey: 'test',
+        maxRetries: 0,
+        fetch: async () => Response.json(body, { status }),
+      }).beta.messages;
+
+      const rejection = askForStructured(request, anthropicAnswering);
+      await expect(rejection).rejects.toThrow(
+        new SpendLimitError('Claude reached the Anthropic account’s spend limit.'),
+      );
+      await expect(rejection).rejects.toBeInstanceOf(SpendLimitError);
     });
 
     test('lets an error from outside the SDK through', async () => {
