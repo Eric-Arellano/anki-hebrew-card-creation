@@ -1,18 +1,44 @@
 # Anki Hebrew Card Creation
 
-A local helper for making Hebrew Anki cards. You type a word, and it does the rote part: lookup
-links, the pointed forms, the plural and gender fields, and a check for whether the word is
-already in your deck. Paste, drop or pick images and MP3 recordings, and it stores them in Anki
-when you click Add to deck. Open a note already in the deck and it saves your changes to it when
-you click Save changes, after showing what will change. It writes a note only when you click, and
-never deletes one; review and delete cards in Anki.
+A Hebrew Anki deck, and a local editor that fills in its cards: type a word, and it looks it up
+offline, checks your deck for it, and adds the note to Anki when you click.
+**[What it does, with pictures](ABOUT.md).**
 
-It is built for my own deck and note type, which `src/lib/note-type.ts` describes. To adapt it,
-edit that file.
+![The editor with the noun חתול typed in and filled in from Wiktionary: its pointed spelling, root,
+meaning and gender.](.github/about/hero.png)
+
+## Try it
+
+The starter deck holds the note type, the `Hebrew` deck and three sample notes, so you can see the
+cards before setting up the editor. Set up Anki once:
+
+1. In Anki desktop, choose File › Import and pick
+   [`starter-deck/Hebrew.apkg`](starter-deck/Hebrew.apkg). Turn on "Import any deck presets",
+   which is off by default, and click Import. It brings the note type, the `Hebrew` deck and its
+   `Hebrew::Production` subdeck, the sample notes, and the `Hebrew Production` preset, which
+   schedules recall apart from recognition. Keep the sample notes or delete them.
+2. Turn on FSRS, Anki's newer scheduler. It is a setting of the whole collection, so the import
+   can't bring it. Click the gear beside `Hebrew`, choose Options, turn on FSRS and click Save.
+3. Tell each card type which deck its new cards go to. The import can't carry this setting,
+   because it names the deck by an ID that only the original collection has. Choose Tools › Manage
+   Note Types, select `Hebrew` and click Cards. Then, for each of the five card types in the Card
+   Type menu at the top, choose Options › Deck Override and pick its deck:
+
+   | Card type                        | Deck                 | Because it asks you to…        |
+   | -------------------------------- | -------------------- | ------------------------------ |
+   | Reading, Listening               | `Hebrew`             | recognize the Hebrew           |
+   | Production, Variant 1, Variant 2 | `Hebrew::Production` | recall the Hebrew from English |
+
+   Every card type gets a deck; none is left off. Pick `Hebrew` itself, never `Default`, which is
+   an unrelated deck Anki makes in every collection. Then click Save.
+
+The editor is built for this note type, which `src/lib/note-type.ts` describes. To adapt it, edit
+that file.
 
 ## Requirements
 
-- [Anki](https://apps.ankiweb.net/) desktop, running while you use the tool.
+- [Anki](https://apps.ankiweb.net/) desktop, running while you use the tool, set up as in
+  [Try it](#try-it).
 - The [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on.
 - [Node.js](https://nodejs.org/) 24 or newer.
 - Optionally, an Anthropic API key, set up as in [Claude](#claude).
@@ -40,6 +66,9 @@ npm start        # http://127.0.0.1:3000
 To pick up a newer Wiktionary, download the file again and rerun `npm run build-index`. The editor
 says when the index is older than the file.
 
+It writes a note only when you click Add to deck or Save changes, and never deletes one; review
+and delete cards in Anki.
+
 ### Keep it running (macOS)
 
 To have the built app start at login and come back if it crashes, without a terminal open, install
@@ -64,21 +93,42 @@ After you rebuild or edit `.env`, run `npm run launch-agent restart`. To stop it
 `npm run launch-agent uninstall`. If you upgrade Node with something other than Homebrew or the
 official installer, run `install` again.
 
+## Claude
+
+Claude suggests examples and hints, and a verb's meanings with their prepositions. It also checks
+a note before each add or save, which you can save past. The suggested examples and hints and the
+check need the dictionary index too.
+
+Claude is optional. Without an Anthropic API key, the editor hides it and adds and saves notes
+without the check; everything else works. To turn it on, create a key in the
+[Claude Console](https://platform.claude.com/), set a monthly spend limit there, and put the key in
+a `.env` file at the top of this folder, which git ignores:
+
+```sh
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Restart the server to pick it up.
+
+To see how Claude does after changing a prompt or its settings, `npm run eval -- check` reviews a
+set of notes with mistakes planted in them, `npm run eval -- verb-meanings` grades the
+prepositions it suggests for a set of verbs, and `npm run eval -- suggest` prints suggestions to
+read. Each bills your key, a dollar or two a run.
+
+The server only listens on `127.0.0.1`. Don't expose it: anything that can reach it can change the
+notes in your collection, add new ones and add files to its media folder.
+
+## Sharing
+
 ### Setting up another learner's Anki
 
 For someone else to make cards for their own deck on their own Mac:
 
 1. Install Anki desktop and AnkiConnect on their Mac, and add Anki to their Login Items, so it
    is open whenever the app is.
-2. Give them the note type in an `.apkg`, from the original Mac, so it matches
-   `src/lib/note-type.ts` exactly rather than being recreated by hand. Either export the whole
-   deck as in [Sharing your deck](#sharing-your-deck), or, for a fresh start, select one `Hebrew`
-   note in Anki's browser and choose Notes › Export Notes with scheduling left out.
-3. On their Mac, import the `.apkg` with File › Import. If it held only a sample note, delete it.
-4. Create a `Hebrew::Production` deck if the import didn't. In Tools › Manage Note Types ›
-   `Hebrew` › Cards, check that each recall card type's Deck Override points at *their*
-   `Hebrew::Production`; an override may not survive the import.
-5. Clone this folder, download the dictionary and set up `.env` as above, then follow
+2. Set up their Anki as in [Try it](#try-it). To start them from your notes instead of the sample
+   ones, import your deck as in [Sharing your deck](#sharing-your-deck), then do steps 2 and 3.
+3. Clone this folder, download the dictionary and set up `.env` as above, then follow
    [Keep it running](#keep-it-running-macos). Install Node with Homebrew or the official
    installer. Afterwards, `npm run self-update` is all an update takes.
 
@@ -113,39 +163,16 @@ A few things to know:
 - **A change to the note type**, such as a new field, comes with the import, and the app needs the
   matching code. Push the code change before sharing the deck, so the daily update has it.
 
-### Claude
-
-Claude suggests examples and hints, and a verb's meanings with their prepositions. It also checks
-a note before each add or save, which you can save past. The suggested examples and hints and the
-check need the dictionary index too.
-
-Claude is optional. Without an Anthropic API key, the editor hides it and adds and saves notes
-without the check; everything else works. To turn it on, create a key in the
-[Claude Console](https://platform.claude.com/), set a monthly spend limit there, and put the key in
-a `.env` file at the top of this folder, which git ignores:
-
-```sh
-ANTHROPIC_API_KEY=sk-ant-...
-```
-
-Restart the server to pick it up.
-
-To see how Claude does after changing a prompt or its settings, `npm run eval -- check` reviews a
-set of notes with mistakes planted in them, `npm run eval -- verb-meanings` grades the
-prepositions it suggests for a set of verbs, and `npm run eval -- suggest` prints suggestions to
-read. Each bills your key, a dollar or two a run.
-
-The server only listens on `127.0.0.1`. Don't expose it: anything that can reach it can change the
-notes in your collection, add new ones and add files to its media folder.
-
 ## What it reads on your machine
 
 - **The dictionary** you saved in `data/`, and the index built from it.
 - **Your Downloads folder, for Forvo pronunciations.** Download a word's MP3 from Forvo, come back
-  to the tab, and the editor attaches it. It lists the folder's names, reads only the files that
-  look like Forvo downloads, and never writes there. Set `FORVO_DOWNLOADS` in `.env` to look in
-  another folder. On macOS, the first look asks whether your terminal may read Downloads, or `node` when it
-  runs at login. If you'd rather not allow it, choose or drop the MP3 instead.
+  to the tab, and the editor attaches it. Downloading from Forvo needs a paid Forvo account; audio
+  is optional, and any MP3 works. The editor lists the folder's names,
+  reads only the files that look like Forvo downloads, and never writes there. Set
+  `FORVO_DOWNLOADS` in `.env` to look in another folder. On macOS, the first look asks whether your
+  terminal may read Downloads, or `node` when it runs at login. If you'd rather not allow it,
+  choose or drop the MP3 instead.
 
 ## What it sends over the network
 
@@ -161,6 +188,6 @@ notes in your collection, add new ones and add files to its media folder.
 
 ## Licenses
 
-The code is [MIT](LICENSE). Wiktionary's content, including the dictionary extract and any test
-fixtures taken from it, is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and
-keeps that license.
+The code is [MIT](LICENSE). Wiktionary's content, including the dictionary extract, any test
+fixtures taken from it and the forms in the starter deck's sample notes, is
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and keeps that license.

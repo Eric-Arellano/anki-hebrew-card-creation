@@ -37,6 +37,31 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
   sync in a modal: exactly the confusing prompt to avoid.
 - **AnkiConnect can't install itself**, so it stays the one manual step. The app can only detect
   that it's missing and say what to do.
+- **The Deck Override never survives an import into another collection.** Tried in a demo profile
+  (Anki 26.9.4) with File › Import of an exported notes package:
+  - the import created `Hebrew` and `Hebrew::Production` with new deck IDs;
+  - the Reading, Production and Listening cards landed in the deck they were exported from, but
+    כלב's Variant 1 card, in `Hebrew::Production` in the export, landed in `Hebrew`;
+  - each card type's override still named the exporting collection's deck IDs, which don't exist
+    there.
+
+  My own collection overrides every card type: Reading and Listening to `Hebrew`, Production and
+  the variants to `Hebrew::Production`.
+- **Open:** why the variant card landed in `Hebrew`. Importing the starter deck, a deck export, put
+  it in `Hebrew::Production`.
+- **`importPackage` runs the same importer as File › Import**: `col.import_anki_package`, with
+  `merge_notetypes`, `with_scheduling` and `with_deck_configs` all on.
+- **AnkiConnect's JSON-RPC API, at `/api/v1`, reads and sets the Deck Override**, which the legacy
+  actions at `/` can't. `noteTypes.get` returns each card type's `deck`, and
+  `noteTypes.editStructure` with an `updateTemplate` edit and a `deck` patch sets it.
+- **FSRS is on or off for the whole collection**, in the `fsrs` config key, not in a preset, so
+  importing the starter deck can't turn it on. Only the rest of a preset is per deck.
+- **AnkiConnect reads FSRS but can't turn it on.** `collection.get` at `/api/v1` reports
+  `scheduler: 'fsrs' | 'sm2'`; its preset updates keep whatever the collection has.
+- **Presets come with an import only when asked for.** File › Import has "Import any deck
+  presets", off by default; with it on, a fresh profile got `Hebrew::Production` on its own
+  `Hebrew Production` preset. `importPackage` always passes `with_deck_configs`. A notes export
+  (Notes › Export Notes) carries no presets at all.
 
 ## Decisions
 
@@ -136,11 +161,20 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
 - When the status has no `Hebrew` note type, the editor offers "Set up Anki for me". It lists
   what will be created, then imports the starter deck from this checkout's
   `starter-deck/Hebrew.apkg`. The path is resolved at runtime, never hard-coded.
+- Then the same click sets the Deck Override, which the import leaves pointing at the demo
+  profile's decks: `Hebrew::Production` for Production and the variants, `Hebrew` for Reading and
+  Listening. That needs a client for `/api/v1` beside the legacy one, and `noteTypes.editStructure`
+  allowlisted for buttons only, limited to a `deck` patch on our note type's card types.
+- The status also reads the overrides (`noteTypes.get`, a read) and warns, without blocking, when
+  a recall card type's doesn't name `Hebrew::Production`. A collection set up by hand, like my
+  partner's, can drift there too.
+- **Open:** whether `noteTypes.editStructure` with only a `deck` patch triggers the full-sync
+  modal. It shouldn't, since no card type or field is added or removed.
 - When Anki can't be reached, say both likely causes in plain words: Anki isn't open, or
   AnkiConnect isn't installed (Tools › Add-ons › Get Add-ons, code `2055492159`).
 - README: "Setting up another learner's Anki" steps 2–4 become the button.
-- **Open:** confirm in a demo profile that `importPackage` keeps the Deck Override and the
-  presets, and how it treats an existing `Hebrew` deck.
+- With FSRS off (`collection.get`), Set up says so and how to turn it on, since no call can.
+- **Open:** how `importPackage` treats an existing `Hebrew` deck.
 
 ## Verification
 
@@ -148,7 +182,7 @@ someone made on purpose, and never ask for a confirmation that isn't needed.
 - `npm run snapshot-note-type` against my Anki writes no diff on a second run.
 - In a demo profile:
   1. A fresh collection offers Set up, and afterwards cards land in the right decks with the
-     presets.
+     presets, and a note added afterwards puts its Production card in `Hebrew::Production`.
   2. Swap in an older template: the editor offers Update, and after it the notice clears, with no
      full-sync modal.
   3. Hand-edit a template: the editor shows a diff and changes nothing until I choose.

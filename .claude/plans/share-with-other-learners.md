@@ -88,9 +88,11 @@ this, which is why demand gets tested before the add-on is built.
 - **A spent prepaid balance still shows Anthropic's own message**, and Claude stays on. It is a
   400 with no error code, and its wording isn't documented, so recognizing it would mean
   guessing.
-- **Test demand before building the add-on**, with a landing page that shows real cards and a
-  short recording, posted where Hebrew learners on Anki gather. Decide beforehand what response
-  would make the add-on worth building.
+- **Test demand before building the add-on**, by posting `ABOUT.md`, which shows real cards and
+  the editor, where Hebrew learners on Anki gather. Decide beforehand what response would make the
+  add-on worth building.
+- *Rejected: a GitHub Pages landing page, because the repo link already opens a readable page on a
+  phone, and Pages adds a workflow and a second copy of the pitch to drift.*
 - **No prefactors for the add-on until the gate.** PRs 2–6 make the app worse on their own: they
   move logic out of the server and add pass-throughs it doesn't need. They don't make the add-on
   cheaper later, and an abandoned half-move leaves seams with no reason to exist.
@@ -175,14 +177,10 @@ this, which is why demand gets tested before the add-on is built.
 - *Rejected: a Safari Web Extension, because it needs an Xcode app and an App Store developer
   account.*
 
-## PR 1: A landing page and a starter deck
+## PR 1: Post the About page
 
-- A static page on GitHub Pages with the pitch, real cards, a short recording of making one, a
-  note that Claude is optional, and the Wiktionary credit. The GitHub Pages workflow is a CI change
-  this PR owns.
-- A starter `.apkg` with the note type and a `Hebrew::Production` deck and none of my cards. It
-  may seem thin, but it is the only way to get the note type exactly.
-- Post it in Hebrew-learner and Anki communities.
+No code: `ABOUT.md` and `starter-deck/Hebrew.apkg` are in. Post the repo's `ABOUT.md` in
+Hebrew-learner and Anki communities, after deciding what response would justify the add-on.
 
 ## Gate: build the add-on only if people ask
 
@@ -254,7 +252,7 @@ PRs 2–9 from this plan.
 - The editor shows the same credit.
 - Settle the kaikki.org and AnkiWeb questions under Open before uploading.
 - Try the file with my partner from GitHub Releases, then list it on AnkiWeb.
-- Rewrite the README and the landing page around installing from AnkiWeb.
+- Rewrite the README and `ABOUT.md` around installing from AnkiWeb.
 
 ## PR 9: Retire the Node server
 
@@ -267,7 +265,7 @@ PRs 2–9 from this plan.
 
 - **Open:** a captured body for a spent prepaid balance, from an organization with no credit,
   which would let the editor recognize it too.
-- **Open:** what response to the landing page would justify the add-on.
+- **Open:** what response to the post would justify the add-on.
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
 - **Open:** whether the dev Anki and my real Anki can run at the same time.
