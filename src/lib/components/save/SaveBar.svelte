@@ -11,6 +11,7 @@ import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts
 import { errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '#lib/media/attach.ts';
 import { fromAnkiFields, type PartOfSpeech } from '#lib/note-type.ts';
+import ClaudeCost from '../ui/ClaudeCost.svelte';
 import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';
 
 let {
@@ -63,6 +64,10 @@ type Saving =
   | { kind: 'failed'; message: string };
 
 let saving: Saving = $state.raw({ kind: 'idle' });
+
+const id = $props.id();
+const checkCostId = `${id}-check-cost`;
+const checkOnlyCostId = `${id}-check-only-cost`;
 
 // The last note Claude was asked about, serialized, and its answer. Asking about the same note
 // again reuses the answer, since each check costs money; only a failed one is asked again.
@@ -289,9 +294,13 @@ function focus(element: HTMLElement) {
       class="button-primary"
       disabled={cannotReview}
       title={blocker}
+      aria-describedby={claudeReady ? checkCostId : undefined}
       onclick={() => review({ withClaude: claudeReady })}
     >
       {claudeReady ? checkLabel : withoutCheckLabel}
+      {#if claudeReady}
+        <ClaudeCost id={checkCostId} />
+      {/if}
     </button>
     <kbd>⌘↵</kbd>
     {#if claudeReady}
@@ -305,8 +314,14 @@ function focus(element: HTMLElement) {
       </button>
     {/if}
     {#if checks}
-      <button type="button" disabled={saving.kind === 'sending'} onclick={checkNow}>
+      <button
+        type="button"
+        disabled={saving.kind === 'sending'}
+        aria-describedby={checkOnlyCostId}
+        onclick={checkNow}
+      >
         Check only
+        <ClaudeCost id={checkOnlyCostId} />
       </button>
     {/if}
     {#if saving.kind === 'checked' && claude !== undefined}

@@ -316,6 +316,14 @@ export async function pressCmdEnter() {
   await fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
 }
 
+/** The texts `element` is described by, in order, as a screen reader reads them after its name. */
+export function descriptions(element: HTMLElement): string[] {
+  return (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter((id) => id !== '')
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '');
+}
+
 export function addButton() {
   return screen.getByRole('button', { name: 'Check and add' }) as HTMLButtonElement;
 }
