@@ -62,6 +62,30 @@ export function imageFieldAt(element: EventTarget | null): string | undefined {
   return element.closest<HTMLElement>('[data-image-field]')?.dataset.imageField;
 }
 
+/** The form a recording says: the word, or a verb's past. */
+export type RecordedForm = 'word' | 'verbPast';
+
+/**
+ * The recording a paste or drop at `element` goes to: the `data-recorded-form` of the box holding
+ * it, or `undefined` outside every box.
+ */
+export function recordedFormAt(element: EventTarget | null): RecordedForm | undefined {
+  if (!(element instanceof Element)) return undefined;
+  const form = element.closest<HTMLElement>('[data-recorded-form]')?.dataset.recordedForm;
+  return form === 'word' || form === 'verbPast' ? form : undefined;
+}
+
+/**
+ * The box that takes a recording pasted or dropped outside every box: the only one, or else the
+ * only one still empty. `undefined` when which recording it is would be a guess.
+ */
+export function boxForStrayRecording(
+  boxes: readonly { form: RecordedForm; filled: boolean }[],
+): RecordedForm | undefined {
+  const [only, ...others] = boxes.length === 1 ? boxes : boxes.filter(({ filled }) => !filled);
+  return only !== undefined && others.length === 0 ? only.form : undefined;
+}
+
 /** Each of `files` the browser can decode, encoded, and a message naming any it can't. */
 export async function encodeImages(
   files: readonly File[],

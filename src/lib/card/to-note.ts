@@ -1,6 +1,6 @@
 import { textareaToAnkiFieldHtml } from '#lib/anki/html.ts';
 import { imagesToAnkiFieldHtml, soundToAnkiField } from '#lib/anki/media.ts';
-import type { MediaDraft } from '#lib/card/draft.ts';
+import type { MediaDraft, Recordings } from '#lib/card/draft.ts';
 import type { Attachment, NewAttachment } from '#lib/media/attach.ts';
 import {
   type FieldKey,
@@ -14,17 +14,25 @@ type AttachmentsByField = Partial<
   Record<'images' | 'audio' | VariantPrompt, readonly Attachment[]>
 >;
 
+// In the order Anki plays them, which is also how `draftFromNote` tells them apart.
+function recordingsInNote({ word, verbPast }: Recordings, withVerbPast: boolean): Attachment[] {
+  return [word, ...(withVerbPast ? [verbPast] : [])].filter((recording) => recording !== undefined);
+}
+
+/** Where the note's media go: the fields shown, and whether the note holds a past. */
+export type MediaShown = { shownFields: readonly FieldKey[]; withVerbPast: boolean };
+
 // A hidden field gets nothing from the human, so a variant's images stay out while another part of
-// speech hides the variants, just as their text does. `Images` and `Audio` are never shown as a
-// textarea, and always reach the note.
+// speech hides the variants, just as their text does, and the past's recording while the note
+// holds no past. `Images` and `Audio` are never shown as a textarea, and always reach the note.
 function attachmentsReachingNote(
   media: MediaDraft,
-  shownFields: readonly FieldKey[],
+  { shownFields, withVerbPast }: MediaShown,
 ): AttachmentsByField {
   const prompts = Object.keys(VARIANT_ANSWERS) as VariantPrompt[];
   return {
     images: media.images,
-    audio: media.audio === undefined ? [] : [media.audio],
+    audio: recordingsInNote(media.audio, withVerbPast),
     ...Object.fromEntries(
       prompts
         .filter((prompt) => shownFields.includes(prompt))
@@ -34,11 +42,8 @@ function attachmentsReachingNote(
 }
 
 /** Each new file the note will hold, once, to store before its fields can be composed. */
-export function attachmentsToStore(
-  media: MediaDraft,
-  shownFields: readonly FieldKey[],
-): NewAttachment[] {
-  const all = Object.values(attachmentsReachingNote(media, shownFields))
+export function attachmentsToStore(media: MediaDraft, shown: MediaShown): NewAttachment[] {
+  const all = Object.values(attachmentsReachingNote(media, shown))
     .flat()
     .filter((attachment) => attachment.kind === 'new');
   return all.filter(
@@ -55,12 +60,14 @@ export function noteFields({
   composed,
   edits,
   shownFields,
+  withVerbPast = false,
   media,
   storedAs = new Map(),
 }: {
   composed: FieldValues;
   edits: FieldValues;
   shownFields: readonly FieldKey[];
+  withVerbPast?: boolean;
   media?: MediaDraft;
   storedAs?: ReadonlyMap<string, string>;
 }): Record<string, string> {
@@ -70,7 +77,8 @@ export function noteFields({
     if (name === undefined) throw new Error(`${attachment.filename} was never stored`);
     return name;
   }
-  const attachments = media === undefined ? {} : attachmentsReachingNote(media, shownFields);
+  const attachments =
+    media === undefined ? {} : attachmentsReachingNote(media, { shownFields, withVerbPast });
   const mediaHtml: FieldValues = Object.fromEntries(
     Object.entries(attachments).map(([field, list]) => {
       const names = list.map(storedName);

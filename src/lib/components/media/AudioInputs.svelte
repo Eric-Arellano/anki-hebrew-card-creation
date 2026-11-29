@@ -1,0 +1,115 @@
+<script lang="ts">
+// Listens on the window, beside every `ImagesInput`, which leave audio to these boxes wherever it
+// is pasted or dropped. A box takes what lands on it, and the rest goes to the one box still
+// empty, since which form a recording says would otherwise be a guess.
+import { attachmentsChange } from '#lib/card/changed-from.ts';
+import type { Recordings } from '#lib/card/draft.ts';
+import { INPUT_NAMES } from '#lib/card/inputs.ts';
+import {
+  type Attachment,
+  boxForStrayRecording,
+  isAudio,
+  pastedFiles,
+  type RecordedForm,
+  recordedFormAt,
+} from '#lib/media/attach.ts';
+import ChangedFrom from '../ui/ChangedFrom.svelte';
+import AudioInput from './AudioInput.svelte';
+
+let {
+  audio = $bindable(),
+  held,
+  word,
+  verbPast,
+}: {
+  audio: Recordings;
+  // What Anki holds, while there is a note to differ from.
+  held: Recordings | undefined;
+  word: string;
+  // The verb's past without niqqud, while the note holds one.
+  verbPast: string | undefined;
+} = $props();
+
+const BOXES = {
+  word: {
+    label: 'Audio',
+    spellingInput: INPUT_NAMES.word,
+    // `{{Audio}}` is the whole Listening front, so the template makes no card without it.
+    whenBlank: 'Without audio, this note gets no Listening card.',
+  },
+  verbPast: {
+    label: 'Past audio',
+    spellingInput: INPUT_NAMES.unpointedPast,
+    whenBlank: "Optional. It plays after the word's, on every back.",
+  },
+} as const satisfies Record<RecordedForm, object>;
+
+const shownForms: RecordedForm[] = $derived(
+  verbPast === undefined ? ['word'] : ['word', 'verbPast'],
+);
+const boxes: Partial<Record<RecordedForm, AudioInput>> = $state({});
+let refusal: string | undefined = $state.raw();
+
+function spellingOf(form: RecordedForm): string {
+  return form === 'word' ? word : (verbPast ?? '');
+}
+
+function listed(recording: Attachment | undefined): Attachment[] {
+  return recording === undefined ? [] : [recording];
+}
+
+// Takes nothing unless `files` holds audio.
+function attach(target: EventTarget | null, files: readonly File[]): boolean {
+  if (!files.some(isAudio)) return false;
+  const form =
+    recordedFormAt(target) ??
+    boxForStrayRecording(
+      shownForms.map((shown) => ({ form: shown, filled: audio[shown] !== undefined })),
+    );
+  if (form === undefined) {
+    // Only two boxes leave it a guess: both empty, or both full.
+    refusal =
+      audio.word === undefined
+        ? 'Which recording is it? Drop it on Audio or Past audio.'
+        : 'Both recordings are attached. Drop it on the one it replaces.';
+    return true;
+  }
+  refusal = undefined;
+  boxes[form]?.attach(files);
+  return true;
+}
+
+function onpaste(event: ClipboardEvent) {
+  if (attach(event.target, pastedFiles(event.clipboardData))) event.preventDefault();
+}
+
+function ondrop(event: DragEvent) {
+  if (attach(event.target, [...(event.dataTransfer?.files ?? [])])) event.preventDefault();
+}
+</script>
+
+<svelte:window {onpaste} {ondrop} />
+
+{#each shownForms as form (form)}
+  {@const { label, spellingInput, whenBlank } = BOXES[form]}
+  <ChangedFrom
+    {label}
+    change={attachmentsChange(held && listed(held[form]), listed(audio[form]), 'recording')}
+    quoted={false}
+    onrestore={() => (audio[form] = held?.[form])}
+  >
+    <AudioInput
+      bind:this={boxes[form]}
+      bind:audio={audio[form]}
+      {form}
+      {label}
+      spelling={spellingOf(form)}
+      {spellingInput}
+      {whenBlank}
+    />
+  </ChangedFrom>
+{/each}
+
+{#if refusal !== undefined}
+  <p role="alert" class="text-red-400">{refusal}</p>
+{/if}
