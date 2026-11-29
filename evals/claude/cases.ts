@@ -21,7 +21,15 @@ export type CheckCase = {
   faults: FieldKey[];
 };
 
-export type SuggestCase = { request: SuggestRequest; homographs: Homograph[] };
+/**
+ * A word to suggest for. Only its production context is graded, where `productionContext` says
+ * whether a right answer writes one; the rest is printed to read.
+ */
+export type SuggestCase = {
+  request: SuggestRequest;
+  homographs: Homograph[];
+  productionContext?: 'blank' | 'written';
+};
 
 // The Examples field as the editor writes it, from Hebrew and English pairs.
 function examples(...pairs: [hebrew: string, english: string][]): string {
@@ -626,7 +634,12 @@ function word(
   };
 }
 
-// Suggestions have no right answer to grade against, so the eval prints them to read.
+// What a right production context is, for a case where it is clear: blank when no other common
+// Hebrew word is a natural answer for the meanings, or when the meanings already tell them apart.
+function expecting(productionContext: 'blank' | 'written', suggestCase: SuggestCase): SuggestCase {
+  return { ...suggestCase, productionContext };
+}
+
 export const SUGGEST_CASES: SuggestCase[] = [
   word('לחכות', 'לְחַכּוֹת', 'verb', [{ english: 'to wait (for)', preposition: 'ל' }]),
   word('להתקשר', 'לְהִתְקַשֵּׁר', 'verb', [
@@ -656,6 +669,40 @@ export const SUGGEST_CASES: SuggestCase[] = [
   word('ילדה', 'יַלְדָּה', 'noun', ['girl', 'daughter'], [{ label: 'plural', form: 'יְלָדוֹת' }]),
   word('שמח', 'שָׂמֵחַ', 'adjective', ['happy, glad'], [{ label: 'feminine', form: 'שְׂמֵחָה' }]),
   word('כבר', 'כְּבָר', 'adverb', ['already']),
+  // The meanings of these are the human's, from their own notes.
+  expecting(
+    'blank',
+    word(
+      'חבר',
+      'חָבֵר',
+      'noun',
+      ['friend', 'companion', 'boyfriend / girlfriend'],
+      [{ label: 'plural', form: 'חֲבֵרִים' }],
+    ),
+  ),
+  expecting('blank', word('כלב', 'כֶּלֶב', 'noun', ['dog'], [{ label: 'plural', form: 'כְּלָבִים' }])),
+  expecting('blank', word('בנק', 'בַּנְק', 'noun', ['bank (finances)'])),
+  expecting('blank', word('מכונית', 'מְכוֹנִית', 'noun', ['car (formal)'])),
+  expecting('blank', word('בית', 'בַּיִת', 'noun', ['house', '(poetry) stanza', '(music) verse'])),
+  expecting('blank', word('עכשיו', 'עַכְשָׁו', 'adverb', ['now'])),
+  expecting(
+    'blank',
+    word('אח', 'אָח', 'noun', ['brother', 'nurse (male)'], [{ label: 'plural', form: 'אַחִים' }]),
+  ),
+  expecting('written', word('איפה', 'אֵיפֹה', 'adverb', ['where'])),
+  expecting(
+    'written',
+    word('לבוא', 'לָבוֹא', 'verb', [
+      { english: 'to come', preposition: 'none' },
+      { english: 'to come to (a place, event)', preposition: 'ל' },
+      { english: 'to come from (a place)', preposition: 'מ' },
+    ]),
+  ),
+  expecting('written', word('לשאול', 'לִשְׁאֹל', 'verb', [{ english: 'to ask', preposition: 'את' }])),
+  expecting(
+    'written',
+    word('זקן', 'זָקֵן', 'adjective', ['old'], [{ label: 'feminine', form: 'זְקֵנָה' }]),
+  ),
 ];
 
 /**
