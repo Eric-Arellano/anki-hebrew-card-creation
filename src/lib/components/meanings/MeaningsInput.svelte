@@ -8,16 +8,21 @@ import {
   withRowMoved,
 } from '#lib/card/changed-from.ts';
 import { blankMeaning, isBlankMeaning, type Meaning } from '#lib/card/meanings.ts';
+import type { GovernedPreposition } from '#lib/hebrew/preposition.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
+import PrepositionSelect from './PrepositionSelect.svelte';
 
 let {
   meanings = $bindable(),
   held,
+  prepositions,
 }: {
   meanings: Meaning[];
   // Marked meaning by meaning.
   held?: Held<readonly Meaning[]>;
+  // Present for a verb, whose every meaning takes a preposition, with any the dictionary suggests.
+  prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
 } = $props();
 
 function labelAt(index: number) {
@@ -35,51 +40,67 @@ function restoreThrough(index: number) {
   <legend class="required-mark mb-1">English meaning</legend>
   {#each meanings as meaning, index (meaning)}
     {@const label = labelAt(index)}
-    <ChangedFrom
-      {label}
-      lang="en"
-      change={textChange(held && (held[index]?.english ?? ''), meaning.english)}
-      onrestore={() => (meaning.english = held?.[index]?.english ?? '')}
-    >
-      <div class="flex items-center gap-2">
-        <input
-          class="flex-1 text-2xl"
+    <!-- Aligned by their tops, so a marker under one control leaves the rest in line. `py-2` gives
+         each button the height of a text-2xl input. On a phone a verb's English takes a line of its
+         own, since beside a preposition and the buttons it would show only a few letters. -->
+    <div class="flex flex-wrap items-start gap-2 sm:flex-nowrap">
+      <div
+        class={['min-w-0 grow', prepositions === undefined ? 'basis-0' : 'basis-full sm:basis-0']}
+      >
+        <ChangedFrom
+          {label}
           lang="en"
-          aria-label={label}
-          required={index === 0}
-          bind:value={meaning.english}
+          change={textChange(held && (held[index]?.english ?? ''), meaning.english)}
+          onrestore={() => (meaning.english = held?.[index]?.english ?? '')}
         >
-        {#if meanings.length > 1}
-          <button
-            type="button"
-            class="w-8 shrink-0 px-0"
-            aria-label="Move {label} up"
-            disabled={index === 0}
-            onclick={() => (meanings = withRowMoved(meanings, index, -1))}
+          <input
+            class="w-full text-2xl"
+            lang="en"
+            aria-label={label}
+            required={index === 0}
+            bind:value={meaning.english}
           >
-            ↑
-          </button>
-          <button
-            type="button"
-            class="w-8 shrink-0 px-0"
-            aria-label="Move {label} down"
-            disabled={index === meanings.length - 1}
-            onclick={() => (meanings = withRowMoved(meanings, index, 1))}
-          >
-            ↓
-          </button>
-        {/if}
+        </ChangedFrom>
+      </div>
+      {#if prepositions !== undefined}
+        <PrepositionSelect
+          label="Preposition for {meaning.english.trim() || label}"
+          held={held && (held[index]?.preposition ?? '')}
+          suggested={prepositions.suggested}
+          required={!isBlankMeaning(meaning)}
+          bind:value={meaning.preposition}
+        />
+      {/if}
+      {#if meanings.length > 1}
         <button
           type="button"
-          class="w-8 shrink-0 px-0"
-          aria-label="{meanings.length === 1 ? 'Clear' : 'Remove'} {label}"
-          disabled={meanings.length === 1 && isBlankMeaning(meaning)}
-          onclick={() => (meanings = withoutRow(meanings, index, blankMeaning))}
+          class="w-8 shrink-0 px-0 py-2"
+          aria-label="Move {label} up"
+          disabled={index === 0}
+          onclick={() => (meanings = withRowMoved(meanings, index, -1))}
         >
-          ×
+          ↑
         </button>
-      </div>
-    </ChangedFrom>
+        <button
+          type="button"
+          class="w-8 shrink-0 px-0 py-2"
+          aria-label="Move {label} down"
+          disabled={index === meanings.length - 1}
+          onclick={() => (meanings = withRowMoved(meanings, index, 1))}
+        >
+          ↓
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="w-8 shrink-0 px-0 py-2"
+        aria-label="{meanings.length === 1 ? 'Clear' : 'Remove'} {label}"
+        disabled={meanings.length === 1 && isBlankMeaning(meaning)}
+        onclick={() => (meanings = withoutRow(meanings, index, blankMeaning))}
+      >
+        ×
+      </button>
+    </div>
   {/each}
   {#each removedRows(held, meanings, isBlankMeaning) as { index, row } (index)}
     <RemovedRow label={labelAt(index)} onrestore={() => restoreThrough(index)}>

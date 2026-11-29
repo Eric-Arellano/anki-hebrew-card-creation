@@ -7,6 +7,7 @@ import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
   choosePartOfSpeech,
+  chosenPreposition,
   input,
   kelevEntry,
   renderConnectedEditor,
@@ -218,7 +219,13 @@ describe('CardEditor', () => {
     expect(input('Root, like דבר or ד.ב.ר').value).toBe('ח־כ־ה');
     expect(screen.getByText(/Wiktionary suggests/).textContent).toContain('לְ־');
     await typeInto(input('English meaning'), 'to wait');
-    expect((screen.getByRole('radio', { name: 'לְ־' }) as HTMLInputElement).checked).toBe(false);
+    expect(chosenPreposition('to wait')).toBeUndefined();
+    const suggested = screen.getByRole('group', { name: 'Wiktionary suggests' });
+    expect(
+      within(suggested)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['לְ־']);
     expect(screen.getByText('Still needed: preposition, image')).toBeTruthy();
     // The deck check searches the lemma too, which old notes for verbs hold, and the root.
     await vi.waitFor(() =>

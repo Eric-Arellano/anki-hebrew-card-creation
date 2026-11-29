@@ -5,6 +5,8 @@ import type { VerbMeaningSuggestions } from '#lib/api/ai.ts';
 import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
 import {
   choosePartOfSpeech,
+  choosePreposition,
+  chosenPreposition,
   fillInputs,
   heldReply,
   input,
@@ -93,12 +95,6 @@ function meaningInputs(): string[] {
     .map((element) => (element as HTMLInputElement).value);
 }
 
-function chosenPreposition(meaning: string): string | undefined {
-  const group = screen.getByRole('group', { name: meaning });
-  const checked = within(group).queryByRole('radio', { checked: true });
-  return checked?.closest('label')?.textContent?.trim();
-}
-
 describe('CardEditor', () => {
   describe('suggesting a verb’s meanings', () => {
     test('asks with the verb, its niqqud, and each meaning with any preposition chosen', async () => {
@@ -106,7 +102,7 @@ describe('CardEditor', () => {
         verbMeanings: () => Response.json(lishmorSplit),
       });
       await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
-      await fireEvent.click(screen.getByRole('radio', { name: 'אֶת' }));
+      await choosePreposition('to help', 'אֶת');
       await clickSuggest();
       expect(verbMeaningsRequests(requests)).toEqual([
         {
@@ -128,10 +124,9 @@ describe('CardEditor', () => {
         verbMeanings: () => Response.json(lishmorSplit),
       });
       await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
-      await fireEvent.click(screen.getByRole('radio', { name: 'אֶת' }));
-      await fireEvent.click(screen.getByRole('button', { name: 'Clear to help' }));
+      await choosePreposition('to help', 'אֶת');
+      await choosePreposition('to help', 'Choose…');
       expect(chosenPreposition('to help')).toBeUndefined();
-      expect(screen.queryByRole('button', { name: 'Clear to help' })).toBeNull();
       await clickSuggest();
       expect(verbMeaningsRequests(requests).map(({ body }) => body)).toEqual([
         {
@@ -204,7 +199,7 @@ describe('CardEditor', () => {
       test('says which was chosen, and why it changed', async () => {
         await renderConnectedEditor({ verbMeanings: () => Response.json(laazorOverridden) });
         await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
-        await fireEvent.click(screen.getByRole('radio', { name: 'אֶת' }));
+        await choosePreposition('to help', 'אֶת');
         await clickSuggest();
         const proposal = screen.getByRole('region', { name: 'Claude’s meanings' });
         expect(
@@ -224,7 +219,7 @@ describe('CardEditor', () => {
             Response.json({ meanings: [{ english: 'to help', preposition: 'ל', fromIndex: 0 }] }),
         });
         await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
-        await fireEvent.click(screen.getByRole('radio', { name: 'לְ־' }));
+        await choosePreposition('to help', 'לְ־');
         await clickSuggest();
         expect(status()).toBe('Claude would keep the meanings and prepositions as they are.');
         expect(screen.queryByRole('button', { name: 'Use these' })).toBeNull();
@@ -241,7 +236,7 @@ describe('CardEditor', () => {
             }),
         });
         await typeVerb('לשמוח', 'לִשְׂמֹחַ', 'to be happy about');
-        await fireEvent.click(screen.getByRole('radio', { name: 'בְּ־' }));
+        await choosePreposition('to be happy about', 'בְּ־');
         await clickSuggest();
         expect(status()).toBe(
           'Claude would keep the meanings and prepositions as they are, with a note.',

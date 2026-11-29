@@ -7,6 +7,7 @@ import {
   addToDeck,
   chooseNoun,
   choosePartOfSpeech,
+  choosePreposition,
   exampleRows,
   fillDag,
   fillInputs,
@@ -365,7 +366,7 @@ describe('CardEditor', () => {
         await fillDag();
         await typeInto(noteField('Other forms'), 'f: דָּגָה');
         await fillVerb("pa'al", 'דוג', 'דג');
-        await fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+        await choosePreposition('fish', 'None');
 
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({ fields: { Forms: '' } });

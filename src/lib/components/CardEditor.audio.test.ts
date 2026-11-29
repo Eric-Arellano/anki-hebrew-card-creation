@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
   addToDeck,
+  choosePreposition,
   fillDag,
   fillInputs,
   fillVerb,
@@ -43,7 +44,7 @@ const HALACH = new File(['past'], 'pronunciation_he_הלך.mp3', { type: 'audio/
 async function fillLalechet() {
   await fillInputs({ word: 'ללכת', pointed: 'לָלֶכֶת', gloss: 'to go' });
   await fillVerb("pa'al", '', 'הלך');
-  await fireEvent.click(screen.getByRole('radio', { name: 'None' }));
+  await choosePreposition('to go', 'None');
 }
 
 function box(name: 'Audio' | 'Past audio') {
