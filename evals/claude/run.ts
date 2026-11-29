@@ -102,11 +102,25 @@ async function gradeVerbMeanings(
   return { problems, lines };
 }
 
-// Suggestions have no right answer to grade against, so these are only read.
-async function readSuggestions(
-  { request, homographs }: SuggestCase,
+// Only the production context has a right answer to grade, and only in some cases.
+function productionContextProblems(
+  { request, productionContext: expected }: SuggestCase,
+  productionContext: string | undefined,
+): string[] {
+  if (expected === 'blank' && productionContext !== undefined) {
+    return [`UNWANTED ${request.word}: production context: ${productionContext}`];
+  }
+  if (expected === 'written' && productionContext === undefined) {
+    return [`MISSED ${request.word}: production context`];
+  }
+  return [];
+}
+
+async function gradeSuggestions(
+  suggestCase: SuggestCase,
   messages: ClaudeMessages,
 ): Promise<Graded> {
+  const { request, homographs } = suggestCase;
   const {
     examples = [],
     productionContext,
@@ -118,7 +132,7 @@ async function readSuggestions(
     `  Production context: ${productionContext ?? '(none)'}`,
     ...(homographs.length === 0 ? [] : [`  Reading context: ${readingContext ?? '(none)'}`]),
   ];
-  return { problems: [], lines };
+  return { problems: productionContextProblems(suggestCase, productionContext), lines };
 }
 
 type Grader = (messages: ClaudeMessages) => Promise<Graded>;
@@ -136,7 +150,7 @@ const GRADERS: Record<string, () => Grader[]> = {
     ),
   suggest: () =>
     only(SUGGEST_CASES, (c) => c.request.word).map(
-      (c) => (messages) => readSuggestions(c, messages),
+      (c) => (messages) => gradeSuggestions(c, messages),
     ),
 };
 
@@ -181,7 +195,7 @@ for (const effort of effortList.split(',') as Effort[]) {
     `$${average(usage.map((u) => u.dollars)).toFixed(4)} a call`,
     `${average(usage.map((u) => u.seconds)).toFixed(1)}s`,
     `${Math.round(average(usage.map((u) => u.thinkingTokens)))} thinking tokens`,
-    ...(kind === 'suggest' ? [] : [`${right}/${graded.length} right`]),
+    `${right}/${graded.length} right`,
   ];
   console.log(summary.join(' · '));
   for (const { problems, lines } of graded) {

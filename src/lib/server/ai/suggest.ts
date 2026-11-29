@@ -65,6 +65,24 @@ const VERB_EXAMPLES =
   'For את, give the object ה or make it a name, so את appears: “ראיתי את הסרט.”, not ' +
   '“ראיתי סרט.” ל, ב and מ join the next word, as in “הלכתי לים.”\n';
 
+// The card shows the hint right under the meanings, so one that restates them is only noise, and
+// most words need none: the human found hints like “the everyday word for a friend, which also
+// means boyfriend” for חבר, which says nothing its meanings didn't.
+const PRODUCTION_CONTEXT =
+  '- The card shows this right under the meanings, to someone recalling the Hebrew from them, ' +
+  'so it only helps when they could reasonably answer with a different word. Most words need ' +
+  'none: answer null unless another Hebrew word that a learner around ' +
+  `${LEARNER_LEVEL} knows is a natural answer for these same meanings, as לבקש is for ` +
+  '“to ask”. A rare, formal, literary or biblical synonym doesn’t count, nor does a word for ' +
+  'another gender or number of the same thing.\n' +
+  '- Answer null too when the meanings already tell the two apart, as “car (colloquial)” ' +
+  'does.\n' +
+  '- Never restate, reword or summarize the meanings, and never explain the English word. Say ' +
+  'only what sets this word apart from the other one, like who or what it is used for, or the ' +
+  'situation: “a question, not a favor”. For מורה, meaning “teacher”, answer null, not “the ' +
+  'everyday word for a teacher”.\n' +
+  '- Keep it to a few words, in English, with no Hebrew.';
+
 export function suggestPrompt(
   { word, pointed, partOfSpeech, meanings, forms }: SuggestRequest,
   homographs: readonly Homograph[],
@@ -99,9 +117,7 @@ export function suggestPrompt(
       (partOfSpeech === 'verb' ? VERB_EXAMPLES : '') +
       '- End every sentence with `.`, `?` or `!`, in Hebrew and in English. Put the Hebrew in ' +
       '`hebrew`, and a natural English translation in `english`, without parentheses.',
-    `Production context: ${FIELD_HELP.productionContext[partOfSpeech]}\n` +
-      'Write it in English, with no Hebrew. Answer null when no other common Hebrew word shares ' +
-      'these meanings.',
+    `Production context: ${FIELD_HELP.productionContext[partOfSpeech]}\n${PRODUCTION_CONTEXT}`,
     ...(withReading
       ? [
           `Reading context: ${FIELD_HELP.readingContext[partOfSpeech]}\n` +
