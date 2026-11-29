@@ -8,6 +8,12 @@ import {
 } from './draft.ts';
 
 const image = { kind: 'new', filename: 'paste-a.jpg', blob: new Blob(['jpeg']) } as const;
+const recording = {
+  kind: 'new',
+  filename: 'pronunciation_he_דג.mp3',
+  blob: new Blob(['mp3']),
+} as const;
+const found = { ...recording, foundInDownloads: true } as const;
 
 function dagDraft(media: Pick<MediaDraft, 'images' | 'noImage'>): CardDraft {
   const empty = emptyCardDraft();
@@ -88,6 +94,7 @@ describe('changedBeyondWord', () => {
       ['to a textarea', (draft) => (draft.edits.notes = 'freshwater')],
       ['to the image opt-out', (draft) => (draft.media.noImage = true)],
       ['attaching an image', (draft) => draft.media.images.push(image)],
+      ['attaching a recording', (draft) => (draft.media.audio.word = recording)],
     ])('is true %s', (_, change) => {
       const now = emptyCardDraft();
       change(now);
@@ -105,6 +112,22 @@ describe('changedBeyondWord', () => {
       const start = dagDraft({ images: [image], noImage: false });
       const other = { ...image, blob: new Blob(['jpeg']) };
       expect(changedBeyondWord(start, dagDraft({ images: [other], noImage: false }))).toBe(true);
+    });
+  });
+
+  describe('with a recording found in Downloads', () => {
+    test('is false where the draft began with none', () => {
+      const now = emptyCardDraft();
+      now.media.audio = { word: found, verbPast: found };
+      expect(changedBeyondWord(emptyCardDraft(), now)).toBe(false);
+    });
+
+    test('is true where it replaces the one the draft began with', () => {
+      const start = emptyCardDraft();
+      start.media.audio.word = { kind: 'stored', filename: 'dag.mp3' };
+      const now = emptyCardDraft();
+      now.media.audio.word = found;
+      expect(changedBeyondWord(start, now)).toBe(true);
     });
   });
 });
