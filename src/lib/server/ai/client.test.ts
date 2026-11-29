@@ -2,7 +2,7 @@ import Anthropic, { type APIError } from '@anthropic-ai/sdk';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { claudeMessage, failingClaude, fakeClaude, textBlock } from '#tests/fake-claude.ts';
-import { AiError, askForStructured } from './client.ts';
+import { AiError, askForStructured, claudeAccess } from './client.ts';
 
 const request = {
   system: 'Answer with the word’s gender.',
@@ -18,6 +18,12 @@ function apiError(status: number, message: string): APIError {
     new Headers(),
   );
 }
+
+describe('claudeAccess', () => {
+  test('is ready with a key', () => {
+    expect(claudeAccess()).toEqual({ kind: 'ready' });
+  });
+});
 
 describe('askForStructured', () => {
   describe('when Claude answers', () => {

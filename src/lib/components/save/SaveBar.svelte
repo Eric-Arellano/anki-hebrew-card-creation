@@ -15,6 +15,7 @@ let {
   heldNote,
   onsaved,
   onloadagain,
+  claudeReady,
   ankiBlocker,
   inputsBlocker,
   partOfSpeech,
@@ -33,6 +34,8 @@ let {
   onsaved?: (note: LoadedNote) => void;
   // Replaces the draft with the note as Anki now holds it.
   onloadagain?: () => Promise<void>;
+  // Without Claude, every add and save skips the check, so the bar offers only that.
+  claudeReady: boolean;
   // Why Anki can't take the note yet. The header already shows it, so here it is only a tooltip.
   ankiBlocker: string | undefined;
   // Which inputs are still blank, spelled out in the bar.
@@ -99,7 +102,11 @@ const blocker = $derived(
     (heldNote !== undefined && Object.keys(changes).length === 0 ? NOTHING_CHANGED : undefined),
 );
 
-const checks = $derived(partOfSpeech !== undefined);
+const checks = $derived(claudeReady && partOfSpeech !== undefined);
+const checkLabel = $derived(heldNote === undefined ? 'Check and add' : 'Check and save');
+const withoutCheckLabel = $derived(
+  heldNote === undefined ? 'Add without check' : 'Save without check',
+);
 // In a closure, since at the top level TypeScript narrows `saving` to its initial value.
 const cannotReview = $derived.by(() => blocker !== undefined || saving.kind === 'sending');
 
@@ -198,7 +205,7 @@ function onkeydown(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
   event.preventDefault();
   if (saving.kind === 'reviewing') confirm();
-  else review({ withClaude: true });
+  else review({ withClaude: claudeReady });
 }
 
 function focus(element: HTMLElement) {
@@ -273,19 +280,21 @@ function focus(element: HTMLElement) {
       class="button-primary"
       disabled={cannotReview}
       title={blocker}
-      onclick={() => review({ withClaude: true })}
+      onclick={() => review({ withClaude: claudeReady })}
     >
-      {heldNote === undefined ? 'Check and add' : 'Check and save'}
+      {claudeReady ? checkLabel : withoutCheckLabel}
     </button>
     <kbd>⌘↵</kbd>
-    <button
-      type="button"
-      disabled={cannotReview}
-      title={blocker}
-      onclick={() => review({ withClaude: false })}
-    >
-      {heldNote === undefined ? 'Add without check' : 'Save without check'}
-    </button>
+    {#if claudeReady}
+      <button
+        type="button"
+        disabled={cannotReview}
+        title={blocker}
+        onclick={() => review({ withClaude: false })}
+      >
+        {withoutCheckLabel}
+      </button>
+    {/if}
     {#if checks}
       <button type="button" disabled={saving.kind === 'sending'} onclick={checkNow}>
         Check only

@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { vi } from 'vitest';
-import type { CheckRequest, SuggestRequest, VerbMeaningsRequest } from '#lib/api/ai.ts';
+import type {
+  CheckRequest,
+  ClaudeAccess,
+  SuggestRequest,
+  VerbMeaningsRequest,
+} from '#lib/api/ai.ts';
 import type { AnkiStatus, ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
 import type { ForvoDownloads } from '#lib/api/forvo.ts';
@@ -170,9 +175,10 @@ export function addRequests(requests: ServerRequest[]) {
 export async function renderConnectedEditor(
   replies: Omit<ServerReplies, 'status'> = {},
   note?: LoadedNote,
+  claude: ClaudeAccess = { kind: 'ready' },
 ) {
   const requests = stubServer(replies);
-  render(CardEditor, { note });
+  render(CardEditor, { note, claude });
   await screen.findByText(/Connected to Anki/);
   return requests;
 }

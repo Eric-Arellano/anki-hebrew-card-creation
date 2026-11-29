@@ -186,7 +186,7 @@ describe('CardEditor', () => {
     describe('while Anki has a problem', () => {
       test('is disabled and says why', async () => {
         const requests = stubServer({ status: { kind: 'error', message: 'Is Anki open?' } });
-        render(CardEditor);
+        render(CardEditor, { claude: { kind: 'ready' } });
         await screen.findByText('Is Anki open?');
         await fillDag();
         await skipImage();
@@ -280,7 +280,7 @@ describe('CardEditor', () => {
             ),
         });
         const onopennote = vi.fn();
-        render(CardEditor, { note: kelev, onopennote });
+        render(CardEditor, { note: kelev, claude: { kind: 'ready' }, onopennote });
         await screen.findByText(/Connected to Anki/);
         await changeMeaning('hound');
         await pressCmdEnter();
