@@ -83,8 +83,9 @@ with its own limit, and lets you revoke it without touching yours.
 
 ### Claude
 
-Claude suggests examples and hints, and checks a note before each add or save, which you can save
-past. Both need the dictionary index too.
+Claude suggests examples and hints, and a verb's meanings with their prepositions. It also checks
+a note before each add or save, which you can save past. The suggested examples and hints and the
+check need the dictionary index too.
 
 The server won't start without an Anthropic API key. Create one in the
 [Claude Console](https://platform.claude.com/), set a monthly spend limit there, and put the key in
@@ -120,7 +121,8 @@ notes in your collection, add new ones and add files to its media folder.
   images and audio in your media folder.
 - **To Anthropic, only when you ask for suggestions, a check or a save:** the word you're editing,
   its part of speech and its fields' text, and the dictionary's definitions of other entries
-  spelled the same. Images, audio and the rest of your deck stay on your machine.
+  spelled the same. Suggesting a verb's meanings also sends its own entry's definitions and the
+  prepositions it names. Images, audio and the rest of your deck stay on your machine.
 - **To other third-party sites:** nothing. Links to Wiktionary, Pealim, Forvo and image search are
   only opened when you click them.
 

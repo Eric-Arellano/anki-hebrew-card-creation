@@ -25,6 +25,8 @@ const resultSchemaByAllowedAction = {
   modelFieldDescriptions: z.array(z.string()),
   // Keyed by card template name.
   modelTemplates: z.record(z.string(), z.object({ Front: z.string(), Back: z.string() })),
+  // The note type's Styling, which defines the classes the editor's HTML uses, like `prep`.
+  modelStyling: z.object({ css: z.string() }),
   findNotes: z.array(z.number()),
   notesInfo: z.array(noteInfoSchema),
   // The new note's id.
@@ -45,6 +47,7 @@ export type ActionParams = {
   modelFieldNames: { modelName: string };
   modelFieldDescriptions: { modelName: string };
   modelTemplates: { modelName: string };
+  modelStyling: { modelName: string };
   findNotes: { query: string };
   notesInfo: { notes: number[] };
   // Its `audio` and `picture` stay out for the reason `storeMediaFile`'s `url` does. Anki checks

@@ -13,8 +13,8 @@ This tool talks to my real Anki collection and is published openly. Each rule be
 those two facts.
 
 - **Call only the allowlisted AnkiConnect actions**: `version`, `deckNames`, `modelNames`,
-  `modelFieldNames`, `modelFieldDescriptions`, `modelTemplates`, `findNotes`, `notesInfo`,
-  `retrieveMediaFile`, and `storeMediaFile` — from code and from `curl` alike — and `addNote` and
+  `modelFieldNames`, `modelFieldDescriptions`, `modelTemplates`, `modelStyling`, `findNotes`,
+  `notesInfo`, `retrieveMediaFile`, and `storeMediaFile` — from code and from `curl` alike — and `addNote` and
   `updateNoteFields` from the app's buttons alone, never from `curl`. Nothing here deletes a note,
   and a note is written only when I click Add to deck or Save changes. `server/anki/client.ts`
   and `.claude/hooks/anki-guard.sh` enforce this list, so a change to it changes all three.
@@ -100,8 +100,8 @@ A directory under `src/lib/` says what its files may touch, so put a module wher
 allow:
 
 - `hebrew/` knows Hebrew text, and nothing of Anki or the editor.
-- `card/` turns the editor's inputs into fields and back, and fills them from the dictionary. A
-  part of speech's own inputs go in `parts-of-speech/`, and what only advises the human, never
+- `card/` turns the editor's inputs into fields and back, and fills them from the dictionary and
+  from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, and what only advises the human, never
   filling a field, in `checks/`. It stays pure, with no DOM and no `fetch`.
 - `media/` is what the browser does with an attachment before it is stored.
 - `anki/` is Anki's own formats, shared by the browser and the server.
