@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Held } from '#lib/card/changed-from.ts';
 import type { UnofferedValues } from '#lib/card/from-note.ts';
-import type { CardInputsDraft } from '#lib/card/inputs.ts';
+import { type CardInputsDraft, inputName, wordLabel } from '#lib/card/inputs.ts';
 import type { PrefillChoices } from '#lib/card/prefill.ts';
 import { spellsWord } from '#lib/hebrew/normalize.ts';
 import type { FieldKey, FieldValues } from '#lib/note-type.ts';
@@ -50,7 +50,7 @@ function chooseInfinitive(pointed: string) {
   {#snippet pointedInput()}
     <div class="grid content-start gap-1">
       <TextInput
-        label="Hebrew word, with niqqud"
+        label={wordLabel(inputs, 'with')}
         lang="he"
         choices={choices.wordPointed ??
           choices.infinitives?.map((infinitive) => infinitive.pointed)}
@@ -60,7 +60,7 @@ function chooseInfinitive(pointed: string) {
       />
       {#if misspellsWord}
         <p class="text-sm text-amber-400" aria-live="polite">
-          The word with niqqud doesn't have the same letters as
+          The {inputName('wordPointed', inputs)} doesn't have the same letters as
           <bdi lang="he">{inputs.word.trim()}</bdi>.
         </p>
       {/if}

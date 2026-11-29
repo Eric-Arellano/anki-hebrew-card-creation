@@ -33,6 +33,7 @@ import {
   draftRoot,
   holdsVerbPast,
   INPUT_NAMES,
+  wordLabel,
 } from '#lib/card/inputs.ts';
 import {
   type PrefillChoices,
@@ -271,7 +272,7 @@ onMount(checkAnki);
   <Section title="Word">
     <div class="grid items-start gap-4 sm:grid-cols-2">
       <TextInput
-        label="Hebrew word, without niqqud"
+        label={wordLabel(draft.inputs, 'without')}
         lang="he"
         takesFocus={note === undefined}
         choices={choices.word}

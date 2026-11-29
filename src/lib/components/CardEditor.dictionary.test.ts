@@ -218,8 +218,8 @@ describe('CardEditor', () => {
     const requests = await renderConnectedEditor({ lookup: found(chika) });
     await pick('חיכה', 'חִכָּה');
 
-    expect(input('Hebrew word, without niqqud').value).toBe('לחכות');
-    expect(input('Hebrew word, with niqqud').value).toBe('לְחַכּוֹת');
+    expect(input('Infinitive, without niqqud').value).toBe('לחכות');
+    expect(input('Infinitive, with niqqud').value).toBe('לְחַכּוֹת');
     expect(input('Past for “he”, with niqqud').value).toBe('חִכָּה');
     expect(input('Present for “he”, with niqqud').value).toBe('מְחַכֶּה');
     expect(input('Future for “he”, with niqqud').value).toBe('יְחַכֶּה');
@@ -260,11 +260,11 @@ describe('CardEditor', () => {
         }),
       });
       await pick('חדר', 'חִכָּה');
-      expect(input('Hebrew word, with niqqud').value).toBe('');
+      expect(input('Infinitive, with niqqud').value).toBe('');
 
       await fireEvent.click(screen.getByRole('button', { name: 'לַחְדֹּר' }));
-      expect(input('Hebrew word, with niqqud').value).toBe('לַחְדֹּר');
-      expect(input('Hebrew word, without niqqud').value).toBe('לחדור');
+      expect(input('Infinitive, with niqqud').value).toBe('לַחְדֹּר');
+      expect(input('Infinitive, without niqqud').value).toBe('לחדור');
     });
   });
 
