@@ -3,6 +3,7 @@ node_modules/
 # Build output
 .svelte-kit/
 build/
+build-next/
 
 # Vite
 vite.config.js.timestamp-*
