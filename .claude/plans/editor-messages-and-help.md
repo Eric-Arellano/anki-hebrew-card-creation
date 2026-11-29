@@ -45,36 +45,15 @@ passives, stacked clauses and subject-less fragments.
 - **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
   AnkiConnect to install, Anki closed while the editor is open, a refused key. Guidance and notices
   don't depend on that, so they go first.
-- **One name for "note", "card" and "word"** is chosen in PR 2 and used from then on. Today the
+- **One name for "note", "card" and "word"** is chosen in PR 1 and used from then on. Today the
   save bar says note ("Adding this note to the deck"), the plural hint says card ("a variant
   card"), and the button after a save says word ("Next word"). In Anki a note makes several cards,
   which a newcomer doesn't know.
+- **Guidance is a summary with its example folded**, and Claude's prompts read both through
+  `guidanceText`, so a rewording of the help reaches Claude too. The editor's verb labels name
+  the forms "for “he”", but the Forms field Anki shows still says "past (he)".
 
-## PR 1: Guidance as summaries
-
-- A summary for each piece of guidance in `field-help.ts`, and the rest folded under it.
-  `field-help.test.ts` checks each summary is one line. A component test covers the fold.
-- The audit's fixes:
-  - The field help is the editor's biggest block of text, and every card shows all of it: hints,
-    examples, variants and notes. Hints and examples already open with a usable summary ("Use this
-    if more than one Hebrew word could mean the English."). The examples that follow go in the
-    fold.
-  - A variant prompt's help does two jobs: what to write, then "Search images for the prompt, copy
-    one, and paste it here." The image step belongs beside the images, where `ImagesInput` already
-    says "or paste or drop one".
-  - Notes' label says enough, so it gets no summary, only the example folded.
-  - `PART_OF_SPEECH_HELP.verb` puts the pu'al and huf'al exception in the always-shown line. It
-    goes in a fold.
-  - `PrepositionHelp`: "Wiktionary suggests X for this verb, but not for which meaning" becomes
-    "Wiktionary lists X for this verb, but doesn't say for which meaning."
-  - `RootInput`: "Writes the root as ד־ב־ר." has no subject. Say "Saved as ד־ב־ר."
-  - The audio box: "It plays after the word's, on every back." uses Anki's "back". Say "on the
-    answer side" instead, or drop it.
-  - Labels: "Past (he)" can read as Hebrew to a newcomer. Use "Past, he form", or whatever the
-    class uses.
-  - Pick the one name for note, card and word, and apply it to every label and message.
-
-## PR 2: Notices, quiet when things are fine
+## PR 1: Notices, quiet when things are fine
 
 - Shorten or hide what doesn't change the learner's next step. Claude's notices get the most care,
   since that is where a learner decides whether a click is worth its cost.
@@ -101,6 +80,7 @@ passives, stacked clauses and subject-less fragments.
     it is ready to add, and that the button adds it.
   - "Nothing to save: every field reads as Anki holds it." becomes "No changes to save."
   - The save review shows raw field HTML in `<code>`. Show the text as the card shows it.
+  - Pick the one name for note, card and word, and apply it to every label and message.
   - Claude's verb meanings: "An unchecked meaning is left out. A meaning of yours stays as it was
     if you take nothing from it." is the worst-read message in the editor. Also "Claude's meanings
     are in, above, to edit as you like." and "its answer was set aside." Rewrite all three in
@@ -111,7 +91,7 @@ passives, stacked clauses and subject-less fragments.
   - The Suggest and Suggest meanings buttons each show a line of explanation on every card. Keep
     the line short, or move it into the button's tooltip once Claude has been used.
 
-## PR 3: Errors and status, after the add-on
+## PR 2: Errors and status, after the add-on
 
 - Needs the add-on PR from `anki-addon.md`.
 - Every error and status the editor can show, except the no-key Claude status, each saying what
@@ -138,19 +118,19 @@ passives, stacked clauses and subject-less fragments.
 The audit's inventory and walkthrough above ran against my real Anki, read-only, before the
 sandbox from `dev-sandbox.md` landed. Two parts are left:
 - **A card with Claude.** It needs the real API, so it costs money: ask first. Run it in
-  `refresh-showcase`'s demo profile, since the sandbox never calls Claude. It covers PR 2's Claude
+  `refresh-showcase`'s demo profile, since the sandbox never calls Claude. It covers PR 1's Claude
   notices, which the audit read only from the code.
-- **The walkthrough again, in the sandbox**, once PRs 1 and 2 are in and before my partner's
+- **The walkthrough again, in the sandbox**, once PR 1 is in and before my partner's
   session. At each step, ask whether a newcomer would know what to do next from what is on screen
   without opening anything.
 
 ## Watching someone use it
 
 My partner's first session is short and has one job: one card, a word they choose, without
-Claude. It comes once PR 1 and `learner-onboarding.md`'s PR 3 are in, so one sitting tests both.
+Claude. It comes once `learner-onboarding.md`'s PR 3 is in, so one sitting tests both.
 I note which summaries they open: one opened often isn't enough on its own. Afterwards I ask one
 question: what was confusing? They can stop whenever they like.
 
 If they come back, the next session is a card with Claude, which is what I most hope they keep.
 It shows whether the offer in the header and the cost notices make a key seem worth getting. A
-classmate's session, after PR 3, is the first card on their own computer.
+classmate's session, after PR 2, is the first card on their own computer.
