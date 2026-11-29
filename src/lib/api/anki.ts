@@ -110,7 +110,7 @@ export function saveNote(held: LoadedNote, fields: Record<string, string>): Prom
 
 /**
  * Adds a note with `fields`, keyed by Anki field name, and answers with it as Anki holds it. A
- * `RouteError` with status 409 means Anki holds a note with the same `Hebrew`, which only
+ * `RouteError` with status 409 means Anki holds a note with the same `Word`, which only
  * `allowDuplicate` lets through.
  */
 export function addNote(

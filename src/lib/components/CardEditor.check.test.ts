@@ -67,10 +67,10 @@ describe('CardEditor', () => {
             partOfSpeech: 'other',
             fields: fromAnkiFields({
               ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-              Hebrew: 'דג',
-              Pointed: 'דָּג',
-              Definitions: 'fish',
-              'Production answer': 'דג',
+              Word: 'דג',
+              'Word pointed': 'דָּג',
+              Meanings: 'fish',
+              Answer: 'דג',
               'Part of speech': 'other',
               Examples:
                 '<bdi lang="he"><b>הדג</b> גדולה.</bdi><span class="sep"> — </span>' +

@@ -34,10 +34,10 @@ describe('CardEditor', () => {
   describe('adding to the deck', () => {
     const dagFields = {
       ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-      Hebrew: 'דג',
-      Pointed: 'דָּג',
-      Definitions: 'fish',
-      'Production answer': 'דג',
+      Word: 'דג',
+      'Word pointed': 'דָּג',
+      Meanings: 'fish',
+      Answer: 'דג',
       'Part of speech': 'other',
     };
 
@@ -113,7 +113,7 @@ describe('CardEditor', () => {
           {
             method: 'POST',
             path: '/api/anki/notes/1',
-            body: { fields: { Definitions: 'carp' }, mod: 1 },
+            body: { fields: { Meanings: 'carp' }, mod: 1 },
           },
         ]);
       });
@@ -205,7 +205,7 @@ describe('CardEditor', () => {
       await fireEvent.click(saveButton());
       const changed = [...document.querySelectorAll('dt')].map((term) => term.parentElement);
       expect(changed.map((change) => change?.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-        'Definitions Before: dog After: hound',
+        'Meanings Before: dog After: hound',
       ]);
       expect(saveRequests(requests)).toEqual([]);
 
@@ -216,7 +216,7 @@ describe('CardEditor', () => {
         {
           method: 'POST',
           path: `/api/anki/notes/${kelev.noteId}`,
-          body: { fields: { Definitions: 'hound' }, mod: kelev.mod },
+          body: { fields: { Meanings: 'hound' }, mod: kelev.mod },
         },
       ]);
     });
@@ -246,7 +246,7 @@ describe('CardEditor', () => {
       await pressCmdEnter();
       await vi.waitFor(() => expect(saveRequests(requests)).toHaveLength(2));
       expect(saveRequests(requests)[1]?.body).toEqual({
-        fields: { Definitions: 'mutt' },
+        fields: { Meanings: 'mutt' },
         mod: kelev.mod + 1,
       });
     });

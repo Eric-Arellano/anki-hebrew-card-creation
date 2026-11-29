@@ -31,7 +31,7 @@ those two facts.
   `data/`. It is large, so stream it with `grep`, `head` or `readline`.
 - **Follow the Hebrew text rules.** Build keys through `src/lib/hebrew/`, never by ad hoc string
   edits. Display pointed text exactly as its source has it, and NFC-normalize both sides before
-  comparing. Never derive the unpointed `Hebrew` field from the pointed one.
+  comparing. Never derive the unpointed `Word` field from the pointed one.
 - **Never guess.** Missing or ambiguous data leaves a field blank or shows choices.
 - **Ask before adding a dependency**, including a dev dependency. Prefer the standard library,
   then first-party code when it is simple to write, because supply-chain security is a pain.

@@ -78,10 +78,10 @@ describe('CardEditor', () => {
       allowDuplicate: false,
       fields: {
         ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-        Hebrew: 'כלב',
-        Pointed: 'כֶּלֶב',
-        Definitions: 'dog',
-        'Production answer': 'כלב טוב',
+        Word: 'כלב',
+        'Word pointed': 'כֶּלֶב',
+        Meanings: 'dog',
+        Answer: 'כלב טוב',
         'Part of speech': 'noun',
         Gender: 'm',
         Forms: 'f: כַּלְבָּה<br>m.pl: כְּלָבִים<br>f.pl: כְּלָבוֹת',
@@ -126,7 +126,7 @@ describe('CardEditor', () => {
       const note = loadedNote('כלב');
       await renderConnectedEditor(
         { lookup: found(kelevEntry) },
-        { ...note, fields: { ...note.fields, Pointed: '(ms) כֶּלֶב' } },
+        { ...note, fields: { ...note.fields, 'Word pointed': '(ms) כֶּלֶב' } },
       );
       const dictionary = screen.getByRole('region', { name: 'Dictionary' });
       await fireEvent.click(await within(dictionary).findByRole('button', { name: /כֶּלֶב/ }));

@@ -50,23 +50,23 @@ export type Field = { name: string } & (
 
 // A field shown for no part of speech is sent to Anki as composition fills it, which is blank
 // unless it comes from an input:
-// - `Hebrew`, `Pointed` and `Definitions` are written by the inputs, so a second place to edit
+// - `Word`, `Word pointed` and `Meanings` are written by the inputs, so a second place to edit
 //   them would only let the two drift apart.
 // - `Images` and `Audio` hold what the human attaches in the editor's Media section.
 // - `Part of speech` is the `PartOfSpeech` value, lowercase as the type spells it, so the app can
 //   tell what kind of word a note is without inferring it from `Gender` and `Binyan`.
 //   *Rejected: a `pos::` tag, because the app reads and drift-checks fields.*
-// - `Production answer` is composed entirely, so the human can't drift from the form the
+// - `Answer` is composed entirely, so the human can't drift from the form the
 //   Production card checks the typed answer against.
 // - A noun's `Gender`, a verb's `Binyan`, and the `Forms` and `Root` of nouns, verbs and adjectives
 //   are written entirely by their inputs. Wiktionary gives a root for about half of nouns and
 //   adjectives: the rest are loanwords, but also native words like כלב and ספר, so a blank `Root`
 //   says nothing about the word.
 export const FIELDS = {
-  word: { name: 'Hebrew', shownFor: [] },
-  wordPointed: { name: 'Pointed', shownFor: [] },
-  answer: { name: 'Production answer', shownFor: [] },
-  meanings: { name: 'Definitions', shownFor: [] },
+  word: { name: 'Word', shownFor: [] },
+  wordPointed: { name: 'Word pointed', shownFor: [] },
+  answer: { name: 'Answer', shownFor: [] },
+  meanings: { name: 'Meanings', shownFor: [] },
   productionContext: {
     name: 'Production context',
     shownFor: PARTS_OF_SPEECH,

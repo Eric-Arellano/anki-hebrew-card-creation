@@ -12,7 +12,7 @@ import type { FieldValues } from '#lib/note-type.ts';
 // quizzing, like `אֶלְמַד`, usually aren't these.*
 type VerbForms = { past: string; present: string; future: string };
 
-// The past without niqqud, as the Production answer quizzes it beside the infinitive. Its own
+// The past without niqqud, as the Answer quizzes it beside the infinitive. Its own
 // input, since stripping the pointed past is wrong: `דִּבֵּר` is spelled `דיבר`. A verb without an
 // infinitive goes by its past, so it has no second one.
 export type VerbInputs = VerbForms &
@@ -40,7 +40,7 @@ export function completeVerb({
 export function composeVerbFields(word: string, verb: VerbInputs): FieldValues {
   return {
     // The infinitive, then the past, as `ללכת הלך`: neither predicts the other. Each meaning's
-    // preposition is in `Definitions`, which the Production card blanks on the front.
+    // preposition is in `Meanings`, which the Production card blanks on the front.
     // *Rejected: the preposition here, because one slot can't hold a preposition per meaning, and
     // Anki grades the typed answer exactly.*
     answer:

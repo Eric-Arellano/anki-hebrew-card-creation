@@ -13,7 +13,7 @@ import { askForStructured, type ClaudeMessages, type StructuredRequest } from '.
 import { type Homograph, homographLines } from './homographs.ts';
 import { PREPOSITION_RULES, verbMeaningLines } from './verb-meanings.ts';
 
-// What Claude reads, in the order a card shows them. `Production answer` stays out, since it only
+// What Claude reads, in the order a card shows them. `Answer` stays out, since it only
 // repeats the word, and a verb's past from `Forms`, for the card to check a typed answer.
 const SENT_FIELDS = [
   'word',
@@ -35,7 +35,7 @@ const SENT_FIELDS = [
 
 // What a finding may name: the fields the human wrote, and the two a contradiction in the
 // examples can call into question. The rest come from Wiktionary and are only context.
-// `Definitions` is the human's: the editor never fills it from the dictionary's glosses.
+// `Meanings` is the human's: the editor never fills it from the dictionary's glosses.
 const JUDGED_FIELDS = [
   'meanings',
   'gender',
@@ -170,7 +170,7 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
     'How the note is studied:\n' +
       '- One card shows the Hebrew without niqqud, with the Reading context under it, and asks ' +
       'for its meaning.\n' +
-      '- Another shows the Definitions, with the Production context beside them, and asks for ' +
+      '- Another shows the Meanings, with the Production context beside them, and asks for ' +
       'the Hebrew.\n' +
       '- Each variant is a card of its own: its prompt is shown, in English, and its answer is ' +
       'the Hebrew to recall.\n' +
@@ -178,7 +178,7 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
       '- The Notes show under the answer too.\n' +
       (isVerb ? VERB_STUDY : '') +
       'The word, its niqqud, Gender, Binyan, Root and Forms come from Wiktionary. The learner ' +
-      'wrote the Definitions in their own words, and the other fields with this help beside ' +
+      'wrote the Meanings in their own words, and the other fields with this help beside ' +
       'each:\n' +
       `- Production context: ${FIELD_HELP.productionContext[partOfSpeech]}\n` +
       `- Reading context: ${FIELD_HELP.readingContext[partOfSpeech]}\n` +
@@ -189,13 +189,13 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
     ...(isVerb ? [VERB_PREPOSITIONS] : []),
 
     'Look for these, and nothing else:\n' +
-      '- A meaning in the Definitions that the word, as it is pointed, doesn’t have, such as ' +
+      '- A meaning in the Meanings that the word, as it is pointed, doesn’t have, such as ' +
       'one that belongs to another word with the same spelling.\n' +
       '- Hebrew in the Examples, the Reading context or a variant’s answer that is wrong, or ' +
       'that a native speaker in today’s Israel wouldn’t say: a wrong word, a wrong agreement or ' +
       'preposition, or stilted phrasing.\n' +
       '- An example whose English doesn’t say what its Hebrew says.\n' +
-      '- An example that uses the word in a sense the Definitions don’t give.\n' +
+      '- An example that uses the word in a sense the Meanings don’t give.\n' +
       (isVerb ? VERB_FAULTS : '') +
       '- A hint that gives its answer away: a Production context that holds the Hebrew word or ' +
       'one of its forms, or a Reading context that translates the word. A Reading context that ' +

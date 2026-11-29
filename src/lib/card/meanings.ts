@@ -1,4 +1,4 @@
-// `Definitions` holds one meaning alone, or several numbered one a line, joined by `<br>`:
+// `Meanings` holds one meaning alone, or several numbered one a line, joined by `<br>`:
 //
 //   1. friend<br>2. companion
 //
@@ -13,7 +13,7 @@
 // *Rejected: telling None from unchosen by what else the note holds, because a verb saved before
 // this can look exactly like one whose meanings all take none.*
 // *Rejected: a separate field for prepositions, because it parts each one from its meaning.*
-// *Rejected: parentheses, because Definitions already use them for English notes ("(computing) to
+// *Rejected: parentheses, because Meanings already use them for English notes ("(computing) to
 // save"), so a preposition in them is easy to skim past.*
 import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '#lib/anki/html.ts';
 import { isSamePointedText } from '#lib/hebrew/normalize.ts';
@@ -107,7 +107,7 @@ function lineFromHtml(html: string): Meaning {
   return { english: ankiFieldHtmlToText(html.replace(PILL, '')), preposition };
 }
 
-/** Each meaning in a `Definitions` field, without the numbers composition adds. */
+/** Each meaning in a `Meanings` field, without the numbers composition adds. */
 export function meaningsFromHtml(html: string): Meaning[] {
   const lines = html
     .split(/<br\s*\/?>/i)

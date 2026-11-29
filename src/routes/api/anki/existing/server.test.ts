@@ -36,7 +36,7 @@ describe('_findExisting', () => {
       const { anki, calls } = fakeAnki({ findNotes: () => [] });
       await _findExisting(anki, existingUrl(`?word=${encodeURIComponent('לדבר')}&word=x`));
       expect(calls[0]?.params).toEqual({
-        query: '"note:Hebrew" ("Hebrew:*לדבר*" OR "Hebrew:*x*")',
+        query: '"note:Hebrew" ("Word:*לדבר*" OR "Word:*x*")',
       });
     });
   });

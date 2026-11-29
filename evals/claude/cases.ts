@@ -34,7 +34,7 @@ function examples(...pairs: [hebrew: string, english: string][]): string {
     .join('<br>');
 }
 
-// A verb's Definitions as the editor saves them, each meaning with its preposition's pill.
+// A verb's Meanings as the editor saves them, each meaning with its preposition's pill.
 type Line = [english: string, preposition: PrepositionChoice];
 function meaning([english, preposition]: Line): Meaning {
   return { english, preposition };
@@ -499,7 +499,7 @@ export const CHECK_CASES: CheckCase[] = [
     ['examples'],
   ),
 
-  // A verb's prepositions, as the Definitions pair them with its meanings. The clean ones hold
+  // A verb's prepositions, as the Meanings pair them with its meanings. The clean ones hold
   // what the prompt says to leave alone.
   note(
     'lishmor, a preposition per meaning, one without an example',

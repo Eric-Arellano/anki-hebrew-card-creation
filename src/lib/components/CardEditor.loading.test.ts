@@ -66,7 +66,7 @@ describe('CardEditor', () => {
   describe('with a verb’s meanings', () => {
     const verb = kelevNote({
       'Part of speech': 'verb',
-      Definitions:
+      Meanings:
         '1. to keep <span class="prep"><bdi lang="he">אֶת</bdi></span>' +
         '<br>2. to go<span class="no-prep"></span><br>3. to wait',
     });

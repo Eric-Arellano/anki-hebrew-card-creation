@@ -46,7 +46,7 @@ function singleSpaced(text: string): string {
   return text.normalize('NFC').replace(/\s+/g, ' ');
 }
 
-// What composition wrote after the word in `Production answer`: a noun's `טוב`, or a verb's past.
+// What composition wrote after the word in `Answer`: a noun's `טוב`, or a verb's past.
 // `undefined` for a blank answer, and one that doesn't start with the word, which composition
 // didn't write.
 function afterWord(word: string, answer: string): string | undefined {

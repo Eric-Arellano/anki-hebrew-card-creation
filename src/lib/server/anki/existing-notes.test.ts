@@ -32,14 +32,14 @@ describe('findExistingNotes', () => {
       });
       expect(calls[0]).toEqual({
         action: 'findNotes',
-        params: { query: '"note:Hebrew" "Hebrew:*כלב*"' },
+        params: { query: '"note:Hebrew" "Word:*כלב*"' },
       });
     });
 
     test('finds it from pointed input', async () => {
       const { anki, calls } = ankiWithNotes(kelevNotes);
       expect((await findExistingNotes(anki, [' כֶּלֶב '])).exactMatches).toHaveLength(1);
-      expect(calls[0]?.params).toEqual({ query: '"note:Hebrew" "Hebrew:*כלב*"' });
+      expect(calls[0]?.params).toEqual({ query: '"note:Hebrew" "Word:*כלב*"' });
     });
   });
 
@@ -97,14 +97,14 @@ describe('findExistingNotes', () => {
       const found = await findExistingNotes(anki, ['כלב', 'חָתוּל']);
       expect(found.exactMatches.map((note) => note.word)).toEqual(['כלב', 'חתול']);
       expect(calls[0]?.params).toEqual({
-        query: '"note:Hebrew" ("Hebrew:*כלב*" OR "Hebrew:*חתול*")',
+        query: '"note:Hebrew" ("Word:*כלב*" OR "Word:*חתול*")',
       });
     });
 
     test('searches for words with the same key once', async () => {
       const { anki, calls } = ankiWithNotes(kelevNotes);
       await findExistingNotes(anki, ['כלב', 'כֶּלֶב', ' ']);
-      expect(calls[0]?.params).toEqual({ query: '"note:Hebrew" "Hebrew:*כלב*"' });
+      expect(calls[0]?.params).toEqual({ query: '"note:Hebrew" "Word:*כלב*"' });
     });
   });
 
@@ -125,7 +125,7 @@ describe('findExistingNotes', () => {
 
     test('lists the notes only the root finds as the same root', async () => {
       const { anki, calls } = ankiFinding({
-        '"note:Hebrew" "Hebrew:*בית*"': [bayit],
+        '"note:Hebrew" "Word:*בית*"': [bayit],
         [rootQuery]: [bayit, sefer],
       });
       const found = await findExistingNotes(anki, ['בית'], 'ב־י־ת');
@@ -133,7 +133,7 @@ describe('findExistingNotes', () => {
       expect(found.sameRootMatches.map((note) => note.word)).toEqual(['בית ספר']);
       expect(found.relatedMatches).toEqual([]);
       expect(calls.map((call) => call.params)).toEqual([
-        { query: '"note:Hebrew" "Hebrew:*בית*"' },
+        { query: '"note:Hebrew" "Word:*בית*"' },
         { query: rootQuery },
         { notes: [bayit.noteId, sefer.noteId] },
       ]);
@@ -141,7 +141,7 @@ describe('findExistingNotes', () => {
 
     test('lists a note both find as the same root, not as related', async () => {
       const { anki } = ankiFinding({
-        '"note:Hebrew" "Hebrew:*בית*"': [bayit, mishpat, sefer],
+        '"note:Hebrew" "Word:*בית*"': [bayit, mishpat, sefer],
         [rootQuery]: [sefer],
       });
       const found = await findExistingNotes(anki, ['בית'], 'ב־י־ת');

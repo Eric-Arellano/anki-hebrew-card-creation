@@ -49,7 +49,7 @@ describe('fieldTexts', () => {
     });
   });
 
-  test('sends Notes, and leaves out the composed Production answer', () => {
+  test('sends Notes, and leaves out the composed Answer', () => {
     expect(
       fieldTexts({
         ...kelev,
@@ -75,9 +75,9 @@ describe('checkRequest', () => {
     expect(checkRequest(kelevWithExamples, []).user).toBe(
       [
         'Part of speech: noun',
-        'Hebrew: כלב',
-        'Pointed: כֶּלֶב',
-        'Definitions: dog',
+        'Word: כלב',
+        'Word pointed: כֶּלֶב',
+        'Meanings: dog',
         'Gender: m (masculine)',
         'Forms:',
         '  f: כַּלְבָּה',
@@ -110,7 +110,7 @@ describe('checkRequest', () => {
   describe('when the note is a verb', () => {
     test('says what the brackets hold, by the rules the examples were written by', () => {
       const { system, user } = checkRequest(lalechet, []);
-      expect(user).toContain('Definitions:\n  1. to walk, go [ל]\n  2. to happen, go on [none]');
+      expect(user).toContain('Meanings:\n  1. to walk, go [ל]\n  2. to happen, go on [none]');
       expect(system).toContain('ends in the preposition the verb takes in that meaning');
       expect(system).toContain(PREPOSITION_RULES);
     });
@@ -134,17 +134,17 @@ describe('checkRequest', () => {
     const finding = { problem: 'Wrong.', rewrite: null };
     expect(schema.safeParse(answer([{ ...finding, field: 'Gender' }])).success).toBe(true);
     expect(schema.safeParse(answer([{ ...finding, field: 'Examples' }])).success).toBe(true);
-    expect(schema.safeParse(answer([{ ...finding, field: 'Pointed' }])).success).toBe(false);
+    expect(schema.safeParse(answer([{ ...finding, field: 'Word pointed' }])).success).toBe(false);
     expect(schema.safeParse(answer([{ ...finding, field: 'Notes' }])).success).toBe(true);
-    expect(schema.safeParse(answer([{ ...finding, field: 'Definitions' }])).success).toBe(true);
+    expect(schema.safeParse(answer([{ ...finding, field: 'Meanings' }])).success).toBe(true);
     expect(schema.safeParse(answer([{ ...finding, field: 'Root' }])).success).toBe(false);
   });
 
-  test('says the Definitions are the learner’s own, and judges only a meaning that is wrong', () => {
+  test('says the Meanings are the learner’s own, and judges only a meaning that is wrong', () => {
     const { system } = checkRequest(kelev, []);
     expect(system).toContain('its niqqud, Gender, Binyan, Root and Forms come from Wiktionary');
-    expect(system).toContain('The learner wrote the Definitions in their own words');
-    expect(system).toContain('A meaning in the Definitions that the word, as it is pointed');
+    expect(system).toContain('The learner wrote the Meanings in their own words');
+    expect(system).toContain('A meaning in the Meanings that the word, as it is pointed');
     expect(system).toContain('A meaning that is right, however it is worded');
   });
 });
@@ -175,10 +175,10 @@ describe('toNoteCheck', () => {
     });
   });
 
-  test('keeps a finding on the Definitions, which the human wrote', () => {
+  test('keeps a finding on the Meanings, which the human wrote', () => {
     expect(
       toNoteCheck(
-        answer([{ field: 'Definitions', problem: 'כלב is a dog, not a cat.', rewrite: 'dog' }]),
+        answer([{ field: 'Meanings', problem: 'כלב is a dog, not a cat.', rewrite: 'dog' }]),
         { ...kelev, fields: { ...kelev.fields, meanings: 'cat' } },
       ),
     ).toEqual({
@@ -189,7 +189,7 @@ describe('toNoteCheck', () => {
   describe('when a rewrite repeats its whole field', () => {
     test('drops the finding', () => {
       expect(
-        toNoteCheck(answer([{ field: 'Definitions', problem: 'Wrong.', rewrite: 'dog' }]), kelev),
+        toNoteCheck(answer([{ field: 'Meanings', problem: 'Wrong.', rewrite: 'dog' }]), kelev),
       ).toEqual({ findings: [] });
     });
   });
@@ -211,10 +211,10 @@ describe('toNoteCheck', () => {
   describe('when a rewrite keeps one line of a field and drops the rest', () => {
     test('keeps the finding', () => {
       expect(
-        toNoteCheck(
-          answer([{ field: 'Definitions', problem: 'כלב is not a cat.', rewrite: 'dog' }]),
-          { ...kelev, fields: { ...kelev.fields, meanings: 'dog<br>cat' } },
-        ),
+        toNoteCheck(answer([{ field: 'Meanings', problem: 'כלב is not a cat.', rewrite: 'dog' }]), {
+          ...kelev,
+          fields: { ...kelev.fields, meanings: 'dog<br>cat' },
+        }),
       ).toEqual({
         findings: [{ field: 'meanings', problem: 'כלב is not a cat.', rewrite: 'dog' }],
       });
@@ -235,7 +235,7 @@ describe('toNoteCheck', () => {
   describe('when a finding names a field Claude may not judge', () => {
     test('drops it', () => {
       expect(
-        toNoteCheck(answer([{ field: 'Pointed', problem: 'Wrong.', rewrite: null }]), kelev),
+        toNoteCheck(answer([{ field: 'Word pointed', problem: 'Wrong.', rewrite: null }]), kelev),
       ).toEqual({ findings: [] });
     });
   });

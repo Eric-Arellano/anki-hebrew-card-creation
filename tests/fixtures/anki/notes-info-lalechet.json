@@ -4,19 +4,19 @@
     "profile": "User 1",
     "tags": [],
     "fields": {
-      "Hebrew": {
+      "Word": {
         "value": "ללכת",
         "order": 0
       },
-      "Pointed": {
+      "Word pointed": {
         "value": "לָלֶכֶת",
         "order": 1
       },
-      "Production answer": {
+      "Answer": {
         "value": "ללכת",
         "order": 2
       },
-      "Definitions": {
+      "Meanings": {
         "value": "1. to walk, go <span class=\"prep\"><bdi lang=\"he\">לְ־</bdi></span><br>2. to happen, go on<span class=\"no-prep\"></span><br>3. to go away, depart<span class=\"no-prep\"></span>",
         "order": 3
       },

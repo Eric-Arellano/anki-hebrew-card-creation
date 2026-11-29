@@ -9,7 +9,7 @@ import lalechet from '#tests/fixtures/anki/notes-info-lalechet.json' with { type
 import mechonitOto from '#tests/fixtures/anki/notes-info-mechonit-oto.json' with { type: 'json' };
 import twoImages from '#tests/fixtures/anki/notes-info-two-images.json' with { type: 'json' };
 
-/** The fixture note whose `Hebrew` is `word`, as AnkiConnect's `notesInfo` answers with it. */
+/** The fixture note whose `Word` is `word`, as AnkiConnect's `notesInfo` answers with it. */
 export function noteInfo(word: string): NoteInfo {
   const note = [
     ...kelevChatulDag,
@@ -18,12 +18,12 @@ export function noteInfo(word: string): NoteInfo {
     ...mechonitOto,
     ...ima,
     ...lalechet,
-  ].find(({ fields }) => fields.Hebrew.value === word);
+  ].find(({ fields }) => fields.Word.value === word);
   if (note === undefined) throw new Error(`No fixture note for ${word}`);
   return note;
 }
 
-/** The fixture note whose `Hebrew` is `word`, as `GET /api/anki/notes/[noteId]` answers with it. */
+/** The fixture note whose `Word` is `word`, as `GET /api/anki/notes/[noteId]` answers with it. */
 export function loadedNote(word: string): LoadedNote {
   const note = noteInfo(word);
   return {
@@ -35,12 +35,12 @@ export function loadedNote(word: string): LoadedNote {
   };
 }
 
-/** Each field of the fixture note whose `Hebrew` is `word`, by Anki name, as Anki holds it. */
+/** Each field of the fixture note whose `Word` is `word`, by Anki name, as Anki holds it. */
 export function realNote(word: string): Record<string, string> {
   return loadedNote(word).fields;
 }
 
-/** One field of the fixture note whose `Hebrew` is `word`, by its Anki name. */
+/** One field of the fixture note whose `Word` is `word`, by its Anki name. */
 export function realField(word: string, field: string): string {
   const value = realNote(word)[field];
   if (value === undefined) throw new Error(`No fixture field ${field} for ${word}`);
