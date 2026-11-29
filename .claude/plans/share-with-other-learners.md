@@ -2,7 +2,7 @@
 
 ## Context
 
-The add-on waits until strangers show they want it (see the gate before PR 3).
+The add-on waits until strangers show they want it (see the gate before PR 2).
 
 My partner is about to start using the app, and it might help other Hebrew learners too. The deck
 alone isn't enough: making cards without the app was so tedious that I stopped. Setting up another
@@ -88,14 +88,10 @@ this, which is why demand gets tested before the add-on is built.
 - **A spent prepaid balance still shows Anthropic's own message**, and Claude stays on. It is a
   400 with no error code, and its wording isn't documented, so recognizing it would mean
   guessing.
-- **A Claude button shows its cost as dollars with a tilde**, such as `~$0.02`: a learner
-  anywhere reads a dollar amount, and the tilde says it is an estimate.
-- *Rejected: `~2¢`, because the cent sign is less familiar outside the US; and a range such as
-  `1–3¢`, because it is wider for little more meaning.*
 - **Test demand before building the add-on**, with a landing page that shows real cards and a
   short recording, posted where Hebrew learners on Anki gather. Decide beforehand what response
   would make the add-on worth building.
-- **No prefactors for the add-on until the gate.** PRs 3–7 make the app worse on their own: they
+- **No prefactors for the add-on until the gate.** PRs 2–6 make the app worse on their own: they
   move logic out of the server and add pass-throughs it doesn't need. They don't make the add-on
   cheaper later, and an abandoned half-move leaves seams with no reason to exist.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
@@ -179,14 +175,7 @@ this, which is why demand gets tested before the add-on is built.
 - *Rejected: a Safari Web Extension, because it needs an Xcode app and an App Store developer
   account.*
 
-## PR 1: Show what each Claude action costs
-
-- Beside each Claude button (Suggest with Claude, Suggest meanings with Claude, and Check and
-  add or Check and save, which run the check), a short estimate of one call, such as `~$0.02`.
-- The estimates come from the eval's measured cost per call at the app's effort, and live in one
-  file with the date they were measured, to re-measure when the model, effort or prompts change.
-
-## PR 2: A landing page and a starter deck
+## PR 1: A landing page and a starter deck
 
 - A static page on GitHub Pages with the pitch, real cards, a short recording of making one, a
   note that Claude is optional, and the Wiktionary credit. The GitHub Pages workflow is a CI change
@@ -197,10 +186,10 @@ this, which is why demand gets tested before the add-on is built.
 
 ## Gate: build the add-on only if people ask
 
-Continue to PR 3 only if the post meets the response I decided on beforehand. Otherwise, delete
-PRs 3–10 from this plan.
+Continue to PR 2 only if the post meets the response I decided on beforehand. Otherwise, delete
+PRs 2–9 from this plan.
 
-## PR 3: An allowlisted pass-through for Anki reads
+## PR 2: An allowlisted pass-through for Anki reads
 
 - A route on the Node server takes `{ action, params }`, refuses any action off the read
   allowlist, and forwards the rest to AnkiConnect. The read allowlist is today's allowlist without
@@ -209,38 +198,38 @@ PRs 3–10 from this plan.
 - A browser-side client for it in `src/lib/anki/`, typed by the read allowlist.
 - Move the status check onto it and delete `/api/anki/status`. A small first PR proves the seam.
 
-## PR 4: The Anki reads in the browser
+## PR 3: The Anki reads in the browser
 
 - Move what the `existing` and `same-meaning` routes do, and the reads of a note and of its
   media, into `src/lib/anki/`, calling the pass-through. Delete the routes they leave empty.
 - The add and save routes stay as they are, with their checks. The add-on will mirror them.
 
-## PR 5: Dictionary lookups through a query by key
+## PR 4: Dictionary lookups through a query by key
 
 - The server keeps only the SQL: one route that returns entry rows for a set of keys. That is the
   shape the add-on will answer with Python's `sqlite3`. The rest of `server/dictionary/lookup.ts`
   moves to the browser, and `/api/lookup` goes.
 - `npm run build-index` stays a Node script.
 
-## PR 6: Claude from the browser through a pass-through
+## PR 5: Claude from the browser through a pass-through
 
 - A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
   `ANTHROPIC_API_KEY` as `x-api-key`, and keeps `request-guard.ts`. It is the only code that
   reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `src/lib/server/ai/`.
 - Move the rest of `server/ai/` into `src/lib/`. The SDK client gets the pass-through as its
   `baseURL`, a placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any
-  browser. `homographs.ts` reads the dictionary through PR 5's query.
+  browser. `homographs.ts` reads the dictionary through PR 4's query.
 - Add a CSP: `connect-src 'self'`.
 - Point `evals/claude/` at the moved modules.
 
-## PR 7: A static build
+## PR 6: A static build
 
 - Build the editor as a single-page app with SvelteKit's static adapter. That adapter is a new
   dev dependency and needs approval.
-- The Node backend shrinks to a small script that serves the build and the contract from PRs 3–6.
+- The Node backend shrinks to a small script that serves the build and the contract from PRs 2–5.
   `vite dev` forwards `/api` to it.
 
-## PR 8: The add-on
+## PR 7: The add-on
 
 - A Python package with a Tools menu item that opens the editor in the default browser. It runs a
   `ThreadingHTTPServer` on `127.0.0.1` and, in it:
@@ -257,7 +246,7 @@ PRs 3–10 from this plan.
   collection in a temp folder without the GUI. Each one is a dependency to approve.
 - Document the dev setup: the separate data folder, the symlink, and Vite's proxy.
 
-## PR 9: Packaging, licensing and the first AnkiWeb release
+## PR 8: Packaging, licensing and the first AnkiWeb release
 
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, a license
   file for the index and no `__pycache__`. The license file names CC BY-SA 4.0, credits
@@ -267,7 +256,7 @@ PRs 3–10 from this plan.
 - Try the file with my partner from GitHub Releases, then list it on AnkiWeb.
 - Rewrite the README and the landing page around installing from AnkiWeb.
 
-## PR 10: Retire the Node server
+## PR 9: Retire the Node server
 
 - After a few weeks on the add-on, delete the launch agent, `self-update` and the Node backend.
   Keep `build-index` and the evals.

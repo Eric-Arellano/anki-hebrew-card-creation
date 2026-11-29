@@ -3,11 +3,13 @@ import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import type { NoteCheck } from '#lib/api/ai.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
+import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import { fromAnkiFields } from '#lib/note-type.ts';
 import fieldNames from '#tests/fixtures/anki/model-field-names-hebrew.json' with { type: 'json' };
 import {
   addRequests,
   claudeAnswered,
+  descriptions,
   fillDag,
   heldReply,
   input,
@@ -52,6 +54,16 @@ async function fillDagReady() {
 
 describe('CardEditor', () => {
   describe('checking a new note', () => {
+    test('says what a check costs, on each button that asks for one', async () => {
+      await renderWithClaude();
+      await fillDagReady();
+      const asking = ['Check and add', 'Check only'].map((name) =>
+        descriptions(screen.getByRole('button', { name })),
+      );
+      expect(asking).toEqual([[CLAUDE_CALL_COST], [CLAUDE_CALL_COST]]);
+      expect(descriptions(screen.getByRole('button', { name: 'Add without check' }))).toEqual([]);
+    });
+
     test('reviews it on the first Cmd+Enter, sending its fields, and adds on the second', async () => {
       const requests = await renderWithClaude();
       await fillDagReady();

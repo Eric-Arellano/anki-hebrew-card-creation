@@ -2,10 +2,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import type { Suggestions } from '#lib/api/ai.ts';
+import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import {
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
+  descriptions,
   exampleRows,
   fillInputs,
   heldReply,
@@ -42,16 +44,8 @@ function suggestRequests(requests: ServerRequest[]) {
   return requests.filter((request) => request.path === '/api/ai/suggest');
 }
 
-// The texts a screen reader reads after the field's label.
-function description(element: HTMLElement): string[] {
-  return (element.getAttribute('aria-describedby') ?? '')
-    .split(' ')
-    .filter((id) => id !== '')
-    .map((id) => document.getElementById(id)?.textContent?.trim() ?? '');
-}
-
 function isMarkedSuggested(fieldName: string): boolean {
-  return description(noteField(fieldName)).includes('Suggested');
+  return descriptions(noteField(fieldName)).includes('Suggested');
 }
 
 async function renderWithSuggestions(replies: Omit<ServerReplies, 'status'> = {}) {
@@ -84,6 +78,15 @@ describe('CardEditor', () => {
       expect(within(section).getByRole('button', { name: 'Suggest with Claude' })).toBe(
         suggestButton(),
       );
+    });
+
+    test('says what asking costs, before the status line', async () => {
+      await renderWithSuggestions();
+      await fillSefer();
+      expect(descriptions(suggestButton())).toEqual([
+        CLAUDE_CALL_COST,
+        'Drafts the blank hints and examples. Each stays marked Suggested until you edit it.',
+      ]);
     });
 
     test('asks with the word, its niqqud, its part of speech, its meanings and its forms', async () => {
@@ -177,7 +180,8 @@ describe('CardEditor', () => {
         await fillInputs({ word: 'לשמור', pointed: 'לִשְׁמֹר', gloss: 'to keep' });
         await choosePartOfSpeech('Verb');
         expect(suggestButton().disabled).toBe(true);
-        expect(description(suggestButton())).toEqual([
+        expect(descriptions(suggestButton())).toEqual([
+          CLAUDE_CALL_COST,
           'Choose a preposition for each meaning first.',
         ]);
 
@@ -200,7 +204,10 @@ describe('CardEditor', () => {
         await renderWithSuggestions();
         await chooseNoun('Masculine');
         expect(suggestButton().disabled).toBe(true);
-        expect(description(suggestButton())).toEqual(['Type the word and a meaning first.']);
+        expect(descriptions(suggestButton())).toEqual([
+          CLAUDE_CALL_COST,
+          'Type the word and a meaning first.',
+        ]);
       });
     });
   });

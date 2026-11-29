@@ -1,4 +1,6 @@
 <script lang="ts">
+import ClaudeCost from './ClaudeCost.svelte';
+
 let {
   label,
   busy,
@@ -14,6 +16,8 @@ let {
   describedBy: string;
   onclick: () => void;
 } = $props();
+
+const costId = $props.id();
 </script>
 
 <button
@@ -21,7 +25,7 @@ let {
   class="inline-flex items-center gap-2 border-violet-700 bg-violet-950/40 text-violet-300 hover:bg-violet-900/50"
   disabled={disabled || busy}
   aria-busy={busy}
-  aria-describedby={describedBy}
+  aria-describedby="{costId} {describedBy}"
   {onclick}
 >
   {#if busy}
@@ -31,4 +35,5 @@ let {
     ></span>
   {/if}
   {label}
+  <ClaudeCost id={costId} />
 </button>

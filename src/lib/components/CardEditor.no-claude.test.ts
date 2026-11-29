@@ -2,6 +2,7 @@
 import { screen } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import type { LoadedNote } from '#lib/api/anki.ts';
+import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import {
   choosePartOfSpeech,
   fillDag,
@@ -43,6 +44,7 @@ describe('CardEditor', () => {
 
       expect(screen.getByRole('heading', { name: 'Hints and examples' })).toBeTruthy();
       expect(buttonNames().filter((name) => /Claude|Check (and|only)/.test(name))).toEqual([]);
+      expect(screen.queryByText(CLAUDE_CALL_COST)).toBeNull();
       expect(screen.getByRole('button', { name: 'Add without check' }).className).toContain(
         'button-primary',
       );
