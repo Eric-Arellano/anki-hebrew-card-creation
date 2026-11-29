@@ -1,3 +1,6 @@
+import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
+import { toComparisonKey } from '#lib/hebrew/normalize.ts';
+
 type Link = {
   label: string;
   url: (encodedText: string) => `https://${string}`;
@@ -33,4 +36,48 @@ export function buildLinkUrl(link: Link, text: string): string | undefined {
   const trimmed = text.trim();
   if (trimmed === '') return undefined;
   return link.url(encodeURIComponent(trimmed));
+}
+
+type WiktionaryPage = {
+  title: string;
+  // `undefined` where nothing says whether Wiktionary has it.
+  hasEntry: boolean | undefined;
+};
+
+/**
+ * The Wiktionary page for the word: the picked entry's, else the word's own while it has one, else
+ * the lemma's when only one title could be meant.
+ */
+export function wiktionaryPage({
+  word,
+  verbPast,
+  picked,
+  lookup,
+}: {
+  word: string;
+  // The unpointed past for “he”, while the note holds one.
+  verbPast: string | undefined;
+  picked: DictionaryCandidate | undefined;
+  // `undefined` until a lookup answers, or when it fails.
+  lookup: DictionaryLookup | undefined;
+}): WiktionaryPage {
+  if (picked !== undefined) return { title: picked.title, hasEntry: true };
+  // Titles never carry niqqud.
+  const typed = toComparisonKey(word);
+  if (lookup?.titleHasEntry) return { title: typed, hasEntry: true };
+
+  // Wiktionary titles a verb by its past for “he”, never its infinitive, which the note is keyed
+  // by: `לבוא` has no page, and `בא` is it. The past is the human's own, so it outranks the lemmas.
+  const past = toComparisonKey(verbPast ?? '').trim();
+  if (past !== '') return { title: past, hasEntry: undefined };
+
+  // A spelling that only differs isn't the word, and lemmas of two titles leave the choice open.
+  const lemmaTitles = new Set(
+    lookup?.match === 'exact' ? lookup.candidates.map((candidate) => candidate.title) : [],
+  );
+  const [lemmaTitle] = lemmaTitles;
+  if (lemmaTitles.size === 1 && lemmaTitle !== undefined) {
+    return { title: lemmaTitle, hasEntry: true };
+  }
+  return { title: typed, hasEntry: lookup === undefined ? undefined : false };
 }

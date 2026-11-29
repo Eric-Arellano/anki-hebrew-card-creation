@@ -273,6 +273,7 @@ onMount(checkAnki);
     />
     <DictionaryEntries
       word={draft.inputs.word}
+      verbPast={withVerbPast ? draft.inputs.verb.unpointedPast : undefined}
       {lookup}
       picked={picked?.candidate}
       editing={note !== undefined}
