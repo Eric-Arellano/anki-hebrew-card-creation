@@ -227,10 +227,11 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
       '- Hebrew that is correct and natural, even where you would have phrased it differently, ' +
       'and the choice of examples.\n' +
       '- A meaning that is right, however it is worded, and any meaning left out. The learner ' +
-      'lists only the meanings they want to learn. An English word whose other sense is rare, ' +
-      'or another part of speech, like “train” for a noun, needs no brackets. Nor does one whose ' +
-      'sense is the one most people think of first, like “plate” for a dish, or one whose ' +
-      'other meanings already show which sense it is, like “logic, sense”.\n' +
+      'lists only the meanings they want to learn.\n' +
+      '- A meaning without brackets that no one would misread, such as:\n' +
+      '  - “plate”, since a dish is what most people think of first.\n' +
+      '  - “train” for a noun, since its other sense is a verb.\n' +
+      '  - “logic, sense”, since “logic” shows which sense is meant.\n' +
       (isVerb ? VERB_NON_FAULTS : '') +
       '- Spelling without niqqud, where the full and the defective spelling are both in use.',
 
