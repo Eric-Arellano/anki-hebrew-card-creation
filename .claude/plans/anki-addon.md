@@ -85,7 +85,9 @@ add-on, give it to my partner, then to a classmate.
 - *Rejected: posting `ABOUT.md` as a demand test before the add-on, because the people who would
   want an add-on can't try today's setup, so a weak response would mean nothing.*
 - **PRs 1–5 land in a row.** Each moves logic out of the server and adds a pass-through the Node
-  server doesn't need, so a half-finished move leaves seams with no reason to exist.
+  server doesn't need, so a half-finished move leaves seams with no reason to exist. They start
+  after `screenshot-tests.md`'s PR 2, so its screenshots show that each move changed nothing on
+  screen.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
   to build, and a browser engine gives it Hebrew text input, pasting and dropping files for free.
   Whether that page runs in a browser tab or in Anki's own webview is open; see "Choosing where
@@ -223,6 +225,8 @@ add-on, give it to my partner, then to a classmate.
   browser. `homographs.ts` reads the dictionary through PR 3's query.
 - Add a CSP: `connect-src 'self'`.
 - Point `evals/claude/` at the moved modules.
+- Under `SANDBOX_URL` (`dev-sandbox.md`), the pass-through forwards to the sandbox's recorded
+  replies instead, with its placeholder key, never mine.
 
 ## PR 5: A static build
 
@@ -250,8 +254,10 @@ Needs the choice from "Choosing where the editor runs".
   `tests/contract/`, run by vitest against the Node routes and by pytest against the add-on.
 - The "Claude key…" menu item and its dialog, with the key check, and the refused-key state in
   the editor.
-- Python tooling: uv, ruff, ty and pytest, plus `anki` from PyPI, so tests can open a real
-  collection in a temp folder without the GUI. Each one is a dependency to approve.
+- The Python project, its tooling, and the handlers that work on a collection already exist, from
+  `dev-sandbox.md`. The add-on supplies `mw.col` and the main thread to those same handlers, and
+  the sandbox switches from speaking AnkiConnect to serving this contract over HTTP. That is how
+  `vite dev` reaches a backend in either place the editor might run.
 - Document the dev setup: the separate data folder, the symlink, and how `vite dev` reaches the
   add-on.
 
@@ -270,7 +276,8 @@ Needs the choice from "Choosing where the editor runs".
 ## PR 8: Retire the Node server
 
 - After a few weeks on the add-on, delete the launch agent, `self-update` and the Node backend.
-  Keep `build-index` and the evals. The contract cases stay, run by pytest only.
+  Keep `build-index` and the evals. The contract cases stay, run by pytest only. The sandbox's
+  AnkiConnect layer goes too.
 - Rewrite the `AGENTS.md` rules listed under Decisions. Changing the anki-guard hook in
   `.claude/settings.json` belongs in this PR.
 
@@ -310,7 +317,8 @@ Decide before PR 6, with a throwaway spike in the dev data folder.
   - Gains: no port and nothing another site can reach, so no request guard; the window closes
     with Anki; and a learner never has two apps to keep track of.
   - Costs: the editor lives in an Anki window; links it builds must open in the default browser;
-    and `vite dev` in a browser needs a stand-in that carries the bridge's requests over HTTP.
+    and `vite dev` in a browser needs a stand-in that carries the bridge's requests over HTTP,
+    which the sandbox from `dev-sandbox.md` can be.
 
 The spike checks, in the webview: typing Hebrew, pasting and dropping an image and an audio file,
 opening a link in the default browser, and a Claude request through the SDK's `fetch` option.
@@ -322,7 +330,8 @@ opening a link in the default browser, and a Claude request through the SDK's `f
   which would let the editor recognize it too.
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
-- **Open:** whether the dev Anki and my real Anki can run at the same time.
+- **Open:** whether the dev Anki and my real Anki can run at the same time. This is about the GUI
+  dev profile only: the sandbox opens no window, so it runs beside my real Anki.
 - **Open:** for a browser tab, which port the add-on listens on, and what happens when that port
   is taken.
 - **Open:** AnkiWeb's terms of service and size limit for add-ons. The terms page renders with
