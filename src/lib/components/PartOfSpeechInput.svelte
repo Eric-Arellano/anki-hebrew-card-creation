@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Held } from '#lib/card/changed-from.ts';
-import { PART_OF_SPEECH_HELP } from '#lib/field-help.ts';
+import { PART_OF_SPEECH_HELP, VERB_WITHOUT_INFINITIVE_HELP } from '#lib/field-help.ts';
 import { PARTS_OF_SPEECH, type PartOfSpeech } from '#lib/note-type.ts';
 import ChoiceChips from './grammar/ChoiceChips.svelte';
 import QuotedText from './ui/QuotedText.svelte';
@@ -45,6 +45,14 @@ let {
     bind:value={partOfSpeech}
   />
   {#if partOfSpeech !== undefined}
-    <p class="hint"><QuotedText text={PART_OF_SPEECH_HELP[partOfSpeech]} /></p>
+    <div class="hint space-y-1">
+      <p><QuotedText text={PART_OF_SPEECH_HELP[partOfSpeech]} /></p>
+      {#if partOfSpeech === 'verb'}
+        <details>
+          <summary class="cursor-pointer">No infinitive?</summary>
+          <p class="mt-1">{VERB_WITHOUT_INFINITIVE_HELP}</p>
+        </details>
+      {/if}
+    </div>
   {/if}
 </div>

@@ -108,17 +108,33 @@ describe('CardEditor', () => {
     test('explain when to fill a field, outside the field', async () => {
       await renderConnectedEditor();
       await choosePartOfSpeech('Other');
-      const readingContext = noteField('Hint for reading the Hebrew without niqqud');
+      const readingContext = noteField('Hint for reading the Hebrew');
       expect(readingContext.placeholder).toBe('');
       expect(
         document.getElementById(readingContext.getAttribute('aria-describedby') ?? '')?.textContent,
-      ).toBe(FIELD_HELP.readingContext.other);
+      ).toBe(FIELD_HELP.readingContext.other.summary);
+    });
+
+    test('fold the examples under the summary', async () => {
+      await renderConnectedEditor();
+      await choosePartOfSpeech('Other');
+      const fold = screen.getByText(/ספר could be/).closest('details');
+      expect(fold?.open).toBe(false);
+      expect(fold?.querySelector('summary')?.textContent).toBe('For example');
+    });
+
+    describe('for the notes', () => {
+      test('give only a folded example', async () => {
+        await renderConnectedEditor();
+        await choosePartOfSpeech('Other');
+        expect(noteField('Notes').getAttribute('aria-describedby')).toBeNull();
+      });
     });
 
     test('send an edit under its name in Anki', async () => {
       const requests = await renderConnectedEditor();
       await fillDag();
-      await typeInto(noteField('Hint for reading the Hebrew without niqqud'), 'הדג גדול');
+      await typeInto(noteField('Hint for reading the Hebrew'), 'הדג גדול');
 
       await skipImage();
       expect(await addToDeck(requests)).toMatchObject({
@@ -144,7 +160,7 @@ describe('CardEditor', () => {
         const answer = noteField('Variant 1: Hebrew answer, with niqqud');
         expect(
           document.getElementById(answer.getAttribute('aria-describedby') ?? '')?.textContent,
-        ).toBe(FIELD_HELP.variant1Answer.verb);
+        ).toBe(FIELD_HELP.variant1Answer.verb.summary);
       });
     });
 
@@ -176,10 +192,7 @@ describe('CardEditor', () => {
           `/api/anki/same-meaning?meaning=car&word=${encodeURIComponent('אוטו')}`,
         );
 
-        await typeInto(
-          noteField('Hint for recalling the Hebrew from its English meaning'),
-          'slang',
-        );
+        await typeInto(noteField('Hint for remembering the Hebrew'), 'slang');
         expect(screen.getByText('Make sure your hint tells it apart from:')).toBeTruthy();
         expect(screen.queryByText(/so say which one you want/)).toBeNull();
       });

@@ -266,7 +266,7 @@ export async function fillVerb(binyan: string, root: string, past = '') {
     target: { value: binyan },
   });
   await typeInto(input('Root, like דבר or ד.ב.ר'), root);
-  if (past !== '') await typeInto(input('Past (he), without niqqud'), past);
+  if (past !== '') await typeInto(input('Past for “he”, without niqqud'), past);
 }
 
 /** Clicks Check and add, then Add to deck, and answers with the body of the first add sent. */

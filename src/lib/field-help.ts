@@ -11,15 +11,24 @@ import {
   type PartOfSpeech,
 } from '#lib/note-type.ts';
 
+/**
+ * Guidance shown as a one-line `summary`, enough on its own to fill the field, with an `example`
+ * folded under it. A field whose label already says enough has only the example.
+ */
+export type Guidance = { summary: string; example?: string } | { summary?: never; example: string };
+
+/** The whole of `guidance` as one paragraph, for Claude, which sees no fold. */
+export function guidanceText({ summary, example }: Guidance): string {
+  return [summary, example && `For example, ${example}`].filter(Boolean).join(' ');
+}
+
 // Given per part of speech where its examples differ.
-type FieldHelp = string | Partial<Record<PartOfSpeech, string>>;
+export type FieldHelp = Guidance | Partial<Record<PartOfSpeech, Guidance>>;
 
 // What sets each part of speech apart, shown once one is chosen.
 export const PART_OF_SPEECH_HELP: Record<PartOfSpeech, string> = {
   noun: 'A noun has a gender and usually a plural, like “כֶּלֶב”, plural “כְּלָבִים”.',
-  verb:
-    'A verb is learned by its infinitive and its past for “he”, like “לָלֶכֶת” and “הָלַךְ”. A ' +
-    "pu'al or huf'al verb has no infinitive, so it goes by its past alone.",
+  verb: 'A verb is learned by its infinitive and its past for “he”, like “לָלֶכֶת” and “הָלַךְ”.',
   adjective:
     'An adjective goes by its masculine singular, and agrees with its noun, like “בַּיִת גָּדוֹל” and ' +
     '“עִיר גְּדוֹלָה”.',
@@ -30,6 +39,10 @@ export const PART_OF_SPEECH_HELP: Record<PartOfSpeech, string> = {
   phrase: 'A phrase is said as a whole, like “מַה נִּשְׁמַע” or “תּוֹדָה”.',
   other: 'Other is everything else, like “אֲנִי” or “אֲבָל”.',
 };
+
+// Folded under the verb's line, since few verbs are pu'al or huf'al.
+export const VERB_WITHOUT_INFINITIVE_HELP =
+  "A pu'al or huf'al verb has no infinitive, so it goes by its past alone.";
 
 /** Shown above a verb's prepositions, one for each meaning: a line, then a bullet for each case. */
 export const VERB_MEANING_PREPOSITION_HELP = {
@@ -46,30 +59,33 @@ export const VERB_MEANING_PREPOSITION_HELP = {
 
 // Help for a whole group, where help on each field would repeat itself.
 export const GROUP_HELP: Partial<Record<FieldGroup, string>> = {
-  'Unusual variants':
-    "Use these for a form of the word that's hard to remember. You'll be quizzed on each one " +
-    'separately.',
+  'Unusual variants': "Use these to be quizzed on a form of the word that's hard to remember.",
 };
 
 // A hint that only says which sense of the English is meant belongs in the meaning, which every
 // card shows, and leaves this field for the rarer case of two Hebrew words.
-function productionContextHelp(example: string): string {
-  return (
-    'Use this if more than one Hebrew word could mean the English. Say which one you want, ' +
-    `without giving it away. For example, ${example} To say which sense of the English you ` +
-    'mean, add it to the meaning in brackets instead, like “bank (for money)”.'
-  );
+function productionContextHelp(example: string): Guidance {
+  return {
+    summary:
+      'If more than one Hebrew word could mean the English, say which one you want without ' +
+      'giving it away.',
+    example:
+      `${example} To say which sense of the English you mean, add it to the meaning in ` +
+      'brackets instead, like “bank (for money)”.',
+  };
 }
 
 const TO_ASK_PRODUCTION_CONTEXT = productionContextHelp(
   '“to ask” could be לשאול or לבקש, so for לשאול write “a question, not a favor”.',
 );
 
-function readingContextHelp(example: string): string {
-  return (
-    'Use this if the Hebrew without niqqud could be read as more than one word. Write a short ' +
-    `Hebrew phrase that shows which one, without translating it. For example, ${example}`
-  );
+function readingContextHelp(example: string): Guidance {
+  return {
+    summary:
+      'If the Hebrew without niqqud could be read as more than one word, write a short Hebrew ' +
+      'phrase that shows which one.',
+    example: `${example} Don't translate it, because the English is the answer.`,
+  };
 }
 
 const BOOK_READING_CONTEXT = readingContextHelp(
@@ -77,12 +93,12 @@ const BOOK_READING_CONTEXT = readingContextHelp(
 );
 
 // An adverb's or phrase's form never changes.
-function examplesHelp(example: string, { varied = true } = {}): string {
+function examplesHelp(example: string, { varied = true } = {}): Guidance {
   const variety = varied ? ', and in a different form each time' : '';
-  return (
-    `Short, simple sentences that use the word, each with its English${variety}. For example, ` +
-    example
-  );
+  return {
+    summary: `Short, simple sentences that use the word, each with its English${variety}.`,
+    example,
+  };
 }
 
 const TRAIN_EXAMPLES = examplesHelp(
@@ -90,10 +106,12 @@ const TRAIN_EXAMPLES = examplesHelp(
     'full in the morning.) for רכבת.',
 );
 
-// The widget for a variant's images sits under its prompt.
-const PASTE_IMAGE_HELP = 'Search images for the prompt, copy one, and paste it here.';
+function variantAnswerHelp(example: string): Guidance {
+  return { summary: 'The Hebrew you should remember.', example };
+}
 
-// Variant 1's help sits right above Variant 2, so Variant 2 needs none.
+// Variant 1's help sits right above Variant 2, so Variant 2 needs none. A variant's images need no
+// help here, since their own box offers the search and says to paste.
 export const FIELD_HELP = {
   productionContext: {
     noun: productionContextHelp(
@@ -130,42 +148,45 @@ export const FIELD_HELP = {
     other: BOOK_READING_CONTEXT,
   },
   forms: {
-    preposition:
-      'Any pronoun endings you want to remember, one per line, each with a short label first. For ' +
-      'example, for לִפְנֵי: “me: לְפָנַי”, then “us: לְפָנֵינוּ” on the next line.',
-    other:
-      "The word's other forms, one per line, each with a short label first. For example, for the " +
-      'number שְׁנַיִם: “f: שְׁתַּיִם”, then “before a noun: שְׁנֵי” on the next line.',
+    preposition: {
+      summary: 'Any pronoun endings you want to remember, one per line, each after a short label.',
+      example: 'for לִפְנֵי, “me: לְפָנַי”, then “us: לְפָנֵינוּ” on the next line.',
+    },
+    other: {
+      summary: "The word's other forms, one per line, each after a short label.",
+      example: 'for the number שְׁנַיִם, “f: שְׁתַּיִם”, then “before a noun: שְׁנֵי” on the next line.',
+    },
   },
   variant1Prompt: {
-    noun:
-      "What you'll be shown. For example, “good tables” for שולחן's irregular plural, or " +
-      `“female dog” for כלב. ${PASTE_IMAGE_HELP}`,
-    verb:
-      "What you'll be shown, only for a form the infinitive and past don't predict. For example, " +
-      `“I will learn” for ללמוד, whose future's vowel isn't the infinitive's. ${PASTE_IMAGE_HELP}`,
-    adjective:
-      "What you'll be shown. For example, “other (feminine)” for אחר's irregular " +
-      `feminine. ${PASTE_IMAGE_HELP}`,
-    preposition:
-      "What you'll be shown. For example, “with me” for עם's irregular " +
-      `form. ${PASTE_IMAGE_HELP}`,
-    phrase:
-      "What you'll be shown, for wording that changes with who you address. For example, " +
-      `“welcome (to a woman)” for “ברוך הבא”. ${PASTE_IMAGE_HELP}`,
-    other:
-      "What you'll be shown, for a form that doesn't follow the usual " +
-      `pattern. ${PASTE_IMAGE_HELP}`,
+    noun: {
+      summary: "What you'll be shown.",
+      example: "“good tables” for שולחן's irregular plural, or “female dog” for כלב.",
+    },
+    verb: {
+      summary: "What you'll be shown, only for a form the infinitive and past don't predict.",
+      example: "“I will learn” for ללמוד, whose future's vowel isn't the infinitive's.",
+    },
+    adjective: {
+      summary: "What you'll be shown.",
+      example: "“other (feminine)” for אחר's irregular feminine.",
+    },
+    preposition: {
+      summary: "What you'll be shown.",
+      example: "“with me” for עם's irregular form.",
+    },
+    phrase: {
+      summary: "What you'll be shown, for wording that changes with who you address.",
+      example: '“welcome (to a woman)” for “ברוך הבא”.',
+    },
+    other: { summary: "What you'll be shown, for a form that doesn't follow the usual pattern." },
   },
   variant1Answer: {
-    noun:
-      'The Hebrew you should recall. For example, “שֻׁלְחָנוֹת טוֹבִים” for “good tables”, or ' +
-      '“כַּלְבָּה” for “female dog”.',
-    verb: 'The Hebrew you should recall. For example, “אֶלְמַד” for “I will learn”.',
-    adjective: 'The Hebrew you should recall. For example, “אַחֶרֶת” for “other (feminine)”.',
-    preposition: 'The Hebrew you should recall. For example, “אִתִּי” for “with me”.',
-    phrase: 'The Hebrew you should recall. For example, “בְּרוּכָה הַבָּאָה” for “welcome (to a woman)”.',
-    other: 'The Hebrew you should recall, copied from the forms above.',
+    noun: variantAnswerHelp('“שֻׁלְחָנוֹת טוֹבִים” for “good tables”, or “כַּלְבָּה” for “female dog”.'),
+    verb: variantAnswerHelp('“אֶלְמַד” for “I will learn”.'),
+    adjective: variantAnswerHelp('“אַחֶרֶת” for “other (feminine)”.'),
+    preposition: variantAnswerHelp('“אִתִּי” for “with me”.'),
+    phrase: variantAnswerHelp('“בְּרוּכָה הַבָּאָה” for “welcome (to a woman)”.'),
+    other: { summary: 'The Hebrew you should remember, copied from the forms above.' },
   },
   examples: {
     noun: TRAIN_EXAMPLES,
@@ -187,11 +208,16 @@ export const FIELD_HELP = {
     other: TRAIN_EXAMPLES,
   },
   // Notes show only under the answer, so they may name the word and the words it competes with.
-  notes:
-    'Anything worth knowing once you’ve answered, like another word for the same thing, a ' +
-    'spelling or an irregular form. For example, “אֲנוּ is a formal word for ‘we’” for ' +
-    'אנחנו, or “homophone with קרה (to happen)” for קרא.',
+  notes: {
+    example:
+      '“אֲנוּ is a formal word for ‘we’” for אנחנו, or “homophone with קרה (to happen)” for ' +
+      'קרא.',
+  },
 } as const satisfies Partial<Record<FieldKey, FieldHelp>>;
+
+export function isGuidance(help: FieldHelp): help is Guidance {
+  return 'summary' in help || 'example' in help;
+}
 
 /** How the editor shows a field: its name, and what it says about when to fill it. */
 export function fieldDisplay(
@@ -199,7 +225,7 @@ export function fieldDisplay(
   partOfSpeech: PartOfSpeech,
 ): {
   label: string;
-  help?: string;
+  help?: Guidance;
 } {
   const field: Field = FIELDS[key];
   if (!('group' in field)) return { label: field.name };
@@ -207,7 +233,7 @@ export function fieldDisplay(
   const help = helpByField[key];
   return {
     label: field.label,
-    help: typeof help === 'object' ? help[partOfSpeech] : help,
+    help: help === undefined || isGuidance(help) ? help : help[partOfSpeech],
   };
 }
 

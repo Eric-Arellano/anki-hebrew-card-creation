@@ -20,7 +20,7 @@ import {
 import ImagesInput from '../media/ImagesInput.svelte';
 import LinkChip from '../ui/LinkChip.svelte';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
-import QuotedText from '../ui/QuotedText.svelte';
+import Guidance from '../ui/Guidance.svelte';
 import ExamplesInput from './ExamplesInput.svelte';
 import SameMeaningNotes from './SameMeaningNotes.svelte';
 
@@ -68,8 +68,9 @@ function lacksAnswer(prompt: VariantPrompt) {
     {@const prompt = isVariantPrompt(field) ? field : undefined}
     {@const unread = isUnreadSuggestion(field, suggested, edits, examples)}
     {@const describedBy =
-      [help && `help-${field}`, unread && `suggested-${field}`].filter(Boolean).join(' ') ||
-      undefined}
+      [help?.summary !== undefined && `help-${field}`, unread && `suggested-${field}`]
+        .filter(Boolean)
+        .join(' ') || undefined}
     <!-- A paste or drop in a variant prompt's block goes to that prompt's images. A block takes
          focus on a click anywhere in it, so a click is enough to aim a paste: at this prompt,
          or for any other field, at Images. -->
@@ -100,7 +101,7 @@ function lacksAnswer(prompt: VariantPrompt) {
         </span>
       </div>
       {#if help !== undefined}
-        <p id="help-{field}" class="hint"><QuotedText text={help} /></p>
+        <Guidance guidance={help} id="help-{field}" />
       {/if}
       <div class="space-y-2 sm:row-start-3">
         {#if field === 'examples'}

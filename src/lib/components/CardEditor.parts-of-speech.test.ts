@@ -155,12 +155,10 @@ describe('CardEditor', () => {
       await fillInputs({ word: 'לדבר', pointed: 'לְדַבֵּר', gloss: 'to speak' });
       await fillVerb("pi'el", 'ד.ב.ר', 'דיבר');
       await choosePreposition('to speak', 'עִם');
-      await typeInto(input('Past (he), with niqqud'), 'דִּבֵּר');
-      await typeInto(input('Present (he), with niqqud'), 'מְדַבֵּר');
-      await typeInto(input('Future (he), with niqqud'), 'יְדַבֵּר');
-      expect(screen.getByText(/Writes the root as/).textContent?.trim()).toBe(
-        'Writes the root as ד־ב־ר.',
-      );
+      await typeInto(input('Past for “he”, with niqqud'), 'דִּבֵּר');
+      await typeInto(input('Present for “he”, with niqqud'), 'מְדַבֵּר');
+      await typeInto(input('Future for “he”, with niqqud'), 'יְדַבֵּר');
+      expect(screen.getByText(/Saved as/).textContent?.trim()).toBe('Saved as ד־ב־ר.');
 
       await skipImage();
       expect(await addToDeck(requests)).toEqual({
@@ -248,7 +246,7 @@ describe('CardEditor', () => {
       await choosePartOfSpeech('Verb');
       expect(chosenPreposition('to see')).toBeUndefined();
       expect(
-        screen.getByText('Still needed: preposition, past (he) without niqqud, binyan, image'),
+        screen.getByText('Still needed: preposition, past for “he” without niqqud, binyan, image'),
       ).toBeTruthy();
     });
 
@@ -258,7 +256,7 @@ describe('CardEditor', () => {
         await fillInputs({ word: 'להגיד', pointed: 'לְהַגִּיד', gloss: 'to say' });
         await fillVerb("hif'il", '', 'אמר');
         await choosePreposition('to say', 'אֶת');
-        await typeInto(input('Past (he), with niqqud'), 'הִגִּיד');
+        await typeInto(input('Past for “he”, with niqqud'), 'הִגִּיד');
         expect(screen.getByText(/Doesn't spell/).textContent).toBe(
           "Doesn't spell הִגִּיד, the past with niqqud.",
         );
@@ -276,8 +274,8 @@ describe('CardEditor', () => {
         await fillInputs({ word: 'דובר', pointed: 'דֻּבַּר', gloss: 'to be spoken' });
         await fillVerb("pu'al", '');
         await choosePreposition('to be spoken', 'None');
-        expect(screen.queryByLabelText('Past (he), with niqqud')).toBeNull();
-        expect(screen.queryByLabelText('Past (he), without niqqud')).toBeNull();
+        expect(screen.queryByLabelText('Past for “he”, with niqqud')).toBeNull();
+        expect(screen.queryByLabelText('Past for “he”, without niqqud')).toBeNull();
 
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({
@@ -489,11 +487,21 @@ describe('CardEditor', () => {
     test('waits for a choice, then follows it', async () => {
       await renderConnectedEditor();
       const section = screen.getByRole('region', { name: 'Part of speech' });
-      expect(section.querySelector('p.hint')).toBeNull();
+      expect(section.querySelector('.hint')).toBeNull();
       await choosePartOfSpeech('Adverb');
-      expect(section.querySelector('p.hint')?.textContent).toContain('never changes');
+      expect(section.querySelector('.hint')?.textContent).toContain('never changes');
       await choosePartOfSpeech('Phrase');
-      expect(section.querySelector('p.hint')?.textContent).toContain('said as a whole');
+      expect(section.querySelector('.hint')?.textContent).toContain('said as a whole');
+    });
+
+    describe('for a verb', () => {
+      test('folds the verbs without an infinitive', async () => {
+        await renderConnectedEditor();
+        await choosePartOfSpeech('Verb');
+        const fold = screen.getByText(/has no infinitive/).closest('details');
+        expect(fold?.open).toBe(false);
+        expect(fold?.querySelector('summary')?.textContent).toBe('No infinitive?');
+      });
     });
   });
 

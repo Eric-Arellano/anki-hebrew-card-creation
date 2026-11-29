@@ -40,7 +40,7 @@ const BOXES = {
   verbPast: {
     label: 'Past audio',
     spellingInput: INPUT_NAMES.unpointedPast,
-    whenBlank: "Optional. It plays after the word's, on every back.",
+    whenBlank: "Optional. It plays after the word's audio when you see the answer.",
   },
 } as const satisfies Record<RecordedForm, object>;
 

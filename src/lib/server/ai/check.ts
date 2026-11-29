@@ -6,7 +6,7 @@ import { ankiFieldHtmlToText } from '#lib/anki/html.ts';
 import type { CheckRequest, Finding, NoteCheck } from '#lib/api/ai.ts';
 import { examplesFromHtml, isBlankExample } from '#lib/card/examples.ts';
 import { meaningsFromHtml } from '#lib/card/meanings.ts';
-import { FIELD_HELP, GROUP_HELP } from '#lib/field-help.ts';
+import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
 import { hasNiqqud, isSamePointedText } from '#lib/hebrew/normalize.ts';
 import { FIELDS, type FieldKey, type PartOfSpeech } from '#lib/note-type.ts';
 import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
@@ -184,11 +184,11 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
       'The word, its niqqud, Gender, Binyan, Root and Forms come from Wiktionary. The learner ' +
       'wrote the Meanings in their own words, and the other fields with this help beside ' +
       'each:\n' +
-      `- Production context: ${FIELD_HELP.productionContext[partOfSpeech]}\n` +
-      `- Reading context: ${FIELD_HELP.readingContext[partOfSpeech]}\n` +
+      `- Production context: ${guidanceText(FIELD_HELP.productionContext[partOfSpeech])}\n` +
+      `- Reading context: ${guidanceText(FIELD_HELP.readingContext[partOfSpeech])}\n` +
       `- Variants: ${GROUP_HELP['Unusual variants']}\n` +
-      `- Examples: ${FIELD_HELP.examples[partOfSpeech]}\n` +
-      `- Notes: ${FIELD_HELP.notes}`,
+      `- Examples: ${guidanceText(FIELD_HELP.examples[partOfSpeech])}\n` +
+      `- Notes: ${guidanceText(FIELD_HELP.notes)}`,
 
     ...(isVerb ? [VERB_PREPOSITIONS] : []),
 
