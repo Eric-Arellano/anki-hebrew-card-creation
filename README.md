@@ -70,19 +70,48 @@ For someone else to make cards for their own deck on their own Mac:
 
 1. Install Anki desktop and AnkiConnect on their Mac, and add Anki to their Login Items, so it
    is open whenever the app is.
-2. On the original Mac, in Anki's browser, select one `Hebrew` note and choose Notes › Export
-   Notes. Pick Anki Deck Package (`.apkg`) and leave scheduling out. Their note type comes from
-   this file, not from recreating it by hand, so it matches `src/lib/note-type.ts` exactly.
-3. On their Mac, import the `.apkg` with File › Import, then delete the sample note in Anki.
-4. Create a `Hebrew::Production` deck. In Tools › Manage Note Types › `Hebrew` › Cards, check
-   that each recall card type's Deck Override points at *their* `Hebrew::Production`; an
-   override may not survive the import.
+2. Give them the note type in an `.apkg`, from the original Mac, so it matches
+   `src/lib/note-type.ts` exactly rather than being recreated by hand. Either export the whole
+   deck as in [Sharing your deck](#sharing-your-deck), or, for a fresh start, select one `Hebrew`
+   note in Anki's browser and choose Notes › Export Notes with scheduling left out.
+3. On their Mac, import the `.apkg` with File › Import. If it held only a sample note, delete it.
+4. Create a `Hebrew::Production` deck if the import didn't. In Tools › Manage Note Types ›
+   `Hebrew` › Cards, check that each recall card type's Deck Override points at *their*
+   `Hebrew::Production`; an override may not survive the import.
 5. Clone this folder, download the dictionary and set up `.env` as above, then follow
    [Keep it running](#keep-it-running-macos). Install Node with Homebrew or the official
    installer. Afterwards, `npm run self-update` is all an update takes.
 
 For their `.env`, a key from its own workspace in the Claude Console keeps their spend separate,
 with its own limit, and lets you revoke it without touching yours.
+
+### Sharing your deck
+
+Another learner can start from your notes, drop the ones they don't want, add their own, and keep
+getting your new ones. Anki matches each imported note to one already in the collection by a
+hidden ID, so a re-import adds your new notes and updates your edits, and never touches their own
+notes or their reviews.
+
+**To share,** in Anki choose File › Export, pick Anki Deck Package (`.apkg`) and the `Hebrew`
+deck, turn off "Include scheduling information", and keep "Include media" on. Send the file
+however is easy, such as a shared iCloud Drive folder. Export the whole deck each time; there's no
+need to track what they already have.
+
+**To receive,** double-click the file and click Import, with "Update notes" set to "if newer".
+
+**Suspend notes you don't want, rather than deleting them.** A deleted note comes back with the
+next import, because Anki sees it as new; a suspended one stays suspended. In Browse, select the
+notes and choose Cards › Toggle Suspend (⌘J).
+
+A few things to know:
+
+- **Edits to the sharer's notes** are replaced when the sharer later edits the same note. If you
+  change their notes and want to keep your versions, set "Update notes" to "never": you'll still
+  get new notes, but not their fixes to old ones.
+- **A word you both make** arrives as a second note, since Anki matches by ID, not by word. The
+  editor's check for existing notes shows both; suspend one.
+- **A change to the note type**, such as a new field, comes with the import, and the app needs the
+  matching code. Push the code change before sharing the deck, so the daily update has it.
 
 ### Claude
 
