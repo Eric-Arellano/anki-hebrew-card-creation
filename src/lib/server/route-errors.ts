@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { z } from 'zod';
-import { AiError } from '#lib/server/ai/client.ts';
+import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
+import { AiError, SpendLimitError } from '#lib/server/ai/client.ts';
 import { AnkiError } from '#lib/server/anki/client.ts';
 import { DictionaryUnavailableError } from '#lib/server/dictionary/lookup.ts';
 
@@ -25,11 +26,12 @@ export async function withAnkiErrorsAs502<T>(call: () => Promise<T>): Promise<T>
   }
 }
 
-/** What `call` returns, or a 502 with Claude's failure when asking Claude fails. */
-export async function withAiErrorsAs502<T>(call: () => Promise<T>): Promise<T> {
+/** What `call` returns, or Claude's failure when asking Claude fails, as a 502 or a spend limit. */
+export async function withAiErrorsAsHttpErrors<T>(call: () => Promise<T>): Promise<T> {
   try {
     return await call();
   } catch (cause) {
+    if (cause instanceof SpendLimitError) error(SPEND_LIMIT_STATUS, cause.message);
     if (cause instanceof AiError) error(502, cause.message);
     throw cause;
   }

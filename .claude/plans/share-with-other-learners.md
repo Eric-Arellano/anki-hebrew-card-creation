@@ -2,8 +2,7 @@
 
 ## Context
 
-**On hold (2026-11-29).** No work starts on this until I pick it back up. Even then, the add-on
-waits until strangers show they want it (see the gate before PR 3).
+The add-on waits until strangers show they want it (see the gate before PR 3).
 
 My partner is about to start using the app, and it might help other Hebrew learners too. The deck
 alone isn't enough: making cards without the app was so tedious that I stopped. Setting up another
@@ -67,8 +66,8 @@ this, which is why demand gets tested before the add-on is built.
 
 ## Decisions
 
-- **Claude is optional.** A learner without a key can do everything except ask Claude. Running
-  out of credit is a state the editor explains, not an error string.
+- **Claude is optional.** A learner without a key can do everything except ask Claude. Reaching
+  a spend limit is a state the editor explains, not an error string.
 - **Until the add-on, the key stays `ANTHROPIC_API_KEY` in `.env`.** Whoever installs the app
   already edits `.env` and the launch agent from a terminal, so a screen for the key would save
   nothing.
@@ -79,8 +78,20 @@ this, which is why demand gets tested before the add-on is built.
   then offers only "Add without check". Whether Claude is on is a `ClaudeAccess` union
   (`src/lib/api/ai.ts`): the server's `claudeAccess()` reports it through the page's load, and
   `+page.svelte` holds it above the per-card `{#key}`, so a state the browser learns, such as a
-  spent balance, lasts until the page reloads. A new reason Claude is off is a new variant there
-  and a new branch in `ClaudeStatus.svelte`, which is also where the key setting is reached.
+  reached spend limit, lasts until the page reloads. A new reason Claude is off is a new variant
+  there and a new branch in `ClaudeStatus.svelte`, which is also where the key setting is reached.
+- **A Claude route answers a reason Claude is off with its own status** (`SPEND_LIMIT_STATUS`, a
+  402, in `src/lib/api/ai.ts`), and `accessAfterFailure` turns that into the new access. The
+  server raises it as a `SpendLimitError` (`server/ai/client.ts`) for the tier's and a contract's
+  spend caps, which carry error codes, and for a limit the account set, which is a 400 told apart
+  only by the message prefix Anthropic documents for it. A refused key will need the same path.
+- **A spent prepaid balance still shows Anthropic's own message**, and Claude stays on. It is a
+  400 with no error code, and its wording isn't documented, so recognizing it would mean
+  guessing.
+- **A Claude button shows its cost as dollars with a tilde**, such as `~$0.02`: a learner
+  anywhere reads a dollar amount, and the tilde says it is an estimate.
+- *Rejected: `~2¢`, because the cent sign is less familiar outside the US; and a range such as
+  `1–3¢`, because it is wider for little more meaning.*
 - **Test demand before building the add-on**, with a landing page that shows real cards and a
   short recording, posted where Hebrew learners on Anki gather. Decide beforehand what response
   would make the add-on worth building.
@@ -138,7 +149,7 @@ this, which is why demand gets tested before the add-on is built.
   process of the same user anyway, and it is one more per-platform path.*
 - **Rotating the key is replace-then-revoke.** The learner makes a new key in the Console, pastes
   it into the dialog, then revokes the old one. A key Anthropic refuses, revoked or mistyped, is a
-  `ClaudeAccess` variant like a spent balance: the editor says the key was refused, names the menu
+  `ClaudeAccess` variant like a reached spend limit: the editor says the key was refused, names the menu
   item, and keeps Claude off until the page reloads.
 - **Development uses its own Anki data folder** (`anki -b <folder>`), with the add-on symlinked
   into that folder's `addons21/`. My real Anki runs the released add-on, like any learner's.
@@ -168,14 +179,12 @@ this, which is why demand gets tested before the add-on is built.
 - *Rejected: a Safari Web Extension, because it needs an Xcode app and an App Store developer
   account.*
 
-## PR 1: Say clearly when Claude runs out of credit
+## PR 1: Show what each Claude action costs
 
-- Today a spent balance surfaces as Anthropic's own 400 message (`server/ai/client.ts`). Recognize
-  a spent balance and a reached spend limit, and say plainly what happened, that adding and saving
-  still work, and where to add credit, with a link.
-- After that, Claude stays off, as it does without a key, until the page reloads, rather than
-  failing one click at a time.
-- Use real error bodies from the API as fixtures, captured once with my permission.
+- Beside each Claude button (Suggest with Claude, Suggest meanings with Claude, and Check and
+  add or Check and save, which run the check), a short estimate of one call, such as `~$0.02`.
+- The estimates come from the eval's measured cost per call at the app's effort, and live in one
+  file with the date they were measured, to re-measure when the model, effort or prompts change.
 
 ## PR 2: A landing page and a starter deck
 
@@ -267,6 +276,8 @@ PRs 3–10 from this plan.
 
 ## Open
 
+- **Open:** a captured body for a spent prepaid balance, from an organization with no credit,
+  which would let the editor recognize it too.
 - **Open:** what response to the landing page would justify the add-on.
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
@@ -286,8 +297,8 @@ PRs 3–10 from this plan.
 
 Before the gate, on my partner's Mac:
 
-1. With a workspace whose credit is spent, a Claude button explains it and links to billing, and
-   adding still works.
+1. With the organization at a spend limit, a Claude click explains it once in the header and
+   links to the spend limits, and adding still works.
 2. Push a change and confirm the scheduled update installs it.
 
 After the add-on, on a fresh macOS user account:

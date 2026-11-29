@@ -1,5 +1,10 @@
 <script lang="ts">
-import { fetchVerbMeaningSuggestions, type VerbMeaningsRequest } from '#lib/api/ai.ts';
+import {
+  accessAfterFailure,
+  type ClaudeAccess,
+  fetchVerbMeaningSuggestions,
+  type VerbMeaningsRequest,
+} from '#lib/api/ai.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { type Meaning, prepositionLabel } from '#lib/card/meanings.ts';
 import {
@@ -16,10 +21,12 @@ import ClaudeButton from '../ui/ClaudeButton.svelte';
 let {
   request,
   onuse,
+  onclaudeoff,
 }: {
   /** What Claude is asked about, as the inputs hold it now. */
   request: VerbMeaningsRequest;
   onuse: (meanings: Meaning[]) => void;
+  onclaudeoff?: (access: ClaudeAccess) => void;
 } = $props();
 
 type Status =
@@ -89,6 +96,8 @@ async function ask() {
     status = { kind: 'proposed', askedJson, askedMeanings: sent.meanings, proposed };
   } catch (error) {
     status = { kind: 'failed', message: errorMessage(error) };
+    const off = accessAfterFailure(error);
+    if (off !== undefined) onclaudeoff?.(off);
   }
 }
 

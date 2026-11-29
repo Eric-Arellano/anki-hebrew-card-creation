@@ -64,6 +64,7 @@ import DictionaryEntries from './word/DictionaryEntries.svelte';
 let {
   note,
   claude,
+  onclaudeoff,
   onnextcard,
   onopennote,
 }: {
@@ -71,6 +72,8 @@ let {
   // the editor for each card.
   note?: LoadedNote;
   claude: ClaudeAccess;
+  // Called when a reply says Claude can no longer answer, such as at a spend limit.
+  onclaudeoff?: (access: ClaudeAccess) => void;
   onnextcard?: () => void;
   onopennote?: (note: LoadedNote) => void;
 } = $props();
@@ -317,6 +320,7 @@ onMount(checkAnki);
           picked?.candidate,
         )}
         onuse={(used) => (draft.inputs.meanings = used)}
+        {onclaudeoff}
       />
     {/if}
   </Section>
@@ -420,6 +424,7 @@ onMount(checkAnki);
         examples={draft.examples}
         onedit={setEdit}
         onexamples={(examples) => (draft.examples = examples)}
+        {onclaudeoff}
         bind:suggested
       />
     {/snippet}
@@ -442,6 +447,7 @@ onMount(checkAnki);
     onsaved={saved}
     onloadagain={loadAgain}
     {claudeReady}
+    {onclaudeoff}
     ankiBlocker={ankiStatus === undefined ? 'Checking Anki…' : ankiProblem}
     inputsBlocker={stillNeededMessage}
     partOfSpeech={draft.inputs.partOfSpeech}

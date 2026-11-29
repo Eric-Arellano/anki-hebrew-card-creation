@@ -6,7 +6,11 @@ import { checkNote, fieldTexts } from '#lib/server/ai/check.ts';
 import type { ClaudeMessages } from '#lib/server/ai/client.ts';
 import { lookUpHomographs } from '#lib/server/ai/homographs.ts';
 import { DICTIONARY_PATHS, type DictionaryPaths } from '#lib/server/dictionary/paths.ts';
-import { parseJsonBody, withAiErrorsAs502, withDictionaryAs503 } from '#lib/server/route-errors.ts';
+import {
+  parseJsonBody,
+  withAiErrorsAsHttpErrors,
+  withDictionaryAs503,
+} from '#lib/server/route-errors.ts';
 import type { RequestHandler } from './$types';
 
 const checkRequestBodySchema = z.strictObject({
@@ -30,5 +34,5 @@ export async function _check(
   if (word === undefined) error(400, 'Type the word first.');
 
   const homographs = withDictionaryAs503(() => lookUpHomographs(paths, word, wordPointed));
-  return Response.json(await withAiErrorsAs502(() => checkNote(body, homographs, messages)));
+  return Response.json(await withAiErrorsAsHttpErrors(() => checkNote(body, homographs, messages)));
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
+import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
 import {
   addToDeck,
   fillDag,
@@ -179,6 +180,43 @@ describe('the page', () => {
         expect((await screen.findByRole('alert')).textContent).toBe('Anki has no Hebrew note');
         expect(screen.queryByRole('heading', { name: /^Editing/ })).toBeNull();
       });
+    });
+  });
+
+  describe('once Claude reaches the spend limit', () => {
+    async function addWithCheckAtLimit() {
+      const requests = await renderPage({
+        check: () =>
+          Response.json(
+            { message: 'Claude reached the Anthropic account’s spend limit.' },
+            { status: SPEND_LIMIT_STATUS },
+          ),
+      });
+      await fillDag();
+      await skipImage();
+      await addToDeck(requests);
+      return requests;
+    }
+
+    test('says so once, in the header, and still adds the note', async () => {
+      const requests = await addWithCheckAtLimit();
+      expect(screen.getAllByText(/Claude is off/).map((line) => line.textContent?.trim())).toEqual([
+        'Claude is off: the Anthropic account reached its spend limit. Adding and saving still work. Raise the limit, then reload.',
+      ]);
+      expect(screen.getByRole('link', { name: 'Raise the limit' }).getAttribute('href')).toBe(
+        'https://platform.claude.com/settings/spend-limits',
+      );
+      expect(requests.filter(({ path }) => path === '/api/anki/notes')).toHaveLength(1);
+    });
+
+    test('keeps Claude off for the next word', async () => {
+      await addWithCheckAtLimit();
+      await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
+      await screen.findByText(/Connected to Anki/);
+
+      expect(screen.getByText(/Claude is off/)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Add without check' })).toBeTruthy();
     });
   });
 

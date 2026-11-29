@@ -31,6 +31,11 @@ export class AiError extends Error {
   override name = 'AiError';
 }
 
+/** Anthropic refused because the account reached a spend limit, so asking again won't help. */
+export class SpendLimitError extends AiError {
+  override name = 'SpendLimitError';
+}
+
 // The slice of the SDK's `client.beta.messages` this module uses, so a test can fake it.
 export type ClaudeMessages = {
   create(
@@ -87,8 +92,27 @@ async function withSdkErrorsAsAiErrors<T>(call: () => Promise<T>): Promise<T> {
     return await call();
   } catch (cause) {
     if (!(cause instanceof Anthropic.AnthropicError)) throw cause;
+    if (reachedSpendLimit(cause)) {
+      throw new SpendLimitError('Claude reached the Anthropic account’s spend limit.', { cause });
+    }
     throw new AiError(sdkErrorMessage(cause), { cause });
   }
+}
+
+// A tier's monthly cap and a contract's are 429s with their own error codes. A limit the account
+// set itself is a 400 with no code, so only its message tells it apart; Anthropic documents that
+// message as starting this way, for an organization's limit and a workspace's alike.
+function reachedSpendLimit(error: AnthropicError): boolean {
+  if (
+    error instanceof Anthropic.EnforcedSpendLimitReachedError ||
+    error instanceof Anthropic.ContractSpendLimitReachedError
+  ) {
+    return true;
+  }
+  return (
+    error instanceof Anthropic.BadRequestError &&
+    (error.apiMessage ?? '').startsWith('You have reached your specified')
+  );
 }
 
 // Most specific first: the timeout and status classes all extend `APIError`.
