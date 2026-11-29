@@ -23,7 +23,8 @@ Each step on the way is a place to give up:
 `anki-addon.md` removes the terminal from step 3, and Set up in
 `anki-setup-and-template-sync.md` removes the note type, decks and presets from step 4. This plan
 covers what's left: help that carries a learner through each step without a call with me. How the
-editor's messages read in general is `editor-messages-and-help.md`.
+editor's messages read in general is `AGENTS.md` § What the editor says, and
+`editor-messages-and-help.md` brings the editor in line with it.
 
 ## Decisions
 
@@ -51,8 +52,8 @@ editor's messages read in general is `editor-messages-and-help.md`.
   waits for a release. The editor's interactive help works at the moment the learner acts, not on
   a page of its own.*
 - **The editor nudges only while the learner is acting, and is quiet otherwise.** A nudge appears
-  only when it changes what they do next, following `editor-messages-and-help.md`. The whole list:
-  Set up, the first-run prompt, the keyboard notice, the message after the first add, and the
+  only when it changes what they do next, following `AGENTS.md` § What the editor says. The whole
+  list: Set up, the first-run prompt, the keyboard notice, the message after the first add, and the
   no-key Claude status. The "How this works" link is the only help that is always on screen.
   Anything not on that list, such as a tour, tips or a checklist, is noise.
 - **Anki's own manual covers Anki** (reviewing, the four answer buttons, syncing), and we link to
