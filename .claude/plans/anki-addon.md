@@ -1,23 +1,21 @@
-# Sharing the app with other learners
+# The editor as an Anki add-on
 
 ## Context
 
-The add-on waits until strangers show they want it (see the gate before PR 2).
+The goal, in `learner-onboarding.md`, is that someone who isn't an engineer, like a classmate
+from my shul's Hebrew class, can start using the app on their own. Setting up a learner today
+takes git, Node, a dictionary download, a `.env`, AnkiConnect and a launch agent (the README's
+"Setting up another learner's Anki"). I can do that on my partner's laptop. A classmate's I can't.
 
-My partner is about to start using the app, and it might help other Hebrew learners too. The deck
-alone isn't enough: making cards without the app was so tedious that I stopped. Setting up another
-learner today takes git, Node, a dictionary download, a `.env` and a launch agent (the README's
-"Setting up another learner's Anki"). I can do that once on my partner's Mac. A stranger who isn't
-an engineer can't.
+An Anki add-on lets anyone install the editor the way Anki users install any add-on, and it
+replaces AnkiConnect, so it is the one thing to install besides Anki. Its costs:
+- a second language and test stack, which is fine;
+- the write checks ported to Python, so the copy that guards a collection is the new one;
+- coupling to Anki's `aqt` internals, which break add-ons between releases, so each Anki release
+  is upkeep.
 
-An Anki add-on would let anyone install the editor the way Anki users install any add-on. It costs
-more than it saves for the two of us, though:
-- it adds a second language and test stack;
-- it ports the write checks to Python, so the copy that guards a collection is the new one;
-- it ties the app to Anki's `aqt` internals, which break add-ons between releases.
-
-So the order is: make the app pleasant for a learner without Claude, show it publicly cheaply,
-and build the add-on only if people ask for it.
+So the order is: move what the server does into the browser behind a narrow contract, build the
+add-on, give it to my partner, then to a classmate.
 
 ### What was established
 
@@ -29,8 +27,8 @@ and build the add-on only if people ask for it.
   [173161](https://bugs.webkit.org/show_bug.cgi?id=173161),
   [279249](https://bugs.webkit.org/show_bug.cgi?id=279249)). So a hosted site can't reach a
   learner's local Anki in Safari. A page served *from* `127.0.0.1` calling `127.0.0.1`, which is
-  today's setup, works in Safari. The add-on keeps that setup: the editor still runs locally,
-  opened from Anki's Tools menu, not from a published website.
+  today's setup, works in Safari. The add-on keeps the editor local, opened from Anki's Tools
+  menu, not from a published website.
 - **A proof of concept in Chrome 158** ran headless, with the page's port marked public through
   `--ip-address-space-overrides`. An HTTPS page reached AnkiConnect once local-network permission
   was granted, and failed before. AnkiConnect answers the private-network preflight, refuses
@@ -55,14 +53,7 @@ and build the add-on only if people ask for it.
   - adding no restrictions on reusing it.
 
   The MIT code shipped beside it is aggregated with it, not adapted from it, so it stays MIT.
-
-### Who would use it
-
-Hebrew learners already on Anki who will take on this note type. People with an existing Hebrew
-deck won't move it, so the market is new learners and people willing to start fresh. The note
-type is a bigger barrier than installing the add-on. Claude has to stay optional, because a
-Console account with billing is real friction. I'm skeptical many people will try a tool like
-this, which is why demand gets tested before the add-on is built.
+- **The index is 18 MB** (`data/hebrew.sqlite`), before zipping.
 
 ## Decisions
 
@@ -88,17 +79,18 @@ this, which is why demand gets tested before the add-on is built.
 - **A spent prepaid balance still shows Anthropic's own message**, and Claude stays on. It is a
   400 with no error code, and its wording isn't documented, so recognizing it would mean
   guessing.
-- **Test demand before building the add-on**, by posting `ABOUT.md`, which shows real cards and
-  the editor, where Hebrew learners on Anki gather. Decide beforehand what response would make the
-  add-on worth building.
-- *Rejected: a GitHub Pages landing page, because the repo link already opens a readable page on a
-  phone, and Pages adds a workflow and a second copy of the pitch to drift.*
-- **No prefactors for the add-on until the gate.** PRs 2–6 make the app worse on their own: they
-  move logic out of the server and add pass-throughs it doesn't need. They don't make the add-on
-  cheaper later, and an abandoned half-move leaves seams with no reason to exist.
+- **Build the add-on, without waiting for demand.** It is what lets a classmate use the app, and
+  building it is cheap. The upkeep is what costs: Anki releases, and platforms I can't test.
+  GitHub Releases keeps that small until strangers are involved.
+- *Rejected: posting `ABOUT.md` as a demand test before the add-on, because the people who would
+  want an add-on can't try today's setup, so a weak response would mean nothing.*
+- **PRs 1–5 land in a row.** Each moves logic out of the server and adds a pass-through the Node
+  server doesn't need, so a half-finished move leaves seams with no reason to exist.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
-  to build, and the browser gives it Hebrew text input, pasting and dropping files for free.
-- **Reads go through one generic route; writes keep their own routes and checks.** The add-on
+  to build, and a browser engine gives it Hebrew text input, pasting and dropping files for free.
+  Whether that page runs in a browser tab or in Anki's own webview is open; see "Choosing where
+  the editor runs".
+- **Reads go through one generic request; writes keep their own requests and checks.** The add-on
   serves a narrow contract and nothing more:
   - the allowlisted read actions, called by name,
   - the add and save requests, as the routes take them today,
@@ -106,23 +98,38 @@ this, which is why demand gets tested before the add-on is built.
   - the Forvo listing and file reads,
   - a Claude pass-through that adds the key.
 
-  The write routes are what keep the collection safe. A save changes only a note of our note
+  The write checks are what keep the collection safe. A save changes only a note of our note
   type, only its known fields, and only if `mod` hasn't changed since the note loaded
   (`routes/api/anki/notes/[noteId]/+server.ts`). So the add-on ports those checks to Python rather
   than trusting the page. Everything else, meaning what to read and what to make of it, stays
   TypeScript under `src/lib/`, beside its tests. Until the add-on exists, the Node server serves
-  the same contract, so the app works after every PR.
-- *Rejected: one pass-through for every action, because it moves the write routes' checks into
-  the page, where a bug could write to any note in the collection.*
+  the same contract, so the app works after every PR. Requests and answers are plain JSON, so
+  either place the editor runs can carry them.
+- *Rejected: one pass-through for every action, because it moves the write checks into the page,
+  where a bug could write to any note in the collection.*
+- **The Python checks can't drift from `note-type.ts`.**
+  - Python reads the note type's fields from a generated `note-type.json`, and a vitest test
+    fails when it no longer matches `note-type.ts`.
+  - The write checks are specified once, as shared cases in `tests/contract/`: a request, the
+    note as `notesInfo` returns it, and the expected answer. Vitest runs them against the Node
+    routes and pytest against the add-on, until the Node server goes; then they stay the add-on's
+    spec.
+- **The add-on touches as little of Anki as it can**: `mw.col`'s note and model calls, work on
+  the main thread through `mw.taskman`, one menu item, one dialog, and in the webview option one
+  window. Each piece is something an Anki release can break.
 - **The allowlist moves into the add-on, which has no way to delete.** Because the add-on calls
   the collection directly rather than going through AnkiConnect, no `deleteNotes` exists for
-  anything to reach. That is a tighter guarantee than today's.
+  anything to reach. That is a tighter guarantee than today's. A learner no longer installs
+  AnkiConnect.
 - **The key never reaches the page.** The prompts and parsing move to the browser, but the
   request goes to a local pass-through that forwards only `POST /v1/messages` to
-  `api.anthropic.com` and adds the `x-api-key` header itself. The page's SDK points its `baseURL`
-  at the pass-through and holds a placeholder key, so the CSP can be `connect-src 'self'`, and no
-  route anywhere answers with the key. Porting `request-guard.ts` is what stops a DNS-rebinding
-  site from spending the learner's credit through the pass-through, so the port must be exact.
+  `api.anthropic.com` and adds the `x-api-key` header itself. The page's SDK holds a placeholder
+  key, and no request anywhere answers with the key.
+  - In a browser tab, the SDK's `baseURL` is the pass-through, so the CSP can be
+    `connect-src 'self'`. Porting `request-guard.ts` is what stops a DNS-rebinding site from
+    spending the learner's credit through the pass-through, so the port must be exact.
+  - In Anki's webview, the SDK's `fetch` option carries the request over Anki's bridge instead,
+    and there is no port for another site to reach.
 - *Rejected: serving the key to the page and calling `api.anthropic.com` from the browser, because
   any script or bug in the page could then read it, and a route would exist whose answer is the
   key.*
@@ -133,14 +140,17 @@ this, which is why demand gets tested before the add-on is built.
   - shows whether a key is set, by its last four characters only, so the learner can tell which
     Console key it is;
   - replaces the key with a pasted one, or clears it;
-  - links to the Console and says to set a spend limit there, which is the real cap on a leaked
-    key.
+  - checks a pasted key before keeping it, with `GET /v1/models`, which costs nothing, so a typo
+    shows in the dialog rather than on the first Claude click;
+  - links to the Claude walkthrough from `learner-onboarding.md`, and says to set a spend limit,
+    which is the real cap on a leaked key.
 
-  With no key, `ClaudeStatus.svelte` says where that menu item is. The key never travels over
-  HTTP, so the add-on's server has no route that writes it either.
+  With no key, `ClaudeStatus.svelte` says where that menu item is. The key never travels to or
+  from the page, so nothing the page calls writes it either.
 - **The add-on keeps the key in `user_files/claude-key`, mode `0600`.** `user_files/` survives
   updates, so the key is set once. The pass-through reads the file on each request, so a
-  replacement takes effect on the next click without restarting Anki.
+  replacement takes effect on the next click without restarting Anki. Any process running as the
+  learner can still read it; the spend limit is what bounds that.
 - *Rejected: the add-on's config, because Anki's Config dialog shows it in plain text to anyone
   at the screen.*
 - *Rejected: the macOS Keychain, because an item written through `security` is readable by any
@@ -151,15 +161,19 @@ this, which is why demand gets tested before the add-on is built.
   item, and keeps Claude off until the page reloads.
 - **Development uses its own Anki data folder** (`anki -b <folder>`), with the add-on symlinked
   into that folder's `addons21/`. My real Anki runs the released add-on, like any learner's.
-- **Desktop only.**
-- **Publish the add-on to AnkiWeb**, since it exists only once strangers want it, and AnkiWeb is
-  how they get updates. A `.ankiaddon` on GitHub Releases is enough to try a build with my partner
-  before listing it.
+- **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
+  computer.
+- **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
+  `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
+- **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
 - **When the add-on lands, rewrite these hard rules in `AGENTS.md`:**
-  - the allowlist's home, now the add-on (with `server/anki/client.ts` and
-    `.claude/hooks/anki-guard.sh` until the Node server goes);
+  - the allowlist's home, now the add-on's contract (with `server/anki/client.ts` and
+    `.claude/hooks/anki-guard.sh` until the Node server goes), including the setup and template
+    writes from `anki-setup-and-template-sync.md`;
   - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
     `user_files/claude-key`;
+  - that Claude is reached only from `src/lib/server/ai/`, now from the pass-through, plus the
+    dialog's key check;
   - "never download the dictionary", now that the index ships to learners;
   - the comment on `server/anki/connection.ts` that card contents may only go to this machine,
     which still holds, in-process.
@@ -177,17 +191,7 @@ this, which is why demand gets tested before the add-on is built.
 - *Rejected: a Safari Web Extension, because it needs an Xcode app and an App Store developer
   account.*
 
-## PR 1: Post the About page
-
-No code: `ABOUT.md` and `starter-deck/Hebrew.apkg` are in. Post the repo's `ABOUT.md` in
-Hebrew-learner and Anki communities, after deciding what response would justify the add-on.
-
-## Gate: build the add-on only if people ask
-
-Continue to PR 2 only if the post meets the response I decided on beforehand. Otherwise, delete
-PRs 2–9 from this plan.
-
-## PR 2: An allowlisted pass-through for Anki reads
+## PR 1: An allowlisted pass-through for Anki reads
 
 - A route on the Node server takes `{ action, params }`, refuses any action off the read
   allowlist, and forwards the rest to AnkiConnect. The read allowlist is today's allowlist without
@@ -196,80 +200,131 @@ PRs 2–9 from this plan.
 - A browser-side client for it in `src/lib/anki/`, typed by the read allowlist.
 - Move the status check onto it and delete `/api/anki/status`. A small first PR proves the seam.
 
-## PR 3: The Anki reads in the browser
+## PR 2: The Anki reads in the browser
 
 - Move what the `existing` and `same-meaning` routes do, and the reads of a note and of its
   media, into `src/lib/anki/`, calling the pass-through. Delete the routes they leave empty.
 - The add and save routes stay as they are, with their checks. The add-on will mirror them.
 
-## PR 4: Dictionary lookups through a query by key
+## PR 3: Dictionary lookups through a query by key
 
 - The server keeps only the SQL: one route that returns entry rows for a set of keys. That is the
   shape the add-on will answer with Python's `sqlite3`. The rest of `server/dictionary/lookup.ts`
   moves to the browser, and `/api/lookup` goes.
 - `npm run build-index` stays a Node script.
 
-## PR 5: Claude from the browser through a pass-through
+## PR 4: Claude from the browser through a pass-through
 
 - A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
   `ANTHROPIC_API_KEY` as `x-api-key`, and keeps `request-guard.ts`. It is the only code that
   reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `src/lib/server/ai/`.
 - Move the rest of `server/ai/` into `src/lib/`. The SDK client gets the pass-through as its
   `baseURL`, a placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any
-  browser. `homographs.ts` reads the dictionary through PR 4's query.
+  browser. `homographs.ts` reads the dictionary through PR 3's query.
 - Add a CSP: `connect-src 'self'`.
 - Point `evals/claude/` at the moved modules.
 
-## PR 6: A static build
+## PR 5: A static build
 
 - Build the editor as a single-page app with SvelteKit's static adapter. That adapter is a new
   dev dependency and needs approval.
-- The Node backend shrinks to a small script that serves the build and the contract from PRs 2–5.
+- The Node backend shrinks to a small script that serves the build and the contract from PRs 1–4.
   `vite dev` forwards `/api` to it.
 
-## PR 7: The add-on
+## PR 6: The add-on
 
-- A Python package with a Tools menu item that opens the editor in the default browser. It runs a
-  `ThreadingHTTPServer` on `127.0.0.1` and, in it:
-  - serves the static build;
-  - runs the allowlisted reads on Anki's main thread;
-  - answers the add and save requests with the same checks as the Node routes: our note type, only
+Needs the choice from "Choosing where the editor runs".
+
+- A Python package with a Tools menu item that opens the editor, in the default browser or in an
+  Anki window. In the add-on:
+  - serve the static build: from a `ThreadingHTTPServer` on `127.0.0.1` for a browser tab, or
+    through Anki's web exports for its webview;
+  - run the allowlisted reads on Anki's main thread;
+  - answer the add and save requests with the same checks as the Node routes: our note type, only
     known fields, and the `mod` check before a save;
-  - queries the bundled index with `sqlite3`;
-  - lists and reads Forvo downloads;
-  - forwards the Claude pass-through with the key from `user_files/claude-key`;
-  - ports `request-guard.ts`.
-- The "Claude key…" menu item and its dialog, and the refused-key state in the editor.
+  - query the bundled index with `sqlite3`;
+  - list and read Forvo downloads;
+  - forward the Claude pass-through with the key from `user_files/claude-key`;
+  - for a browser tab, port `request-guard.ts`.
+- The generated `note-type.json` and its staleness test, and the shared cases in
+  `tests/contract/`, run by vitest against the Node routes and by pytest against the add-on.
+- The "Claude key…" menu item and its dialog, with the key check, and the refused-key state in
+  the editor.
 - Python tooling: uv, ruff, ty and pytest, plus `anki` from PyPI, so tests can open a real
   collection in a temp folder without the GUI. Each one is a dependency to approve.
-- Document the dev setup: the separate data folder, the symlink, and Vite's proxy.
+- Document the dev setup: the separate data folder, the symlink, and how `vite dev` reaches the
+  add-on.
 
-## PR 8: Packaging, licensing and the first AnkiWeb release
+## PR 7: Packaging, licensing and the first AnkiWeb release
 
-- A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, a license
-  file for the index and no `__pycache__`. The license file names CC BY-SA 4.0, credits
-  Wiktionary with a link, and gives the kaikki.org extract and its dump date as the source.
+- A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
+  deck, a license file for the index and no `__pycache__`. The license file names CC BY-SA 4.0,
+  credits Wiktionary with a link, and gives the kaikki.org extract and its dump date as the source.
 - The editor shows the same credit.
 - Settle the kaikki.org and AnkiWeb questions under Open before uploading.
-- Try the file with my partner from GitHub Releases, then list it on AnkiWeb.
-- Rewrite the README and `ABOUT.md` around installing from AnkiWeb.
+- Try the file with my partner from GitHub Releases, then list it on AnkiWeb. A release for a
+  classmate waits for "Set up Anki for me" in `anki-setup-and-template-sync.md` and the guide in
+  `learner-onboarding.md`.
+- Rewrite the README for developers only: learners start from `ABOUT.md`.
 
-## PR 9: Retire the Node server
+## PR 8: Retire the Node server
 
 - After a few weeks on the add-on, delete the launch agent, `self-update` and the Node backend.
-  Keep `build-index` and the evals.
+  Keep `build-index` and the evals. The contract cases stay, run by pytest only.
 - Rewrite the `AGENTS.md` rules listed under Decisions. Changing the anki-guard hook in
   `.claude/settings.json` belongs in this PR.
 
+## Verification
+
+Before the add-on, on my partner's laptop:
+
+1. With the organization at a spend limit, a Claude click explains it once in the header and
+   links to the spend limits, and adding still works.
+2. Push a change and confirm the scheduled update installs it.
+
+After the add-on, on a fresh macOS user account:
+
+1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
+2. Make a card without a Claude key, in Safari if the editor runs in a browser tab. Then set a key
+   from the Tools menu and make one with it. Confirm nothing the page receives contains the key.
+3. Paste a mistyped key and confirm the dialog refuses it. Replace the key with a new one, revoke
+   the old one in the Console, and confirm the next Claude click works without restarting Anki.
+   Then confirm a revoked key that was already set makes the editor say it was refused.
+4. Attach a Forvo download, edit an existing note and save it.
+5. Upload a new version and confirm the update arrives.
+
+## Choosing where the editor runs
+
+Both options serve the same page and the same contract, so PRs 1–5 don't depend on the choice.
+Decide before PR 6, with a throwaway spike in the dev data folder.
+
+- **A browser tab.** The Tools menu item opens the default browser at a `ThreadingHTTPServer` on
+  `127.0.0.1`.
+  - Gains: the editor is an ordinary tab, beside the dictionary and Forvo links it builds, and
+    `vite dev` talks to the add-on the way it talks to the Node server today.
+  - Costs: a port to choose, and to handle when it's taken; `request-guard.ts` ported exactly,
+    since any site the learner visits can send requests to that port; and Anki can be closed while
+    the tab stays open, which the editor has to explain.
+- **Anki's webview.** The menu item opens an Anki window showing the editor, served through
+  Anki's web exports, and the page calls Python through Anki's page-to-Python bridge.
+  - Gains: no port and nothing another site can reach, so no request guard; the window closes
+    with Anki; and a learner never has two apps to keep track of.
+  - Costs: the editor lives in an Anki window; links it builds must open in the default browser;
+    and `vite dev` in a browser needs a stand-in that carries the bridge's requests over HTTP.
+
+The spike checks, in the webview: typing Hebrew, pasting and dropping an image and an audio file,
+opening a link in the default browser, and a Claude request through the SDK's `fetch` option.
+
 ## Open
 
+- **Open:** where the editor runs; see "Choosing where the editor runs".
 - **Open:** a captured body for a spent prepaid balance, from an organization with no credit,
   which would let the editor recognize it too.
-- **Open:** what response to the post would justify the add-on.
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
 - **Open:** whether the dev Anki and my real Anki can run at the same time.
-- **Open:** which port the add-on listens on, and what happens when that port is taken.
+- **Open:** for a browser tab, which port the add-on listens on, and what happens when that port
+  is taken.
 - **Open:** AnkiWeb's terms of service and size limit for add-ons. The terms page renders with
   JavaScript and couldn't be read.
 - **Open:** kaikki.org's postprocessed file says it merges "additional data from other sources",
@@ -278,23 +333,4 @@ PRs 2–9 from this plan.
 - **Open:** where releases are built. Under today's rules CI can't fetch the dictionary, so
   releases may have to be built on my Mac.
 - **Open:** Windows and Linux. The add-on should run on both if it is pure Python, but I can only
-  test on a Mac.
-
-## Verification
-
-Before the gate, on my partner's Mac:
-
-1. With the organization at a spend limit, a Claude click explains it once in the header and
-   links to the spend limits, and adding still works.
-2. Push a change and confirm the scheduled update installs it.
-
-After the add-on, on a fresh macOS user account:
-
-1. Install Anki, install the add-on from AnkiWeb and import the starter `.apkg`.
-2. In Safari, make a card without a Claude key, then set one from the Tools menu and make one
-   with it. Confirm no response from the add-on's server contains the key.
-3. Replace the key with a new one, revoke the old one in the Console, and confirm the next Claude
-   click works without restarting Anki. Then paste a revoked key and confirm the editor says it
-   was refused.
-4. Attach a Forvo download, edit an existing note and save it.
-5. Upload a new version and confirm the update arrives.
+  test on a Mac. A classmate may well have Windows.
