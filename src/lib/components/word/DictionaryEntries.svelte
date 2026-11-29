@@ -3,12 +3,12 @@ import { untrack } from 'svelte';
 import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { INPUT_NAMES } from '#lib/card/inputs.ts';
-import { toComparisonKey } from '#lib/hebrew/normalize.ts';
-import { buildLinkUrl, LINKS } from '#lib/links.ts';
+import { buildLinkUrl, LINKS, wiktionaryPage } from '#lib/links.ts';
 import LinkChip from '../ui/LinkChip.svelte';
 
 let {
   word,
+  verbPast,
   lookup,
   picked,
   editing,
@@ -17,6 +17,8 @@ let {
   onunpick,
 }: {
   word: string;
+  // The unpointed past for “he”, while the note holds one: a verb's Wiktionary title.
+  verbPast: string | undefined;
   // `undefined` while there's nothing to look up; resolves to `undefined` while typing goes on.
   lookup: Promise<DictionaryLookup | undefined> | undefined;
   picked: DictionaryCandidate | undefined;
@@ -53,13 +55,13 @@ function summary({ match, candidates }: DictionaryLookup): string {
   {/if}
 {/snippet}
 
-<!-- The picked entry's page, or else the word's, whose titles never carry niqqud. -->
-{#snippet wiktionaryChip(hasEntry: boolean | undefined)}
+{#snippet wiktionaryChip(result: DictionaryLookup | undefined)}
+  {@const page = wiktionaryPage({ word, verbPast, picked, lookup: result })}
   <LinkChip
     label={LINKS.wiktionary.label}
-    url={buildLinkUrl(LINKS.wiktionary, picked?.title ?? toComparisonKey(word))}
+    url={buildLinkUrl(LINKS.wiktionary, page.title)}
     blankInput={INPUT_NAMES.word}
-    note={hasEntry === false ? 'no entry' : undefined}
+    note={page.hasEntry === false ? 'no entry' : undefined}
   />
 {/snippet}
 
@@ -95,7 +97,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
         </span>
         {@render headline(picked)}
         <span class="ms-auto flex flex-wrap items-center gap-2">
-          {@render wiktionaryChip(true)}
+          {@render wiktionaryChip(undefined)}
           <button type="button" class="text-sm" onclick={onunpick}>Choose another</button>
         </span>
       </div>
@@ -122,7 +124,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
         {#if result.candidates.length === 0}
           <p class="flex flex-wrap items-center gap-2">
             <span class="hint">Not in the dictionary.</span>
-            {@render wiktionaryChip(result.titleHasEntry)}
+            {@render wiktionaryChip(result)}
           </p>
         {:else}
           {#if editing}
@@ -136,12 +138,12 @@ function summary({ match, candidates }: DictionaryLookup): string {
                 </p>
                 {@render candidateList(result.candidates)}
               </details>
-              {@render wiktionaryChip(result.titleHasEntry)}
+              {@render wiktionaryChip(result)}
             </div>
           {:else}
             <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="font-medium">{heading(result.match)}</span>
-              {@render wiktionaryChip(result.titleHasEntry)}
+              {@render wiktionaryChip(result)}
             </p>
             {@render candidateList(result.candidates)}
           {/if}

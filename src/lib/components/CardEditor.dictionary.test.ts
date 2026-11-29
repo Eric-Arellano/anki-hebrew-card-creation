@@ -8,6 +8,7 @@ import {
   addToDeck,
   choosePartOfSpeech,
   chosenPreposition,
+  fillVerb,
   input,
   kelevEntry,
   renderConnectedEditor,
@@ -330,6 +331,31 @@ describe('CardEditor', () => {
       expect(
         within(dictionary).getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
       ).toBe(`https://en.wiktionary.org/wiki/${encodeURIComponent('כלב')}#Hebrew`);
+    });
+  });
+
+  describe('for an infinitive, which Wiktionary has no page for', () => {
+    test('points the Wiktionary link at the past typed', async () => {
+      await renderConnectedEditor({
+        lookup: { ...found(chika, kelevEntry), titleHasEntry: false },
+      });
+      await typeInto(input('Hebrew word, without niqqud'), 'לחכות');
+      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
+      await within(dictionary).findByRole('button', { name: /חִכָּה/ });
+      await fillVerb("pi'el", '', 'חיכה');
+      expect(
+        within(dictionary).getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
+      ).toBe(`https://en.wiktionary.org/wiki/${encodeURIComponent('חיכה')}#Hebrew`);
+    });
+
+    test('points the Wiktionary link at its sole lemma’s page', async () => {
+      await renderConnectedEditor({ lookup: { ...found(chika), titleHasEntry: false } });
+      await typeInto(input('Hebrew word, without niqqud'), 'לחכות');
+      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
+      await within(dictionary).findByRole('button', { name: /חִכָּה/ });
+      expect(
+        within(dictionary).getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
+      ).toBe(`https://en.wiktionary.org/wiki/${encodeURIComponent('חיכה')}#Hebrew`);
     });
   });
 

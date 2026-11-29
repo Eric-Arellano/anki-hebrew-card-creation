@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { buildLinkUrl, LINKS } from './links.ts';
+import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
+import { buildLinkUrl, LINKS, wiktionaryPage } from './links.ts';
 
 describe('buildLinkUrl', () => {
   test('fills and encodes the word', () => {
@@ -17,6 +18,103 @@ describe('buildLinkUrl', () => {
   describe('when the text is blank', () => {
     test('has no link', () => {
       expect(buildLinkUrl(LINKS['images-en'], ' ')).toBeUndefined();
+    });
+  });
+});
+
+describe('wiktionaryPage', () => {
+  // As the lookup answers for the fixture dictionary.
+  const diber: DictionaryCandidate = {
+    id: 30,
+    title: 'דיבר',
+    pointed: 'דִּבֵּר',
+    wiktionaryPartOfSpeech: 'verb',
+    definitions: ['to speak (say words)'],
+    roots: ['ד־ב־ר'],
+    partOfSpeech: 'verb',
+    verb: {
+      binyan: "pi'el",
+      infinitives: [{ pointed: 'לְדַבֵּר', unpointed: 'לדבר' }],
+      presents: ['מְדַבֵּר'],
+      futures: ['יְדַבֵּר'],
+      prepositions: ['עם'],
+    },
+  };
+
+  const kelev: DictionaryCandidate = {
+    id: 1,
+    title: 'כלב',
+    pointed: 'כֶּלֶב',
+    wiktionaryPartOfSpeech: 'noun',
+    definitions: ['dog'],
+    roots: [],
+    partOfSpeech: 'noun',
+    noun: { gender: undefined, plurals: [], feminineSingulars: [], femininePlurals: [] },
+  };
+
+  function lookup(
+    candidates: DictionaryCandidate[],
+    { match = 'exact', titleHasEntry = false }: Partial<DictionaryLookup> = {},
+  ): DictionaryLookup {
+    return { match, candidates, titleHasEntry, staleIndex: false };
+  }
+
+  const none = { verbPast: undefined, picked: undefined, lookup: undefined };
+
+  test('is the picked entry’s', () => {
+    expect(
+      wiktionaryPage({ ...none, word: 'לדבר', picked: diber, lookup: lookup([diber, kelev]) }),
+    ).toEqual({ title: 'דיבר', hasEntry: true });
+  });
+
+  test('is the word’s own, without niqqud, while it has one', () => {
+    expect(
+      wiktionaryPage({
+        ...none,
+        word: 'כְּלָבִים',
+        verbPast: 'דיבר',
+        lookup: lookup([kelev], { titleHasEntry: true }),
+      }),
+    ).toEqual({ title: 'כלבים', hasEntry: true });
+  });
+
+  describe('for an infinitive', () => {
+    test('is the verb’s past', () => {
+      expect(
+        wiktionaryPage({ ...none, word: 'לדבר', verbPast: ' דיבר ', lookup: lookup([kelev]) }),
+      ).toEqual({ title: 'דיבר', hasEntry: undefined });
+    });
+
+    test('is the sole lemma’s while the past is blank', () => {
+      expect(
+        wiktionaryPage({ ...none, word: 'לדבר', verbPast: '', lookup: lookup([diber]) }),
+      ).toEqual({ title: 'דיבר', hasEntry: true });
+    });
+  });
+
+  describe('when the lemmas have two titles', () => {
+    test('is the word’s, marked as missing', () => {
+      expect(wiktionaryPage({ ...none, word: 'לדבר', lookup: lookup([diber, kelev]) })).toEqual({
+        title: 'לדבר',
+        hasEntry: false,
+      });
+    });
+  });
+
+  describe('when the lemmas are only spelled alike', () => {
+    test('is the word’s, marked as missing', () => {
+      expect(
+        wiktionaryPage({ ...none, word: 'דבר', lookup: lookup([diber], { match: 'possible' }) }),
+      ).toEqual({ title: 'דבר', hasEntry: false });
+    });
+  });
+
+  describe('before the lookup answers', () => {
+    test('is the word’s, unmarked', () => {
+      expect(wiktionaryPage({ ...none, word: 'לדבר' })).toEqual({
+        title: 'לדבר',
+        hasEntry: undefined,
+      });
     });
   });
 });
