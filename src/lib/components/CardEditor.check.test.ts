@@ -190,6 +190,138 @@ describe('CardEditor', () => {
     });
   });
 
+  describe('changing the note during a review', () => {
+    const OUTDATED = 'You changed this word after Claude checked it.';
+
+    // Claude finds the wrong gender, then answers the fix with `recheck`.
+    async function reviewThenFix(
+      recheck: NonNullable<ServerReplies['check']> = () => Response.json(wrongGender),
+    ) {
+      let replies = 0;
+      const requests = await renderWithClaude({
+        check: (body, signal) =>
+          ++replies === 1 ? Response.json(wrongGender) : recheck(body, signal),
+      });
+      await fillDagReady();
+      await typeExample(1, { hebrew: 'הדג גדולה.', english: 'The fish is big.' });
+      await pressCmdEnter();
+      await within(checkSection()).findByText(/should be גדול/);
+      await typeExample(1, { hebrew: 'הדג גדול.', english: 'The fish is big.' });
+      return requests;
+    }
+
+    function buttonNames() {
+      return within(screen.getByRole('region', { name: 'Save' }))
+        .getAllByRole('button')
+        .map((button) => button.textContent?.replace(/\s+/g, ' ').trim());
+    }
+
+    test('offers nothing new while the note is as Claude checked it', async () => {
+      await renderWithClaude();
+      await fillDagReady();
+      await pressCmdEnter();
+      await within(checkSection()).findByText(/should be גדול/);
+      expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+      expect(screen.queryByText(OUTDATED)).toBeNull();
+    });
+
+    test("keeps Claude's findings, saying they are outdated, and offers the bar's choices", async () => {
+      await reviewThenFix();
+      expect(within(checkSection()).getByText(OUTDATED)).toBeTruthy();
+      expect(within(checkSection()).getByText(/should be גדול/)).toBeTruthy();
+      expect(buttonNames()).toEqual([
+        `Check and add ${CLAUDE_CALL_COST}`,
+        'Add without check',
+        `Check only ${CLAUDE_CALL_COST}`,
+        'Cancel',
+      ]);
+      expect(screen.queryByText(/^Ready to add\./)).toBeNull();
+    });
+
+    describe('checking and adding', () => {
+      test('adds on Cmd+Enter once Claude finds no problems', async () => {
+        const requests = await reviewThenFix(() => Response.json({ findings: [] }));
+        await pressCmdEnter();
+        await screen.findByText('Added to the deck.');
+        expect(checkRequests(requests)).toHaveLength(2);
+        expect(addRequests(requests)).toHaveLength(1);
+      });
+
+      test('waits for the next Cmd+Enter when Claude finds more', async () => {
+        const requests = await reviewThenFix();
+        await fireEvent.click(screen.getByRole('button', { name: 'Check and add' }));
+        await claudeAnswered();
+        expect(checkRequests(requests)).toHaveLength(2);
+        expect(addRequests(requests)).toEqual([]);
+        expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+        expect(screen.queryByText(OUTDATED)).toBeNull();
+
+        await pressCmdEnter();
+        await screen.findByText('Added to the deck.');
+        expect(addRequests(requests)).toHaveLength(1);
+      });
+
+      test('waits when the check fails', async () => {
+        const requests = await reviewThenFix(() =>
+          Response.json({ message: 'Claude declined to answer.' }, { status: 502 }),
+        );
+        await pressCmdEnter();
+        await screen.findByText("Claude couldn't check this word: Claude declined to answer.");
+        expect(addRequests(requests)).toEqual([]);
+        expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+      });
+
+      test('waits when the note changes while Claude checks', async () => {
+        const { reply, send } = heldReply<NoteCheck>();
+        const requests = await reviewThenFix(reply);
+        await pressCmdEnter();
+        await typeExample(1, { hebrew: 'הדג הגדול.', english: 'The big fish.' });
+        send({ findings: [] });
+        await claudeAnswered();
+        expect(addRequests(requests)).toEqual([]);
+        expect(within(checkSection()).getByText(OUTDATED)).toBeTruthy();
+      });
+    });
+
+    test('checks only, without adding', async () => {
+      const requests = await reviewThenFix(() => Response.json({ findings: [] }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Check only' }));
+      await within(checkSection()).findByText('Claude found no problems.');
+      expect(checkRequests(requests)).toHaveLength(2);
+      expect(addRequests(requests)).toEqual([]);
+      expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+    });
+
+    describe('adding without a check', () => {
+      test('adds the fix without asking Claude again', async () => {
+        const requests = await reviewThenFix();
+        await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
+        await screen.findByText('Added to the deck.');
+        expect(addRequests(requests)).toHaveLength(1);
+        expect(checkRequests(requests)).toHaveLength(1);
+      });
+
+      test('abandons a check of an earlier version', async () => {
+        const { reply, signal } = heldReply<NoteCheck>();
+        const requests = await reviewThenFix(reply);
+        await fireEvent.click(screen.getByRole('button', { name: 'Check only' }));
+        await typeExample(1, { hebrew: 'הדג הגדול.', english: 'The big fish.' });
+        await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
+        await screen.findByText('Added to the deck.');
+        expect(signal()?.aborted).toBe(true);
+        expect(addRequests(requests)).toHaveLength(1);
+      });
+    });
+
+    test('offers no check when the review skipped it', async () => {
+      await renderWithClaude();
+      await fillDagReady();
+      await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
+      await typeExample(1, { hebrew: 'הדג גדול.', english: 'The fish is big.' });
+      expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+    });
+  });
+
   describe('skipping the check', () => {
     test('reviews a new note without asking Claude, and adds on confirming', async () => {
       const requests = await renderWithClaude();
@@ -292,6 +424,9 @@ describe('CardEditor', () => {
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
       await typeInto(input('English meaning'), 'hound');
+      expect(
+        within(checkSection()).getByText('You changed this word after Claude checked it.'),
+      ).toBeTruthy();
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
       expect(checkRequests(requests)).toHaveLength(2);
