@@ -66,9 +66,9 @@ the sandbox from `dev-sandbox.md`, which lands first.
 
 - Needs `dev-sandbox.md` PR 3 for the states with Claude.
 - A spec per section of the editor, grouped as `src/lib/components/` is: the word, grammar,
-  meanings, hints and examples, media, saving, and the header's statuses. The inventory under
-  "Before anyone sees it" in `editor-messages-and-help.md` lists every message with the state that
-  triggers it, so the catalog starts from it if it has been done.
+  meanings, hints and examples, media, saving, and the header's statuses. The audit fixes under
+  each PR of `editor-messages-and-help.md` name the states whose messages change, so each of those
+  gets a screenshot.
 - A state no fixture note reaches gets one, read from my Anki with `notesInfo` and listed in the
   fixtures README.
 - `anki-addon.md`'s PRs 1–5 start after this one.

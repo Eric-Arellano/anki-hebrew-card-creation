@@ -173,6 +173,36 @@ Our worry is not too few docs; it is docs that quietly stop being true.
   nested `describe` names the situation**, so the path reads as a sentence. Never spell the
   group into the test title; two levels is the working depth.
 
+## What the editor says
+
+The editor is for a classmate in a Hebrew class who may never have used Anki, and who will make
+their hundredth card with the same screen as their first. Every message, label and piece of help
+follows these rules.
+
+- **Write for the classmate.** Use no word someone new to Anki wouldn't know, unless the message
+  teaches it: not AnkiConnect, `mod`, a route, a status code, a file path or an environment
+  variable. Hebrew-learning terms such as niqqud, binyan and root are fine, since a class uses
+  them.
+- **Write plain sentences.** One idea per sentence, in the active voice, with a named subject:
+  you, Claude, Anki or Wiktionary. Lead with the point. Avoid chains of commas, stacked colons and
+  clauses tacked on at the end. Read it aloud, and if you would say it differently, write that. A
+  label or a status may be a fragment, like "Not in the deck yet.", but an instruction may not.
+- **Give each thing one name**, the same everywhere, and name a control by its exact label.
+- **Say what happened, then what to do.** A message that leaves the learner stuck names the next
+  step. An error the learner can do nothing about is the app's bug. It says so, and offers Copy
+  details for them to paste to whoever pointed them at the app.
+- **Say each state once, where it applies**: app-wide state in the header, a field's state at the
+  field.
+- **Stay quiet when things are fine.** A normal state takes little room or none. A message earns
+  its room by changing what the learner does next, and text on every card must still be worth
+  reading on the hundredth.
+- **Guidance is a one-line summary, with the rest folded under it**, for everyone, every time.
+  `PrepositionHelp.svelte`'s `<details>` is the pattern. The summary is enough on its own to fill
+  the field, and the fold doesn't repeat it. A field whose label already says enough gets no
+  summary.
+- **Claude being off is an offer, not a fault**: one quiet line in the header, saying what Claude
+  would do for a card and roughly what it costs.
+
 ## PRs and sizing changes
 
 - We squash-merge PRs, so a PR can have as many commits as you want; it is the atomic unit of
