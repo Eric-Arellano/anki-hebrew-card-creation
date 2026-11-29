@@ -44,7 +44,7 @@ passives, stacked clauses and subject-less fragments.
   every card, and a first word like כלב already wants a variant.
 - **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
   AnkiConnect to install, Anki closed while the editor is open, a refused key. Guidance and notices
-  don't depend on that, so they go first.
+  don't depend on that, so they went first.
 - **"Word" is what the learner makes, and "card" is only what Anki quizzes them on.** A newcomer
   doesn't know a note makes several cards, and a power user would be misled by "card" for a note,
   so "note" never appears in what the editor says: "Related words", "Without audio, Anki makes no
@@ -58,18 +58,7 @@ passives, stacked clauses and subject-less fragments.
   `guidanceText`, so a rewording of the help reaches Claude too. The editor's verb labels name
   the forms "for “he”", but the Forms field Anki shows still says "past (he)".
 
-## PR 1: A possessed form isn't the word
-
-- Typing חפרן offers חַפָּר under "Which חפרן do you mean?", which reads as if Wiktionary has the
-  word. It doesn't: the index files every declension form as a key, and חַפָּרָן, "their (f.)
-  digger", loses its niqqud to חפרן. A possessed form is rarely what a learner types, and its
-  suffixes (־י, ־ו, ־ן, ־ם) collide with real words, so it is the likeliest false match.
-- Leave possessed forms out of the keys `source.ts` collects, and bump `INDEX_SCHEMA_VERSION` so
-  the index is rebuilt. Plurals, construct forms and verb forms still find their lemma.
-- **Open:** whether a possessed form should still find its lemma as a possible match rather than
-  not at all. Check the dictionary for how often a typed word matches only through one.
-
-## PR 2: Errors and status, after the add-on
+## PR 1: Errors and status, after the add-on
 
 - Needs the add-on PR from `anki-addon.md`.
 - Every error and status the editor can show, except the no-key Claude status, each saying what
@@ -111,4 +100,4 @@ question: what was confusing? They can stop whenever they like.
 
 If they come back, the next session is a card with Claude, which is what I most hope they keep.
 It shows whether the offer in the header and the cost notices make a key seem worth getting. A
-classmate's session, after PR 2, is the first card on their own computer.
+classmate's session, after PR 1, is the first card on their own computer.

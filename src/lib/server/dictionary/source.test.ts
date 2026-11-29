@@ -36,6 +36,31 @@ describe('readEntry', () => {
     });
   });
 
+  describe('for a noun with possessed forms', () => {
+    test('keys its plurals, construct and definite forms, but no possessed form', () => {
+      expect(entry('כלב', 'noun').keyForms).toEqual([
+        'כלב',
+        'כֶּלֶב',
+        'כְּלָבִים',
+        'כֶּלֶב־',
+        'כַּלְבֵי־',
+        'כַּלְבָּה',
+        'כֶּלֶב',
+        'הַכֶּלֶב',
+        'כֶּלֶב־',
+        'כְּלָבִים',
+        'הַכְּלָבִים',
+        'כַּלְבֵי־',
+        'כַּלְבָּה',
+        'הַכַּלְבָּה',
+        'כַּלְבַּת־',
+        'כְּלָבוֹת',
+        'הַכְּלָבוֹת',
+        'כַּלְבוֹת־',
+      ]);
+    });
+  });
+
   describe('for a canonical form without niqqud', () => {
     test('gives no pointed spelling', () => {
       expect(entry('שמים', 'noun').pointed).toBeUndefined();

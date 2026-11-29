@@ -178,7 +178,15 @@ export function readEntry(json: unknown): SourceEntry | undefined {
       ),
     ),
     conjugationRoots: conjugationRoots(line.inflection_templates),
-    keyForms: [line.word, ...forms.filter(isWordForm).map((form) => form.form)],
+    // A possessed form loses its suffix’s niqqud to a key that reads as a word of its own:
+    // `חַפָּרָן`, "their (f.) digger", is keyed `חפרן`. A learner rarely types one, so none finds
+    // the entry.
+    keyForms: [
+      line.word,
+      ...forms
+        .filter((form) => isWordForm(form) && !form.tags.includes('possessed-form'))
+        .map((form) => form.form),
+    ],
   };
 }
 
