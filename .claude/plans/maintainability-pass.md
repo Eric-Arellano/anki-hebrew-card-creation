@@ -4,10 +4,9 @@
 
 The two verb plans (prepositions for each meaning, #118–#128, and the past beside the
 infinitive, #122–#134) added a third Claude feature, Suggest meanings, and a second recording.
-Each was built beside the two features already there, so the code now has two names for the same
-kind of function, two copies of the Claude button, and a rule the suggest route re-implements
-instead of sharing, as the verb-meanings route already does. The docs that say what reaches
-Anthropic don't mention the new request.
+The three Claude features now share one naming scheme, one button and the same way of refusing
+a request. What's left is in the verb's inputs: `CardInputs` nests a union inside a union for the
+verb's meanings, and one of the verb component tests shadows a harness helper.
 
 The rest held up. The last pass (#98–#108) left the layering and the tests in good shape, and
 little of this pass is structural. No PR changes behaviour: a reviewer should read each as
@@ -15,16 +14,6 @@ little of this pass is structural. No PR changes behaviour: a reviewer should re
 
 ## Decisions
 
-- **One name per kind of function across the three Claude features.** Each `server/ai/` module
-  builds its `StructuredRequest` with a function named `…Prompt`, as `verbMeaningsPrompt` already
-  is. `checkRequest` reads as a builder of the browser's `CheckRequest`, which it takes as
-  input, and the check route's test has a local `checkRequest` that builds a `Request`.
-- **A request's own blocker lives in `card/`, and its route refuses with it.**
-  `verbMeaningsBlocker` already works this way. Suggest gets a `suggestRequestBlocker`, so the
-  rule that a verb's meanings all need a preposition is written once.
-- **The Claude button is one component.** `SuggestButton` and `ClaudeVerbMeanings` repeat the same
-  violet button and spinner, class for class, and a fourth Claude feature would copy it again.
-  The status lines underneath differ in what they say, so they stay in each component.
 - Considered, not done:
   - **Moving `labeledForms` and `wordUsage` out of `parts-of-speech/forms.ts`.** The last pass put
     them there on purpose, beside the other `Forms` parser. Their import of `CardInputsDraft` is
@@ -43,34 +32,7 @@ little of this pass is structural. No PR changes behaviour: a reviewer should re
   - **Splitting `card/prefill.ts` per part of speech.** It is still one switch, and the verb arm
     has settled.
 
-## PR 1: The Claude features, named and guarded alike
-
-- **Prompt builders:** `suggestionRequest` → `suggestPrompt` (`server/ai/suggest.ts`), and
-  `checkRequest` → `checkPrompt` (`server/ai/check.ts`). Update their tests' `describe`s.
-- **`suggestRequestBlocker(request: SuggestRequest)`** in `card/suggestions.ts` holds the request's
-  own rules: the word and a meaning, then a preposition on each of a verb's meanings.
-  - `suggestBlocker` takes the request and `{ edits, examples }`, and adds only the
-    "examples and both hints are filled" rule. In `CardEditor.svelte`, build the request once and
-    pass it to both.
-  - `routes/api/ai/suggest/+server.ts` refuses with `suggestRequestBlocker({ ...body, word,
-    meanings })`, after its trim and filter, as the verb-meanings route does with
-    `verbMeaningsBlocker`. `CHOOSE_PREPOSITIONS` stops being exported.
-  - Move the request-level cases in `card/suggestions.test.ts` under `suggestRequestBlocker`.
-- **`components/ui/ClaudeButton.svelte`**: the violet button with its spinner, taking the label,
-  `busy`, `disabled`, `describedBy` and `onclick`. `fields/SuggestButton.svelte` and
-  `grammar/ClaudeVerbMeanings.svelte` use it. Accessible names stay the same, so the DOM tests
-  shouldn't change. `save/ClaudeCheck.svelte`'s spinner isn't on a button and is styled
-  differently, so it stays.
-- **`prepositionLabel(choice: PrepositionChoice)`** beside `PREPOSITION_CHOICES` in
-  `card/meanings.ts`: `None`, or the pointed preposition. It replaces the `OPTIONS` mapping in
-  `VerbMeaningPrepositions.svelte` and the local `prepositionLabel` in `ClaudeVerbMeanings.svelte`.
-- **`changesAnyMeaning(proposed)`** in `card/verb-meaning-suggestions.ts`, with a unit test.
-  `ClaudeVerbMeanings.svelte` computes it twice today, as `offersChanges` and its negation
-  `keepsAll`.
-- After the renames, `git grep` for `suggestionRequest`, `checkRequest(` and `CHOOSE_PREPOSITIONS`
-  across `src/`, `tests/` and `evals/` finds only the route test's own local helper, if anything.
-
-## PR 2: One arm per part of speech in `CardInputs`, and a test helper that shadows none
+## PR 1: One arm per part of speech in `CardInputs`, and a test helper that shadows none
 
 - `CardInputs` in `card/inputs.ts` nests a union inside a union, so the verb's `VerbMeanings`
   and the rest's `Meanings` sit at different depths. Make it one arm per part of speech, each
@@ -82,10 +44,7 @@ little of this pass is structural. No PR changes behaviour: a reviewer should re
 
 ## Verification
 
-- Each PR: `npm run lint && npm run check && npm test`, and `svelte-autofixer` on each Svelte file
+- `npm run lint && npm run check && npm test`, and `svelte-autofixer` on each Svelte file
   touched until it reports nothing. No test reaches the network, a real Anki or the real API.
-- PR 1: by hand under `npm run dev`, a noun shows Suggest with Claude and a verb shows Suggest
-  meanings with Claude, both as before, with the button disabled and its blocker shown until the
-  inputs allow asking. Don't click either button, or Check and add, since each calls Claude.
-- Before each commit, read `git status` and the diff for secrets, absolute home paths and anything
+- Before committing, read `git status` and the diff for secrets, absolute home paths and anything
   from `data/`.
