@@ -72,6 +72,14 @@ export function withoutRow<T>(now: readonly T[], index: number, blank: () => T):
   return now.length === 1 ? [blank()] : now.toSpliced(index, 1);
 }
 
+/** `now` with the row at `index` swapped with its neighbour `by` rows away, if there is one. */
+export function withRowMoved<T>(now: readonly T[], index: number, by: -1 | 1): T[] {
+  const other = index + by;
+  const [row, neighbour] = [now[index], now[other]];
+  if (row === undefined || neighbour === undefined) return [...now];
+  return now.with(index, neighbour).with(other, row);
+}
+
 /** As `listChange`, for attachments, which are the same when their filenames are. */
 export function attachmentsChange(
   held: readonly Attachment[] | undefined,

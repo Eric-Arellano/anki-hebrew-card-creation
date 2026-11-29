@@ -5,6 +5,7 @@ import {
   restoredThrough,
   textChange,
   withoutRow,
+  withRowMoved,
 } from '#lib/card/changed-from.ts';
 import { blankMeaning, isBlankMeaning, type Meaning } from '#lib/card/meanings.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
@@ -48,6 +49,26 @@ function restoreThrough(index: number) {
           required={index === 0}
           bind:value={meaning.english}
         >
+        {#if meanings.length > 1}
+          <button
+            type="button"
+            class="w-8 shrink-0 px-0"
+            aria-label="Move {label} up"
+            disabled={index === 0}
+            onclick={() => (meanings = withRowMoved(meanings, index, -1))}
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            class="w-8 shrink-0 px-0"
+            aria-label="Move {label} down"
+            disabled={index === meanings.length - 1}
+            onclick={() => (meanings = withRowMoved(meanings, index, 1))}
+          >
+            ↓
+          </button>
+        {/if}
         <button
           type="button"
           class="w-8 shrink-0 px-0"
