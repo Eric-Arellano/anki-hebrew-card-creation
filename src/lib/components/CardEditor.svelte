@@ -1,6 +1,6 @@
 <script lang="ts">
 import { onMount, untrack } from 'svelte';
-import type { Suggestions } from '#lib/api/ai.ts';
+import type { ClaudeAccess, Suggestions } from '#lib/api/ai.ts';
 import {
   type AnkiStatus,
   ankiStatusProblem,
@@ -41,6 +41,7 @@ import { GROUP_HELP } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '#lib/note-type.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
+import ClaudeStatus from './ClaudeStatus.svelte';
 import ConnectionStatus from './ConnectionStatus.svelte';
 import FieldGroup from './fields/FieldGroup.svelte';
 import SuggestButton from './fields/SuggestButton.svelte';
@@ -62,12 +63,14 @@ import DictionaryEntries from './word/DictionaryEntries.svelte';
 
 let {
   note,
+  claude,
   onnextcard,
   onopennote,
 }: {
   // The note this editor edits, or `undefined` for a new one. Read once, since the page remounts
   // the editor for each card.
   note?: LoadedNote;
+  claude: ClaudeAccess;
   onnextcard?: () => void;
   onopennote?: (note: LoadedNote) => void;
 } = $props();
@@ -164,6 +167,7 @@ const sameMeaningSearch = $derived(
       ),
 );
 const replacesDraft = $derived(changedBeyondWord(baseline, draft));
+const claudeReady = $derived(claude.kind === 'ready');
 
 // While editing, a pick fills only what the note leaves blank, rather than starting a new one.
 function pick(candidate: DictionaryCandidate) {
@@ -247,6 +251,7 @@ onMount(checkAnki);
         <button type="button" onclick={onnextcard}>Start a new word</button>
       {/if}
     </div>
+    <ClaudeStatus access={claude} />
     <ConnectionStatus status={ankiStatus} problem={ankiProblem} onrecheck={checkAnki} />
   </header>
 
@@ -301,7 +306,7 @@ onMount(checkAnki);
       held={marked?.inputs.meanings}
       {prepositions}
     />
-    {#if prepositions !== undefined}
+    {#if prepositions !== undefined && claudeReady}
       <ClaudeVerbMeanings
         request={verbMeaningsRequest(
           {
@@ -422,7 +427,7 @@ onMount(checkAnki);
       <Section
         title={group}
         description={GROUP_HELP[group]}
-        actions={group === 'Hints and examples' ? suggest : undefined}
+        actions={group === 'Hints and examples' && claudeReady ? suggest : undefined}
       >
         {@render fieldGroup(fields, partOfSpeech)}
       </Section>
@@ -436,6 +441,7 @@ onMount(checkAnki);
     {heldNote}
     onsaved={saved}
     onloadagain={loadAgain}
+    {claudeReady}
     ankiBlocker={ankiStatus === undefined ? 'Checking Anki…' : ankiProblem}
     inputsBlocker={stillNeededMessage}
     partOfSpeech={draft.inputs.partOfSpeech}

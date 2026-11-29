@@ -5,6 +5,7 @@
 import Anthropic, { type AnthropicError } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
+import type { ClaudeAccess } from '#lib/api/ai.ts';
 import { ANTHROPIC_API_KEY } from '$app/env/private';
 
 // Opus, because Hebrew is where models are weakest. Medium effort, since a wrong card costs the
@@ -43,7 +44,13 @@ export type StructuredRequest<T> = {
   schema: z.ZodType<T>;
 };
 
+export function claudeAccess(): ClaudeAccess {
+  return ANTHROPIC_API_KEY === undefined ? { kind: 'noKey' } : { kind: 'ready' };
+}
+
+// The editor hides Claude without a key, so this refuses only a request sent around it.
 function defaultMessages(): ClaudeMessages {
+  if (ANTHROPIC_API_KEY === undefined) throw new AiError('No Claude key is set.');
   return new Anthropic({ apiKey: ANTHROPIC_API_KEY }).beta.messages;
 }
 

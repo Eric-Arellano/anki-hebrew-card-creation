@@ -6,6 +6,9 @@ import type { LabeledForm } from '#lib/card/parts-of-speech/forms.ts';
 import type { GovernedPreposition } from '#lib/hebrew/preposition.ts';
 import type { FieldKey, FieldValues, PartOfSpeech } from '#lib/note-type.ts';
 
+// Whether the editor can ask Claude. Without a key it hides what would ask.
+export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' };
+
 // The fields the dictionary can't fill, which Claude suggests, are the examples and these hints.
 export const SUGGESTED_HINTS = [
   'productionContext',

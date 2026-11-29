@@ -15,7 +15,7 @@ edit that file.
 - [Anki](https://apps.ankiweb.net/) desktop, running while you use the tool.
 - The [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on.
 - [Node.js](https://nodejs.org/) 24 or newer.
-- An Anthropic API key, set up as in [Claude](#claude).
+- Optionally, an Anthropic API key, set up as in [Claude](#claude).
 
 ## Setup and running
 
@@ -82,7 +82,7 @@ For someone else to make cards for their own deck on their own Mac:
    [Keep it running](#keep-it-running-macos). Install Node with Homebrew or the official
    installer. Afterwards, `npm run self-update` is all an update takes.
 
-For their `.env`, a key from its own workspace in the Claude Console keeps their spend separate,
+If they want Claude, a key from its own workspace in the Claude Console keeps their spend separate,
 with its own limit, and lets you revoke it without touching yours.
 
 ### Sharing your deck
@@ -119,7 +119,8 @@ Claude suggests examples and hints, and a verb's meanings with their preposition
 a note before each add or save, which you can save past. The suggested examples and hints and the
 check need the dictionary index too.
 
-The server won't start without an Anthropic API key. Create one in the
+Claude is optional. Without an Anthropic API key, the editor hides it and adds and saves notes
+without the check; everything else works. To turn it on, create a key in the
 [Claude Console](https://platform.claude.com/), set a monthly spend limit there, and put the key in
 a `.env` file at the top of this folder, which git ignores:
 
