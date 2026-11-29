@@ -18,7 +18,8 @@ export default defineConfig({
         runes: ({ filename }) =>
           filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
       },
-      adapter: adapter(),
+      // `scripts/self-update.ts` builds into `build-next/` and swaps it in only once it succeeds.
+      adapter: adapter({ out: process.env.BUILD_DIR ?? 'build' }),
     }),
     // Resolves Svelte's browser build under Vitest and unmounts components after each test.
     svelteTesting(),
