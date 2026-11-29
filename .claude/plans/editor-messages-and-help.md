@@ -45,51 +45,29 @@ passives, stacked clauses and subject-less fragments.
 - **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
   AnkiConnect to install, Anki closed while the editor is open, a refused key. Guidance and notices
   don't depend on that, so they go first.
-- **One name for "note", "card" and "word"** is chosen in PR 1 and used from then on. Today the
-  save bar says note ("Adding this note to the deck"), the plural hint says card ("a variant
-  card"), and the button after a save says word ("Next word"). In Anki a note makes several cards,
-  which a newcomer doesn't know.
+- **"Word" is what the learner makes, and "card" is only what Anki quizzes them on.** A newcomer
+  doesn't know a note makes several cards, and a power user would be misled by "card" for a note,
+  so "note" never appears in what the editor says: "Related words", "Without audio, Anki makes no
+  Listening card for this word". The inputs say "Hebrew word" even for a phrase, since a class
+  calls its vocabulary words and the Phrase part of speech says when it is one.
+  *Rejected: "card" everywhere, because a power user reads it as one of Anki's cards.*
+- **What a click on Suggest with Claude or Suggest meanings with Claude does is its tooltip**, not
+  a line on every card. The line under each button stays blank until Claude answers.
+- **The editor calls the dictionary Wiktionary**, everywhere, since that is the name on its link.
 - **Guidance is a summary with its example folded**, and Claude's prompts read both through
   `guidanceText`, so a rewording of the help reaches Claude too. The editor's verb labels name
   the forms "for “he”", but the Forms field Anki shows still says "past (he)".
 
-## PR 1: Notices, quiet when things are fine
+## PR 1: A possessed form isn't the word
 
-- Shorten or hide what doesn't change the learner's next step. Claude's notices get the most care,
-  since that is where a learner decides whether a click is worth its cost.
-- The audit's fixes:
-  - "Connected to Anki" and its Check again button take header room on every card. When
-    connected, show only the dot, with the words as its tooltip, and offer Check again only with a
-    problem.
-  - "Still needed: Hebrew word without niqqud, English meaning, part of speech, Hebrew word with
-    niqqud, image" greets an empty card with five items the asterisks already mark. Show it only
-    once something is typed, or say "Fill in the starred fields" until then.
-  - "Searching the deck…" and "Looking it up in the dictionary…" show as two lines for the same
-    wait. Merge them into one.
-  - "Not in the dictionary." is a dead end. Add the next step: choose a part of speech and fill
-    in the rest.
-  - The fuzzy heading "Start from Wiktionary: not in the dictionary as typed. Possible matches,
-    spelled differently:" stacks two colons. Say "Not in the dictionary as typed. Is it one of
-    these?"
-  - Typing חפרן offered חַפָּר under the exact-match heading "which word is it?", which reads as
-    if Wiktionary has the word. Check why the lookup calls that exact.
-  - "Choose another" after a pick doesn't say that it undoes the fill. Name what it does.
-  - A recording found in Downloads attaches without saying so, which surprises someone who
-    forgot they downloaded it. Mark it "from Downloads".
-  - The save bar's review step says "Adding this note to the deck." before anything is added. Say
-    it is ready to add, and that the button adds it.
-  - "Nothing to save: every field reads as Anki holds it." becomes "No changes to save."
-  - The save review shows raw field HTML in `<code>`. Show the text as the card shows it.
-  - Pick the one name for note, card and word, and apply it to every label and message.
-  - Claude's verb meanings: "An unchecked meaning is left out. A meaning of yours stays as it was
-    if you take nothing from it." is the worst-read message in the editor. Also "Claude's meanings
-    are in, above, to edit as you like." and "its answer was set aside." Rewrite all three in
-    plain sentences.
-  - "Doesn't spell כלב, the word without niqqud." and the examples' "No form of כלב" are terse
-    enough to puzzle. Give each a subject: "This doesn't match כלב…", "This example doesn't use
-    כלב."
-  - The Suggest and Suggest meanings buttons each show a line of explanation on every card. Keep
-    the line short, or move it into the button's tooltip once Claude has been used.
+- Typing חפרן offers חַפָּר under "Which חפרן do you mean?", which reads as if Wiktionary has the
+  word. It doesn't: the index files every declension form as a key, and חַפָּרָן, "their (f.)
+  digger", loses its niqqud to חפרן. A possessed form is rarely what a learner types, and its
+  suffixes (־י, ־ו, ־ן, ־ם) collide with real words, so it is the likeliest false match.
+- Leave possessed forms out of the keys `source.ts` collects, and bump `INDEX_SCHEMA_VERSION` so
+  the index is rebuilt. Plurals, construct forms and verb forms still find their lemma.
+- **Open:** whether a possessed form should still find its lemma as a possible match rather than
+  not at all. Check the dictionary for how often a typed word matches only through one.
 
 ## PR 2: Errors and status, after the add-on
 
@@ -118,10 +96,10 @@ passives, stacked clauses and subject-less fragments.
 The audit's inventory and walkthrough above ran against my real Anki, read-only, before the
 sandbox from `dev-sandbox.md` landed. Two parts are left:
 - **A card with Claude.** It needs the real API, so it costs money: ask first. Run it in
-  `refresh-showcase`'s demo profile, since the sandbox never calls Claude. It covers PR 1's Claude
-  notices, which the audit read only from the code.
-- **The walkthrough again, in the sandbox**, once PR 1 is in and before my partner's
-  session. At each step, ask whether a newcomer would know what to do next from what is on screen
+  `refresh-showcase`'s demo profile, since the sandbox never calls Claude. It covers Claude's
+  notices, which were rewritten from the code alone: the tooltips on the Suggest buttons, and the
+  verb meanings' "Use these takes only the checked meanings."
+- **The walkthrough again, in the sandbox**, before my partner's session. At each step, ask whether a newcomer would know what to do next from what is on screen
   without opening anything.
 
 ## Watching someone use it
