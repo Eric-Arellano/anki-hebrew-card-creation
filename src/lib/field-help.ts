@@ -51,10 +51,13 @@ export const GROUP_HELP: Partial<Record<FieldGroup, string>> = {
     'separately.',
 };
 
+// A hint that only says which sense of the English is meant belongs in the meaning, which every
+// card shows, and leaves this field for the rarer case of two Hebrew words.
 function productionContextHelp(example: string): string {
   return (
     'Use this if more than one Hebrew word could mean the English. Say which one you want, ' +
-    `without giving it away. For example, ${example}`
+    `without giving it away. For example, ${example} To say which sense of the English you ` +
+    'mean, add it to the meaning in brackets instead, like “bank (for money)”.'
   );
 }
 
@@ -183,9 +186,11 @@ export const FIELD_HELP = {
     }),
     other: TRAIN_EXAMPLES,
   },
+  // Notes show only under the answer, so they may name the word and the words it competes with.
   notes:
-    'Anything else worth remembering about the word. For example, ' +
-    '“homophone with קרה (to happen)” for קרא.',
+    'Anything worth knowing once you’ve answered, like another word for the same thing, a ' +
+    'spelling or an irregular form. For example, “אֲנוּ is a formal word for ‘we’” for ' +
+    'אנחנו, or “homophone with קרה (to happen)” for קרא.',
 } as const satisfies Partial<Record<FieldKey, FieldHelp>>;
 
 /** How the editor shows a field: its name, and what it says about when to fill it. */
