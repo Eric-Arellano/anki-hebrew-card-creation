@@ -25,24 +25,17 @@ export function guidanceText({ summary, example }: Guidance): string {
 // Given per part of speech where its examples differ.
 export type FieldHelp = Guidance | Partial<Record<PartOfSpeech, Guidance>>;
 
-// What sets each part of speech apart, shown once one is chosen.
+// Folded under the part of speech's choices, to tell them apart. Which form of the word to type
+// is left to the word's own labels.
 export const PART_OF_SPEECH_HELP: Record<PartOfSpeech, string> = {
-  noun: 'A noun has a gender and usually a plural, like “כֶּלֶב”, plural “כְּלָבִים”.',
-  verb: 'A verb is learned by its infinitive and its past for “he”, like “לָלֶכֶת” and “הָלַךְ”.',
-  adjective:
-    'An adjective goes by its masculine singular, and agrees with its noun, like “בַּיִת גָּדוֹל” and ' +
-    '“עִיר גְּדוֹלָה”.',
-  adverb: 'An adverb says how, when or where, and never changes, like “מַהֵר”, “עַכְשָׁו” or “פֹּה”.',
-  preposition:
-    'A preposition links a word to the sentence, like “עַל” or “לִפְנֵי”, and many take pronoun ' +
-    'endings, like “לְפָנַי”, “before me”.',
-  phrase: 'A phrase is said as a whole, like “מַה נִּשְׁמַע” or “תּוֹדָה”.',
-  other: 'Other is everything else, like “אֲנִי” or “אֲבָל”.',
+  noun: 'a person, thing or idea, like “כֶּלֶב”.',
+  verb: 'an action or state, like “לָלֶכֶת”.',
+  adjective: 'a word that describes a noun, like “גָּדוֹל”.',
+  adverb: 'a word that says how, when or where, like “מַהֵר” or “עַכְשָׁו”.',
+  preposition: 'a word that links a noun to the sentence, like “עַל” or “לִפְנֵי”.',
+  phrase: 'a greeting or set expression, like “תּוֹדָה” or “מַה נִּשְׁמַע”.',
+  other: 'everything else, like “אֲנִי”, “אֲבָל” or “שְׁנַיִם”.',
 };
-
-// Folded under the verb's line, since few verbs are pu'al or huf'al.
-export const VERB_WITHOUT_INFINITIVE_HELP =
-  "A pu'al or huf'al verb has no infinitive, so it goes by its past alone.";
 
 /** Shown above a verb's prepositions, one for each meaning: a line, then a bullet for each case. */
 export const VERB_MEANING_PREPOSITION_HELP = {

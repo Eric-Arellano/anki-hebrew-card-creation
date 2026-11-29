@@ -485,24 +485,16 @@ describe('CardEditor', () => {
   });
 
   describe('the help under the part of speech', () => {
-    test('waits for a choice, then follows it', async () => {
+    test('folds a line for each choice, before and after one is chosen', async () => {
       await renderConnectedEditor();
       const section = screen.getByRole('region', { name: 'Part of speech' });
-      expect(section.querySelector('.hint')).toBeNull();
-      await choosePartOfSpeech('Adverb');
-      expect(section.querySelector('.hint')?.textContent).toContain('never changes');
-      await choosePartOfSpeech('Phrase');
-      expect(section.querySelector('.hint')?.textContent).toContain('said as a whole');
-    });
+      const fold = section.querySelector('details');
+      expect(fold?.open).toBe(false);
+      expect(fold?.querySelector('summary')?.textContent).toBe('Which part of speech?');
+      expect(fold?.querySelectorAll('li')).toHaveLength(7);
 
-    describe('for a verb', () => {
-      test('folds the verbs without an infinitive', async () => {
-        await renderConnectedEditor();
-        await choosePartOfSpeech('Verb');
-        const fold = screen.getByText(/has no infinitive/).closest('details');
-        expect(fold?.open).toBe(false);
-        expect(fold?.querySelector('summary')?.textContent).toBe('No infinitive?');
-      });
+      await choosePartOfSpeech('Verb');
+      expect(section.querySelector('details')).toBe(fold);
     });
   });
 
