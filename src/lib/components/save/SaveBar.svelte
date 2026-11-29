@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
 import { changedFields } from '#lib/anki/changed-fields.ts';
+import { ankiFieldAsLines } from '#lib/anki/media.ts';
 import {
   accessAfterFailure,
   type CheckRequest,
@@ -108,7 +109,7 @@ const changes = $derived(
   heldNote === undefined ? {} : changedFields(heldNote.fields, fieldsWith(unstored)),
 );
 
-const NOTHING_CHANGED = 'Nothing to save: every field reads as Anki holds it.';
+const NOTHING_CHANGED = 'No changes to save.';
 
 const blocker = $derived(
   ankiBlocker ??
@@ -229,12 +230,17 @@ function focus(element: HTMLElement) {
 
 <svelte:window {onkeydown} />
 
-{#snippet fieldHtml(html: string)}
+<!-- As the card shows it, unless only the markup changed, which the text alone wouldn't show. -->
+{#snippet fieldValue(html: string, other: string)}
+  {@const lines = ankiFieldAsLines(html)}
   {#if html === ''}
     <span class="text-neutral-400">(blank)</span>
-  {:else}
-    <!-- The HTML itself, since a change in markup alone is a change too. -->
+  {:else if JSON.stringify(lines) === JSON.stringify(ankiFieldAsLines(other))}
     <code dir="auto" class="break-all whitespace-pre-wrap">{html}</code>
+  {:else}
+    {#each lines as line, index (index)}
+      <span dir="auto" class="block break-words">{line}</span>
+    {/each}
   {/if}
 {/snippet}
 
@@ -244,7 +250,9 @@ function focus(element: HTMLElement) {
 >
   {#if saving.kind === 'reviewing'}
     {#if heldNote === undefined}
-      <p class="basis-full">Adding this note to the deck.</p>
+      <p class="basis-full">
+        Ready to add. Nothing goes into your deck until you click Add to deck.
+      </p>
     {:else}
       <p class="basis-full">Saving changes these fields in Anki:</p>
       <dl class="max-h-[40vh] basis-full space-y-3 overflow-y-auto">
@@ -253,11 +261,11 @@ function focus(element: HTMLElement) {
             <dt class="font-medium">{name}</dt>
             <dd class="rounded bg-red-950/40 px-2 py-1">
               <span class="text-neutral-400">Before:</span>
-              {@render fieldHtml(heldNote.fields[name] ?? '')}
+              {@render fieldValue(heldNote.fields[name] ?? '', after)}
             </dd>
             <dd class="mt-1 rounded bg-green-950/40 px-2 py-1">
               <span class="text-neutral-400">After:</span>
-              {@render fieldHtml(after)}
+              {@render fieldValue(after, heldNote.fields[name] ?? '')}
             </dd>
           </div>
         {/each}
@@ -334,13 +342,13 @@ function focus(element: HTMLElement) {
       <!-- Not focused, so adding a second note with the same Hebrew always takes a click. -->
       <p role="alert" class="text-red-400">
         {saving.message}
-        Add this one anyway if it is another word spelled the same.
+        Click Add anyway if yours is a different word with the same spelling.
       </p>
       <button type="button" onclick={() => add({ allowDuplicate: true })}>Add anyway</button>
     {:else if saving.kind === 'stale'}
       <p role="alert" class="text-red-400">
         {saving.message}
-        Load it again to see Anki's version, which replaces your changes here.
+        Click Load again to see Anki's version. It replaces your changes here.
       </p>
       <button type="button" onclick={loadAgain}>Load again</button>
     {:else if saving.kind === 'failed'}

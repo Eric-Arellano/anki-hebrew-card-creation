@@ -84,6 +84,19 @@ describe('CardEditor', () => {
       });
     });
 
+    test('shows a field as the card shows it, not its HTML', async () => {
+      await renderConnectedEditor({ notes: [kelev] }, kelev);
+      const images = screen.getByRole('group', { name: 'Images' });
+      await fireEvent.click(within(images).getByRole('button', { name: 'Remove image 1' }));
+      await skipImage();
+
+      await fireEvent.click(saveButton());
+      const changed = [...document.querySelectorAll('dt')].map((term) => term.parentElement);
+      expect(changed.map((change) => change?.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+        'Images Before: Image: image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg After: (blank)',
+      ]);
+    });
+
     test('takes Cmd+Enter twice', async () => {
       const requests = await renderConnectedEditor();
       await fillDag();
@@ -128,7 +141,7 @@ describe('CardEditor', () => {
             if (allowDuplicate) return Response.json({ noteId: 1, mod: 1, fields });
             refused = true;
             return Response.json(
-              { message: 'Anki already has a note with this Hebrew.' },
+              { message: 'Your deck already has a word with this Hebrew.' },
               { status: 409 },
             );
           },
@@ -144,7 +157,7 @@ describe('CardEditor', () => {
       test('says so, and adds only on Add anyway', async () => {
         const requests = await addDuplicate();
         expect(screen.getByRole('alert').textContent).toContain(
-          'Anki already has a note with this Hebrew.',
+          'Your deck already has a word with this Hebrew.',
         );
         expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Add anyway' }));
 
@@ -167,6 +180,14 @@ describe('CardEditor', () => {
         await add();
         expect((await screen.findByRole('alert')).textContent).toBe('collection is not available');
         expect(addButton().disabled).toBe(false);
+      });
+    });
+
+    describe('on an empty card', () => {
+      test('is disabled and asks for the starred fields', async () => {
+        await renderConnectedEditor();
+        expect(addButton().disabled).toBe(true);
+        expect(screen.getByText('Fill in the starred fields.')).toBeTruthy();
       });
     });
 
@@ -256,7 +277,7 @@ describe('CardEditor', () => {
       test('is disabled, and says so', async () => {
         await renderConnectedEditor({ notes: [kelev] }, kelev);
         expect(saveButton().disabled).toBe(true);
-        expect(screen.getByText(/Nothing to save/)).toBeTruthy();
+        expect(screen.getByText('No changes to save.')).toBeTruthy();
       });
     });
 
@@ -275,13 +296,13 @@ describe('CardEditor', () => {
           notes: [inAnki],
           saveNote: () =>
             Response.json(
-              { message: 'The note changed in Anki since it loaded here.' },
+              { message: 'This word changed in Anki since you opened it here.' },
               { status: 409 },
             ),
         });
         const onopennote = vi.fn();
         render(CardEditor, { note: kelev, claude: { kind: 'ready' }, onopennote });
-        await screen.findByText(/Connected to Anki/);
+        await screen.findByText('Connected to Anki');
         await changeMeaning('hound');
         await pressCmdEnter();
         await claudeAnswered();
@@ -289,7 +310,7 @@ describe('CardEditor', () => {
 
         const bar = screen.getByRole('region', { name: 'Save' });
         expect((await within(bar).findByRole('alert')).textContent).toContain(
-          'The note changed in Anki since it loaded here.',
+          'This word changed in Anki since you opened it here.',
         );
         await fireEvent.click(within(bar).getByRole('button', { name: 'Load again' }));
         await vi.waitFor(() => expect(onopennote).toHaveBeenCalledWith(inAnki));

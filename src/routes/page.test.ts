@@ -18,7 +18,7 @@ import Page from './+page.svelte';
 async function renderPage(replies: Omit<ServerReplies, 'status'> = {}) {
   const requests = stubServer(replies);
   render(Page, { data: { claude: { kind: 'ready' } }, params: {}, form: undefined });
-  await screen.findByText(/Connected to Anki/);
+  await screen.findByText('Connected to Anki');
   return requests;
 }
 
@@ -85,7 +85,7 @@ describe('the page', () => {
       test('starts over with every input blank and the word focused', async () => {
         await addNote();
         await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
-        await screen.findByText(/Connected to Anki/);
+        await screen.findByText('Connected to Anki');
 
         expect(input('Hebrew word, without niqqud').value).toBe('');
         expect(input('English meaning').value).toBe('');
@@ -97,11 +97,11 @@ describe('the page', () => {
       test('asks for an image again, rather than keeping the last tick', async () => {
         await addNote();
         await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
-        await screen.findByText(/Connected to Anki/);
+        await screen.findByText('Connected to Anki');
 
         const noImage = screen.getByRole('checkbox', { name: 'No image for this word' });
         expect((noImage as HTMLInputElement).checked).toBe(false);
-        expect(screen.getByText(/Still needed: .*, image$/)).toBeTruthy();
+        expect(screen.getByText('Fill in the starred fields.')).toBeTruthy();
       });
     });
   });
@@ -212,7 +212,7 @@ describe('the page', () => {
     test('keeps Claude off for the next word', async () => {
       await addWithCheckAtLimit();
       await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
-      await screen.findByText(/Connected to Anki/);
+      await screen.findByText('Connected to Anki');
 
       expect(screen.getByText(/Claude is off/)).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
@@ -226,7 +226,7 @@ describe('the page', () => {
       await clickFoundNote();
       await screen.findByRole('heading', { name: 'Editing כֶּלֶב' });
       await fireEvent.click(screen.getByRole('button', { name: 'Start a new word' }));
-      await screen.findByText(/Connected to Anki/);
+      await screen.findByText('Connected to Anki');
 
       expect(screen.queryByRole('heading', { name: /^Editing/ })).toBeNull();
       expect(input('Hebrew word, without niqqud').value).toBe('');

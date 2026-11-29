@@ -3,6 +3,7 @@ import {
   type CardDraft,
   changedBeyondWord,
   emptyCardDraft,
+  isUntouched,
   type MediaDraft,
   stillNeeded,
 } from './draft.ts';
@@ -29,6 +30,22 @@ function dagDraft(media: Pick<MediaDraft, 'images' | 'noImage'>): CardDraft {
     media: { ...empty.media, ...media },
   };
 }
+
+describe('isUntouched', () => {
+  test('holds for an empty draft', () => {
+    expect(isUntouched(emptyCardDraft())).toBe(true);
+  });
+
+  test('fails once anything is typed', () => {
+    const empty = emptyCardDraft();
+    expect(isUntouched({ ...empty, inputs: { ...empty.inputs, word: 'ד' } })).toBe(false);
+  });
+
+  test('fails once the human says the word has no image', () => {
+    const empty = emptyCardDraft();
+    expect(isUntouched({ ...empty, media: { ...empty.media, noImage: true } })).toBe(false);
+  });
+});
 
 describe('stillNeeded', () => {
   test('lists the image after the inputs still blank', () => {

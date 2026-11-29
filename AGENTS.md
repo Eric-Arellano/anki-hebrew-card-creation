@@ -187,6 +187,9 @@ follows these rules.
   you, Claude, Anki or Wiktionary. Lead with the point. Avoid chains of commas, stacked colons and
   clauses tacked on at the end. Read it aloud, and if you would say it differently, write that. A
   label or a status may be a fragment, like "Not in the deck yet.", but an instruction may not.
+- **Name what a pronoun points at.** A message is read alone, so "it", "this" and "that" open
+  no message and never stand for something only the screen shows. Name the word, the field or
+  the button instead: "Wiktionary has no entry for כלב", not "Wiktionary doesn't have it".
 - **Give each thing one name**, the same everywhere, and name a control by its exact label.
 - **Say what happened, then what to do.** A message that leaves the learner stuck names the next
   step. An error the learner can do nothing about is the app's bug. It says so, and offers Copy

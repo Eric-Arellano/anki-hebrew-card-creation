@@ -30,14 +30,8 @@ let {
   onunpick: () => void;
 } = $props();
 
-// Kept across a pick, so Choose another shows the entries again.
+// Kept across a pick, so Undo and choose another shows the entries again.
 let open = $state(untrack(() => startsOpen));
-
-function heading(match: DictionaryLookup['match']): string {
-  return match === 'exact'
-    ? 'Start from Wiktionary: which word is it?'
-    : 'Start from Wiktionary: not in the dictionary as typed. Possible matches, spelled differently:';
-}
 
 function summary({ match, candidates }: DictionaryLookup): string {
   const count = `${candidates.length} ${candidates.length === 1 ? 'entry' : 'entries'}`;
@@ -85,7 +79,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
 {/snippet}
 
 {#snippet lookingUp()}
-  <p class="hint">Looking it up in the dictionary…</p>
+  <p class="hint">Looking up <bdi lang="he">{word.trim()}</bdi> on Wiktionary…</p>
 {/snippet}
 
 <section aria-label="Dictionary">
@@ -98,7 +92,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
         {@render headline(picked)}
         <span class="ms-auto flex flex-wrap items-center gap-2">
           {@render wiktionaryChip(undefined)}
-          <button type="button" class="text-sm" onclick={onunpick}>Choose another</button>
+          <button type="button" class="text-sm" onclick={onunpick}>Undo and choose another</button>
         </span>
       </div>
       <!-- Read-only: the human writes their own meaning, with these beside it. -->
@@ -123,7 +117,10 @@ function summary({ match, candidates }: DictionaryLookup): string {
         {/if}
         {#if result.candidates.length === 0}
           <p class="flex flex-wrap items-center gap-2">
-            <span class="hint">Not in the dictionary.</span>
+            <span class="hint">
+              Wiktionary has no entry for <bdi lang="he">{word.trim()}</bdi>. Choose a part of
+              speech below and fill in the rest yourself.
+            </span>
             {@render wiktionaryChip(result)}
           </p>
         {:else}
@@ -133,8 +130,8 @@ function summary({ match, candidates }: DictionaryLookup): string {
               <details class="min-w-0 flex-1" bind:open>
                 <summary class="cursor-pointer font-medium">{summary(result)}</summary>
                 <p class="hint my-2">
-                  Keeps everything the note already has. Where Wiktionary differs, its value is
-                  offered beside the input.
+                  Picking an entry keeps everything already filled in. Where Wiktionary differs, you
+                  can choose its value beside the input.
                 </p>
                 {@render candidateList(result.candidates)}
               </details>
@@ -142,7 +139,15 @@ function summary({ match, candidates }: DictionaryLookup): string {
             </div>
           {:else}
             <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="font-medium">{heading(result.match)}</span>
+              <span class="font-medium">
+                {#if result.match === 'exact'}
+                  Which <bdi lang="he">{word.trim()}</bdi> do you mean? Pick one to start from
+                  Wiktionary.
+                {:else}
+                  Wiktionary has no entry spelled <bdi lang="he">{word.trim()}</bdi>. Did you mean
+                  one of these?
+                {/if}
+              </span>
               {@render wiktionaryChip(result)}
             </p>
             {@render candidateList(result.candidates)}

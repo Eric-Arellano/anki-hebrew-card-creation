@@ -15,6 +15,7 @@ import {
   type ServerRequest,
   skipImage,
   typeInto,
+  wholeText,
 } from './CardEditor.harness.ts';
 
 describe('CardEditor', () => {
@@ -98,7 +99,7 @@ describe('CardEditor', () => {
       expect(
         await screen.findByText('Fill blanks from Wiktionary (1 entry)', { selector: 'summary' }),
       ).toBeTruthy();
-      expect(screen.queryByText(/Start from Wiktionary/)).toBeNull();
+      expect(screen.queryByText(/Pick one to start from Wiktionary/)).toBeNull();
     });
 
     describe('without a part of speech yet', () => {
@@ -166,7 +167,11 @@ describe('CardEditor', () => {
       expect(lookups(requests)).toHaveLength(1);
 
       await typeInto(input('Hebrew word, without niqqud'), 'חתול');
-      expect(await screen.findByText('Start from Wiktionary: which word is it?')).toBeTruthy();
+      expect(
+        await screen.findByText(
+          wholeText('Which חתול do you mean? Pick one to start from Wiktionary.'),
+        ),
+      ).toBeTruthy();
       expect(lookups(requests).map((request) => request.path)).toEqual([
         `/api/lookup?word=${encodeURIComponent('כלבים')}`,
         `/api/lookup?word=${encodeURIComponent('חתול')}`,
@@ -195,11 +200,15 @@ describe('CardEditor', () => {
     test('offers the entries for the word as typed, and clears what the entry filled', async () => {
       await renderConnectedEditor({ lookup: found(kelevEntry) });
       await pick('כלבים', 'כֶּלֶב');
-      await fireEvent.click(screen.getByRole('button', { name: 'Choose another' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
 
       expect(input('Hebrew word, without niqqud').value).toBe('כלבים');
       expect(input('Hebrew word, with niqqud').value).toBe('');
-      expect(await screen.findByText('Start from Wiktionary: which word is it?')).toBeTruthy();
+      expect(
+        await screen.findByText(
+          wholeText('Which כלבים do you mean? Pick one to start from Wiktionary.'),
+        ),
+      ).toBeTruthy();
       const dictionary = screen.getByRole('region', { name: 'Dictionary' });
       expect(within(dictionary).getByRole('button', { name: /כֶּלֶב/ })).toBeTruthy();
     });
@@ -276,7 +285,7 @@ describe('CardEditor', () => {
     test('clears the forms it filled', async () => {
       await renderConnectedEditor({ lookup: found(chika) });
       await pick('חיכה', 'חִכָּה');
-      await fireEvent.click(screen.getByRole('button', { name: 'Choose another' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       await choosePartOfSpeech('Verb');
 
       expect(input('Past for “he”, with niqqud').value).toBe('');
@@ -291,7 +300,7 @@ describe('CardEditor', () => {
       await pick('כלבים', 'כֶּלֶב');
       expect(input('Root, like דבר or ד.ב.ר').value).toBe('כ־ל־ב');
 
-      await fireEvent.click(screen.getByRole('button', { name: 'Choose another' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       await choosePartOfSpeech('Noun');
       expect(input('Root, like דבר or ד.ב.ר').value).toBe('');
     });
@@ -311,11 +320,32 @@ describe('CardEditor', () => {
     });
   });
 
+  describe('for a word found only spelled differently', () => {
+    test('names the word as typed, and offers the entries', async () => {
+      await renderConnectedEditor({ lookup: { ...found(kelevEntry), match: 'possible' } });
+      await typeInto(input('Hebrew word, without niqqud'), 'כלבב');
+      expect(
+        await screen.findByText(
+          wholeText('Wiktionary has no entry spelled כלבב. Did you mean one of these?'),
+        ),
+      ).toBeTruthy();
+      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
+      expect(within(dictionary).getByRole('button', { name: /כֶּלֶב/ })).toBeTruthy();
+    });
+  });
+
   describe('for a word not in it', () => {
     test('says so, and marks the Wiktionary link', async () => {
       await renderConnectedEditor();
       await typeInto(input('Hebrew word, without niqqud'), 'זזזז');
-      expect(await screen.findByText('Not in the dictionary.')).toBeTruthy();
+      expect(
+        await screen.findByText(
+          wholeText(
+            'Wiktionary has no entry for זזזז. Choose a part of speech below and fill in the ' +
+              'rest yourself.',
+          ),
+        ),
+      ).toBeTruthy();
       const dictionary = screen.getByRole('region', { name: 'Dictionary' });
       expect(within(dictionary).getByRole('link', { name: /Wiktionary/ }).textContent).toContain(
         'no entry',

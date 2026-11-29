@@ -80,13 +80,18 @@ describe('CardEditor', () => {
       );
     });
 
-    test('says what asking costs, before the status line', async () => {
+    test('says what asking costs, before the status line, which is blank until asked', async () => {
       await renderWithSuggestions();
       await fillSefer();
-      expect(descriptions(suggestButton())).toEqual([
-        CLAUDE_CALL_COST,
-        'Drafts the blank hints and examples. Each stays marked Suggested until you edit it.',
-      ]);
+      expect(descriptions(suggestButton())).toEqual([CLAUDE_CALL_COST, '']);
+    });
+
+    test('says what it does in a tooltip', async () => {
+      await renderWithSuggestions();
+      await fillSefer();
+      expect(suggestButton().title).toBe(
+        'Claude fills the blank hints and examples. Each one says Suggested until you edit it.',
+      );
     });
 
     test('asks with the word, its niqqud, its part of speech, its meanings and its forms', async () => {
@@ -145,7 +150,7 @@ describe('CardEditor', () => {
         await fireEvent.click(suggestButton());
         await typeInto(input('English meaning'), 'barber');
         send(seferSuggestions);
-        await screen.findByText(/changed while Claude was answering/);
+        await screen.findByText(/while Claude was answering/);
         expect(exampleRows()).toEqual(blankRow);
       });
     });

@@ -69,7 +69,8 @@ function setBinyan(value: Binyan | '') {
         />
         {#if misspellsPast}
           <p class="text-sm text-amber-400" aria-live="polite">
-            Doesn't spell <bdi lang="he">{verb.past.trim()}</bdi>, the past with niqqud.
+            The past without niqqud doesn't have the same letters as
+            <bdi lang="he">{verb.past.trim()}</bdi>.
           </p>
         {/if}
       </div>

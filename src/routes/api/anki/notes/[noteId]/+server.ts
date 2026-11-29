@@ -47,7 +47,7 @@ export async function _saveNote(
   // Checked just before writing, so an edit made in Anki, or synced in, since the editor loaded the
   // note is never overwritten. Reviewing a card leaves `mod` alone.
   const held = await readNoteOr404(anki, noteId);
-  if (held.mod !== mod) error(409, 'The note changed in Anki since it loaded here.');
+  if (held.mod !== mod) error(409, 'This word changed in Anki since you opened it here.');
 
   await withAnkiErrorsAs502(() => anki('updateNoteFields', { note: { id: noteId, fields } }));
   // As Anki now holds it, since the editor never assumes what Anki kept.

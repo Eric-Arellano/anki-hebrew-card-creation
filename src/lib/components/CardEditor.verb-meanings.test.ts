@@ -256,7 +256,7 @@ describe('CardEditor', () => {
         await fireEvent.click(suggestButton());
         await typeInto(input('English meaning'), 'to keep');
         send(lishmorSplit);
-        await waitFor(() => expect(status()).toMatch(/changed while Claude was answering/));
+        await waitFor(() => expect(status()).toMatch(/while Claude was answering/));
         expect(screen.queryByRole('region', { name: 'Claude’s meanings' })).toBeNull();
       });
     });
@@ -267,7 +267,7 @@ describe('CardEditor', () => {
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
         await typeInto(input('English meaning'), 'to keep');
-        expect(screen.getByText(/The meanings changed since Claude answered/)).toBeTruthy();
+        expect(screen.getByText(/You changed the meanings since Claude answered/)).toBeTruthy();
         expect(useButton().disabled).toBe(true);
       });
     });

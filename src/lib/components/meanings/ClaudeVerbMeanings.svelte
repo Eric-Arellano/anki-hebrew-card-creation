@@ -75,7 +75,9 @@ async function ask() {
     if (JSON.stringify(request) !== askedJson) {
       status = {
         kind: 'notice',
-        message: 'The meanings changed while Claude was answering, so its answer was set aside.',
+        message:
+          'You changed the meanings while Claude was answering. ' +
+          'Click Suggest meanings with Claude to ask about the new ones.',
       };
       return;
     }
@@ -103,7 +105,10 @@ async function ask() {
 
 function use() {
   onuse(meaningsIfUsed);
-  status = { kind: 'notice', message: 'Claude’s meanings are in, above, to edit as you like.' };
+  status = {
+    kind: 'notice',
+    message: 'Claude’s meanings are now in Meanings, above. You can edit them like your own.',
+  };
 }
 </script>
 
@@ -128,6 +133,7 @@ function use() {
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
     <ClaudeButton
       label="Suggest meanings with Claude"
+      title="Claude drafts each meaning with its preposition. You check each one before using it."
       busy={status.kind === 'asking'}
       disabled={blocker !== undefined}
       describedBy="verb-meanings-status"
@@ -142,8 +148,6 @@ function use() {
         <span class="text-red-400">Couldn't get meanings: {status.message}</span>
       {:else if status.kind === 'notice'}
         {status.message}
-      {:else if status.kind === 'idle'}
-        Drafts each meaning with its preposition, for you to check before using.
       {:else if !offersChanges}
         Claude would keep the meanings and prepositions as they are, with a note.
       {/if}
@@ -189,14 +193,15 @@ function use() {
       </ul>
       {#if offersChanges}
         <p class="hint">
-          An unchecked meaning is left out.
+          Use these takes only the checked meanings.
           {#if status.askedMeanings.length > 0}
-            A meaning of yours stays as it was if you take nothing from it.
+            Each meaning of yours stays as you wrote it unless you check a change to it.
           {/if}
         </p>
         {#if stale}
           <p class="text-sm text-amber-400" aria-live="polite">
-            The meanings changed since Claude answered. Ask again to use a suggestion for them.
+            You changed the meanings since Claude answered. Click Suggest meanings with Claude to
+            ask again.
           </p>
         {/if}
       {/if}

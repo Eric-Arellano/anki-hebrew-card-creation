@@ -123,23 +123,17 @@ function focus(element: HTMLElement) {
   {/if}
 {/snippet}
 
-{#snippet searching()}
-  <p class="text-sm text-neutral-400">Searching the deck…</p>
-{/snippet}
-
 <section aria-label="Already in the deck">
   {#if search !== undefined}
-    {#await search}
-      {@render searching()}
-    {:then notes}
-      {#if notes === undefined}
-        {@render searching()}
-      {:else if foundNone(notes)}
+    <!-- Silent while searching and while typing goes on, since Wiktionary's lookup below shows
+         the same wait. -->
+    {#await search then notes}
+      {#if notes !== undefined && foundNone(notes)}
         <!-- While editing, the note itself was found, so the word is in the deck after all. -->
         {#if editingNoteId === undefined}
           <p class="text-sm text-neutral-400">Not in the deck yet.</p>
         {/if}
-      {:else}
+      {:else if notes !== undefined}
         {@const found = notes.exactMatches.length > 0}
         <div class="space-y-3">
           {@render noteList(
@@ -151,7 +145,7 @@ function focus(element: HTMLElement) {
           <!-- Its own list, since nothing in the word itself says why תלמיד is here for למד. -->
           {@render noteList('Same root', notes.sameRootMatches, root)}
           {@render noteList(
-            found ? 'Related notes' : 'Related notes in your deck',
+            found ? 'Related words' : 'Related words in your deck',
             notes.relatedMatches,
           )}
           {#if confirming !== undefined}

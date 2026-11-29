@@ -181,10 +181,10 @@ describe('CardEditor', () => {
 
     test('lists the image after the inputs still blank', async () => {
       await renderConnectedEditor();
+      await typeInto(input('Hebrew word, without niqqud'), 'דג');
       expect(
         screen.getByText(
-          'Still needed: Hebrew word without niqqud, English meaning, part of speech, ' +
-            'Hebrew word with niqqud, image',
+          'Still needed: English meaning, part of speech, Hebrew word with niqqud, image',
         ),
       ).toBeTruthy();
     });

@@ -18,7 +18,7 @@ const FILENAME = 'pronunciation_he_דג.mp3';
 const mp3 = new File(['mp3 bytes'], FILENAME, { type: 'audio/mpeg' });
 const png = new File(['png'], 'image.png', { type: 'image/png' });
 const emptyTransfer = { items: [], files: [], types: [] };
-const NO_LISTENING_CARD = 'Without audio, this note gets no Listening card.';
+const NO_LISTENING_CARD = 'Without audio, Anki makes no Listening card for this word.';
 
 beforeEach(() => {
   stubImageDecoding();
@@ -103,6 +103,7 @@ describe('CardEditor', () => {
         Object.defineProperty(picker, 'files', { value: [mp3], configurable: true });
         await fireEvent.change(picker);
         expect(player()).not.toBeNull();
+        expect(audioWidget().queryByText('from Downloads')).toBeNull();
       });
     });
 

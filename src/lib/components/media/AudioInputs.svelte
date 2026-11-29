@@ -35,7 +35,7 @@ const BOXES = {
     label: 'Audio',
     spellingInput: INPUT_NAMES.word,
     // `{{Audio}}` is the whole Listening front, so the template makes no card without it.
-    whenBlank: 'Without audio, this note gets no Listening card.',
+    whenBlank: 'Without audio, Anki makes no Listening card for this word.',
   },
   verbPast: {
     label: 'Past audio',

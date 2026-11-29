@@ -25,10 +25,10 @@ let { checking }: { checking: Checking } = $props();
         class="size-4 animate-spin rounded-full border-2 border-neutral-600 border-t-violet-400"
         aria-hidden="true"
       ></span>
-      Claude is checking the note…
+      Claude is checking this word…
     </p>
   {:else if checking.kind === 'failed'}
-    <p class="text-red-400">Couldn't check the note: {checking.message}</p>
+    <p class="text-red-400">Claude couldn't check this word: {checking.message}</p>
   {:else if checking.findings.length === 0}
     <p class="text-neutral-400">Claude found no problems.</p>
   {:else}

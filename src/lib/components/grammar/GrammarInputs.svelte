@@ -60,7 +60,8 @@ function chooseInfinitive(pointed: string) {
       />
       {#if misspellsWord}
         <p class="text-sm text-amber-400" aria-live="polite">
-          Doesn't spell <bdi lang="he">{inputs.word.trim()}</bdi>, the word without niqqud.
+          The word with niqqud doesn't have the same letters as
+          <bdi lang="he">{inputs.word.trim()}</bdi>.
         </p>
       {/if}
     </div>

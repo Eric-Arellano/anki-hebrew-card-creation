@@ -69,7 +69,9 @@ describe('CardEditor', () => {
       await fillDagReady();
       await typeExample(1, { hebrew: 'הדג גדולה.', english: 'The fish is big.' });
       await pressCmdEnter();
-      expect(screen.getByText('Adding this note to the deck.')).toBeTruthy();
+      expect(
+        screen.getByText('Ready to add. Nothing goes into your deck until you click Add to deck.'),
+      ).toBeTruthy();
       expect(addRequests(requests)).toEqual([]);
       expect(checkRequests(requests)).toEqual([
         {
@@ -124,7 +126,7 @@ describe('CardEditor', () => {
         await fillDagReady();
         await pressCmdEnter();
         expect(
-          await screen.findByText("Couldn't check the note: Claude declined to answer."),
+          await screen.findByText("Claude couldn't check this word: Claude declined to answer."),
         ).toBeTruthy();
         await claudeAnswered();
         await fireEvent.click(screen.getByRole('button', { name: 'Add to deck' }));
@@ -139,7 +141,7 @@ describe('CardEditor', () => {
         const requests = await renderWithClaude({ check });
         await fillDagReady();
         await pressCmdEnter();
-        expect(screen.getByText('Claude is checking the note…')).toBeTruthy();
+        expect(screen.getByText('Claude is checking this word…')).toBeTruthy();
         const addToDeck = screen.getByRole('button', { name: 'Add to deck' }) as HTMLButtonElement;
         expect(addToDeck.disabled).toBe(true);
         await pressCmdEnter();
@@ -193,7 +195,9 @@ describe('CardEditor', () => {
       const requests = await renderWithClaude();
       await fillDagReady();
       await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
-      expect(screen.getByText('Adding this note to the deck.')).toBeTruthy();
+      expect(
+        screen.getByText('Ready to add. Nothing goes into your deck until you click Add to deck.'),
+      ).toBeTruthy();
       expect(screen.queryByRole('region', { name: "Claude's check" })).toBeNull();
       expect(addRequests(requests)).toEqual([]);
 
@@ -269,7 +273,11 @@ describe('CardEditor', () => {
         await fireEvent.click(checkOnly());
         await within(checkSection()).findByText(/should be גדול/);
         await pressCmdEnter();
-        expect(screen.getByText('Adding this note to the deck.')).toBeTruthy();
+        expect(
+          screen.getByText(
+            'Ready to add. Nothing goes into your deck until you click Add to deck.',
+          ),
+        ).toBeTruthy();
         expect(within(checkSection()).getByText(/should be גדול/)).toBeTruthy();
         await pressCmdEnter();
         await screen.findByText('Added to the deck.');
@@ -299,7 +307,7 @@ describe('CardEditor', () => {
       });
       await fillDagReady();
       await fireEvent.click(checkOnly());
-      await screen.findByText("Couldn't check the note: Claude declined to answer.");
+      await screen.findByText("Claude couldn't check this word: Claude declined to answer.");
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
       expect(checkRequests(requests)).toHaveLength(2);

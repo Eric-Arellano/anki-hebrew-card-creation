@@ -41,7 +41,7 @@ export async function _addNote(anki: AnkiClient, request: Request): Promise<Resp
       });
     } catch (cause) {
       if (cause instanceof AnkiRefusal && cause.reason === DUPLICATE_REFUSAL) {
-        error(409, 'Anki already has a note with this Hebrew.');
+        error(409, 'Your deck already has a word with this Hebrew.');
       }
       throw cause;
     }
