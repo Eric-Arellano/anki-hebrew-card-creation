@@ -13,6 +13,7 @@ let {
   suggested = [],
   offered = [],
   unoffered,
+  clearable = false,
 }: {
   legend: string;
   // Distinguishes this group's radios from any other group's on the page.
@@ -28,6 +29,9 @@ let {
   offered?: readonly T[];
   // What a loaded note holds that no option is, shown until the human chooses.
   unoffered?: string;
+  // Whether the human may clear a choice, as for a verb's preposition they find they don't know.
+  // It is still required to save.
+  clearable?: boolean;
 } = $props();
 
 const errorId = $props.id();
@@ -69,6 +73,16 @@ function labelOf(option: T | ''): string {
           {option.label}
         </label>
       {/each}
+      {#if clearable && value !== undefined}
+        <button
+          type="button"
+          class="text-sm"
+          aria-label="Clear {legend}"
+          onclick={() => (value = undefined)}
+        >
+          Clear
+        </button>
+      {/if}
       {#if shownUnoffered !== undefined}
         <UnofferedValue id={errorId} value={shownUnoffered} />
       {/if}

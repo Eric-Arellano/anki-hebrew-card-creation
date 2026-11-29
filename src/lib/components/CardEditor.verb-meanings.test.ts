@@ -123,6 +123,27 @@ describe('CardEditor', () => {
       ]);
     });
 
+    test('asks without a preposition the human cleared', async () => {
+      const requests = await renderConnectedEditor({
+        verbMeanings: () => Response.json(lishmorSplit),
+      });
+      await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
+      await fireEvent.click(screen.getByRole('radio', { name: 'אֶת' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Clear to help' }));
+      expect(chosenPreposition('to help')).toBeUndefined();
+      expect(screen.queryByRole('button', { name: 'Clear to help' })).toBeNull();
+      await clickSuggest();
+      expect(verbMeaningsRequests(requests).map(({ body }) => body)).toEqual([
+        {
+          word: 'לעזור',
+          pointed: 'לַעֲזֹר',
+          meanings: [{ english: 'to help' }],
+          dictionaryDefinitions: [],
+          dictionaryPrepositions: [],
+        },
+      ]);
+    });
+
     test('asks with the picked entry’s definitions and prepositions, before any meaning', async () => {
       const requests = await renderConnectedEditor({
         lookup: { match: 'exact', candidates: [chika], titleHasEntry: true, staleIndex: false },
