@@ -53,7 +53,7 @@ describe('CardEditor', () => {
       });
       await typeInto(input('Hebrew word, without niqqud'), 'בית');
       const check = screen.getByRole('region', { name: 'Already in the deck' });
-      expect(await within(check).findByText('Related notes in your deck')).toBeTruthy();
+      expect(await within(check).findByText('Related words in your deck')).toBeTruthy();
       expect(within(check).queryByText('Already in your deck: edit it instead?')).toBeNull();
     });
   });
@@ -124,7 +124,7 @@ describe('CardEditor', () => {
         kelevNote(),
       );
       const check = screen.getByRole('region', { name: 'Already in the deck' });
-      expect(await within(check).findByText('Related notes in your deck')).toBeTruthy();
+      expect(await within(check).findByText('Related words in your deck')).toBeTruthy();
       expect(
         within(check)
           .getAllByRole('listitem')

@@ -179,7 +179,7 @@ export async function renderConnectedEditor(
 ) {
   const requests = stubServer(replies);
   render(CardEditor, { note, claude });
-  await screen.findByText(/Connected to Anki/);
+  await screen.findByText('Connected to Anki');
   return requests;
 }
 
@@ -314,6 +314,21 @@ export async function claudeAnswered() {
 
 export async function pressCmdEnter() {
   await fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
+}
+
+/**
+ * Matches the element whose whole text, with its spaces collapsed, is `text`, for a message that
+ * sets Hebrew apart in a `<bdi>`, which the default matcher would read as a separate element.
+ */
+export function wholeText(text: string) {
+  function collapsed(element: Element) {
+    return element.textContent?.replace(/\s+/g, ' ').trim();
+  }
+  // The innermost such element, rather than every ancestor that holds it too.
+  return (_: string, element: Element | null) =>
+    element !== null &&
+    collapsed(element) === text &&
+    [...element.children].every((child) => collapsed(child) !== text);
 }
 
 /** The texts `element` is described by, in order, as a screen reader reads them after its name. */

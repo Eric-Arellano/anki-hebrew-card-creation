@@ -1,4 +1,8 @@
-import { decodeHtmlEntities, textToAnkiFieldHtml } from '#lib/anki/html.ts';
+import {
+  ankiFieldHtmlToTextarea,
+  decodeHtmlEntities,
+  textToAnkiFieldHtml,
+} from '#lib/anki/html.ts';
 
 /** An `Images` field's HTML, or a variant prompt's images, from the names Anki stored them under. */
 export function imagesToAnkiFieldHtml(filenames: readonly string[]): string {
@@ -51,4 +55,20 @@ export function soundsInAnkiField(value: string): string[] {
   return [...value.matchAll(/\[sound:([^\]]*)\]/g)].map(([, filename]) =>
     decodeHtmlEntities(filename ?? ''),
   );
+}
+
+/**
+ * The lines a field shows on a card, with each recording and image named by its file, for a
+ * reader who doesn't know HTML. A change in markup alone reads the same.
+ */
+export function ankiFieldAsLines(html: string): string[] {
+  const { text, images } = splitImages(html);
+  const lines = ankiFieldHtmlToTextarea(text)
+    .replace(/<\/?div\b[^>]*>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\[sound:([^\]]*)\]/g, '\nRecording: $1\n')
+    .split('\n')
+    .map((line) => decodeHtmlEntities(line).trim())
+    .filter((line) => line !== '');
+  return [...lines, ...images.map((image) => `Image: ${image}`)];
 }

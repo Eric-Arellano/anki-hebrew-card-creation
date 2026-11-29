@@ -93,7 +93,7 @@ function restoreThrough(index: number) {
       </div>
       {#if withoutWord.includes(index)}
         <p id="example-{index}-without-word" class="hint text-amber-400" aria-live="polite">
-          No form of <bdi lang="he">{word}</bdi>
+          This example doesn't use any form of <bdi lang="he">{word}</bdi>.
         </p>
       {/if}
     </div>

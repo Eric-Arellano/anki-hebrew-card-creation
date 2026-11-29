@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { FIELD_HELP } from '#lib/field-help.ts';
 import { loadedNote } from '#tests/real-notes.ts';
@@ -16,9 +16,11 @@ import {
   noteField,
   renderConnectedEditor,
   skipImage,
+  stubServer,
   typeExample,
   typeInto,
 } from './CardEditor.harness.ts';
+import CardEditor from './CardEditor.svelte';
 
 function imagesBox() {
   return screen.getByRole('group', { name: 'Images' });
@@ -238,14 +240,16 @@ describe('CardEditor', () => {
         await typeExample(1, { hebrew: 'הדג שוחה.', english: 'The fish swims.' });
         await fireEvent.click(screen.getByRole('button', { name: '+ Another example' }));
         await typeExample(2, { hebrew: 'החתול ישן.', english: 'The cat sleeps.' });
-        expect(screen.getByText(/No form of/).textContent?.trim()).toBe('No form of דג');
+        expect(screen.getByText(/any form of/).textContent?.trim()).toBe(
+          "This example doesn't use any form of דג.",
+        );
         expect(input('Example 2 in Hebrew').getAttribute('aria-describedby')).toBe(
-          screen.getByText(/No form of/).id,
+          screen.getByText(/any form of/).id,
         );
         expect(input('Example 1 in Hebrew').getAttribute('aria-describedby')).toBeNull();
 
         await typeInto(input('Example 2 in Hebrew'), 'הדג ישן.');
-        expect(screen.queryByText(/No form of/)).toBeNull();
+        expect(screen.queryByText(/any form of/)).toBeNull();
       });
 
       test('remove the row whose × is clicked, even the first', async () => {
@@ -304,6 +308,28 @@ describe('CardEditor', () => {
     test('focuses the word', async () => {
       await renderConnectedEditor();
       expect(document.activeElement).toBe(input('Hebrew word, without niqqud'));
+    });
+  });
+
+  describe('the Anki status', () => {
+    describe('when connected', () => {
+      test('shows only the dot, with the words as its tooltip', async () => {
+        await renderConnectedEditor();
+        expect(screen.getByText('Connected to Anki').parentElement?.title).toBe(
+          'Connected to Anki',
+        );
+        expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+      });
+    });
+
+    describe('with a problem', () => {
+      test('says it, and checks again on Check again', async () => {
+        const requests = stubServer({ status: { kind: 'error', message: 'Is Anki open?' } });
+        render(CardEditor, { claude: { kind: 'ready' } });
+        expect((await screen.findByRole('alert')).textContent).toBe('Is Anki open?');
+        await fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+        expect(requests.filter((request) => request.path === '/api/anki/status')).toHaveLength(2);
+      });
     });
   });
 

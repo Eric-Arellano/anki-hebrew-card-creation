@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { realField } from '#tests/real-notes.ts';
 import {
+  ankiFieldAsLines,
   imagesToAnkiFieldHtml,
   soundsInAnkiField,
   soundToAnkiField,
@@ -152,5 +153,32 @@ describe('soundsInAnkiField', () => {
 
   test('is empty for a blank field', () => {
     expect(soundsInAnkiField('')).toEqual([]);
+  });
+});
+
+describe('ankiFieldAsLines', () => {
+  test('splits lines at line breaks and divs, and drops other tags', () => {
+    expect(ankiFieldAsLines('<b>dog</b><br>hound<div>cur</div>')).toEqual(['dog', 'hound', 'cur']);
+  });
+
+  test('decodes entities', () => {
+    expect(ankiFieldAsLines('a &lt; b &amp; c')).toEqual(['a < b & c']);
+  });
+
+  test('names each image by its file, after the text', () => {
+    expect(ankiFieldAsLines(realField('דרך', 'Images'))).toEqual([
+      'Image: winding-dirt-road-italy-unsplash.jpg',
+      'Image: ff_49_istock-492601952_1000.jpg',
+    ]);
+  });
+
+  test('names each recording by its file', () => {
+    expect(ankiFieldAsLines(soundToAnkiField('pronunciation_he_דג.mp3'))).toEqual([
+      'Recording: pronunciation_he_דג.mp3',
+    ]);
+  });
+
+  test('is empty for a blank field', () => {
+    expect(ankiFieldAsLines('')).toEqual([]);
   });
 });

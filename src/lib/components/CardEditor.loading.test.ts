@@ -17,7 +17,7 @@ const kelev = loadedNote('כלב');
 
 // Its value sits in a `<bdi>` of its own.
 function unofferedText(value: string) {
-  const text = `The note has “${value}”, which isn't one of these. Choose one.`;
+  const text = `Anki has “${value}” here, which isn't one of these. Choose one.`;
   return (_: string, element: Element | null) =>
     element?.tagName === 'P' && element.textContent?.trim() === text;
 }

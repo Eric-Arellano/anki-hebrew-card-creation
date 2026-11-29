@@ -13,30 +13,22 @@ let {
 } = $props();
 </script>
 
-{#snippet recheck()}
-  <button type="button" class="text-sm" onclick={onrecheck} disabled={status === undefined}>
-    Check again
-  </button>
-{/snippet}
-
 {#if status !== undefined && problem !== undefined}
   <div
     class="flex basis-full items-center justify-between gap-4 rounded-lg bg-red-950/60 px-4 py-2"
   >
     <p role="alert">{problem}</p>
-    {@render recheck()}
+    <button type="button" class="text-sm" onclick={onrecheck}>Check again</button>
   </div>
+{:else if status === undefined}
+  <p class="flex items-center gap-2 text-sm text-neutral-400">
+    <span aria-hidden="true" class="size-2 rounded-full bg-neutral-500"></span>
+    Checking Anki…
+  </p>
 {:else}
-  <div class="flex items-center gap-2 text-sm text-neutral-400">
-    <span
-      aria-hidden="true"
-      class={['size-2 rounded-full', status === undefined ? 'bg-neutral-500' : 'bg-green-500']}
-    ></span>
-    {#if status === undefined}
-      <p>Checking Anki…</p>
-    {:else}
-      <p>Connected to Anki</p>
-    {/if}
-    {@render recheck()}
-  </div>
+  <!-- Only the dot, since it shows on every card and says nothing new once connected. -->
+  <p title="Connected to Anki" class="flex items-center">
+    <span aria-hidden="true" class="size-2 rounded-full bg-green-500"></span>
+    <span class="sr-only">Connected to Anki</span>
+  </p>
 {/if}

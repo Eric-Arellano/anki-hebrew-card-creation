@@ -5,5 +5,5 @@ let { id, value }: { id: string; value: string } = $props();
 <!-- `<bdi>`, since the value is whatever the note holds, which may be Hebrew, inside an English
      sentence. -->
 <p {id} class="basis-full text-sm text-red-400">
-  The note has “<bdi>{value}</bdi>”, which isn't one of these. Choose one.
+  Anki has “<bdi>{value}</bdi>” here, which isn't one of these. Choose one.
 </p>

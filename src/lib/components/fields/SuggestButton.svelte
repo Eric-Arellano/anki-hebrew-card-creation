@@ -53,7 +53,9 @@ async function ask() {
     if (JSON.stringify(request) !== asked) {
       asking = {
         kind: 'answered',
-        message: 'The word changed while Claude was answering, so nothing was filled in.',
+        message:
+          'You made changes while Claude was answering, so Claude filled in nothing. ' +
+          'Click Suggest with Claude to ask again.',
       };
       return;
     }
@@ -80,6 +82,7 @@ async function ask() {
 <div class="flex max-w-sm flex-col items-start gap-1 sm:items-end">
   <ClaudeButton
     label="Suggest with Claude"
+    title="Claude fills the blank hints and examples. Each one says Suggested until you edit it."
     busy={asking.kind === 'asking'}
     disabled={blocker !== undefined}
     describedBy="suggest-status"
@@ -94,8 +97,6 @@ async function ask() {
       <span class="text-red-400">Couldn't get suggestions: {asking.message}</span>
     {:else if asking.kind === 'answered'}
       {asking.message}
-    {:else}
-      Drafts the blank hints and examples. Each stays marked Suggested until you edit it.
     {/if}
   </p>
 </div>

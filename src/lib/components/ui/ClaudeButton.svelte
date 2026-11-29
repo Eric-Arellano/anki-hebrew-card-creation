@@ -3,12 +3,15 @@ import ClaudeCost from './ClaudeCost.svelte';
 
 let {
   label,
+  title,
   busy,
   disabled,
   describedBy,
   onclick,
 }: {
   label: string;
+  // What a click does, in a tooltip rather than on every card.
+  title: string;
   /** While Claude is answering, which also disables the button. */
   busy: boolean;
   disabled: boolean;
@@ -25,6 +28,7 @@ const costId = $props.id();
   class="inline-flex items-center gap-2 border-violet-700 bg-violet-950/40 text-violet-300 hover:bg-violet-900/50"
   disabled={disabled || busy}
   aria-busy={busy}
+  {title}
   aria-describedby="{costId} {describedBy}"
   {onclick}
 >

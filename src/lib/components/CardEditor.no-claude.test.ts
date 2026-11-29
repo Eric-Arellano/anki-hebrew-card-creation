@@ -55,7 +55,9 @@ describe('CardEditor', () => {
       await fillDag();
       await skipImage();
       await pressCmdEnter();
-      expect(screen.getByText('Adding this note to the deck.')).toBeTruthy();
+      expect(
+        screen.getByText('Ready to add. Nothing goes into your deck until you click Add to deck.'),
+      ).toBeTruthy();
       expect(screen.queryByRole('region', { name: "Claude's check" })).toBeNull();
 
       await pressCmdEnter();

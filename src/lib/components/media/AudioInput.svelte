@@ -172,6 +172,10 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
       <!-- biome-ignore lint/a11y/useMediaCaption: A pronunciation is one word, named beside it. -->
       <audio controls aria-label="Recording" {@attach showingAttachment(audio)}></audio>
       <span>{audio.filename}</span>
+      <!-- Said, since a download the human forgot about would otherwise attach unexplained. -->
+      {#if audio.kind === 'new' && audio.foundInDownloads}
+        <span class="hint">from Downloads</span>
+      {/if}
       <button
         type="button"
         class="h-6 w-6 p-0 leading-none"

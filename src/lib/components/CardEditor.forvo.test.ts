@@ -51,6 +51,7 @@ describe('CardEditor', () => {
         await fillDag();
         await skipImage();
         expect(await attachedName()).toBe(DAG);
+        expect(audioWidget().getByText('from Downloads')).toBeTruthy();
 
         expect(await addToDeck(requests)).toMatchObject({ fields: { Audio: `[sound:${DAG}]` } });
         expect(mediaRequests(requests)).toEqual([

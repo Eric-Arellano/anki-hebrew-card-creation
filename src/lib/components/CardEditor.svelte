@@ -14,7 +14,13 @@ import { type DictionaryCandidate, fetchDictionaryLookup } from '#lib/api/dictio
 import { errorMessage } from '#lib/api/http.ts';
 import { composeFields } from '#lib/card/compose.ts';
 import { filledMeanings } from '#lib/card/meanings.ts';
-import { type CardDraft, changedBeyondWord, emptyCardDraft, stillNeeded } from '#lib/card/draft.ts';
+import {
+  type CardDraft,
+  changedBeyondWord,
+  emptyCardDraft,
+  isUntouched,
+  stillNeeded,
+} from '#lib/card/draft.ts';
 import { examplesWithoutWord } from '#lib/card/checks/examples.ts';
 import { examplesToAnkiFieldHtml } from '#lib/card/examples.ts';
 import { attachmentsChange } from '#lib/card/changed-from.ts';
@@ -125,7 +131,9 @@ const sectionGroups = $derived(shownGroups.filter(({ group }) => group !== 'Gram
 const withVerbPast = $derived(holdsVerbPast(draft.inputs));
 const attachments = $derived(attachmentsToStore(draft.media, { shownFields, withVerbPast }));
 const ankiProblem = $derived(ankiStatus && ankiStatusProblem(ankiStatus));
+// An empty card would list every starred field, which the stars already mark.
 const stillNeededMessage = $derived.by(() => {
+  if (isUntouched(draft)) return 'Fill in the starred fields.';
   const needed = stillNeeded(draft);
   return needed.length === 0 ? undefined : `Still needed: ${needed.join(', ')}`;
 });

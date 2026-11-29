@@ -257,8 +257,8 @@ describe('CardEditor', () => {
         await fillVerb("hif'il", '', 'אמר');
         await choosePreposition('to say', 'אֶת');
         await typeInto(input('Past for “he”, with niqqud'), 'הִגִּיד');
-        expect(screen.getByText(/Doesn't spell/).textContent).toBe(
-          "Doesn't spell הִגִּיד, the past with niqqud.",
+        expect(screen.getByText(/doesn't have the same letters/).textContent).toBe(
+          "The past without niqqud doesn't have the same letters as הִגִּיד.",
         );
 
         await skipImage();
@@ -556,8 +556,8 @@ describe('CardEditor', () => {
           { ...bayit, fields: { ...bayit.fields, 'Part of speech': 'noun' } },
         );
         expect(input('Hebrew word, with niqqud').value).toBe('(ms) בַּיִת (mp)\u00a0בָּתִּים');
-        expect(screen.getByText(/Doesn't spell/).textContent?.trim()).toBe(
-          "Doesn't spell בית, the word without niqqud.",
+        expect(screen.getByText(/doesn't have the same letters/).textContent?.trim()).toBe(
+          "The word with niqqud doesn't have the same letters as בית.",
         );
       });
     });
@@ -565,7 +565,7 @@ describe('CardEditor', () => {
     describe('when it spells the word', () => {
       test('says nothing', async () => {
         await renderConnectedEditor({}, kelevNote());
-        expect(screen.queryByText(/Doesn't spell/)).toBeNull();
+        expect(screen.queryByText(/doesn't have the same letters/)).toBeNull();
       });
     });
 
@@ -575,7 +575,7 @@ describe('CardEditor', () => {
         await typeInto(input('Hebrew word, without niqqud'), 'דג');
         await choosePartOfSpeech('Other');
         await typeInto(input('Hebrew word, with niqqud'), 'דָּד');
-        expect(screen.getByText(/Doesn't spell/)).toBeTruthy();
+        expect(screen.getByText(/doesn't have the same letters/)).toBeTruthy();
       });
     });
   });

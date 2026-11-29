@@ -97,6 +97,11 @@ function withoutFoundAudio(start: Recordings, now: Recordings): Recordings {
   return { word: kept('word'), verbPast: kept('verbPast') };
 }
 
+/** Whether nothing has been typed, chosen or attached since `draft` was empty. */
+export function isUntouched(draft: CardDraft): boolean {
+  return isSameValue(draft, emptyCardDraft());
+}
+
 /** Whether `now` differs from `start`, the draft the editor began with, in more than its word. */
 export function changedBeyondWord(start: CardDraft, now: CardDraft): boolean {
   return !isSameValue(
