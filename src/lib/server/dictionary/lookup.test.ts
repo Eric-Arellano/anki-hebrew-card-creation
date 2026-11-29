@@ -226,6 +226,12 @@ describe('lookUp', () => {
       expect(candidate('עין', 'עַיִן')).toMatchObject({ noun: { plurals: ['עֵינַיִם'] } });
     });
 
+    test('gives both the plural and the dual of a noun with both', () => {
+      expect(candidate('כנף', 'כָּנָף')).toMatchObject({
+        noun: { plurals: ['כְּנָפוֹת', 'כְּנָפַיִם'] },
+      });
+    });
+
     test('gives a noun that is only plural no plural', () => {
       expect(candidate('מים', 'מַיִם')).toMatchObject({
         noun: { gender: { gender: 'm', pluralOnly: true }, plurals: [] },
