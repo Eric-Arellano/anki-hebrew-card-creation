@@ -77,16 +77,6 @@ word's spelling, to choose its infinitive and to tell Claude.*
 
 ## In Anki, by the human
 
-On the Listening card's Back Template, in Tools → Manage Note Types → Hebrew → Cards…, add the
-unpointed answer under the pointed one, inside `{{#Answer pointed}}`:
-
-```html
-{{#Answer pointed}}
-<div class="he pointed g-{{text:Gender}} pos-{{text:Part of speech}}" dir="rtl" lang="he">{{Answer pointed}}</div>
-<div class="he chunk g-{{text:Gender}} pos-{{text:Part of speech}}" dir="rtl" lang="he">{{Answer}}</div>
-{{/Answer pointed}}
-```
-
 After the PRs, re-save the 11 verbs still keyed by their past: אמר, כתב, ישב, דיבר, למד, עמד,
 חשב, קרא, בא, רצה, ראה (read through AnkiConnect, 2026-11-26). Only אמר has a `Part of speech`.
 Each becomes its infinitive, with a binyan, a preposition per meaning (Suggest meanings drafts the
