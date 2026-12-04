@@ -11,6 +11,9 @@ dependencies = [
     "anki==26.9.4",
 ]
 
+[project.scripts]
+sandbox = "hebrew_editor.sandbox.__main__:main"
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
