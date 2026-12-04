@@ -1,0 +1,162 @@
+import inspect
+import json
+import re
+from collections.abc import Callable
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import cast
+
+from anki.collection import Collection
+
+from hebrew_editor import ankiconnect
+from hebrew_editor.sandbox.collection import REPO_ROOT, seed_notes, starter_collection
+
+# A scenario is `tests/scenarios/<name>.json`. Its `notes` lists `notesInfo` fixtures in
+# `tests/fixtures/anki/`, whose notes join the starter deck's, and its `description` says what
+# state it reaches.
+SCENARIOS = REPO_ROOT / "tests" / "scenarios"
+
+# The allowlist. It is also spelled out in AGENTS.md, typed in `src/lib/server/anki/client.ts` and
+# enforced on Bash by `.claude/hooks/anki-guard.sh`: change all four together. An action missing
+# here is refused, as the guard would refuse it.
+ACTIONS: dict[str, Callable[..., object]] = {
+    "version": ankiconnect.version,
+    "deckNames": ankiconnect.deck_names,
+    "modelNames": ankiconnect.model_names,
+    "modelFieldNames": ankiconnect.model_field_names,
+    "modelFieldDescriptions": ankiconnect.model_field_descriptions,
+    "modelTemplates": ankiconnect.model_templates,
+    "modelStyling": ankiconnect.model_styling,
+    "findNotes": ankiconnect.find_notes,
+    "notesInfo": ankiconnect.notes_info,
+    "addNote": ankiconnect.add_note,
+    "updateNoteFields": ankiconnect.update_note_fields,
+    "storeMediaFile": ankiconnect.store_media_file,
+    "retrieveMediaFile": ankiconnect.retrieve_media_file,
+}
+
+
+def answer(collection: Collection, body: bytes) -> dict[str, object]:
+    """AnkiConnect's reply to a request, which reports any failure in `error`."""
+    try:
+        return {"result": _perform(collection, json.loads(body)), "error": None}
+    except Exception as error:
+        return {"result": None, "error": str(error)}
+
+
+def _perform(collection: Collection, request: object) -> object:
+    if not isinstance(request, dict):
+        raise ankiconnect.Refusal("the request must be a JSON object")
+    if request.get("version") != 6:
+        raise ankiconnect.Refusal("the sandbox speaks only version 6 of AnkiConnect")
+    action = request.get("action")
+    if action not in ACTIONS:
+        raise ankiconnect.Refusal(f"{action} is not on the allowlist in AGENTS.md")
+    params = request.get("params") or {}
+    if not isinstance(params, dict):
+        raise ankiconnect.Refusal("params must be an object")
+
+    perform = ACTIONS[action]
+    # Stricter than AnkiConnect, which ignores a param it doesn't know. That is what refuses
+    # `storeMediaFile`'s `url` and `path`.
+    try:
+        bound = inspect.signature(perform).bind(collection, **params)
+    except TypeError as error:
+        raise ankiconnect.Refusal(f"{action}: {error}") from None
+    return perform(*bound.args, **bound.kwargs)
+
+
+class Sandbox:
+    """A collection in a folder of its own, which a reset replaces."""
+
+    def __init__(self, scenario: str | None = None) -> None:
+        self._folder, self.collection = _open(scenario)
+
+    def reset(self, scenario: str | None = None) -> None:
+        # Opened first, so a scenario that fails to load leaves the sandbox as it was.
+        folder, collection = _open(scenario)
+        self.close()
+        self._folder, self.collection = folder, collection
+
+    def close(self) -> None:
+        self.collection.close()
+        self._folder.cleanup()
+
+
+def _open(scenario: str | None) -> tuple[TemporaryDirectory[str], Collection]:
+    folder = TemporaryDirectory(prefix="anki-sandbox-")
+    collection = starter_collection(Path(folder.name))
+    try:
+        if scenario is not None:
+            load_scenario(collection, scenario)
+    except Exception:
+        collection.close()
+        folder.cleanup()
+        raise
+    return folder, collection
+
+
+def load_scenario(collection: Collection, name: str) -> None:
+    if not re.fullmatch(r"[a-z0-9-]+", name):
+        raise ValueError(f"a scenario's name is lowercase words and dashes, not {name!r}")
+    path = SCENARIOS / f"{name}.json"
+    if not path.is_file():
+        raise ValueError(f"tests/scenarios/ has no scenario {name}")
+    scenario = json.loads(path.read_text())
+    if not isinstance(scenario, dict):
+        raise ValueError(f"scenario {name} is not a JSON object")
+    unknown_keys = scenario.keys() - {"description", "notes"}
+    if unknown_keys:
+        raise ValueError(f"scenario {name} has unknown keys {sorted(unknown_keys)}")
+    for fixture in scenario.get("notes", []):
+        seed_notes(collection, fixture)
+
+
+# Not `ThreadingHTTPServer`: one request at a time, because a collection is not safe to share
+# between threads.
+class SandboxServer(HTTPServer):
+    """AnkiConnect's protocol at `/`, and a reset to a scenario at `/sandbox/reset`."""
+
+    def __init__(self, sandbox: Sandbox, port: int = 0) -> None:
+        super().__init__(("127.0.0.1", port), _Handler)
+        self.sandbox = sandbox
+
+
+class _Handler(BaseHTTPRequestHandler):
+    @property
+    def _sandbox(self) -> Sandbox:
+        return cast(SandboxServer, self.server).sandbox
+
+    def do_POST(self) -> None:
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        match self.path:
+            case "/":
+                # AnkiConnect answers a refusal with a 200 too.
+                self._reply(HTTPStatus.OK, answer(self._sandbox.collection, body))
+            case "/sandbox/reset":
+                self._reset(body)
+            case _:
+                self._reply(HTTPStatus.NOT_FOUND, {"error": f"no route {self.path}"})
+
+    def _reset(self, body: bytes) -> None:
+        try:
+            request = json.loads(body or b"{}")
+            if not isinstance(request, dict):
+                raise ValueError("the body must be a JSON object")
+            scenario = request.get("scenario")
+            self._sandbox.reset(scenario)
+        # An `OSError` is a fixture the scenario names that isn't there.
+        except (ValueError, OSError) as error:
+            self._reply(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+            return
+        self._reply(HTTPStatus.OK, {"scenario": scenario})
+
+    def _reply(self, status: HTTPStatus, body: dict[str, object]) -> None:
+        encoded = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.end_headers()
+        self.wfile.write(encoded)
