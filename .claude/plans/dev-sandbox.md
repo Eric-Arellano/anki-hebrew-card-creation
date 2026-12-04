@@ -23,7 +23,18 @@ without my Anki. `screenshot-tests.md` needs it first.
   and no port of its own, so it can run beside my real Anki.
 - **`anki-addon.md` PR 6 already planned this toolchain**: uv, ruff, ty, pytest, and `anki`, so
   tests can open a real collection without the GUI. All five were approved for this plan on
-  2026-11-29.
+  2026-11-29, and `just` runs them since.
+- **The sandbox Anki exists, in `addon/`.** `anki` is pinned to 26.9.4, the version my Anki runs,
+  on Python 3.13, which Anki bundles. The wheel opens a collection on CI's Linux runner as on my
+  Mac. `just sandbox [scenario]` (or `uv run --project addon sandbox`) serves it on a free loopback
+  port, or `--port`, and prints its URL as the first line on stdout.
+- **The starter deck's note type sends new cards to Default.** Its templates' deck overrides name
+  the deck IDs of my collection, which the import replaces, so a card added after importing it
+  lands in Default. A learner's Anki does the same, so the sandbox shows it rather than hiding
+  it. Fixing the deck is outside this plan.
+- **The starter deck holds three of my notes under their own IDs** (כלב, גדול, ללכת). Seeding a
+  fixture of one replaces the starter deck's copy, since my Anki never holds two. Its note type
+  orders the fields differently from mine, so `notesInfo`'s `order` differs from the fixtures'.
 
 ## Decisions
 
@@ -37,7 +48,7 @@ without my Anki. `screenshot-tests.md` needs it first.
   unchanged. It implements only the allowlisted actions, so an action off the list fails here as
   it would at the guard. `storeMediaFile` takes only `data`, never a `url` or `path`, so the sandbox
   reaches nothing either.
-- **The handlers take a collection, not Anki's running app.** Inside Anki, `mw.col` will supply
+- **The handlers take a collection, not Anki's running app** (`hebrew_editor/ankiconnect.py`). Inside Anki, `mw.col` will supply
   the collection; here, a temporary one does. So `anki-addon.md`'s PR 6 reuses them, and only the
   AnkiConnect-shaped layer on top changes with the migration.
 - **The collection is the starter deck plus real notes.** A reset imports
@@ -48,8 +59,10 @@ without my Anki. `screenshot-tests.md` needs it first.
   edited in the sandbox.
 - **A scenario is a JSON file in `tests/scenarios/`**, naming the fixture notes to add and anything
   else about the state, such as Anki being unreachable or Claude's replies. Specs and
-  `npm run sandbox` pick one by name. A control endpoint of the sandbox's own, beside AnkiConnect's,
-  resets to a scenario.
+  `npm run sandbox` pick one by name. `POST /sandbox/reset` with `{"scenario": "<name>"}`, or `{}`
+  for the starter deck alone, starts over from it. A scenario holds a `description` and the
+  `notes` fixtures to seed, and `load_scenario` (`sandbox/server.py`) refuses a key it doesn't
+  know, so each new kind of state is a key added there.
 - **Claude is replayed from `tests/fixtures/claude/`**, because a real call costs money and never
   answers the same way twice. The sandbox also answers `POST /v1/messages`, in order, from a queue
   of recorded replies and error bodies with their status, which the scenario or the spec fills. An
@@ -72,36 +85,20 @@ without my Anki. `screenshot-tests.md` needs it first.
   costs nothing. The hard rules in `AGENTS.md` say so, and still bind my real Anki and the real API
   as written.
 
-## PR 1: The sandbox Anki
-
-- A Python project in `addon/`, where the add-on will grow, with uv, ruff, ty and pytest, and
-  `anki` pinned to the version my Anki runs.
-- A loopback HTTP server over a temporary collection: the allowlisted AnkiConnect actions, the
-  control endpoint, and the scenarios.
-- pytest:
-  - for a seeded fixture note, each action answers as the AnkiConnect reply saved in
-    `tests/fixtures/anki/` does, apart from the IDs and times seeding changes. That is what keeps
-    the sandbox honest about being AnkiConnect;
-  - an action off the list is refused, as is a `storeMediaFile` with a `url` or `path`;
-  - a reset discards a note added since.
-- CI runs ruff, ty and pytest, and `AGENTS.md`'s "Verifying a change" gains them.
-- **Open:** whether the `anki` wheel opens a collection on CI's Linux runner as it does on my Mac.
-  Check that first.
-
-## PR 2: Run the editor against the sandbox
+## PR 1: Run the editor against the sandbox
 
 - `SANDBOX_URL` in `src/env.ts`, refusing anything but loopback, read by
   `server/anki/connection.ts`, whose comment about card contents staying on this machine still
   holds. The dictionary's folder becomes a setting too, defaulting to `data/`.
-- `npm run sandbox [scenario]` (`scripts/sandbox.ts`): starts the sandbox on a free port, builds
-  the fixture index, makes a scratch Forvo folder, and starts `vite dev` against all three.
+- `npm run sandbox [scenario]` (`scripts/sandbox.ts`): starts the sandbox through
+  `uv run --project addon sandbox` and reads its URL, builds the fixture index, makes a scratch Forvo folder, and starts `vite dev` against all three.
 - The first scenarios, from the fixtures there are.
 - `AGENTS.md`: the hard rules on writes and on Claude name the sandbox as exempt, and
   `anki-guard.sh`'s header says why its port is outside the hook. The README gains
-  `npm run sandbox`.
+  `npm run sandbox`, and uv as what it needs.
 - A test that the setting refuses a non-loopback URL.
 
-## PR 3: Claude through the sandbox
+## PR 2: Claude through the sandbox
 
 - The replay endpoint and its queue. Under `SANDBOX_URL`, Claude's requests go there with the
   placeholder key, and `claudeAccess()` reports ready.
@@ -112,15 +109,15 @@ without my Anki. `screenshot-tests.md` needs it first.
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` for each PR, and ruff, ty and pytest from PR 1 on.
+- `npm run lint && npm run check && npm test` and `just lint && just check && just test` for each
+  PR.
 - With my real Anki open, `npm run sandbox` runs beside it. Add to deck and Save changes land in
   the sandbox, and a `findNotes` against my Anki doesn't find the note.
-- After a reset, the note added before it is gone.
 - In the sandbox, a Claude click answers with the recorded reply, and the Console shows no request.
 
 ## Relation to other plans
 
-- `screenshot-tests.md` runs against the sandbox, and starts after PR 2.
+- `screenshot-tests.md` runs against the sandbox, and starts after PR 1.
 - `anki-addon.md`: PR 4's pass-through forwards to the sandbox under `SANDBOX_URL`, and PR 6 reuses
   the handlers. The sandbox then serves the add-on's contract over HTTP, which is how `vite dev`
   reaches it in either place the editor might run, and PR 8 removes its AnkiConnect layer.
