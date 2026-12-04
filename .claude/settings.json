@@ -51,7 +51,22 @@
       "Bash(npm add:*)",
       "Bash(npm update:*)",
       "Bash(npm up:*)",
-      "Bash(npm uninstall:*)"
+      "Bash(npm uninstall:*)",
+
+      "Bash(uvx:*)",
+      "Bash(uv tool:*)",
+      "Bash(uv pip:*)",
+      "Bash(pip install:*)",
+      "Bash(pip3 install:*)",
+      "Bash(uv run *--with*)",
+      "Bash(uv add:*)",
+      "Bash(uv remove:*)",
+      "Bash(uv lock *--upgrade*)",
+      "Bash(uv lock *-U*)",
+      "Bash(uv lock *-P*)",
+      "Bash(uv sync *--upgrade*)",
+      "Bash(uv sync *-U*)",
+      "Bash(uv sync *-P*)"
     ],
 
     "allow": [
@@ -62,6 +77,16 @@
       "Bash(npm ls:*)",
       "Bash(npm view:*)",
       "Bash(npm audit)",
+
+      "Bash(just)",
+      "Bash(just lint)",
+      "Bash(just fmt)",
+      "Bash(just check)",
+      "Bash(just test:*)",
+      "Bash(just sync)",
+      "Bash(uv sync)",
+      "Bash(uv sync --locked)",
+      "Bash(uv tree:*)",
 
       "Bash(git status)",
       "Bash(git diff *)",
@@ -125,6 +150,7 @@
       "Bash(command -v *)",
       "Bash(node --version)",
       "Bash(npm --version)",
+      "Bash(uv --version)",
 
       "Read",
 
@@ -139,6 +165,9 @@
       "WebFetch(domain:biomejs.dev)",
       "WebFetch(domain:zod.dev)",
       "WebFetch(domain:nodejs.org)",
+      "WebFetch(domain:docs.python.org)",
+      "WebFetch(domain:docs.astral.sh)",
+      "WebFetch(domain:just.systems)",
       "WebFetch(domain:testing-library.com)",
       "WebFetch(domain:git.foosoft.net)",
       "WebFetch(domain:docs.claude.com)",

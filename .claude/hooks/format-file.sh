@@ -2,7 +2,7 @@
 # Formats the file Claude just edited, so formatting never shows up in review.
 #
 # Always exits 0. A formatter that fails or is not installed is not something Claude should stop
-# and fix mid-edit — `npm run lint` is what gates a change.
+# and fix mid-edit — `npm run lint` and ruff are what gate a change.
 
 set -uo pipefail
 
@@ -23,6 +23,10 @@ esac
 case $file in
   *.ts | *.js | *.svelte | *.json | *.css | *.html)
     "$PWD/node_modules/.bin/biome" check --write --no-errors-on-unmatched "$file"
+    ;;
+  *.py)
+    "$PWD/addon/.venv/bin/ruff" check --fix --quiet "$file"
+    "$PWD/addon/.venv/bin/ruff" format --quiet "$file"
     ;;
 esac
 

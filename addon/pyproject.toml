@@ -1,0 +1,47 @@
+[project]
+name = "hebrew-editor"
+version = "0.0.0"
+description = "The Python half of the Hebrew card editor: what works on an Anki collection."
+license = "MIT"
+# Anki 26.9 bundles Python 3.13, and the add-on will run inside it.
+requires-python = ">=3.13"
+dependencies = [
+    # The version my Anki runs, so the sandbox's searches, duplicate check and writes are the ones
+    # my collection gets. Bump it when Anki updates.
+    "anki==26.9.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=1.1.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.27,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle
+    "F",   # pyflakes
+    "I",   # import sorting
+    "UP",  # pyupgrade
+    "B",   # bugbear
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific
+    "PTH", # flake8-use-pathlib
+]
+
+[tool.pytest.ini_options]
+minversion = "9"
+addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
+testpaths = ["tests"]
+
+[tool.ty.environment]
+python-version = "3.13"

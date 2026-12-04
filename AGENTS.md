@@ -66,7 +66,8 @@ several plans.
 
 Run `npm run lint && npm run check && npm test` before saying a change works, however narrow the
 change. `svelte-kit sync` is inlined into `check` and `test` on purpose: it has to run first, and
-npm runs `prepare` only on install.
+npm runs `prepare` only on install. A change under `addon/` also needs
+`just lint && just check && just test`.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if
 something is failing or you skipped a step, say so. A test that fails and then passes unchanged
