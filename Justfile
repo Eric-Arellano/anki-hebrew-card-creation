@@ -1,0 +1,33 @@
+# Python only: TypeScript runs through the npm scripts in `package.json`. The recipes run in
+# `addon/`, from anywhere in the repo.
+
+set working-directory := "addon"
+
+# uv uses addon/.venv whatever virtualenv the shell has active, and warns about the one it ignores.
+export VIRTUAL_ENV := ""
+
+# List the recipes.
+default:
+    @just --list --unsorted
+
+# Install the Python project and its dev tools into addon/.venv.
+sync:
+    uv sync
+
+# Lint, and check formatting.
+lint:
+    uv run ruff check
+    uv run ruff format --check
+
+# Format, and apply every fix ruff can make.
+fmt:
+    uv run ruff format
+    uv run ruff check --fix
+
+# Typecheck.
+check:
+    uv run ty check
+
+# Run the tests. Arguments go to pytest, as in `just test -k notes_info -x`.
+test *args:
+    uv run pytest {{ args }}
