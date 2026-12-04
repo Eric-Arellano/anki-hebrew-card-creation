@@ -4,6 +4,7 @@ from unittest.mock import ANY
 
 import pytest
 from anki.collection import Collection
+from anki.notes import NoteId
 
 from hebrew_editor import ankiconnect
 from hebrew_editor.sandbox.collection import saved_notes, seed_notes
@@ -76,3 +77,92 @@ def test_retrieve_media_file_answers_a_files_bytes(collection: Collection) -> No
 
 def test_retrieve_media_file_answers_false_for_a_missing_file(collection: Collection) -> None:
     assert ankiconnect.retrieve_media_file(collection, "missing.txt") is False
+
+
+def a_new_note(**fields: str) -> ankiconnect.NewNote:
+    return {"deckName": "Hebrew", "modelName": "Hebrew", "fields": fields}
+
+
+def test_add_note_adds_a_note(collection: Collection) -> None:
+    note_id = ankiconnect.add_note(
+        collection, {**a_new_note(Word="דג", Meanings="fish"), "tags": ["animals food"]}
+    )
+
+    note = collection.get_note(NoteId(note_id))
+    assert (note["Word"], note["Meanings"], note.tags) == ("דג", "fish", ["animals", "food"])
+
+
+def test_add_note_skips_a_field_the_note_type_lacks(collection: Collection) -> None:
+    note_id = ankiconnect.add_note(collection, a_new_note(Word="דג", Hebrew="דג"))
+
+    assert collection.get_note(NoteId(note_id))["Word"] == "דג"
+
+
+def test_add_note_refuses_a_duplicate(collection: Collection) -> None:
+    with pytest.raises(
+        ankiconnect.Refusal, match=r"^cannot create note because it is a duplicate$"
+    ):
+        ankiconnect.add_note(collection, a_new_note(Word="כלב"))
+
+
+def test_add_note_adds_a_duplicate_when_allowed(collection: Collection) -> None:
+    ankiconnect.add_note(
+        collection, {**a_new_note(Word="כלב"), "options": {"allowDuplicate": True}}
+    )
+
+    assert len(collection.find_notes('"Word:כלב"')) == 2
+
+
+def test_add_note_refuses_an_empty_first_field(collection: Collection) -> None:
+    with pytest.raises(ankiconnect.Refusal, match=r"^cannot create note because it is empty$"):
+        ankiconnect.add_note(collection, a_new_note(Meanings="fish"))
+
+
+def test_add_note_refuses_a_missing_deck(collection: Collection) -> None:
+    with pytest.raises(ankiconnect.Refusal, match=r"^deck was not found: Spanish$"):
+        ankiconnect.add_note(collection, {**a_new_note(Word="דג"), "deckName": "Spanish"})
+
+
+def test_add_note_refuses_media(collection: Collection) -> None:
+    note = {**a_new_note(Word="דג"), "picture": [{"url": "https://example.com/dag.jpg"}]}
+
+    with pytest.raises(ankiconnect.Refusal, match=r"^the sandbox takes no picture in a note$"):
+        ankiconnect.add_note(collection, cast(ankiconnect.NewNote, note))
+    assert collection.find_notes('"Word:דג"') == []
+
+
+def test_update_note_fields_changes_only_the_fields_named(collection: Collection) -> None:
+    [note_id] = collection.find_notes('"Word:כלב"')
+    before = collection.get_note(note_id)
+
+    ankiconnect.update_note_fields(collection, {"id": note_id, "fields": {"Meanings": "hound"}})
+
+    after = collection.get_note(note_id)
+    assert dict(after.items()) == {**dict(before.items()), "Meanings": "hound"}
+
+
+def test_update_note_fields_refuses_a_missing_note(collection: Collection) -> None:
+    with pytest.raises(ankiconnect.Refusal, match=r"^Note was not found: 1$"):
+        ankiconnect.update_note_fields(collection, {"id": 1, "fields": {"Meanings": "hound"}})
+
+
+def test_store_media_file_keeps_different_bytes_under_a_new_name(collection: Collection) -> None:
+    first = ankiconnect.store_media_file(
+        collection, "dag.txt", base64.b64encode(b"fish").decode(), deleteExisting=False
+    )
+    second = ankiconnect.store_media_file(
+        collection, "dag.txt", base64.b64encode(b"carp").decode(), deleteExisting=False
+    )
+
+    assert first == "dag.txt"
+    assert second != first
+    assert ankiconnect.retrieve_media_file(collection, first) == base64.b64encode(b"fish").decode()
+
+
+def test_store_media_file_replaces_a_file_by_default(collection: Collection) -> None:
+    ankiconnect.store_media_file(collection, "dag.txt", base64.b64encode(b"fish").decode())
+
+    stored = ankiconnect.store_media_file(collection, "dag.txt", base64.b64encode(b"carp").decode())
+
+    assert stored == "dag.txt"
+    assert ankiconnect.retrieve_media_file(collection, stored) == base64.b64encode(b"carp").decode()
