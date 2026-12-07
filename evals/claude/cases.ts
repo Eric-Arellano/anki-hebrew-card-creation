@@ -729,6 +729,24 @@ export const SUGGEST_CASES: SuggestCase[] = [
   ]),
   word('ספר', 'סֵפֶר', 'noun', ['book'], [{ label: 'plural', form: 'סְפָרִים' }], SEFER_HOMOGRAPHS),
   word('עיר', 'עִיר', 'noun', ['city'], [{ label: 'plural', form: 'עָרִים' }]),
+  // A homograph pointed just like the word.
+  word(
+    'פרה',
+    'פָּרָה',
+    'noun',
+    ['cow'],
+    [{ label: 'plural', form: 'פָּרוֹת' }],
+    [
+      {
+        pointed: 'פָּרָה',
+        partOfSpeech: 'verb',
+        definitions: [
+          '(poetic, biblical) to bear fruit, be fruitful',
+          '(figuratively, biblical) to procreate, multiply, increase',
+        ],
+      },
+    ],
+  ),
   word('ילדה', 'יַלְדָּה', 'noun', ['girl', 'daughter'], [{ label: 'plural', form: 'יְלָדוֹת' }]),
   word('שמח', 'שָׂמֵחַ', 'adjective', ['happy, glad'], [{ label: 'feminine', form: 'שְׂמֵחָה' }]),
   word('כבר', 'כְּבָר', 'adverb', ['already']),

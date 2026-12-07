@@ -9,20 +9,33 @@ import type { DictionaryPaths } from '#lib/server/dictionary/paths.ts';
 export type Homograph = { pointed: string; partOfSpeech: PartOfSpeech; definitions: string[] };
 
 /**
- * The other words `word` could be read as without niqqud: the entries spelled `word` that
- * `pointed` doesn't read as. None when `pointed` is blank, since then nothing tells the note's own
- * entry apart.
+ * The other words `word` could be read as without niqqud: the entries spelled `word` other than
+ * the note's own. None when `pointed` is blank, since then nothing tells the note's own entry
+ * apart.
  */
-export function homographsOf(lookup: DictionaryLookup, word: string, pointed: string): Homograph[] {
+export function homographsOf(
+  lookup: DictionaryLookup,
+  word: string,
+  pointed: string,
+  partOfSpeech: PartOfSpeech,
+): Homograph[] {
   if (lookup.match !== 'exact' || pointed.trim() === '') return [];
   const key = toLookupKey(word);
+  // By its reading, since the note's niqqud may come from a source that points the word another
+  // way, and its own entry would then be listed as a word to tell it apart from. Two entries can
+  // share a reading, like פָּרָה, “cow” and “to be fruitful”, so the part of speech picks the
+  // note's own among them, unless none has it: the note may file the word under another part of
+  // speech than Wiktionary does.
+  const sameReading = lookup.candidates.filter((candidate) =>
+    readingsOf(candidate).some((own) => isSameReading(own, pointed)),
+  );
+  const samePartOfSpeech = sameReading.filter(
+    (candidate) => candidate.partOfSpeech === partOfSpeech,
+  );
+  const own = samePartOfSpeech.length > 0 ? samePartOfSpeech : sameReading;
   return lookup.candidates.flatMap((candidate) => {
     const spelled = readingSpelled(candidate, key);
-    // By its reading, since the note's niqqud may come from a source that points the word another
-    // way, and its own entry would then be listed as a word to tell it apart from.
-    if (spelled === undefined || readingsOf(candidate).some((own) => isSameReading(own, pointed))) {
-      return [];
-    }
+    if (spelled === undefined || own.includes(candidate)) return [];
     return [
       {
         pointed: spelled,
@@ -62,9 +75,10 @@ export function lookUpHomographs(
   paths: DictionaryPaths,
   word: string,
   pointed: string,
+  partOfSpeech: PartOfSpeech,
 ): Homograph[] {
   return withDictionary(paths, (db, staleIndex) =>
-    homographsOf(lookUp(db, word, staleIndex), word, pointed),
+    homographsOf(lookUp(db, word, staleIndex), word, pointed, partOfSpeech),
   );
 }
 
