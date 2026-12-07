@@ -26,6 +26,12 @@ describe('usageRanges', () => {
       ['each of several forms', 'רכבת אחת, שתי רכבות', ['רכבת', 'רכבות'], ['רכבת', 'רכבות']],
       ['a form inside another once', 'אני בבית ספר', ['בית', 'בית ספר'], ['בבית ספר']],
       ['ו inside a word as ktiv male would add it', 'קראתי סיפור', ['ספר'], ['סיפור']],
+      [
+        "א inside a word as a loanword's ktiv male writes it",
+        'בעיר יש הרבה פארקים.',
+        ['פַּרְקִים'],
+        ['פארקים'],
+      ],
     ])('finds %s', (_, text, forms, words) => {
       expect(used(text, { forms })).toEqual(words);
     });

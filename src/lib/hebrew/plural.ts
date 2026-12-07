@@ -63,7 +63,12 @@ function stems(singular: string, gender: Gender): string[] {
 // nothing the spelling shows, as in `כְּלִי טַיִס` → `כְּלֵי טַיִס`. Any other letter there is the stem
 // changing: the נ of `בַּת` → `בָּנוֹת`, the ה of `אֵם` → `אִמָּהוֹת`, the second ל of `צֵל` → `צְלָלִים`
 // and the א of `דֻּגְמָה` → `דֻּגְמָאוֹת`.
+//
+// A loanword's א for its “a”, inside the stem, may be missing from a plural Wiktionary points
+// without it: `פַּארְק` → `פַּרְקִים`.
 function addsOnlyAnEnding(pluralWord: string, stem: string): boolean {
-  const letters = [...stem].map((letter) => letter.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'));
+  const letters = [...stem].map((letter, index) =>
+    index > 0 && letter === 'א' ? 'א?' : letter.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'),
+  );
   return new RegExp(`^${letters.join('[וי]*')}[וי]*[םת]?$`).test(pluralWord);
 }

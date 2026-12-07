@@ -1,6 +1,6 @@
 // Where text uses a word. Only a warning, or bold the human can see, can rest on the answer: a
-// form no one listed goes unrecognized, like `שב` for `לשבת`, and ignoring ו and י inside a word
-// lets `סיפור` pass for `ספר`.
+// form no one listed goes unrecognized, like `שב` for `לשבת`, and ignoring ו, י and א inside a
+// word lets `סיפור` pass for `ספר`.
 import { withMedialLetters } from '#lib/hebrew/final-letters.ts';
 import { POINT_OR_CANTILLATION, toComparisonKey, toDefectiveKey } from '#lib/hebrew/normalize.ts';
 
@@ -29,8 +29,15 @@ function hebrewWords(text: string): Word[] {
   }));
 }
 
+// A loanword's ktiv male may write an א for its “a” that Wiktionary's pointed spelling of one of its
+// forms leaves out: `פארקים` for `פַּרְקִים`, the plural of `פַּארְק`. So an א inside a word is
+// ignored like a ו or י, at the cost of `כאן` passing for `כן`.
+function withoutInnerAlef(key: string): string {
+  return key.replace(/(?<=\S)א+(?=\S)/g, '');
+}
+
 function isSameWord(a: string, b: string): boolean {
-  return toDefectiveKey(a) === toDefectiveKey(b);
+  return withoutInnerAlef(toDefectiveKey(a)) === withoutInnerAlef(toDefectiveKey(b));
 }
 
 // Every way to read `word` as prefix letters and then the rest, from no prefix up: `ובבית` is

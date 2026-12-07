@@ -52,6 +52,12 @@ describe('irregularPlural', () => {
       });
     });
 
+    describe("that leaves out a loanword's א inside the stem", () => {
+      test('passes it', () => {
+        expect(irregularPlural({ singular: 'פַּארְק', plural: 'פַּרְקִים', gender: 'm' })).toBeUndefined();
+      });
+    });
+
     describe('of a singular with a direction control', () => {
       test('passes it', () => {
         expect(
