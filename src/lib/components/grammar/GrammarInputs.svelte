@@ -80,6 +80,7 @@ function chooseInfinitive(pointed: string) {
     <PluralHints
       noun={inputs.noun}
       pointed={inputs.wordPointed}
+      meanings={inputs.meanings}
       {edits}
       {shownFields}
       onuse={onedit}

@@ -1,9 +1,15 @@
 <script lang="ts">
 import { pluralHints } from '#lib/card/checks/plural-hints.ts';
+import type { Meaning } from '#lib/card/meanings.ts';
 import type { NounDraft } from '#lib/card/parts-of-speech/noun.ts';
 import { includesPointedText } from '#lib/hebrew/normalize.ts';
 import type { IrregularPlural } from '#lib/hebrew/plural.ts';
-import { type FieldKey, type FieldValues, VARIANT_ANSWERS } from '#lib/note-type.ts';
+import {
+  type FieldKey,
+  type FieldValues,
+  VARIANT_ANSWERS,
+  type VariantPrompt,
+} from '#lib/note-type.ts';
 
 const REASONS = {
   'masculine-with-ot': 'a masculine noun, but its plural ends in ־ות',
@@ -11,8 +17,9 @@ const REASONS = {
   'changed-stem': 'its plural changes the word itself',
 } satisfies Record<IrregularPlural, string>;
 
-// Each variant's answer field, and the number the editor's labels give it.
-const ANSWER_FIELDS = Object.values(VARIANT_ANSWERS).map((field, index) => ({
+// Each variant's fields, and the number the editor's labels give it.
+const VARIANT_FIELDS = Object.entries(VARIANT_ANSWERS).map(([prompt, field], index) => ({
+  prompt: prompt as VariantPrompt,
   field,
   number: index + 1,
 }));
@@ -20,26 +27,37 @@ const ANSWER_FIELDS = Object.values(VARIANT_ANSWERS).map((field, index) => ({
 let {
   noun,
   pointed,
+  meanings,
   edits,
   shownFields,
   onuse,
 }: {
   noun: NounDraft;
   pointed: string;
+  meanings: readonly Meaning[];
   edits: FieldValues;
   // A hidden variant is never offered.
   shownFields: readonly FieldKey[];
-  onuse: (field: FieldKey, answer: string) => void;
+  onuse: (field: FieldKey, value: string) => void;
 } = $props();
 
-const hints = $derived(pluralHints(noun, pointed));
+const hints = $derived(pluralHints(noun, pointed, meanings));
 const variants = $derived(
-  ANSWER_FIELDS.filter(({ field }) => shownFields.includes(field)).map((variant) => ({
+  VARIANT_FIELDS.filter(({ field }) => shownFields.includes(field)).map((variant) => ({
     ...variant,
     answer: edits[variant.field] ?? '',
   })),
 );
 const freeVariant = $derived(variants.find((variant) => variant.answer.trim() === ''));
+
+// A prompt the human already wrote stays.
+function use(answer: string, prompt: string) {
+  // Read before writing the answer, which makes the next variant the free one.
+  const variant = freeVariant;
+  if (variant === undefined) return;
+  if (prompt !== '' && (edits[variant.prompt] ?? '').trim() === '') onuse(variant.prompt, prompt);
+  onuse(variant.field, answer);
+}
 </script>
 
 {#each hints as hint (hint.plural)}
@@ -56,7 +74,7 @@ const freeVariant = $derived(variants.find((variant) => variant.answer.trim() ==
     {:else}
       <div class="flex flex-wrap gap-2">
         {#each hint.answers as answer (answer)}
-          <button type="button" class="text-sm" onclick={() => onuse(freeVariant.field, answer)}>
+          <button type="button" class="text-sm" onclick={() => use(answer, hint.prompt)}>
             Use <bdi lang="he" class="text-lg">{answer}</bdi> as Variant {freeVariant.number}
           </button>
         {/each}
