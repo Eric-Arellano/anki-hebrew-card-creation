@@ -19,6 +19,7 @@ const diber: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'verb',
   definitions: ['to speak (say words)'],
   roots: ['ד־ב־ר'],
+  alternatives: [],
   partOfSpeech: 'verb',
   verb: {
     binyan: "pi'el",
@@ -36,6 +37,7 @@ const kelev: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'noun',
   definitions: ['dog'],
   roots: [],
+  alternatives: [],
   partOfSpeech: 'noun',
   noun: { gender: undefined, plurals: [], feminineSingulars: [], femininePlurals: [] },
 };

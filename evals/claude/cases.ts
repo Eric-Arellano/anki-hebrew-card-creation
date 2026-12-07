@@ -729,7 +729,7 @@ export const SUGGEST_CASES: SuggestCase[] = [
   ]),
   word('ספר', 'סֵפֶר', 'noun', ['book'], [{ label: 'plural', form: 'סְפָרִים' }], SEFER_HOMOGRAPHS),
   word('עיר', 'עִיר', 'noun', ['city'], [{ label: 'plural', form: 'עָרִים' }]),
-  // A homograph pointed just like the word.
+  // A homograph pointed just like the word, and another word's alternative spelling.
   word(
     'פרה',
     'פָּרָה',
@@ -743,6 +743,15 @@ export const SUGGEST_CASES: SuggestCase[] = [
         definitions: [
           '(poetic, biblical) to bear fruit, be fruitful',
           '(figuratively, biblical) to procreate, multiply, increase',
+        ],
+      },
+      {
+        pointed: 'פֶּרֶה',
+        partOfSpeech: 'noun',
+        definitions: [
+          'wild ass (primarily Equus hemionus)',
+          '(Biblical, figuratively) someone living in the wild as an animal does',
+          '(as a modifier) wild, untamed',
         ],
       },
     ],

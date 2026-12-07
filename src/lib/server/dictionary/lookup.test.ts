@@ -54,6 +54,7 @@ describe('lookUp', () => {
             '(derogatory) scoundrel, bitch',
           ],
           roots: [],
+          alternatives: [],
           partOfSpeech: 'noun',
           noun: {
             gender: { gender: 'm', pluralOnly: false },
@@ -254,6 +255,7 @@ describe('lookUp', () => {
         wiktionaryPartOfSpeech: 'verb',
         definitions: ['to speak (say words)'],
         roots: ['ד־ב־ר'],
+        alternatives: [],
         partOfSpeech: 'verb',
         verb: {
           binyan: "pi'el",

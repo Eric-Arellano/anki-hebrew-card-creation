@@ -58,11 +58,34 @@ describe('homographsOf', () => {
             '(figuratively, biblical) to procreate, multiply, increase',
           ],
         },
+        expect.objectContaining({ pointed: 'פֶּרֶה' }),
       ]);
     });
 
     test('leaves out every such entry when none has the note’s part of speech', () => {
-      expect(homographsOf(lookupOf('פרה'), 'פרה', 'פָּרָה', 'other')).toEqual([]);
+      expect(
+        homographsOf(lookupOf('פרה'), 'פרה', 'פָּרָה', 'other').map(({ pointed }) => pointed),
+      ).toEqual(['פֶּרֶה']);
+    });
+  });
+
+  describe('when another entry has an alternative spelling like the note’s word', () => {
+    test('lists it by that spelling', () => {
+      expect(homographsOf(lookupOf('פרה'), 'פרה', 'פָּרָה', 'noun')).toContainEqual({
+        pointed: 'פֶּרֶה',
+        partOfSpeech: 'noun',
+        definitions: [
+          'wild ass (primarily Equus hemionus)',
+          '(Biblical, figuratively) someone living in the wild as an animal does',
+          '(as a modifier) wild, untamed',
+        ],
+      });
+    });
+
+    test('leaves it out when the note is pointed that way', () => {
+      expect(
+        homographsOf(lookupOf('פרה'), 'פרה', 'פֶּרֶה', 'noun').map(({ pointed }) => pointed),
+      ).toEqual(['פָּרָה', 'פָּרָה']);
     });
   });
 

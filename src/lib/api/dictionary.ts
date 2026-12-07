@@ -47,6 +47,8 @@ export type DictionaryCandidate = {
   definitions: string[];
   // Joined with maqafs.
   roots: string[];
+  // Other spellings of the same word, pointed.
+  alternatives: string[];
 } & (
   | { partOfSpeech: 'noun'; noun: DictionaryNoun }
   | { partOfSpeech: 'verb'; verb: DictionaryVerb }

@@ -26,6 +26,7 @@ describe('CardEditor', () => {
     wiktionaryPartOfSpeech: 'verb',
     definitions: ['to wait, wait for [with לְ־ ‘for’]'],
     roots: ['ח־כ־ה'],
+    alternatives: [],
     partOfSpeech: 'verb',
     verb: {
       binyan: "pi'el",
@@ -43,6 +44,7 @@ describe('CardEditor', () => {
     wiktionaryPartOfSpeech: 'adj',
     definitions: ['Israeli: of or pertaining to the State of Israel.'],
     roots: [],
+    alternatives: [],
     partOfSpeech: 'adjective',
     adjective: {
       feminineSingulars: ['יִשְׂרְאֵלִית'],

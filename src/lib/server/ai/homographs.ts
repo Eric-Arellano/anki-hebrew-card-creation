@@ -50,12 +50,14 @@ export function homographsOf(
 // finds `כַּלְבָּה` through its masculine. A verb's infinitive is, since the deck files a verb under
 // it, and its entry is titled with the past: `לפנות` is `לִפְנוֹת`, "to turn", or `לְפַנּוֹת`, "to
 // clear". Only by the source's own unpointed infinitive, as stripping the pointed one misspells
-// some (`source-forms.ts`).
+// some (`source-forms.ts`). So is another spelling of the same word: `פרה` is `פָּרָה`, "cow", or
+// `פֶּרֶה`, the biblical spelling of `פֶּרֶא`, "wild ass".
 function readingSpelled(candidate: DictionaryCandidate, key: string): string | undefined {
   if (candidate.pointed !== undefined && toLookupKey(candidate.title) === key) {
     return candidate.pointed;
   }
-  if (candidate.partOfSpeech !== 'verb') return undefined;
+  const alternative = candidate.alternatives.find((spelling) => toLookupKey(spelling) === key);
+  if (alternative !== undefined || candidate.partOfSpeech !== 'verb') return alternative;
   return candidate.verb.infinitives.find(
     ({ unpointed }) => unpointed !== undefined && toLookupKey(unpointed) === key,
   )?.pointed;
@@ -64,6 +66,7 @@ function readingSpelled(candidate: DictionaryCandidate, key: string): string | u
 function readingsOf(candidate: DictionaryCandidate): string[] {
   return [
     ...(candidate.pointed === undefined ? [] : [candidate.pointed]),
+    ...candidate.alternatives,
     ...(candidate.partOfSpeech === 'verb'
       ? candidate.verb.infinitives.map(({ pointed }) => pointed)
       : []),

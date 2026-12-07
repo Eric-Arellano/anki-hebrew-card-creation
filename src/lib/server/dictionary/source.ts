@@ -81,6 +81,8 @@ export type EntryFacts = {
   femininePlurals: string[];
   // On a feminine noun, the masculine it is the counterpart of.
   masculines: string[];
+  // Other spellings of the same word, like the biblical `פֶּרֶה` for `פֶּרֶא`.
+  alternatives: string[];
   infinitives: DictionaryInfinitive[];
   // A verb's, for “he”. Its past is the entry's `pointed`.
   presents: string[];
@@ -149,6 +151,7 @@ export function readEntry(json: unknown): SourceEntry | undefined {
       masculinePlurals: pointedFormsTagged(headForms, ['masculine', 'plural']),
       femininePlurals: pointedFormsTagged(headForms, ['feminine', 'plural']),
       masculines: pointedFormsTagged(headForms, ['masculine']),
+      alternatives: pointedFormsTagged(headForms, ['alternative']),
       infinitives: infinitives(forms),
       presents: pointedFormsTagged(conjugationForms, ['masculine', 'present', 'singular']),
       futures: pointedFormsTagged(conjugationForms, [
