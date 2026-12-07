@@ -511,7 +511,24 @@ describe('CardEditor', () => {
       await fireEvent.click(within(hint).getByRole('button', { name: /as Variant 2/ }));
 
       expect(noteField('Variant 2: Hebrew answer, with niqqud').value).toBe('שֻׁלְחָנוֹת טוֹבִים');
+      expect(noteField('Variant 2: English prompt').value).toBe('good tables');
       expect(hint.textContent).toContain('Variant 2 has it.');
+    });
+
+    describe('when the free variant already has a prompt', () => {
+      test('keeps the prompt', async () => {
+        await renderConnectedEditor();
+        await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
+        await chooseNoun('Masculine');
+        await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
+        await typeInto(noteField('Variant 1: English prompt'), 'tables');
+
+        const hint = screen.getByRole('region', { name: 'Irregular plural' });
+        await fireEvent.click(within(hint).getByRole('button', { name: /as Variant 1/ }));
+
+        expect(noteField('Variant 1: Hebrew answer, with niqqud').value).toBe('שֻׁלְחָנוֹת טוֹבִים');
+        expect(noteField('Variant 1: English prompt').value).toBe('tables');
+      });
     });
 
     describe('once both variants hold other answers', () => {
