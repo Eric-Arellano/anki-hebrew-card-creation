@@ -47,6 +47,11 @@ export type DictionaryCandidate = {
   definitions: string[];
   // Joined with maqafs.
   roots: string[];
+  // Other spellings of the same word, pointed.
+  alternatives: string[];
+  // Wiktionary's, when the page has more than one etymology. Entries on a page under one
+  // etymology are one word, though their parts of speech differ.
+  etymologyNumber?: string;
 } & (
   | { partOfSpeech: 'noun'; noun: DictionaryNoun }
   | { partOfSpeech: 'verb'; verb: DictionaryVerb }

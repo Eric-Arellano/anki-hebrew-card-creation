@@ -50,6 +50,7 @@ export const kelevEntry: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'noun',
   definitions: ['dog', '(derogatory) scoundrel, bitch'],
   roots: [],
+  alternatives: [],
   partOfSpeech: 'noun',
   noun: {
     gender: { gender: 'm', pluralOnly: false },
