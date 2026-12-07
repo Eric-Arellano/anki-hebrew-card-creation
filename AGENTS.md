@@ -20,10 +20,6 @@ those two facts.
   which only read. Nothing here deletes a note, and a note is written only when I click Add to deck
   or Save changes. `.claude/hooks/anki-guard.sh` enforces this list on `curl`, and
   `server/anki/client.ts` holds the app's part of it, so a change to it changes them too.
-- **Simulate scheduling on a copy of my collection, never on the live files.** To fit FSRS or
-  simulate a workload, copy the profile's `collection.anki2` and `collection.anki2-wal` into a
-  temporary folder, and open the copy with the `anki` package from `addon/`. Opening a collection
-  can write to it.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
   and Save changes edits one.
