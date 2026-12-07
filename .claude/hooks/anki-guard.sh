@@ -2,8 +2,8 @@
 # Guards Bash commands that reach AnkiConnect (port 8765), which talks to the human's real
 # collection. Enforces the allowlist in AGENTS.md: read-only actions pass through to the normal
 # permission flow, `storeMediaFile` prompts, and every other action is denied, `addNote` and
-# `updateNoteFields` included: only the app's buttons send them. The app's own copy of the list is
-# `src/lib/server/anki/client.ts`: change all three together.
+# `updateNoteFields` included: only the app's buttons send them. The app's own copy of its part of
+# the list is `src/lib/server/anki/client.ts`: change all three together.
 #
 # *Rejected: an `ask` rule on `Bash(curl *:8765*)`, because it prompted on every read-only query
 # and never covered a request sent any way other than curl.*
@@ -41,6 +41,9 @@ prompt_reason=''
 for action in $actions; do
   case $action in
     version | deckNames | modelNames | modelFieldNames | modelFieldDescriptions | modelTemplates | modelStyling | findNotes | retrieveMediaFile | notesInfo) ;;
+    # Reads of how cards are scheduled, for curl. The app never sends them, so client.ts lacks them.
+    # *Rejected: `cardReviews`, because it creates the deck it names when there is none.*
+    getDeckConfig | findCards | cardsInfo | getReviewsOfCards) ;;
     storeMediaFile) prompt_reason='AnkiConnect storeMediaFile writes a file into your Anki media folder' ;;
     addNote) decide deny 'AnkiConnect addNote adds a note, which only Add to deck in the app may do' ;;
     updateNoteFields) decide deny 'AnkiConnect updateNoteFields edits a note, which only Save changes in the app may do' ;;
