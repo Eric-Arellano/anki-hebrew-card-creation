@@ -136,5 +136,5 @@ async function writeEntries(db: DatabaseSync, source: string): Promise<BuildSumm
 
 // A page with one etymology numbers none, so all its entries share the section without one.
 function sectionOf(entry: SourceEntry): string {
-  return `${entry.word}\n${entry.etymologyNumber ?? ''}`;
+  return `${entry.word}\n${entry.facts.etymologyNumber ?? ''}`;
 }

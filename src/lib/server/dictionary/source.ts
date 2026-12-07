@@ -83,6 +83,8 @@ export type EntryFacts = {
   masculines: string[];
   // Other spellings of the same word, like the biblical `פֶּרֶה` for `פֶּרֶא`.
   alternatives: string[];
+  // A page with one etymology numbers none.
+  etymologyNumber?: string;
   infinitives: DictionaryInfinitive[];
   // A verb's, for “he”. Its past is the entry's `pointed`.
   presents: string[];
@@ -97,7 +99,6 @@ export type EntryFacts = {
 export type SourceEntry = {
   word: string;
   pos: string;
-  etymologyNumber: string | undefined;
   pointed: string | undefined;
   // Not a form of another entry, and with a meaning of its own.
   isLemma: boolean;
@@ -135,7 +136,6 @@ export function readEntry(json: unknown): SourceEntry | undefined {
   return {
     word: line.word,
     pos: line.pos,
-    etymologyNumber: line.etymology_number?.toString(),
     pointed: pointedSpelling(canonical, line.word),
     isLemma: !isFormEntry(line.head_templates) && glosses.length > 0,
     facts: {
@@ -152,6 +152,7 @@ export function readEntry(json: unknown): SourceEntry | undefined {
       femininePlurals: pointedFormsTagged(headForms, ['feminine', 'plural']),
       masculines: pointedFormsTagged(headForms, ['masculine']),
       alternatives: pointedFormsTagged(headForms, ['alternative']),
+      etymologyNumber: line.etymology_number?.toString(),
       infinitives: infinitives(forms),
       presents: pointedFormsTagged(conjugationForms, ['masculine', 'present', 'singular']),
       futures: pointedFormsTagged(conjugationForms, [

@@ -55,6 +55,7 @@ describe('lookUp', () => {
           ],
           roots: [],
           alternatives: [],
+          etymologyNumber: '1.1',
           partOfSpeech: 'noun',
           noun: {
             gender: { gender: 'm', pluralOnly: false },

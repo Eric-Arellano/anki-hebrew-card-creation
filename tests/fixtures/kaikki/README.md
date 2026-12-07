@@ -1,6 +1,6 @@
 # Dictionary fixtures
 
-`hebrew.jsonl` is 75 lines copied unchanged, in their original order, from kaikki.org's
+`hebrew.jsonl` is 78 lines copied unchanged, in their original order, from kaikki.org's
 [Hebrew extract](https://kaikki.org/dictionary/Hebrew/) of English Wiktionary
 (`kaikki.org-dictionary-Hebrew.jsonl`, extracted on 2026-10-25 from the 2026-10-01 dump). Because it
 has the real file's format, the index can be built from it as if it were the real file.
@@ -9,7 +9,8 @@ It holds every entry with these titles, except where a word is given:
 
 - ספר: homographs across nouns and verbs, with defective spellings among them.
 - פרה: a noun, “cow”, and a verb, “to be fruitful”, pointed alike. פרא: “wild ass”, whose
-  alternative spelling פֶּרֶה is spelled פרה too.
+  alternative spelling פֶּרֶה is spelled פרה too. תדיר: an adjective and an adverb, pointed alike,
+  under one etymology. חום (only חֹם, “heat”): an alternative spelling that only leaves out a ו.
 - אב, שנה, עיר and ערים, שולחן and שולחנות, עין and עיניים (only עַיִן, “eye”): irregular plurals
   and a dual, each with the form-of entry for that plural where Wiktionary has one.
 - כנף: a noun with both a plural and a dual.

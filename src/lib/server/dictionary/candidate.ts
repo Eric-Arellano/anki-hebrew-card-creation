@@ -19,6 +19,7 @@ function toCandidate(db: DatabaseSync, lemma: Entry): DictionaryCandidate {
     definitions: facts.glosses,
     roots: facts.roots,
     alternatives: facts.alternatives,
+    ...(facts.etymologyNumber === undefined ? {} : { etymologyNumber: facts.etymologyNumber }),
   };
   const partOfSpeech = partOfSpeechOf(lemma.pos);
   switch (partOfSpeech) {

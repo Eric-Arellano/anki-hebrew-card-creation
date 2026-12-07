@@ -69,6 +69,29 @@ describe('homographsOf', () => {
     });
   });
 
+  describe('when the note’s own word has another part of speech pointed alike', () => {
+    test('leaves it out', () => {
+      expect(lookupOf('תדיר').candidates.map(({ partOfSpeech }) => partOfSpeech)).toEqual([
+        'adverb',
+        'adjective',
+      ]);
+      expect(homographsOf(lookupOf('תדיר'), 'תדיר', 'תָּדִיר', 'adjective')).toEqual([]);
+    });
+  });
+
+  describe('when another word of another part of speech is pointed alike', () => {
+    test.each([
+      ['שנה', 'שָׁנָה', 'noun', 'verb'],
+      ['אב', 'אָב', 'noun', 'other'],
+    ] as const)('lists it, for %s', (word, pointed, partOfSpeech, other) => {
+      expect(
+        homographsOf(lookupOf(word), word, pointed, partOfSpeech).filter(
+          (homograph) => homograph.pointed === pointed,
+        ),
+      ).toEqual([expect.objectContaining({ partOfSpeech: other })]);
+    });
+  });
+
   describe('when another entry has an alternative spelling like the note’s word', () => {
     test('lists it by that spelling', () => {
       expect(homographsOf(lookupOf('פרה'), 'פרה', 'פָּרָה', 'noun')).toContainEqual({
@@ -80,6 +103,11 @@ describe('homographsOf', () => {
           '(as a modifier) wild, untamed',
         ],
       });
+    });
+
+    test('leaves it out when the spelling only leaves out a ו or י', () => {
+      expect(lookupOf('חם').candidates.map(({ pointed }) => pointed)).toEqual(['חֹם']);
+      expect(homographsOf(lookupOf('חם'), 'חם', 'חַם', 'adjective')).toEqual([]);
     });
 
     test('leaves it out when the note is pointed that way', () => {
