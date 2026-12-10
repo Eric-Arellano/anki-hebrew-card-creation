@@ -1,0 +1,65 @@
+.card {
+    font-family: arial;
+    font-size: 20px;
+    text-align: center;
+    color: black;
+    background-color: white;
+}
+
+.hw      { font-size: 2em; }
+.pointed { font-size: 1.8em; }
+.chunk   { font-size: 1.2em; }
+.defs    { margin-bottom: .4em; }
+.small   { font-size: .8em; opacity: .75; }
+.context { font-size: .8em; opacity: .7; margin: .4em 0; }
+.prompt  { font-weight: 600; margin: .6em 0; }
+.forms   { font-size: .9em; margin: .5em 0; }
+.meta    { font-size: .75em; opacity: .7; }
+
+/* Each example line takes its direction from its first letter,
+   so Hebrew sentences keep their punctuation on the correct side. */
+.examples, .examples div, .notes, .notes div, .context { unicode-bidi: plaintext; }
+
+/* Gender colour, used on answer sides only */
+.g-m  { color: #2563eb; }
+.g-f  { color: #db2777; }
+.g-mf { color: #7c3aed; }
+.nightMode .g-m,  .night_mode .g-m  { color: #7aa2ff; }
+.nightMode .g-f,  .night_mode .g-f  { color: #ff7ab6; }
+.nightMode .g-mf, .night_mode .g-mf { color: #b79bff; }
+
+.examples br,  .examples .sep { display: none; }
+.examples bdi[lang="he"] { display: block; margin-top: 0.6em; font-size: 1.15em; }
+.examples [lang="en"] { display: block; font-size: 0.8em; color: #999; }
+
+.prep {
+  display: inline-block;
+  margin-inline-start: 0.35em;
+  padding: 0 0.55em;
+  border: 1.5px solid #a66f00;
+  border-radius: 999px;
+  background: #fdf3dc;
+  color: #7a5200;
+  font-size: 0.95em;
+  line-height: 1.45;
+}
+.nightMode .prep { border-color: #e0b44c; background: #3a2f15; color: #f0cc76; }
+.quiz .prep { border-style: dashed; background: transparent; }
+.quiz .prep bdi { display: none; }
+.quiz .prep::before { content: "?"; font-weight: 600; }
+.revealed .quiz .prep { border-style: solid; background: #fdf3dc; }
+.nightMode .revealed .quiz .prep { background: #3a2f15; }
+.revealed .quiz .prep bdi { display: inline; }
+.revealed .quiz .prep::before { content: none; }
+
+.chunk.pos-verb, .chunk.pos-adjective, .chunk.pos-adverb,
+.chunk.pos-preposition, .chunk.pos-phrase, .chunk.pos-other { display: none; }
+
+.answer-shape {
+  font-size: 0.8em;
+  opacity: 0.6;
+  margin: 0.6em 0 0.3em;
+}
+.answer-shape.pos-noun::after { content: "type the noun + the form of טוב that agrees with it"; }
+.answer-shape.pos-verb::after { content: "type the infinitive + its past for he"; }
+.answer-shape.pos-verb[data-binyan="pu'al"]::after, .answer-shape.pos-verb[data-binyan="huf'al"]::after { content: "type its past for he"; }
