@@ -15,10 +15,12 @@ those two facts.
 - **Call only the allowlisted AnkiConnect actions**: `version`, `deckNames`, `modelNames`,
   `modelFieldNames`, `modelFieldDescriptions`, `modelTemplates`, `modelStyling`, `findNotes`,
   `notesInfo`, `retrieveMediaFile`, and `storeMediaFile` — from code and from `curl` alike — and `addNote` and
-  `updateNoteFields` from the app's buttons alone, never from `curl`. Nothing here deletes a note,
-  and a note is written only when I click Add to deck or Save changes. `server/anki/client.ts`,
-  `.claude/hooks/anki-guard.sh` and the sandbox's `addon/src/hebrew_editor/sandbox/server.py`
-  enforce this list, so a change to it changes all four.
+  `updateNoteFields` from the app's buttons alone, never from `curl`. To review my scheduling,
+  `curl` alone may also call `getDeckConfig`, `findCards`, `cardsInfo` and `getReviewsOfCards`,
+  which only read. Nothing here deletes a note, and a note is written only when I click Add to deck
+  or Save changes. `.claude/hooks/anki-guard.sh` enforces this list on `curl`, and
+  `server/anki/client.ts` holds the app's part of it, as the sandbox's
+  `addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
   and Save changes edits one.

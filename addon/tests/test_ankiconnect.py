@@ -1,4 +1,5 @@
 import base64
+import unicodedata
 from typing import cast
 from unittest.mock import ANY
 
@@ -71,6 +72,20 @@ def test_retrieve_media_file_answers_a_files_bytes(collection: Collection) -> No
     filename = collection.media.write_data("note.txt", b"shalom")
 
     assert ankiconnect.retrieve_media_file(collection, filename) == base64.b64encode(
+        b"shalom"
+    ).decode("ascii")
+
+
+def test_retrieve_media_file_finds_a_file_named_in_another_unicode_form(
+    collection: Collection,
+) -> None:
+    # The shin dot before the qamats, which NFC puts after it. Anki stores the name in NFC. Only on
+    # Linux, as CI runs, does a name in another form miss the file: macOS finds it either way.
+    unnormalized = "\u05e9\u05c1\u05b8\u05dc\u05d5\u05b9\u05dd.txt"
+    assert unicodedata.normalize("NFC", unnormalized) != unnormalized
+    collection.media.write_data(unnormalized, b"shalom")
+
+    assert ankiconnect.retrieve_media_file(collection, unnormalized) == base64.b64encode(
         b"shalom"
     ).decode("ascii")
 

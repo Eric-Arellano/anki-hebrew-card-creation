@@ -91,6 +91,8 @@ describe('usageRanges', () => {
       ['a last נ dropped into a ת', 'נתתי לו ספר', 'נ־ת־ן', ['נתתי']],
       ['a first and a last נ both dropped', 'אפשר לתת לו', 'נ־ת־ן', ['לתת']],
       ['“and when” before a dropped first letter', 'וכשאלך הביתה', 'ה־ל־ך', ['וכשאלך']],
+      ['a command that dropped its first letter', 'תן לילד לשחק!', 'נ־ת־ן', ['תן']],
+      ['a plural command that dropped its first letter', 'קחו את הספרים', 'ל־ק־ח', ['קחו']],
     ])('finds %s', (_, text, root, words) => {
       expect(used(text, { forms: [], root })).toEqual(words);
     });
@@ -107,7 +109,10 @@ describe('usageRanges', () => {
       ['a ו after a dropped first י', 'זאת תשובה טובה', 'י־ש־ב'],
       ['a prefix letter other than ו, ש or כש before a verb', 'זה בשבילך', 'ה־ל־ך'],
       ['a ש with nothing for a dropped first letter', 'הספר שלך', 'ה־ל־ך'],
-      ['a command that dropped its first letter', 'זה לך', 'ה־ל־ך'],
+      ['a command spelled like “to you”', 'זה לך', 'ה־ל־ך'],
+      ['a command spelled like “they came back”', 'הם שבו הביתה', 'י־ש־ב'],
+      ['a prefix letter before a command', 'ורד אדום', 'י־ר־ד'],
+      ['a command’s letters inside a longer word', 'תנאי', 'נ־ת־ן'],
     ])('misses %s', (_, text, root) => {
       expect(used(text, { forms: [], root })).toEqual([]);
     });

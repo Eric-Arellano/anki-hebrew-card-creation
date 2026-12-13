@@ -3,7 +3,7 @@
 // ever reaches the filesystem.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ForvoDownload, ForvoDownloads } from '#lib/api/forvo.ts';
+import type { ForvoDownload, ForvoListing } from '#lib/api/forvo.ts';
 import { toComparisonKey } from '#lib/hebrew/normalize.ts';
 
 // Forvo names a download `pronunciation_he_<word>.mp3`, with `_` for each space, and a browser
@@ -45,7 +45,7 @@ async function forvoFilenamesIn(directory: string): Promise<Listing> {
 }
 
 /** The downloads of `word` in `directory`, in name order. */
-export async function findForvoDownloads(directory: string, word: string): Promise<ForvoDownloads> {
+export async function findForvoDownloads(directory: string, word: string): Promise<ForvoListing> {
   const listing = await forvoFilenamesIn(directory);
   if (listing.kind === 'unreadable') return listing;
   return {

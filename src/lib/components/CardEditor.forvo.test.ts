@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { ForvoDownload, ForvoDownloads } from '#lib/api/forvo.ts';
+import type { ForvoDownload, ForvoDownloads, ForvoListing } from '#lib/api/forvo.ts';
 import {
   addToDeck,
   choosePreposition,
@@ -13,12 +13,15 @@ import {
   renderConnectedEditor,
   skipImage,
   typeInto,
+  wholeText,
 } from './CardEditor.harness.ts';
 
 const DAG = 'pronunciation_he_דג.mp3';
 const DAG_AGAIN = 'pronunciation_he_דג (1).mp3';
 const dag: ForvoDownload = { filename: DAG, storeAs: DAG };
 const dagAgain: ForvoDownload = { filename: DAG_AGAIN, storeAs: DAG };
+
+const SEFER = 'pronunciation_he_ספר.mp3';
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:recording');
@@ -27,7 +30,7 @@ beforeEach(() => {
 
 /** Downloads that hold `downloads` for דג, and nothing for any other word. */
 function downloadsOfDag(downloads: () => ForvoDownload[]) {
-  return (word: string): ForvoDownloads => ({
+  return (word: string): ForvoListing => ({
     kind: 'found',
     downloads: word === 'דג' ? downloads() : [],
   });
@@ -79,6 +82,58 @@ describe('CardEditor', () => {
         );
         expect(await attachedName()).toBe(DAG);
         expect(audioWidget().queryByRole('list', { name: 'Found in Downloads' })).toBeNull();
+      });
+    });
+
+    describe('when the word has several readings', () => {
+      // Three of the fixture dictionary's readings of ספר: “book”, “barber” and “to count”.
+      function oneForSefer(word: string): ForvoDownloads {
+        return word === 'ספר'
+          ? {
+              kind: 'found',
+              downloads: [{ filename: SEFER, storeAs: SEFER }],
+              readings: ['סֵפֶר', 'סַפָּר', 'סָפַר'],
+            }
+          : { kind: 'found', downloads: [], readings: [] };
+      }
+
+      test('offers a lone download, and says which reading to listen for', async () => {
+        await renderConnectedEditor({ forvoDownloads: oneForSefer });
+        await fillInputs({ word: 'ספר', pointed: 'סֵפֶר', gloss: 'book' });
+
+        expect(
+          await audioWidget().findByText(
+            wholeText(
+              'Without niqqud, ספר could also be סַפָּר or סָפַר. Check that a recording says סֵפֶר before you attach it.',
+            ),
+          ),
+        ).toBeTruthy();
+        expect(audioWidget().getByRole('button', { name: `Attach ${SEFER}` })).toBeTruthy();
+        expect(audioWidget().queryByLabelText('Recording')).toBeNull();
+      });
+
+      test('lists every reading before the niqqud is typed', async () => {
+        await renderConnectedEditor({ forvoDownloads: oneForSefer });
+        await typeInto(input('Hebrew word, without niqqud'), 'ספר');
+
+        expect(
+          await audioWidget().findByText(
+            wholeText(
+              'Without niqqud, ספר could be סֵפֶר, סַפָּר, or סָפַר. Check which one a recording says before you attach it.',
+            ),
+          ),
+        ).toBeTruthy();
+      });
+
+      test('says nothing once a recording is attached', async () => {
+        await renderConnectedEditor({ forvoDownloads: oneForSefer });
+        await fillInputs({ word: 'ספר', pointed: 'סֵפֶר', gloss: 'book' });
+        await fireEvent.click(
+          await audioWidget().findByRole('button', { name: `Attach ${SEFER}` }),
+        );
+
+        expect(await attachedName()).toBe(SEFER);
+        expect(audioWidget().queryByText(/Without niqqud/)).toBeNull();
       });
     });
 

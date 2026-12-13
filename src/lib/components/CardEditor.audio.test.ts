@@ -18,7 +18,7 @@ const FILENAME = 'pronunciation_he_דג.mp3';
 const mp3 = new File(['mp3 bytes'], FILENAME, { type: 'audio/mpeg' });
 const png = new File(['png'], 'image.png', { type: 'image/png' });
 const emptyTransfer = { items: [], files: [], types: [] };
-const NO_LISTENING_CARD = 'Without audio, Anki makes no Listening card for this word.';
+const READ_ALOUD = 'Optional. Without a recording, Anki reads the pointed word aloud.';
 
 beforeEach(() => {
   stubImageDecoding();
@@ -131,11 +131,11 @@ describe('CardEditor', () => {
   });
 
   describe('without audio', () => {
-    test('warns that the note gets no Listening card, until it has some', async () => {
+    test('says Anki reads the word aloud, until a recording is attached', async () => {
       await renderConnectedEditor();
-      expect(screen.getByText(NO_LISTENING_CARD)).toBeTruthy();
+      expect(screen.getByText(READ_ALOUD)).toBeTruthy();
       await drop([mp3]);
-      expect(screen.queryByText(NO_LISTENING_CARD)).toBeNull();
+      expect(screen.queryByText(READ_ALOUD)).toBeNull();
     });
 
     test('still adds, with Audio blank', async () => {

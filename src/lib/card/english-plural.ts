@@ -1,0 +1,65 @@
+// A rough English plural, for a prompt the human reviews before saving, so it needs to be right
+// only most of the time. *Rejected: a pluralization package, to keep dependencies out.*
+
+const IRREGULAR: Readonly<Record<string, string>> = {
+  man: 'men',
+  woman: 'women',
+  child: 'children',
+  person: 'people',
+  foot: 'feet',
+  tooth: 'teeth',
+  goose: 'geese',
+  mouse: 'mice',
+  ox: 'oxen',
+  fish: 'fish',
+  sheep: 'sheep',
+  deer: 'deer',
+  knife: 'knives',
+  wife: 'wives',
+  life: 'lives',
+  leaf: 'leaves',
+  loaf: 'loaves',
+  half: 'halves',
+  wolf: 'wolves',
+  shelf: 'shelves',
+  thief: 'thieves',
+  calf: 'calves',
+  potato: 'potatoes',
+  tomato: 'tomatoes',
+  hero: 'heroes',
+  echo: 'echoes',
+};
+
+function pluralWord(word: string): string {
+  const lower = word.toLowerCase();
+  const irregular = IRREGULAR[lower];
+  if (irregular !== undefined) return word[0] + irregular.slice(1);
+  // policeman, but not human.
+  if (lower.endsWith('man') && lower !== 'human') return `${word.slice(0, -3)}men`;
+  if (/(s|x|z|ch|sh)$/.test(lower)) return `${word}es`;
+  if (/[^aeiou]y$/.test(lower)) return `${word.slice(0, -1)}ies`;
+  return `${word}s`;
+}
+
+// The last word of a noun phrase is its head, except before “of”: “piece of cake”.
+function pluralPhrase(phrase: string): string {
+  const words = phrase.replace(/^(a|an|the) /i, '').split(' ');
+  const of = words.indexOf('of');
+  const head = of > 0 ? of - 1 : words.length - 1;
+  return words.map((word, index) => (index === head ? pluralWord(word) : word)).join(' ');
+}
+
+/**
+ * `meaning` with each of its comma-separated synonyms plural, leaving a trailing note alone:
+ * “table, desk (furniture)” → “tables, desks (furniture)”.
+ */
+export function englishPlural(meaning: string): string {
+  const [, synonyms = '', note = ''] = /^([^(]*?)(\s*\(.*)?$/.exec(meaning.trim()) ?? [];
+  return (
+    synonyms
+      .split(',')
+      .filter((synonym) => synonym.trim() !== '')
+      .map((synonym) => pluralPhrase(synonym.trim()))
+      .join(', ') + note
+  );
+}

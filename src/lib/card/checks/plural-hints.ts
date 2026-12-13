@@ -1,3 +1,5 @@
+import { englishPlural } from '#lib/card/english-plural.ts';
+import { filledMeanings, type Meaning } from '#lib/card/meanings.ts';
 import type { NounDraft } from '#lib/card/parts-of-speech/noun.ts';
 import { pluralVariantAnswers } from '#lib/card/parts-of-speech/tov.ts';
 import type { Gender } from '#lib/hebrew/gender.ts';
@@ -9,16 +11,30 @@ type PluralHint = {
   reason: IrregularPlural;
   // What a variant card for it could ask for, pointed: `שֻׁלְחָנוֹת טוֹבִים`.
   answers: string[];
+  // The English a variant card for it could show, `good tables`, or blank when unknown.
+  prompt: string;
 };
 
 /** The plurals in `noun` irregular enough to suggest a variant card for, the human to decide. */
-export function pluralHints(noun: NounDraft, pointed: string): PluralHint[] {
+export function pluralHints(
+  noun: NounDraft,
+  pointed: string,
+  meanings: readonly Meaning[],
+): PluralHint[] {
   if (noun.gender === undefined || noun.pluralOnly) return [];
-  const pairs: { singular: string; plural: string; gender: Gender }[] = [
-    { singular: pointed, plural: noun.plural, gender: noun.gender },
-    // A feminine counterpart is a noun in its own right: `אֵם` → `אִמָּהוֹת`.
+  // The first meaning is the one the card leads with.
+  const [meaning] = filledMeanings(meanings);
+  const pairs: { singular: string; plural: string; gender: Gender; prompt: string }[] = [
+    {
+      singular: pointed,
+      plural: noun.plural,
+      gender: noun.gender,
+      prompt: meaning === undefined ? '' : `good ${englishPlural(meaning.english)}`,
+    },
+    // A feminine counterpart is a noun in its own right: `אֵם` → `אִמָּהוֹת`. Its English is
+    // nowhere in the note, and “female dogs” would be wrong for מלכה.
     ...(noun.gender === 'm'
-      ? [{ singular: noun.feminine, plural: noun.femininePlural, gender: 'f' as const }]
+      ? [{ singular: noun.feminine, plural: noun.femininePlural, gender: 'f' as const, prompt: '' }]
       : []),
   ];
   const hints = pairs.flatMap((pair) => {
@@ -29,6 +45,7 @@ export function pluralHints(noun: NounDraft, pointed: string): PluralHint[] {
         plural: pair.plural.trim(),
         reason,
         answers: pluralVariantAnswers(pair.plural, pair.gender),
+        prompt: pair.prompt,
       },
     ];
   });
