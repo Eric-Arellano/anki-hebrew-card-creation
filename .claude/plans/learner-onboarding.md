@@ -105,6 +105,8 @@ editor's messages read in general is `AGENTS.md` § What the editor says, and
 - `guide/studying.md`: what a day looks like (new cards and reviews, within the presets' limits),
   the answer buttons by a link to Anki's manual, reviewing on the phone through sync, and a Hebrew
   keyboard on the phone for Production.
+- Studying also says how to download a better Hebrew voice on the phone and the computer, which
+  reads a card that has no recording. See `text-to-speech-fallback.md`.
 - `ABOUT.md` links to it.
 - My partner is the first reader.
 
