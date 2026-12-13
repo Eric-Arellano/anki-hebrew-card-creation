@@ -16,6 +16,8 @@ import {
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import AudioInput from './AudioInput.svelte';
 
+type Spelled = { unpointed: string; pointed: string };
+
 let {
   audio = $bindable(),
   held,
@@ -25,9 +27,9 @@ let {
   audio: Recordings;
   // What Anki holds, while there is a note to differ from.
   held: Recordings | undefined;
-  word: string;
-  // The verb's past without niqqud, while the note holds one.
-  verbPast: string | undefined;
+  word: Spelled;
+  // While the note holds one.
+  verbPast: Spelled | undefined;
 } = $props();
 
 const BOXES = {
@@ -50,8 +52,8 @@ const shownForms: RecordedForm[] = $derived(
 const boxes: Partial<Record<RecordedForm, AudioInput>> = $state({});
 let refusal: string | undefined = $state.raw();
 
-function spellingOf(form: RecordedForm): string {
-  return form === 'word' ? word : (verbPast ?? '');
+function spellingOf(form: RecordedForm): Spelled {
+  return form === 'word' ? word : (verbPast ?? { unpointed: '', pointed: '' });
 }
 
 function listed(recording: Attachment | undefined): Attachment[] {
@@ -92,6 +94,7 @@ function ondrop(event: DragEvent) {
 
 {#each shownForms as form (form)}
   {@const { label, spellingInput, whenBlank } = BOXES[form]}
+  {@const { unpointed, pointed } = spellingOf(form)}
   <ChangedFrom
     {label}
     change={attachmentsChange(held && listed(held[form]), listed(audio[form]), 'recording')}
@@ -103,7 +106,8 @@ function ondrop(event: DragEvent) {
       bind:audio={audio[form]}
       {form}
       {label}
-      spelling={spellingOf(form)}
+      spelling={unpointed}
+      {pointed}
       {spellingInput}
       {whenBlank}
     />

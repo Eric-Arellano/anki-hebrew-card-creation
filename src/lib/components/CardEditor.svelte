@@ -396,8 +396,10 @@ onMount(checkAnki);
       <AudioInputs
         bind:audio={draft.media.audio}
         held={marked?.media.audio}
-        word={draft.inputs.word}
-        verbPast={withVerbPast ? draft.inputs.verb.unpointedPast : undefined}
+        word={{ unpointed: draft.inputs.word, pointed: draft.inputs.wordPointed }}
+        verbPast={withVerbPast
+          ? { unpointed: draft.inputs.verb.unpointedPast, pointed: draft.inputs.verb.past }
+          : undefined}
       />
     </div>
   </Section>
