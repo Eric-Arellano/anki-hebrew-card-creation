@@ -50,7 +50,7 @@ the sandbox from `dev-sandbox.md`, which lands first.
 
 ## PR 1: The gate
 
-- Needs `dev-sandbox.md` PR 2.
+- Needs `dev-sandbox.md` PR 1.
 - Noto Sans Hebrew in `static/` with its license, loaded by `layout.css`. It changes what learners
   see, so it lands before the first image, or as a prefactor PR of its own.
 - `@playwright/test`, `playwright.config.ts`, and the container, started once and reused across
@@ -64,7 +64,7 @@ the sandbox from `dev-sandbox.md`, which lands first.
 
 ## PR 2: Every state
 
-- Needs `dev-sandbox.md` PR 3 for the states with Claude.
+- Needs `dev-sandbox.md` PR 2 for the states with Claude.
 - A spec per section of the editor, grouped as `src/lib/components/` is: the word, grammar,
   meanings, hints and examples, media, saving, and the header's statuses. The audit fixes under
   each PR of `editor-messages-and-help.md` name the states whose messages change, so each of those

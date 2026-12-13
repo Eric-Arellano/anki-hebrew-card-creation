@@ -31,3 +31,7 @@ check:
 # Run the tests. Arguments go to pytest, as in `just test -k notes_info -x`.
 test *args:
     uv run pytest {{ args }}
+
+# Run the sandbox Anki, optionally at a scenario from tests/scenarios/, as in `just sandbox bayit`.
+sandbox *args:
+    uv run sandbox {{ args }}
