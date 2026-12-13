@@ -4,6 +4,8 @@ import { beforeEach, vi } from 'vitest';
 vi.mock('$app/env/private', () => ({
   ANTHROPIC_API_KEY: 'test-key',
   FORVO_DOWNLOADS: '/nonexistent/forvo-downloads',
+  DICTIONARY_DIR: '/nonexistent/dictionary',
+  SANDBOX_URL: undefined,
 }));
 
 // No test reaches the network. A test that needs `fetch` stubs its own over this one, and

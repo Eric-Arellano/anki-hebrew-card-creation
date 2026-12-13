@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { AiError, askForStructured, claudeAccess } from './client.ts';
 
-vi.mock('$app/env/private', () => ({ ANTHROPIC_API_KEY: undefined }));
+vi.mock('$app/env/private', () => ({ ANTHROPIC_API_KEY: undefined, SANDBOX_URL: undefined }));
 
 describe('claudeAccess', () => {
   test('is off without a key', () => {

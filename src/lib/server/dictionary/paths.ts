@@ -1,13 +1,20 @@
 import { existsSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 export type DictionaryPaths = { source: string; index: string };
 
+/** Where the dictionary and its index sit in `directory`. */
+export function dictionaryPaths(directory: string): DictionaryPaths {
+  return {
+    source: join(directory, 'kaikki.org-dictionary-Hebrew.jsonl'),
+    index: join(directory, 'hebrew.sqlite'),
+  };
+}
+
 // Relative to the project root, where every npm script runs. The human downloads the source; the
-// index is built from it by `npm run build-index`.
-export const DICTIONARY_PATHS: DictionaryPaths = {
-  source: 'data/kaikki.org-dictionary-Hebrew.jsonl',
-  index: 'data/hebrew.sqlite',
-};
+// index is built from it by `npm run build-index`. The server reads `DICTIONARY_DIR` instead,
+// which defaults to the same folder.
+export const DICTIONARY_PATHS = dictionaryPaths('data');
 
 /** What tells one download of the source from the next, or `undefined` while there is none. */
 export function sourceStamp(source: string): string | undefined {

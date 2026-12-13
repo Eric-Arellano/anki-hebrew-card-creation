@@ -6,7 +6,7 @@ import Anthropic, { type AnthropicError } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 import type { ClaudeAccess } from '#lib/api/ai.ts';
-import { ANTHROPIC_API_KEY } from '$app/env/private';
+import { ANTHROPIC_API_KEY, SANDBOX_URL } from '$app/env/private';
 
 // Opus, because Hebrew is where models are weakest. Medium effort, since a wrong card costs the
 // learner far more than the under half a cent it adds. In `evals/claude/`, Opus at low skipped
@@ -49,14 +49,18 @@ export type StructuredRequest<T> = {
   schema: z.ZodType<T>;
 };
 
+// Under the sandbox, the real key is never read, so nothing done there can bill it, even with the
+// key in `.env`. Claude stays off there until the sandbox can replay recorded replies.
+const API_KEY = SANDBOX_URL === undefined ? ANTHROPIC_API_KEY : undefined;
+
 export function claudeAccess(): ClaudeAccess {
-  return ANTHROPIC_API_KEY === undefined ? { kind: 'noKey' } : { kind: 'ready' };
+  return API_KEY === undefined ? { kind: 'noKey' } : { kind: 'ready' };
 }
 
 // The editor hides Claude without a key, so this refuses only a request sent around it.
 function defaultMessages(): ClaudeMessages {
-  if (ANTHROPIC_API_KEY === undefined) throw new AiError('No Claude key is set.');
-  return new Anthropic({ apiKey: ANTHROPIC_API_KEY }).beta.messages;
+  if (API_KEY === undefined) throw new AiError('No Claude key is set.');
+  return new Anthropic({ apiKey: API_KEY }).beta.messages;
 }
 
 /** Claude's answer to `user`, parsed against `schema`. */

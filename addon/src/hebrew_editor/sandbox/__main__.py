@@ -15,7 +15,12 @@ def main() -> None:
     # Whatever started the sandbox stops it with SIGTERM, whose default skips the cleanup below and
     # leaves the collection's folder behind.
     signal.signal(signal.SIGTERM, signal.default_int_handler)
-    sandbox = Sandbox(args.scenario)
+    try:
+        sandbox = Sandbox(args.scenario)
+    # A scenario that doesn't exist, or names a fixture that doesn't, is a mistake in the command
+    # or the scenario, not in the sandbox, so it gets a line rather than a traceback.
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
     server = SandboxServer(sandbox, args.port)
     # The first line out is the URL, for whatever started the sandbox to read.
     print(f"http://127.0.0.1:{server.server_port}", flush=True)
@@ -24,6 +29,10 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
+        # Ctrl-C reaches the sandbox, and `npm run sandbox` then sends SIGTERM too, which must not
+        # cut the cleanup short.
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
         server.server_close()
         sandbox.close()
 
