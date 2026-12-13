@@ -8,7 +8,7 @@ import type {
 } from '#lib/api/ai.ts';
 import type { AnkiStatus, ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
-import type { ForvoDownloads } from '#lib/api/forvo.ts';
+import type { ForvoListing } from '#lib/api/forvo.ts';
 import type { Example } from '#lib/card/examples.ts';
 import fieldNames from '#tests/fixtures/anki/model-field-names-hebrew.json' with { type: 'json' };
 import { loadedNote } from '#tests/real-notes.ts';
@@ -94,7 +94,8 @@ export type ServerReplies = {
   addNote?: (body: AddBody) => Response;
   lookup?: DictionaryLookup | Response;
   storeMedia?: (body: { filename: string }) => Response;
-  forvoDownloads?: (word: string) => ForvoDownloads;
+  // `readings` defaults to none.
+  forvoDownloads?: (word: string) => ForvoListing & { readings?: string[] };
   forvoFile?: (filename: string) => Response;
   // By default, Claude suggests nothing and finds no problems.
   suggest?: (body: SuggestRequest) => Response | Promise<Response>;
@@ -149,7 +150,7 @@ export function stubServer({
     if (input === '/api/ai/check') return check(body, init?.signal ?? undefined);
     const url = new URL(input, 'http://127.0.0.1');
     if (url.pathname === '/api/forvo/downloads') {
-      return Response.json(forvoDownloads(url.searchParams.get('word') ?? ''));
+      return Response.json({ readings: [], ...forvoDownloads(url.searchParams.get('word') ?? '') });
     }
     if (url.pathname === '/api/forvo/downloads/file') {
       return forvoFile(url.searchParams.get('filename') ?? '');

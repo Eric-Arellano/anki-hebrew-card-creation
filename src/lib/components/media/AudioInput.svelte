@@ -8,6 +8,7 @@ import {
   forvoDownloadUrl,
 } from '#lib/api/forvo.ts';
 import { errorMessage } from '#lib/api/http.ts';
+import { recordingCaution } from '#lib/card/checks/recording.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import {
   type Attachment,
@@ -24,6 +25,7 @@ let {
   form,
   label,
   spelling,
+  pointed,
   spellingInput,
   whenBlank,
 }: {
@@ -32,6 +34,8 @@ let {
   label: string;
   // The form's spelling, which Downloads and Forvo are searched for.
   spelling: string;
+  // The same form with niqqud, which says which of the spelling's readings a recording should say.
+  pointed: string;
   // How the Forvo link's tooltip names the input `spelling` comes from.
   spellingInput: string;
   // What a blank box means for the note.
@@ -45,6 +49,8 @@ let pickup:
   | { kind: 'choices'; downloads: ForvoDownload[] }
   | { kind: 'problem'; message: string }
   | undefined = $state.raw();
+// Each way the spelling is read aloud, while the box is empty: a download may say any of them.
+let readings: { spelling: string; pointed: string[] } | undefined = $state.raw();
 // The spelling the attached audio was found in Downloads for. It is that spelling's recording, so
 // another spelling drops it.
 let foundFor: string | undefined;
@@ -53,10 +59,14 @@ let foundFor: string | undefined;
 let declinedFor: string | undefined;
 
 const wanted = $derived(spelling.trim());
+const caution = $derived(
+  readings?.spelling === wanted ? recordingCaution(readings.pointed, pointed) : undefined,
+);
+const orList = new Intl.ListFormat('en', { type: 'disjunction' });
 
 // The human downloads from Forvo in another tab, so this looks when the spelling changes and
 // whenever the tab regains focus. One download attaches itself, and several are choices, per Never
-// guess.
+// guess. So is one download for a spelling with several readings.
 async function lookInDownloads() {
   const lookingFor = wanted;
   if (audio !== undefined || lookingFor === '') {
@@ -70,6 +80,7 @@ async function lookInDownloads() {
       () => fetchForvoDownloads(lookingFor),
     );
     if (found === undefined || lookingFor !== wanted || audio !== undefined) return;
+    readings = { spelling: lookingFor, pointed: found.readings };
     if (found.kind === 'unreadable') {
       pickup = { kind: 'problem', message: found.message };
       return;
@@ -77,7 +88,7 @@ async function lookInDownloads() {
     const [only, ...others] = found.downloads;
     if (only === undefined) {
       pickup = undefined;
-    } else if (others.length === 0 && declinedFor !== lookingFor) {
+    } else if (others.length === 0 && found.readings.length < 2 && declinedFor !== lookingFor) {
       await attachDownload(only, lookingFor);
     } else {
       pickup = { kind: 'choices', downloads: found.downloads };
@@ -146,6 +157,16 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 
 <svelte:window onfocus={lookInDownloads} />
 
+{#snippet hebrewChoices(words: string[])}
+  {#each orList.formatToParts(words) as part, index (index)}
+    {#if part.type === 'element'}
+      <bdi lang="he">{part.value}</bdi>
+    {:else}
+      {part.value}
+    {/if}
+  {/each}
+{/snippet}
+
 <fieldset
   aria-label={label}
   data-recorded-form={form}
@@ -167,6 +188,19 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 
   {#if audio === undefined}
     <p class="hint">{whenBlank}</p>
+    {#if caution !== undefined}
+      <p class="hint">
+        {#if caution.listenFor === undefined}
+          Without niqqud, <bdi lang="he">{wanted}</bdi> could be
+          {@render hebrewChoices(caution.others)}. Check which one a recording says before you
+          attach it.
+        {:else}
+          Without niqqud, <bdi lang="he">{wanted}</bdi> could also be
+          {@render hebrewChoices(caution.others)}. Check that a recording says
+          <bdi lang="he">{caution.listenFor}</bdi> before you attach it.
+        {/if}
+      </p>
+    {/if}
   {:else}
     <div class="flex flex-wrap items-center gap-2">
       <!-- biome-ignore lint/a11y/useMediaCaption: A pronunciation is one word, named beside it. -->

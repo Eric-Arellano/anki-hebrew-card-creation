@@ -1,10 +1,11 @@
 // The other words a note's spelling could be read as without niqqud, which both the suggestions
 // and the check tell Claude about, so a Reading context can be judged against them.
 import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
-import { isSameReading, toDefectiveKey, toLookupKey } from '#lib/hebrew/normalize.ts';
+import { isSameReading, toLookupKey } from '#lib/hebrew/normalize.ts';
 import type { PartOfSpeech } from '#lib/note-type.ts';
 import { lookUp, withDictionary } from '#lib/server/dictionary/lookup.ts';
 import type { DictionaryPaths } from '#lib/server/dictionary/paths.ts';
+import { readingSpelled } from '#lib/server/dictionary/readings.ts';
 
 export type Homograph = { pointed: string; partOfSpeech: PartOfSpeech; definitions: string[] };
 
@@ -54,27 +55,6 @@ export function homographsOf(
       },
     ];
   });
-}
-
-// A lemma the lookup reached through one of its forms isn't a reading of this spelling: `כלב`
-// finds `כַּלְבָּה` through its masculine. A verb's infinitive is, since the deck files a verb under
-// it, and its entry is titled with the past: `לפנות` is `לִפְנוֹת`, "to turn", or `לְפַנּוֹת`, "to
-// clear". Only by the source's own unpointed infinitive, as stripping the pointed one misspells
-// some (`source-forms.ts`). So is another spelling of the same word: `פרה` is `פָּרָה`, "cow", or
-// `פֶּרֶה`, the biblical spelling of `פֶּרֶא`, "wild ass". But not one that only leaves out the
-// title's ו or י, like `ספר` for `סִפֵּר`: Hebrew without niqqud spells that word `סיפר`.
-function readingSpelled(candidate: DictionaryCandidate, key: string): string | undefined {
-  if (candidate.pointed !== undefined && toLookupKey(candidate.title) === key) {
-    return candidate.pointed;
-  }
-  const alternative = candidate.alternatives.find(
-    (spelling) =>
-      toLookupKey(spelling) === key && toDefectiveKey(key) !== toDefectiveKey(candidate.title),
-  );
-  if (alternative !== undefined || candidate.partOfSpeech !== 'verb') return alternative;
-  return candidate.verb.infinitives.find(
-    ({ unpointed }) => unpointed !== undefined && toLookupKey(unpointed) === key,
-  )?.pointed;
 }
 
 function readingsOf(candidate: DictionaryCandidate): string[] {
