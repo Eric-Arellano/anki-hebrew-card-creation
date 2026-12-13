@@ -36,6 +36,9 @@ and getting the templates to new learners.
   | Production | 917     | 27.4%           | 11 s        |
   | Listening  | 422     | 6.1%            | 5 s         |
 
+- **My iPhone lists the Enhanced Carmit first**, as `Apple_carmit_(Enhanced)`, then
+  `Apple_Carmit`, both `he-IL`. So AnkiMobile's fallback already picks the Enhanced voice, whether
+  or not its name matches `voices=`. Its list ends each name with a stray `:Front`, a known bug.
 - **A browser on my Mac sees the same voices.** Chromium's `speechSynthesis.getVoices()` lists
   `Carmit (Enhanced)` and `Carmit`, both `he-IL` and both `localService`.
 
@@ -97,8 +100,10 @@ and getting the templates to new learners.
 ## Steps for me in Anki
 
 - **Share the deck** as the README's "Sharing your deck" says, so my partner gets the templates.
-- **Check the iPhone.** Put `{{tts-voices:}}` on a card back briefly and read it in AnkiMobile. If
-  the Enhanced Carmit has another name there, add it to each `voices=`.
+
+## Later
+
+- A page with screenshots for getting the Enhanced voice is PR 6 of `learner-onboarding.md`.
 
 ## Open
 
