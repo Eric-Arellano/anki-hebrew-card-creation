@@ -120,11 +120,15 @@ function withoutFirst(root: string, middle: string, last: string): string[] {
   return [];
 }
 
+// The roots whose command drops the first letter and still spells no common word, in medial
+// letters: `תן`, `קחי`, `צאו`. Most such commands do spell one, so no rule finds them: `לך`,
+// “go”, is far more often “to you”, `שבו`, “sit”, is also “they came back”, and `שם`, “breathe”,
+// is “there”. No prefix letter either, so `ורד`, “rose”, doesn't pass for י־ר־ד.
+const COMMAND_DROPS_FIRST = new Set(['נתנ', 'לקח', 'נסע', 'נגש', 'יצא', 'ירד', 'ידע']);
+
 // A weak root loses or changes a letter as it conjugates, which leaves too little of it to find
 // inside just any word, so these match a whole word, from what starts a verb's form to what ends
-// one. Even so, another word spelled like a form passes: `שתי`, “two”, for ש־ת־ה. Commands
-// that drop a first letter, like `שב` and `תן`, are left out, because `לך`, “go”, is far more
-// often “to you”.
+// one. Even so, another word spelled like a form passes: `שתי`, “two”, for ש־ת־ה.
 // *Rejected: matching the dictionary's conjugation table, because a note loaded from Anki has no
 // picked entry, so its warnings and saved bold would depend on whether its word was looked up.*
 function weakRootPatterns(letters: readonly string[]): RegExp[] {
@@ -146,7 +150,10 @@ function weakRootPatterns(letters: readonly string[]): RegExp[] {
     ...withoutFirst(letters.join(''), middle, last),
   ];
   const ends = AFTER_MIDDLE[last] ?? [`[וי]*${last}${AFTER_ROOT}`];
-  return starts.flatMap((start) => ends.map((end) => new RegExp(`${start}${end}`)));
+  return [
+    ...starts.flatMap((start) => ends.map((end) => new RegExp(`${start}${end}`))),
+    ...(COMMAND_DROPS_FIRST.has(letters.join('')) ? [new RegExp(`^${middle}${last}[וי]?$`)] : []),
+  ];
 }
 
 // A root of fewer than three letters would match too much to say anything.

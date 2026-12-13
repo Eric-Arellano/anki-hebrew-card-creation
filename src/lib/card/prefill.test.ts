@@ -13,6 +13,7 @@ const kelev: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'noun',
   definitions: ['dog'],
   roots: [],
+  alternatives: [],
   partOfSpeech: 'noun',
   noun: {
     gender: { gender: 'm', pluralOnly: false },
@@ -29,6 +30,7 @@ const diber: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'verb',
   definitions: ['to speak (say words)'],
   roots: ['ד־ב־ר'],
+  alternatives: [],
   partOfSpeech: 'verb',
   verb: {
     binyan: "pi'el",
@@ -47,6 +49,7 @@ const dubar: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'verb',
   definitions: ['to be spoken'],
   roots: ['ד־ב־ר'],
+  alternatives: [],
   partOfSpeech: 'verb',
   verb: {
     binyan: "pu'al",
@@ -64,6 +67,7 @@ const gadol: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'adj',
   definitions: ['big, large'],
   roots: ['ג־ד־ל'],
+  alternatives: [],
   partOfSpeech: 'adjective',
   adjective: {
     feminineSingulars: ['גְּדוֹלָה'],
@@ -387,6 +391,7 @@ describe('prefillDraft', () => {
             wiktionaryPartOfSpeech,
             definitions: [],
             roots: [],
+            alternatives: [],
             partOfSpeech,
           }),
         ).toEqual({

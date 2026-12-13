@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import type { NounDraft } from '#lib/card/parts-of-speech/noun.ts';
 import { pluralHints } from './plural-hints.ts';
 
+const table = [{ english: 'table' }];
+
 const shulchan: NounDraft = {
   gender: 'm',
   pluralOnly: false,
@@ -12,14 +14,19 @@ const shulchan: NounDraft = {
 
 describe('pluralHints', () => {
   test('suggests an irregular plural, with the answer its gender agrees with', () => {
-    expect(pluralHints(shulchan, 'שֻׁלְחָן')).toEqual([
-      { plural: 'שֻׁלְחָנוֹת', reason: 'masculine-with-ot', answers: ['שֻׁלְחָנוֹת טוֹבִים'] },
+    expect(pluralHints(shulchan, 'שֻׁלְחָן', table)).toEqual([
+      {
+        plural: 'שֻׁלְחָנוֹת',
+        reason: 'masculine-with-ot',
+        answers: ['שֻׁלְחָנוֹת טוֹבִים'],
+        prompt: 'good tables',
+      },
     ]);
   });
 
   describe('for a regular plural', () => {
     test('suggests nothing', () => {
-      expect(pluralHints({ ...shulchan, plural: 'כְּלָבִים' }, 'כֶּלֶב')).toEqual([]);
+      expect(pluralHints({ ...shulchan, plural: 'כְּלָבִים' }, 'כֶּלֶב', table)).toEqual([]);
     });
   });
 
@@ -29,8 +36,11 @@ describe('pluralHints', () => {
         pluralHints(
           { ...shulchan, plural: 'כְּלָבִים', feminine: 'כַּלְבָּה', femininePlural: 'כַּלְבִּים' },
           'כֶּלֶב',
+          table,
         ),
-      ).toEqual([{ plural: 'כַּלְבִּים', reason: 'feminine-with-im', answers: ['כַּלְבִּים טוֹבוֹת'] }]);
+      ).toEqual([
+        { plural: 'כַּלְבִּים', reason: 'feminine-with-im', answers: ['כַּלְבִּים טוֹבוֹת'], prompt: '' },
+      ]);
     });
   });
 
@@ -38,36 +48,75 @@ describe('pluralHints', () => {
     test('suggests it once', () => {
       // A slip, but one that would otherwise show the hint twice.
       expect(
-        pluralHints({ ...shulchan, feminine: 'כַּלְבָּה', femininePlural: 'שֻׁלְחָנוֹת' }, 'שֻׁלְחָן'),
-      ).toEqual([{ plural: 'שֻׁלְחָנוֹת', reason: 'masculine-with-ot', answers: ['שֻׁלְחָנוֹת טוֹבִים'] }]);
+        pluralHints({ ...shulchan, feminine: 'כַּלְבָּה', femininePlural: 'שֻׁלְחָנוֹת' }, 'שֻׁלְחָן', table),
+      ).toEqual([
+        {
+          plural: 'שֻׁלְחָנוֹת',
+          reason: 'masculine-with-ot',
+          answers: ['שֻׁלְחָנוֹת טוֹבִים'],
+          prompt: 'good tables',
+        },
+      ]);
     });
   });
 
   describe('for a feminine noun', () => {
     test('ignores the counterpart typed under masculine', () => {
       expect(
-        pluralHints({ ...shulchan, gender: 'f', plural: 'דְּלָתוֹת', femininePlural: 'שֻׁלְחָנִים' }, 'דֶּלֶת'),
+        pluralHints(
+          { ...shulchan, gender: 'f', plural: 'דְּלָתוֹת', femininePlural: 'שֻׁלְחָנִים' },
+          'דֶּלֶת',
+          table,
+        ),
       ).toEqual([]);
     });
   });
 
   describe('for a noun of both genders', () => {
     test('offers both answers', () => {
-      expect(pluralHints({ ...shulchan, gender: 'mf', plural: 'עָרִים' }, 'עִיר')).toEqual([
-        { plural: 'עָרִים', reason: 'changed-stem', answers: ['עָרִים טוֹבִים', 'עָרִים טוֹבוֹת'] },
+      expect(pluralHints({ ...shulchan, gender: 'mf', plural: 'עָרִים' }, 'עִיר', table)).toEqual([
+        {
+          plural: 'עָרִים',
+          reason: 'changed-stem',
+          answers: ['עָרִים טוֹבִים', 'עָרִים טוֹבוֹת'],
+          prompt: 'good tables',
+        },
+      ]);
+    });
+  });
+
+  describe('while the meanings are blank', () => {
+    test('leaves the prompt blank', () => {
+      expect(pluralHints(shulchan, 'שֻׁלְחָן', [{ english: ' ' }])).toEqual([
+        { plural: 'שֻׁלְחָנוֹת', reason: 'masculine-with-ot', answers: ['שֻׁלְחָנוֹת טוֹבִים'], prompt: '' },
+      ]);
+    });
+  });
+
+  describe('for several meanings', () => {
+    test('prompts with the first', () => {
+      expect(
+        pluralHints(shulchan, 'שֻׁלְחָן', [{ english: '' }, { english: 'table' }, { english: 'desk' }]),
+      ).toEqual([
+        {
+          plural: 'שֻׁלְחָנוֹת',
+          reason: 'masculine-with-ot',
+          answers: ['שֻׁלְחָנוֹת טוֹבִים'],
+          prompt: 'good tables',
+        },
       ]);
     });
   });
 
   describe('while the gender is unchosen', () => {
     test('suggests nothing', () => {
-      expect(pluralHints({ ...shulchan, gender: undefined }, 'שֻׁלְחָן')).toEqual([]);
+      expect(pluralHints({ ...shulchan, gender: undefined }, 'שֻׁלְחָן', table)).toEqual([]);
     });
   });
 
   describe('for a noun that is only plural', () => {
     test('suggests nothing', () => {
-      expect(pluralHints({ ...shulchan, pluralOnly: true }, 'שֻׁלְחָן')).toEqual([]);
+      expect(pluralHints({ ...shulchan, pluralOnly: true }, 'שֻׁלְחָן', table)).toEqual([]);
     });
   });
 });

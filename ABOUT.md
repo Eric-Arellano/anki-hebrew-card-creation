@@ -22,6 +22,10 @@ Masculine selected.](.github/about/hero.png)
 
 Each word becomes up to five cards, each asking something different.
 
+Every card reads the Hebrew aloud. Anki uses your computer's or phone's own Hebrew voice, and the
+niqqud tells it exactly how to say the word. A recording of a person is optional. On a Mac or an
+iPhone, download the Enhanced Carmit voice in Accessibility settings for a more natural sound.
+
 **Reading**: the Hebrew as you'd meet it in a book or on a sign, without niqqud. You recall what
 it means.
 
@@ -35,7 +39,7 @@ answer.
 form of טוב that agrees with it" over a text box. The back shows כלב טוב typed correctly, then
 כֶּלֶב in blue, its other forms and a play button.](.github/about/card-production-noun.png)
 
-**Listening**: only the recording. You recall what the word means.
+**Listening**: only the word, read aloud. You recall what it means.
 
 ![A Listening card for גדול. The front is a play button alone. The back shows its two meanings,
 two pictures, the pointed גָּדוֹל, its forms, root and two example sentences.](.github/about/card-listening.png)
@@ -132,8 +136,9 @@ form or finding a picture takes one click.
 כֶּלֶב, noun, dog, and an Edit button.](.github/about/editor-duplicate.png)
 
 **Images and recordings without the file juggling.** Paste an image straight from image search.
-Download a recording from [Forvo](https://forvo.com/) and come back to the tab, and the editor
-attaches it. Downloading from Forvo needs a paid account; any MP3 works instead, or none.
+To use a person's voice instead of the computer's, download a recording from
+[Forvo](https://forvo.com/) and come back to the tab, and the editor attaches it. Downloading from
+Forvo needs a paid account; any MP3 works too.
 
 ![The media section: a pasted picture of two people walking, and two recordings attached from
 Downloads, pronunciation_he_ללכת.mp3 and, as the past, pronunciation_he_הלך.mp3.](.github/about/editor-media.png)

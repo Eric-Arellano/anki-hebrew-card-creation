@@ -6,6 +6,7 @@ text.
 """
 
 import base64
+import unicodedata
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
@@ -104,7 +105,7 @@ def notes_info(
 
 
 def retrieve_media_file(collection: Collection, filename: str) -> str | bool:
-    path = Path(collection.media.dir()) / Path(filename).name
+    path = Path(collection.media.dir()) / _media_name(filename)
     if not path.is_file():
         return False
     return base64.b64encode(path.read_bytes()).decode("ascii")
@@ -156,7 +157,7 @@ def update_note_fields(collection: Collection, note: NoteUpdate) -> None:
 def store_media_file(
     collection: Collection, filename: str, data: str, deleteExisting: bool = True
 ) -> str:
-    name = Path(filename).name
+    name = _media_name(filename)
     if deleteExisting and (Path(collection.media.dir()) / name).is_file():
         collection.media.trash_files([name])
     # With the name taken by different bytes, Anki stores these under a new name.
@@ -176,6 +177,12 @@ def _set_fields(note: Note, fields: dict[str, str]) -> None:
     for name, value in fields.items():
         if name in note:
             note[name] = value
+
+
+# Anki stores a media file's name in NFC, and AnkiConnect normalizes a name it is given the same
+# way, so pointed Hebrew whose marks come in another order still finds the file.
+def _media_name(filename: str) -> str:
+    return unicodedata.normalize("NFC", Path(filename).name)
 
 
 def _note_type(collection: Collection, name: str) -> NotetypeDict:

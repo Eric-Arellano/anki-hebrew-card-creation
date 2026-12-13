@@ -140,6 +140,23 @@ editor's messages read in general is `AGENTS.md` § What the editor says, and
 - **Open:** whether to screenshot the Console. Its pages change without notice, so words and links
   may age better.
 
+## PR 6: A better Hebrew voice
+
+- Every card reads the word aloud in the device's own Hebrew voice (`text-to-speech-fallback.md`),
+  and the plain one sounds robotic. Finding the Enhanced voice in Settings took me a while, so it
+  gets a page of its own: `guide/voice.md`.
+- One action per step, each with a screenshot:
+  - on a Mac, System Settings › Accessibility › Spoken Content › System voice › Manage Voices…,
+    then the Enhanced Carmit under Hebrew;
+  - on an iPhone, Settings › Accessibility › VoiceOver › Speech › Voice, adding Hebrew under Rotor
+    Languages first;
+  - then restarting Anki.
+- `ABOUT.md`'s line on the Enhanced voice links to it, and so does Studying once it exists, rather
+  than restating the steps.
+- **Open:** the screenshots are of System Settings and the iPhone's Settings, which
+  `refresh-showcase`'s Anki profile can't capture. Take them by hand.
+- **Open:** whether Windows and Android have a better Hebrew voice to point to.
+
 ## Verification
 
 - `npm run lint && npm run check && npm test` for PRs 2 and 3.
