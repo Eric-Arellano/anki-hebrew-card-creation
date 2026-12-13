@@ -53,6 +53,7 @@ const chika: DictionaryCandidate = {
   wiktionaryPartOfSpeech: 'verb',
   definitions: ['to wait, wait for [with לְ־ ‘for’]'],
   roots: ['ח־כ־ה'],
+  alternatives: [],
   partOfSpeech: 'verb',
   verb: {
     binyan: "pi'el",

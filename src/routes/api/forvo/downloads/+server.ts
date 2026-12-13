@@ -1,12 +1,43 @@
 import { error } from '@sveltejs/kit';
+import type { ForvoDownloads } from '#lib/api/forvo.ts';
+import {
+  DictionaryUnavailableError,
+  lookUp,
+  withDictionary,
+} from '#lib/server/dictionary/lookup.ts';
+import { DICTIONARY_PATHS, type DictionaryPaths } from '#lib/server/dictionary/paths.ts';
+import { spellingReadings } from '#lib/server/dictionary/readings.ts';
 import { findForvoDownloads } from '#lib/server/forvo-downloads.ts';
 import { FORVO_DOWNLOADS } from '$app/env/private';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = ({ url }) => _findForvoDownloads(FORVO_DOWNLOADS, url);
+export const GET: RequestHandler = ({ url }) =>
+  _findForvoDownloads(FORVO_DOWNLOADS, DICTIONARY_PATHS, url);
 
-export async function _findForvoDownloads(directory: string, url: URL): Promise<Response> {
+// Here rather than in a lookup of the editor's own, so the audio box asks once per spelling.
+export async function _findForvoDownloads(
+  directory: string,
+  paths: DictionaryPaths,
+  url: URL,
+): Promise<Response> {
   const word = url.searchParams.get('word')?.trim();
   if (!word) error(400, 'word is required');
-  return Response.json(await findForvoDownloads(directory, word));
+  const answer: ForvoDownloads = {
+    ...(await findForvoDownloads(directory, word)),
+    readings: readingsOf(paths, word),
+  };
+  return Response.json(answer);
+}
+
+// Without the dictionary, nothing tells a download's reading apart, so a lone one attaches itself
+// as before. The editor's word section says why the dictionary is missing.
+function readingsOf(paths: DictionaryPaths, word: string): string[] {
+  try {
+    return withDictionary(paths, (db, staleIndex) =>
+      spellingReadings(lookUp(db, word, staleIndex), word),
+    );
+  } catch (cause) {
+    if (cause instanceof DictionaryUnavailableError) return [];
+    throw cause;
+  }
 }
