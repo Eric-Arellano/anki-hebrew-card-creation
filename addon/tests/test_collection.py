@@ -1,12 +1,16 @@
+import json
+
 import pytest
 from anki.collection import Collection
 from anki.notes import NoteId
 
-from hebrew_editor.sandbox.collection import saved_notes, seed_notes
+from hebrew_editor.sandbox.collection import REPO_ROOT, saved_notes, seed_notes
 
 
 def test_starter_collection_holds_the_starter_deck(collection: Collection) -> None:
-    [field_names] = [saved_notes("notes-info-lalechet.json")[0]["fields"].keys()]
+    field_names = json.loads(
+        (REPO_ROOT / "tests/fixtures/anki/model-field-names-hebrew.json").read_text()
+    )
     note_type = collection.models.by_name("Hebrew")
     assert note_type is not None
     # The starter deck orders the fields its own way.
