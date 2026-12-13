@@ -1,14 +1,26 @@
+import json
 from pathlib import Path
 
 from anki.collection import Collection, ImportAnkiPackageOptions, ImportAnkiPackageRequest
+from anki.errors import NotFoundError
+from anki.notes import NoteId
+
+from hebrew_editor.ankiconnect import NoteInfo
 
 # From src/hebrew_editor/sandbox/ up to the repo, which an editable install leaves in place.
 REPO_ROOT = Path(__file__).resolve().parents[4]
 STARTER_DECK = REPO_ROOT / "starter-deck" / "Hebrew.apkg"
+ANKI_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "anki"
+# The deck the editor adds to, `DECK` in `src/lib/note-type.ts`. A card still goes where its
+# template's deck override sends it.
+DECK = "Hebrew"
 
 
 def starter_collection(folder: Path) -> Collection:
     """A new collection in `folder`, holding what the starter deck brings."""
+    # Anki gives the imported decks new IDs, but the note type's deck overrides keep naming the old
+    # ones, so a card added afterwards lands in Default. A learner who imports the deck gets the
+    # same.
     collection = Collection(str(folder / "collection.anki2"))
     collection.import_anki_package(
         ImportAnkiPackageRequest(
@@ -18,3 +30,45 @@ def starter_collection(folder: Path) -> Collection:
         )
     )
     return collection
+
+
+def seed_notes(collection: Collection, fixture: str) -> list[NoteId]:
+    """Put the notes of a `notesInfo` fixture in `tests/fixtures/anki/` into the collection."""
+    return [_seed_note(collection, fixture, saved) for saved in saved_notes(fixture)]
+
+
+def saved_notes(fixture: str) -> list[NoteInfo]:
+    return json.loads((ANKI_FIXTURES / fixture).read_text())
+
+
+def _seed_note(collection: Collection, fixture: str, saved: NoteInfo) -> NoteId:
+    note_type = collection.models.by_name(saved["modelName"])
+    if note_type is None:
+        raise ValueError(f"{fixture}: the collection has no note type {saved['modelName']}")
+
+    # The starter deck's notes are mine, exported with their IDs, so a fixture of one is the same
+    # note as my Anki holds it. It replaces the starter deck's copy, since my Anki never holds two.
+    try:
+        note = collection.get_note(NoteId(saved["noteId"]))
+    except NotFoundError:
+        note = collection.new_note(note_type)
+    if note.mid != note_type["id"]:
+        raise ValueError(f"{fixture}: note {saved['noteId']} has another note type here")
+
+    field_names = note.keys()
+    unknown_fields = saved["fields"].keys() - set(field_names)
+    if unknown_fields:
+        raise ValueError(f"{fixture}: {saved['modelName']} has no field {sorted(unknown_fields)}")
+    # A field the fixture predates stays blank.
+    for name in field_names:
+        note[name] = saved["fields"][name]["value"] if name in saved["fields"] else ""
+    note.tags = saved["tags"]
+
+    if note.id:
+        collection.update_note(note)
+        return note.id
+    deck_id = collection.decks.id_for_name(DECK)
+    if deck_id is None:
+        raise ValueError(f"the collection has no deck {DECK}")
+    collection.add_note(note, deck_id)
+    return note.id
