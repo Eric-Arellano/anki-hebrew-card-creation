@@ -14,7 +14,14 @@ import pytest
 from anki.collection import Collection
 
 from hebrew_editor.sandbox.collection import REPO_ROOT
-from hebrew_editor.sandbox.server import ACTIONS, Sandbox, SandboxServer, answer
+from hebrew_editor.sandbox.server import (
+    ACTIONS,
+    SCENARIOS,
+    Sandbox,
+    SandboxServer,
+    answer,
+    load_scenario,
+)
 
 BAYIT_QUERY = '"note:Hebrew" "Word:*בית*"'
 
@@ -77,6 +84,17 @@ def test_answer_refuses_another_version_of_ankiconnect(collection: Collection) -
         "result": None,
         "error": "the sandbox speaks only version 6 of AnkiConnect",
     }
+
+
+@pytest.mark.parametrize("scenario", sorted(path.stem for path in SCENARIOS.glob("*.json")))
+def test_load_scenario_loads_each_scenario_in_the_repo(
+    collection: Collection, scenario: str
+) -> None:
+    notes_before = len(collection.find_notes(""))
+
+    load_scenario(collection, scenario)
+
+    assert len(collection.find_notes("")) > notes_before
 
 
 def test_sandbox_reset_discards_a_note_added_since() -> None:
@@ -182,3 +200,17 @@ def test_main_removes_the_collection_when_stopped(tmp_path: Path) -> None:
         assert list(tmp_path.iterdir()) == []
     finally:
         process.kill()
+
+
+def test_main_reports_a_missing_scenario_in_one_line() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "hebrew_editor.sandbox", "missing"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 2
+    assert result.stdout == ""
+    assert result.stderr.endswith("sandbox: error: tests/scenarios/ has no scenario missing\n")
+    assert "Traceback" not in result.stderr

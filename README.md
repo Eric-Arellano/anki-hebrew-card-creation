@@ -69,6 +69,21 @@ says when the index is older than the file.
 It writes a note only when you click Add to deck or Save changes, and never deletes one; review
 and delete cards in Anki.
 
+### Try it without your Anki
+
+To work on the editor without touching your collection, run it against a sandbox Anki: Anki's own
+engine on a throwaway copy of the starter deck, with a small test dictionary. It needs
+[uv](https://docs.astral.sh/uv/), and neither Anki desktop nor the downloaded dictionary.
+
+```sh
+npm run sandbox                # the starter deck alone
+npm run sandbox same-meaning   # plus the notes a scenario in tests/scenarios/ names
+```
+
+Your own Anki may stay open beside it. Add to deck and Save changes land in the sandbox, and Ctrl-C
+deletes it. The terminal shows how to start over from a scenario without restarting. Claude is
+off in the sandbox for now, even with a key in `.env`.
+
 ### Keep it running (macOS)
 
 To have the built app start at login and come back if it crashes, without a terminal open, install

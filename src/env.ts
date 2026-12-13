@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { defineEnvVars } from '@sveltejs/kit/env';
+import { parseSandboxUrl } from '#lib/server/sandbox-url.ts';
 
 export const variables = defineEnvVars({
   ANTHROPIC_API_KEY: {
@@ -13,5 +14,14 @@ export const variables = defineEnvVars({
     description: 'The folder the browser saves downloads to, where Forvo pronunciations land.',
     // Blank counts as unset, like the API key.
     schema: (value) => value || join(homedir(), 'Downloads'),
+  },
+  DICTIONARY_DIR: {
+    description: 'The folder holding the dictionary and its index.',
+    // `npm run sandbox` points it at an index of the fixture dictionary. Blank counts as unset.
+    schema: (value) => value || 'data',
+  },
+  SANDBOX_URL: {
+    description: 'The sandbox Anki to use in place of the real one. `npm run sandbox` sets it.',
+    schema: parseSandboxUrl,
   },
 });

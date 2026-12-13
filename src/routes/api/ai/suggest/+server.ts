@@ -7,12 +7,13 @@ import { PARTS_OF_SPEECH } from '#lib/note-type.ts';
 import type { ClaudeMessages } from '#lib/server/ai/client.ts';
 import { lookUpHomographs } from '#lib/server/ai/homographs.ts';
 import { suggest } from '#lib/server/ai/suggest.ts';
-import { DICTIONARY_PATHS, type DictionaryPaths } from '#lib/server/dictionary/paths.ts';
+import { type DictionaryPaths, dictionaryPaths } from '#lib/server/dictionary/paths.ts';
 import {
   parseJsonBody,
   withAiErrorsAsHttpErrors,
   withDictionaryAs503,
 } from '#lib/server/route-errors.ts';
+import { DICTIONARY_DIR } from '$app/env/private';
 import type { RequestHandler } from './$types';
 
 const suggestRequestBodySchema = z.strictObject({
@@ -28,7 +29,8 @@ const suggestRequestBodySchema = z.strictObject({
   forms: z.array(z.strictObject({ label: z.string(), form: z.string() })),
 }) satisfies z.ZodType<SuggestRequest, unknown>;
 
-export const POST: RequestHandler = ({ request }) => _suggest(DICTIONARY_PATHS, request);
+export const POST: RequestHandler = ({ request }) =>
+  _suggest(dictionaryPaths(DICTIONARY_DIR), request);
 
 export async function _suggest(
   paths: DictionaryPaths,

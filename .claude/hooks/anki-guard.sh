@@ -11,6 +11,10 @@
 #
 # It reads only literal `"action": "…"` pairs, so it catches mistakes, not deliberate disguise. A
 # curl or wget naming no action (a body from `-d @file`, say) prompts rather than passes.
+#
+# The sandbox Anki (`npm run sandbox`) listens on a port of its own, so this hook leaves it alone on
+# purpose: it holds a throwaway collection, and its server refuses an action off the allowlist
+# itself.
 
 set -uo pipefail
 

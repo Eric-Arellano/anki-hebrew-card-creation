@@ -23,7 +23,8 @@ those two facts.
   `addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
-  and Save changes edits one.
+  and Save changes edits one. The sandbox Anki that `npm run sandbox` starts holds nothing of
+  mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
   from `src/lib/server/ai/` and only when I click a button, Add to deck or Save changes. No test

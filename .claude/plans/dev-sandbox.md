@@ -13,8 +13,8 @@ harder than they should be:
   quit, because both want port 8765.
 
 Unit tests don't have this problem: they fake AnkiConnect and Claude in-process
-(`tests/fake-anki.ts`, `tests/fake-claude.ts`). What's missing is a way to run the whole app
-without my Anki. `screenshot-tests.md` needs it first.
+(`tests/fake-anki.ts`, `tests/fake-claude.ts`). The whole app now runs without my Anki; what's
+missing is Claude there, so the states after a Claude click can be reached without a real call.
 
 ### What was established
 
@@ -28,6 +28,10 @@ without my Anki. `screenshot-tests.md` needs it first.
   on Python 3.13, which Anki bundles. The wheel opens a collection on CI's Linux runner as on my
   Mac. `just sandbox [scenario]` (or `uv run --project addon sandbox`) serves it on a free loopback
   port, or `--port`, and prints its URL as the first line on stdout.
+- **`npm run sandbox [scenario]` runs the whole editor against it** (`scripts/sandbox.ts`), with
+  the fixture dictionary and an empty Forvo folder, and prints how to reset and which scenarios
+  there are. Ctrl-C, or either half exiting, stops both and deletes all three. The scenarios so far
+  are `bayit`, `same-meaning` and `two-examples`, and a pytest loads each one in the folder.
 - **The starter deck's note type sends new cards to Default.** Its templates' deck overrides name
   the deck IDs of my collection, which the import replaces, so a card added after importing it
   lands in Default. A learner's Anki does the same, so the sandbox shows it rather than hiding
@@ -72,39 +76,29 @@ without my Anki. `screenshot-tests.md` needs it first.
   prompt's wording.*
 - **A state that needs a reply we haven't recorded costs one real call**, asked for first, and the
   reply joins the fixtures README like the others.
-- **One switch, `SANDBOX_URL`, sends both Anki and Claude to the sandbox**, and it accepts only a
-  loopback address. While it is set, the server never reads `ANTHROPIC_API_KEY`, sends a placeholder
-  key, and reports Claude as ready. Separate switches could send my real key to whatever Claude URL
-  was set.
+- **One switch, `SANDBOX_URL`, sends both Anki and Claude to the sandbox**, and `src/env.ts`
+  accepts only a loopback origin (`parseSandboxUrl`). While it is set, the server never reads
+  `ANTHROPIC_API_KEY` (`API_KEY` in `server/ai/client.ts`), so Claude is off there until the replay
+  lands; then it sends a placeholder key and reports Claude as ready. Separate switches could send
+  my real key to whatever Claude URL was set.
 - **The dictionary and Forvo stay files the server reads.** `npm run sandbox` builds the fixture
-  index (`tests/dictionary-index.ts`) and points the server at it and at a scratch Forvo folder. A
+  index (`tests/dictionary-index.ts`, laid out like `data/`) and points `DICTIONARY_DIR` at it and
+  `FORVO_DOWNLOADS` at a scratch folder. A
   state whose word the fixture dictionary lacks adds that word's lines to
   `tests/fixtures/kaikki/hebrew.jsonl`, copied from the real dictionary with `grep`.
 - **The port is picked free on each run**, so each worktree can run a sandbox of its own. A port
   other than 8765 is outside `anki-guard.sh` on purpose.
 - **In the sandbox, writes and Claude need no asking.** It holds nothing of mine, and its Claude
-  costs nothing. The hard rules in `AGENTS.md` say so, and still bind my real Anki and the real API
-  as written.
+  costs nothing. `AGENTS.md`'s rule on writes already says so, and the rule on Claude gains the
+  same once the replay lands. Both still bind my real Anki and the real API as written.
 
-## PR 1: Run the editor against the sandbox
-
-- `SANDBOX_URL` in `src/env.ts`, refusing anything but loopback, read by
-  `server/anki/connection.ts`, whose comment about card contents staying on this machine still
-  holds. The dictionary's folder becomes a setting too, defaulting to `data/`.
-- `npm run sandbox [scenario]` (`scripts/sandbox.ts`): starts the sandbox through
-  `uv run --project addon sandbox` and reads its URL, builds the fixture index, makes a scratch
-  Forvo folder, and starts `vite dev` against all three. It stops the sandbox with SIGTERM, which
-  removes the sandbox's collection.
-- The first scenarios, from the fixtures there are.
-- `AGENTS.md`: the hard rules on writes and on Claude name the sandbox as exempt, and
-  `anki-guard.sh`'s header says why its port is outside the hook. The README gains
-  `npm run sandbox`, and uv as what it needs.
-- A test that the setting refuses a non-loopback URL.
-
-## PR 2: Claude through the sandbox
+## PR 1: Claude through the sandbox
 
 - The replay endpoint and its queue. Under `SANDBOX_URL`, Claude's requests go there with the
-  placeholder key, and `claudeAccess()` reports ready.
+  placeholder key, and `claudeAccess()` reports ready, which `client.sandbox.test.ts` now expects
+  off.
+- `AGENTS.md`'s rule on Claude names the sandbox as exempt, and the README and the banner
+  `scripts/sandbox.ts` prints stop saying Claude is off there.
 - Scenarios for the spend limit, the spend cap, suggestions, the check and a verb's meanings, from
   the replies already recorded.
 - A test with `fetch` mocked that, with both `SANDBOX_URL` and `ANTHROPIC_API_KEY` set, no request
@@ -115,12 +109,14 @@ without my Anki. `screenshot-tests.md` needs it first.
 - `npm run lint && npm run check && npm test` and `just lint && just check && just test` for each
   PR.
 - With my real Anki open, `npm run sandbox` runs beside it. Add to deck and Save changes land in
-  the sandbox, and a `findNotes` against my Anki doesn't find the note.
+  the sandbox, and a `findNotes` against my Anki doesn't find the note. Not yet run with my Anki
+  open.
 - In the sandbox, a Claude click answers with the recorded reply, and the Console shows no request.
 
 ## Relation to other plans
 
-- `screenshot-tests.md` runs against the sandbox, and starts after PR 1.
+- `screenshot-tests.md` runs against the sandbox, and can start now. Its states with Claude wait
+  for PR 1.
 - `anki-addon.md`: PR 4's pass-through forwards to the sandbox under `SANDBOX_URL`, and PR 6 reuses
   the handlers. The sandbox then serves the add-on's contract over HTTP, which is how `vite dev`
   reaches it in either place the editor might run, and PR 8 removes its AnkiConnect layer.

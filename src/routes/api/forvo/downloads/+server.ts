@@ -5,14 +5,14 @@ import {
   lookUp,
   withDictionary,
 } from '#lib/server/dictionary/lookup.ts';
-import { DICTIONARY_PATHS, type DictionaryPaths } from '#lib/server/dictionary/paths.ts';
+import { type DictionaryPaths, dictionaryPaths } from '#lib/server/dictionary/paths.ts';
 import { spellingReadings } from '#lib/server/dictionary/readings.ts';
 import { findForvoDownloads } from '#lib/server/forvo-downloads.ts';
-import { FORVO_DOWNLOADS } from '$app/env/private';
+import { DICTIONARY_DIR, FORVO_DOWNLOADS } from '$app/env/private';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ url }) =>
-  _findForvoDownloads(FORVO_DOWNLOADS, DICTIONARY_PATHS, url);
+  _findForvoDownloads(FORVO_DOWNLOADS, dictionaryPaths(DICTIONARY_DIR), url);
 
 // Here rather than in a lookup of the editor's own, so the audio box asks once per spelling.
 export async function _findForvoDownloads(
