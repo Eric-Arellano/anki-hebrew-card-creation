@@ -1,19 +1,34 @@
 import json
+import os
+import re
+import signal
+import subprocess
+import sys
 import threading
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from anki.collection import Collection
 
-from hebrew_editor.sandbox.server import Sandbox, SandboxServer, answer
+from hebrew_editor.sandbox.collection import REPO_ROOT
+from hebrew_editor.sandbox.server import ACTIONS, Sandbox, SandboxServer, answer
 
 BAYIT_QUERY = '"note:Hebrew" "Word:*בית*"'
 
 
 def ankiconnect_request(action: str, **params: object) -> bytes:
     return json.dumps({"action": action, "version": 6, "params": params}).encode()
+
+
+def test_actions_are_the_apps_allowlist() -> None:
+    client = (REPO_ROOT / "src/lib/server/anki/client.ts").read_text()
+    match = re.search(r"const resultSchemaByAllowedAction = \{\n(.*?)\n\};", client, re.S)
+    assert match is not None
+
+    assert set(ACTIONS) == set(re.findall(r"^  (\w+):", match.group(1), re.M))
 
 
 def test_answer_performs_an_allowlisted_action(collection: Collection) -> None:
@@ -140,3 +155,30 @@ def test_server_refuses_a_reset_to_a_missing_scenario(sandbox_url: str) -> None:
         400,
         {"error": "tests/scenarios/ has no scenario missing"},
     )
+
+
+def test_server_refuses_a_reset_to_a_scenario_that_is_not_a_name(sandbox_url: str) -> None:
+    assert post(sandbox_url + "/sandbox/reset", b'{"scenario": 5}') == (
+        400,
+        {"error": "scenario must be a name, or null for the starter deck alone"},
+    )
+
+
+def test_main_removes_the_collection_when_stopped(tmp_path: Path) -> None:
+    process = subprocess.Popen(
+        [sys.executable, "-m", "hebrew_editor.sandbox"],
+        env={**os.environ, "TMPDIR": str(tmp_path)},
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert process.stdout is not None
+        assert re.fullmatch(r"http://127\.0\.0\.1:\d+\n", process.stdout.readline())
+        assert len(list(tmp_path.iterdir())) == 1
+
+        process.send_signal(signal.SIGTERM)
+
+        assert process.wait(timeout=10) == 0
+        assert list(tmp_path.iterdir()) == []
+    finally:
+        process.kill()

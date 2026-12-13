@@ -48,9 +48,10 @@ without my Anki. `screenshot-tests.md` needs it first.
   unchanged. It implements only the allowlisted actions, so an action off the list fails here as
   it would at the guard. `storeMediaFile` takes only `data`, never a `url` or `path`, so the sandbox
   reaches nothing either.
-- **The handlers take a collection, not Anki's running app** (`hebrew_editor/ankiconnect.py`). Inside Anki, `mw.col` will supply
-  the collection; here, a temporary one does. So `anki-addon.md`'s PR 6 reuses them, and only the
-  AnkiConnect-shaped layer on top changes with the migration.
+- **The handlers take a collection, not Anki's running app** (`hebrew_editor/ankiconnect.py`).
+  Inside Anki, `mw.col` will supply the collection; here, a temporary one does. So
+  `anki-addon.md`'s PR 6 reuses them, and only the AnkiConnect-shaped layer on top changes with the
+  migration.
 - **The collection is the starter deck plus real notes.** A reset imports
   `starter-deck/Hebrew.apkg` into a fresh collection, which brings the note type, the decks, their
   presets and the three sample notes, then adds the notes a scenario names from
@@ -91,7 +92,9 @@ without my Anki. `screenshot-tests.md` needs it first.
   `server/anki/connection.ts`, whose comment about card contents staying on this machine still
   holds. The dictionary's folder becomes a setting too, defaulting to `data/`.
 - `npm run sandbox [scenario]` (`scripts/sandbox.ts`): starts the sandbox through
-  `uv run --project addon sandbox` and reads its URL, builds the fixture index, makes a scratch Forvo folder, and starts `vite dev` against all three.
+  `uv run --project addon sandbox` and reads its URL, builds the fixture index, makes a scratch
+  Forvo folder, and starts `vite dev` against all three. It stops the sandbox with SIGTERM, which
+  removes the sandbox's collection.
 - The first scenarios, from the fixtures there are.
 - `AGENTS.md`: the hard rules on writes and on Claude name the sandbox as exempt, and
   `anki-guard.sh`'s header says why its port is outside the hook. The README gains

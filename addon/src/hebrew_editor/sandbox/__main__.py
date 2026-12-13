@@ -1,4 +1,5 @@
 import argparse
+import signal
 
 from hebrew_editor.sandbox.server import Sandbox, SandboxServer
 
@@ -11,6 +12,9 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=0, help="the port, or 0 for a free one")
     args = parser.parse_args()
 
+    # Whatever started the sandbox stops it with SIGTERM, whose default skips the cleanup below and
+    # leaves the collection's folder behind.
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     sandbox = Sandbox(args.scenario)
     server = SandboxServer(sandbox, args.port)
     # The first line out is the URL, for whatever started the sandbox to read.
