@@ -1,4 +1,10 @@
-# The root is the workspace's one package until the editor moves into apps/.
+# `apps/` holds what runs, and `packages/` what they share. `tests/` holds the fixtures and
+# scenarios, real data that the add-on reads too, so it stays at the root and is a package only for
+# the TypeScript that imports them.
+packages:
+  - apps/*
+  - packages/*
+  - tests
 
 engineStrict: true
 strictPeerDependencies: true

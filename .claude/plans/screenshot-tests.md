@@ -36,7 +36,7 @@ the sandbox from `dev-sandbox.md`, which lands first.
 - **A spec reaches its state as I would**: it resets the sandbox to a scenario, then types and
   clicks. Specs run one at a time, because they share one sandbox.
 - *Rejected: a sandbox per Playwright worker, until the suite is slow enough to need it.*
-- **One theme.** The editor is dark only (`src/routes/layout.css`).
+- **One theme.** The editor is dark only (`apps/editor/src/routes/layout.css`).
 - **Ordinary PNGs in git, compressed with `oxipng`.** `oxipng` is a dependency to approve.
 - *Rejected: Git LFS, for its bandwidth quotas and the setup it adds to every CI checkout.*
 - **`pnpm test` stays vitest.** `ppnpm test:screenshots` needs Docker and the sandbox, so it is
@@ -64,7 +64,7 @@ the sandbox from `dev-sandbox.md`, which lands first.
 ## PR 2: Every state
 
 - Needs `dev-sandbox.md` PR 1 for the states with Claude.
-- A spec per section of the editor, grouped as `src/lib/components/` is: the word, grammar,
+- A spec per section of the editor, grouped as `apps/editor/src/lib/components/` is: the word, grammar,
   meanings, hints and examples, media, saving, and the header's statuses. The audit fixes under
   each PR of `editor-messages-and-help.md` name the states whose messages change, so each of those
   gets a screenshot.

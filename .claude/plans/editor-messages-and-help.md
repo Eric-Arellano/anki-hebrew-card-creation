@@ -65,7 +65,7 @@ passives, stacked clauses and subject-less fragments.
   happened and what to do, and Copy details on those that are the app's bug. Component tests
   cover each state's message.
 - The audit's fixes:
-  - `ankiStatusProblem`'s drift message names `src/lib/note-type.ts`. "Anki has no deck named
+  - `ankiStatusProblem`'s drift message names `apps/editor/src/lib/note-type.ts`. "Anki has no deck named
     Hebrew" says no next step. Set up from `anki-setup-and-template-sync.md` is likely that step.
   - AnkiConnect's own failures ("AnkiConnect answered 500 to addNote", "unexpected reply") and
     `http.ts`'s "The server answered 500" are the app's bugs, so they get Copy details.

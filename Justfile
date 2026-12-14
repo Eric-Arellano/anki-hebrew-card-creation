@@ -1,16 +1,17 @@
 # Python only: TypeScript runs through the pnpm scripts in `package.json`. The recipes run in
-# `addon/`, from anywhere in the repo.
+# `apps/addon/`, from anywhere in the repo.
 
-set working-directory := "addon"
+set working-directory := "apps/addon"
 
-# uv uses addon/.venv whatever virtualenv the shell has active, and warns about the one it ignores.
+# uv uses apps/addon/.venv whatever virtualenv the shell has active, and warns about the one it
+# ignores.
 export VIRTUAL_ENV := ""
 
 # List the recipes.
 default:
     @just --list --unsorted
 
-# Install the Python project and its dev tools into addon/.venv.
+# Install the Python project and its dev tools into apps/addon/.venv.
 sync:
     uv sync
 

@@ -47,7 +47,7 @@ FORVO_DOWNLOADS="$S/forvo" pnpm dev --port 5180 --strictPort   # in the backgrou
 ```
 
 Drive it with Playwright at 1280 wide, saving into `.playwright-mcp/` (gitignored; Playwright may
-write nowhere else). The app is dark only (`src/routes/layout.css`). Before a section shot, add
+write nowhere else). The app is dark only (`apps/editor/src/routes/layout.css`). Before a section shot, add
 `[aria-label="Save"] { position: static !important; }`, or the sticky save bar covers it.
 
 | Image                          | How                                                                                         |
