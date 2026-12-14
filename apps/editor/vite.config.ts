@@ -9,8 +9,6 @@ export default defineConfig({
   // `pnpm start` sets the same host for the built server, since adapter-node defaults to 0.0.0.0.
   server: { host: '127.0.0.1' },
   preview: { host: '127.0.0.1' },
-  // `.env` sits at the repo's root, for every app.
-  envDir: '../..',
 
   plugins: [
     tailwindcss(),
@@ -20,6 +18,8 @@ export default defineConfig({
         runes: ({ filename }) =>
           filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
       },
+      // `.env` sits at the repo's root, for every app.
+      env: { dir: '../..' },
       // `scripts/self-update.ts` builds into `build-next/` and swaps it in only once it succeeds.
       adapter: adapter({ out: process.env.BUILD_DIR ?? 'build' }),
     }),
