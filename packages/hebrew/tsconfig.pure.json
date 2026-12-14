@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // The source alone, which must be pure: the base's bare `lib` and empty `types` leave no `fetch`,
+  // `document` or `node:` module to reach for. The tests stay out because vitest's types bring in
+  // Node's.
+  "extends": "./tsconfig.json",
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

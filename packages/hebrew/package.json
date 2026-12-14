@@ -7,7 +7,7 @@
     "./*": "./src/*"
   },
   "scripts": {
-    "check": "tsc",
+    "check": "tsc --project tsconfig.pure.json && tsc",
     "test": "vitest run"
   },
   "devDependencies": {
