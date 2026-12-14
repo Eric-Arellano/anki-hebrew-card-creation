@@ -111,7 +111,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
       {:else}
         {#if result.staleIndex}
           <p class="mb-2 text-sm text-amber-300">
-            The dictionary file changed after it was indexed. Run <code>npm run build-index</code>
+            The dictionary file changed after it was indexed. Run <code>pnpm build-index</code>
             to look words up in the new one.
           </p>
         {/if}

@@ -23,7 +23,7 @@ those two facts.
   `addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
-  and Save changes edits one. The sandbox Anki that `npm run sandbox` starts holds nothing of
+  and Save changes edits one. The sandbox Anki that `pnpm sandbox` starts holds nothing of
   mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
@@ -68,9 +68,9 @@ several plans.
 
 ## Verifying a change
 
-Run `npm run lint && npm run check && npm test` before saying a change works, however narrow the
+Run `pnpm lint && pnpm check && pnpm test` before saying a change works, however narrow the
 change. `svelte-kit sync` is inlined into `check` and `test` on purpose: it has to run first, and
-npm runs `prepare` only on install. A change under `addon/` also needs
+pnpm runs `prepare` only on install. A change under `addon/` also needs
 `just lint && just check && just test`.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if

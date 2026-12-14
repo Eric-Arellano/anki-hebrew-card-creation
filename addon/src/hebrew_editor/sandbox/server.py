@@ -125,7 +125,7 @@ class SandboxServer(HTTPServer):
 
 
 class _Handler(BaseHTTPRequestHandler):
-    # Only a failed request is logged: `npm run sandbox` shares the terminal with `vite dev`, and
+    # Only a failed request is logged: `pnpm sandbox` shares the terminal with `vite dev`, and
     # the editor sends several requests a keystroke.
     def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
         if isinstance(code, HTTPStatus | int) and code >= HTTPStatus.BAD_REQUEST:

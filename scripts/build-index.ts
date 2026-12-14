@@ -1,4 +1,4 @@
-// `npm run build-index`: indexes the dictionary the human downloaded into data/, for lookups.
+// `pnpm build-index`: indexes the dictionary the human downloaded into data/, for lookups.
 import { buildIndex } from '#lib/server/dictionary/build.ts';
 import { DICTIONARY_PATHS } from '#lib/server/dictionary/paths.ts';
 

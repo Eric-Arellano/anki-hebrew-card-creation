@@ -43,7 +43,7 @@ is protobuf, with the target deck ID in field 5.
 
 ```sh
 mkdir -p "$S/forvo"
-FORVO_DOWNLOADS="$S/forvo" npm run dev -- --port 5180 --strictPort   # in the background
+FORVO_DOWNLOADS="$S/forvo" pnpm dev -- --port 5180 --strictPort   # in the background
 ```
 
 Drive it with Playwright at 1280 wide, saving into `.playwright-mcp/` (gitignored; Playwright may

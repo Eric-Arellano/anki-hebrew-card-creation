@@ -393,7 +393,7 @@ describe('CardEditor', () => {
 
   describe('without an index', () => {
     test('says how to build one', async () => {
-      const message = "There's no dictionary index yet. Run npm run build-index.";
+      const message = "There's no dictionary index yet. Run pnpm build-index.";
       await renderConnectedEditor({ lookup: Response.json({ message }, { status: 503 }) });
       await typeInto(input('Hebrew word, without niqqud'), 'כלב');
       expect((await screen.findByRole('alert')).textContent).toBe(message);

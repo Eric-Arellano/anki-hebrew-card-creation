@@ -1,4 +1,4 @@
-// The launchd agent that keeps `npm start` running on macOS, for someone who won't keep a terminal
+// The launchd agent that keeps `pnpm start` running on macOS, for someone who won't keep a terminal
 // open. `scripts/launch-agent.ts` fills in this machine's paths at install time, so the plist is
 // never committed: every path in it is absolute, and most sit under the home folder.
 
@@ -8,7 +8,7 @@ export const SELF_UPDATE_LABEL = `${LAUNCH_AGENT_LABEL}.self-update`;
 export type LaunchAgent = {
   label: string;
   workingDirectory: string;
-  /** The directory holding `node` and `npm`. */
+  /** The directory holding `node` and `pnpm`. */
   nodeBin: string;
   logFile: string;
 };
@@ -17,7 +17,7 @@ function escapeXml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
-/** The plist for a user agent that runs `npm start` at login, and again whenever it exits. */
+/** The plist for a user agent that runs `pnpm start` at login, and again whenever it exits. */
 export function launchAgentPlist({
   label,
   workingDirectory,
@@ -27,8 +27,8 @@ export function launchAgentPlist({
   const [labelXml, directoryXml, binXml, logXml] = [label, workingDirectory, nodeBin, logFile].map(
     escapeXml,
   );
-  // launchd starts an agent with almost no PATH. `npm` is a `#!/usr/bin/env node` script, and
-  // `npm start` runs its command through `/bin/sh`, so both need `nodeBin` and the system's own.
+  // launchd starts an agent with almost no PATH. `pnpm start` runs its command through `/bin/sh`,
+  // which needs `nodeBin` to find `node`, and the system's own directories.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -37,7 +37,7 @@ export function launchAgentPlist({
   <string>${labelXml}</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${binXml}/npm</string>
+    <string>${binXml}/pnpm</string>
     <string>start</string>
   </array>
   <key>WorkingDirectory</key>
@@ -61,7 +61,7 @@ export function launchAgentPlist({
 }
 
 /**
- * The plist for a user agent that runs `npm run self-update` once a day at 04:00. If the Mac is
+ * The plist for a user agent that runs `pnpm run self-update` once a day at 04:00. If the Mac is
  * asleep then, launchd runs it once on wake rather than skipping the day. `Background` and
  * `LowPriorityIO` keep a rebuild from slowing whatever the human is doing. A day is often enough
  * because the check itself is one `git fetch`; a rebuild happens only when there is something new.
@@ -84,7 +84,7 @@ export function selfUpdatePlist({
   <string>${labelXml}</string>
   <key>ProgramArguments</key>
   <array>
-    <string>${binXml}/npm</string>
+    <string>${binXml}/pnpm</string>
     <string>run</string>
     <string>self-update</string>
   </array>

@@ -11,8 +11,8 @@ export function dictionaryPaths(directory: string): DictionaryPaths {
   };
 }
 
-// Relative to the project root, where every npm script runs. The human downloads the source; the
-// index is built from it by `npm run build-index`. The server reads `DICTIONARY_DIR` instead,
+// Relative to the project root, where every script runs. The human downloads the source; the
+// index is built from it by `pnpm build-index`. The server reads `DICTIONARY_DIR` instead,
 // which defaults to the same folder.
 export const DICTIONARY_PATHS = dictionaryPaths('data');
 

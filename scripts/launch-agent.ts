@@ -1,4 +1,4 @@
-// `npm run launch-agent <install|uninstall|restart>`: keeps the built app running on macOS, through
+// `pnpm launch-agent <install|uninstall|restart>`: keeps the built app running on macOS, through
 // logins and crashes, as a launchd user agent. `launchctl` is always run through `execFile`, never
 // a shell, so no path is ever parsed as a command.
 import { execFile } from 'node:child_process';
@@ -43,7 +43,7 @@ async function isExecutable(file: string): Promise<boolean> {
 async function nodeBinOnPath(): Promise<string | undefined> {
   for (const directory of (process.env.PATH ?? '').split(delimiter)) {
     const both = await Promise.all(
-      ['node', 'npm'].map((name) => isExecutable(join(directory, name))),
+      ['node', 'pnpm'].map((name) => isExecutable(join(directory, name))),
     );
     if (both.every(Boolean)) return directory;
   }
@@ -71,10 +71,10 @@ async function bootout(): Promise<void> {
 }
 
 async function install(): Promise<void> {
-  if (!existsSync('build')) refuse('There is no build/ here yet. Run `npm run build` first.');
+  if (!existsSync('build')) refuse('There is no build/ here yet. Run `pnpm build` first.');
   const nodeBin = await nodeBinOnPath();
   if (nodeBin === undefined)
-    refuse("Couldn't find a directory on your PATH with both node and npm.");
+    refuse("Couldn't find a directory on your PATH with both node and pnpm.");
 
   await mkdir(agentsDirectory, { recursive: true });
   const plist = launchAgentPlist({
@@ -109,12 +109,12 @@ async function uninstall(): Promise<void> {
 }
 
 async function restart(): Promise<void> {
-  if (!(await isLoaded())) refuse("It isn't installed. Run `npm run launch-agent install`.");
+  if (!(await isLoaded())) refuse("It isn't installed. Run `pnpm launch-agent install`.");
   await run('launchctl', ['kickstart', '-k', service]);
   console.log('Restarted.');
 }
 
 const commands: Record<string, () => Promise<void>> = { install, uninstall, restart };
 const command = commands[process.argv[2] ?? ''];
-if (command === undefined) refuse('Usage: npm run launch-agent <install|uninstall|restart>');
+if (command === undefined) refuse('Usage: pnpm launch-agent <install|uninstall|restart>');
 await command();

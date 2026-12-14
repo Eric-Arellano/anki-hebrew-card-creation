@@ -1,4 +1,4 @@
-// `npm run eval -- <check|verb-meanings|suggest> [efforts] [runs]`: asks the real Claude, at each
+// `pnpm eval <check|verb-meanings|suggest> [efforts] [runs]`: asks the real Claude, at each
 // effort, about every case of that kind in `cases.ts`, and prints what it got wrong and what it
 // cost. Every call is billed, so this runs only when the human asks: the check, three efforts and
 // two runs cost about $3. Set EVAL_VERBOSE to print every answer, not just the wrong ones, and
@@ -179,7 +179,7 @@ const [kind = '', effortList = 'low,medium,high', runsArg = '1'] = process.argv.
 const graders = GRADERS[kind]?.();
 if (graders === undefined) {
   const kinds = Object.keys(GRADERS).join('|');
-  console.error(`Usage: npm run eval -- <${kinds}> [low,medium,high] [runs]`);
+  console.error(`Usage: pnpm eval <${kinds}> [low,medium,high] [runs]`);
   process.exit(1);
 }
 const showAnswers = kind === 'suggest' || process.env.EVAL_VERBOSE !== undefined;
