@@ -33,9 +33,9 @@ those two facts.
   or from a script. Every call costs money.
 - **Never download the dictionary, and never load it whole.** I put the kaikki.org JSONL in
   `data/`. It is large, so stream it with `grep`, `head` or `readline`.
-- **Follow the Hebrew text rules.** Build keys through `apps/editor/src/lib/hebrew/`, never by ad
-  hoc string edits. Display pointed text exactly as its source has it, and NFC-normalize both
-  sides before comparing. Never derive the unpointed `Word` field from the pointed one.
+- **Follow the Hebrew text rules.** Build keys through `packages/hebrew/`, never by ad hoc string
+  edits. Display pointed text exactly as its source has it, and NFC-normalize both sides before
+  comparing. Never derive the unpointed `Word` field from the pointed one.
 - **Never guess.** Missing or ambiguous data leaves a field blank or shows choices.
 - **Ask before adding a dependency**, including a dev dependency. Prefer the standard library,
   then first-party code when it is simple to write, because supply-chain security is a pain.
@@ -107,10 +107,15 @@ differ from an agent's defaults:
 
 ### Where code goes
 
+A package under `packages/` is shared by the apps, and its `package.json` lists the packages it
+imports:
+
+- `hebrew` knows Hebrew text, and nothing of Anki or the editor. It is pure: its `check` fails on a
+  `fetch`, the DOM or a `node:` import.
+
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
 imports allow:
 
-- `hebrew/` knows Hebrew text, and nothing of Anki or the editor.
 - `card/` turns the editor's inputs into fields and back, and fills them from the dictionary and
   from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, and what only advises the human, never
   filling a field, in `checks/`. It stays pure, with no DOM and no `fetch`.

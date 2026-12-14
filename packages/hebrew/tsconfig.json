@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Pure: the base's bare `lib` and empty `types` leave no `fetch`, `document` or `node:` module to
+  // reach for, so `check` fails on any of them.
+  "extends": "../../tsconfig.base.json",
+  "include": ["src", "vitest.config.ts"]
+}

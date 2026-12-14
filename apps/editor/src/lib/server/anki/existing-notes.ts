@@ -1,3 +1,4 @@
+import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
 import {
   searchByFieldContainingKey,
   searchByFieldEquals,
@@ -5,7 +6,6 @@ import {
   searchForAny,
 } from '#lib/anki/search.ts';
 import type { ExistingNotes } from '#lib/api/anki.ts';
-import { toComparisonKey } from '#lib/hebrew/normalize.ts';
 import { FIELDS, NOTE_TYPE } from '#lib/note-type.ts';
 import type { AnkiClient, NoteInfo } from '#lib/server/anki/client.ts';
 import { fieldText } from '#lib/server/anki/notes.ts';

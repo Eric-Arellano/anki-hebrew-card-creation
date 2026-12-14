@@ -3,7 +3,7 @@ import type { Held } from '#lib/card/changed-from.ts';
 import type { UnofferedValues } from '#lib/card/from-note.ts';
 import { type CardInputsDraft, inputName, wordLabel } from '#lib/card/inputs.ts';
 import type { PrefillChoices } from '#lib/card/prefill.ts';
-import { spellsWord } from '#lib/hebrew/normalize.ts';
+import { spellsWord } from '@anki-hebrew/hebrew/normalize.ts';
 import type { FieldKey, FieldValues } from '#lib/note-type.ts';
 import TextInput from '../ui/TextInput.svelte';
 import AdjectiveInputs from './AdjectiveInputs.svelte';

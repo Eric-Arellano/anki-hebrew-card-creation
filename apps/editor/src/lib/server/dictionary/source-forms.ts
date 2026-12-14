@@ -1,11 +1,11 @@
-import type { DictionaryInfinitive } from '#lib/api/dictionary.ts';
 import {
   hasConsonantalYodOrVav,
   hasNiqqud,
   hasUnwrittenYod,
   isSamePointedText,
   uniquePointedText,
-} from '#lib/hebrew/normalize.ts';
+} from '@anki-hebrew/hebrew/normalize.ts';
+import type { DictionaryInfinitive } from '#lib/api/dictionary.ts';
 import type { Form } from '#lib/server/dictionary/source.ts';
 
 // A `wv` head template lists each form only pointed; a `dwv` one lists the ktiv male spelling and

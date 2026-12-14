@@ -5,6 +5,8 @@
 // so the editor can show what changed and let the human take only part of it.
 // *Rejected: asking only for the prepositions of the human's lines, because the meanings worth
 // adding are the ones a learner wouldn't think to write, like “to look after” for שמר.*
+
+import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
 import type {
   SuggestedVerbMeaning,
@@ -13,7 +15,6 @@ import type {
 } from '#lib/api/ai.ts';
 import { type Meaning, PREPOSITION_CHOICES } from '#lib/card/meanings.ts';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
-import { hasHebrewLetters } from '#lib/hebrew/letters.ts';
 import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
 import { isPlainLine, isUnpointedHebrew } from './plain-text.ts';
 

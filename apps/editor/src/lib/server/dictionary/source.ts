@@ -4,16 +4,17 @@
 // **Open:** kaikki.org marks this postprocessed file deprecated and "will be removed". The fallback
 // is to filter the 24.8 GB all-language raw extract for `lang_code == "he"`, whose format differs,
 // so this parser would need checking against it.
-import { z } from 'zod';
-import type { DictionaryInfinitive } from '#lib/api/dictionary.ts';
+
 import {
   hasNiqqud,
   toComparisonKey,
   toLookupKey,
   uniquePointedText,
   withoutDirectionControls,
-} from '#lib/hebrew/normalize.ts';
-import { formatRoot } from '#lib/hebrew/root.ts';
+} from '@anki-hebrew/hebrew/normalize.ts';
+import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
+import { z } from 'zod';
+import type { DictionaryInfinitive } from '#lib/api/dictionary.ts';
 import {
   infinitives,
   isWordForm,

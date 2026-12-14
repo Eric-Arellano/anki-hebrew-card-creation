@@ -1,5 +1,5 @@
+import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { describe, expect, test } from 'vitest';
-import { GOVERNED_PREPOSITIONS } from '#lib/hebrew/preposition.ts';
 import {
   completeVerbMeanings,
   type Meaning,

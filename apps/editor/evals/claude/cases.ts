@@ -3,13 +3,14 @@
 // Claude, not a native speaker, and another Claude reviewed it adversarially: a "clean" note here
 // is only as clean as that, so a note Claude keeps faulting may be a case to fix rather than a
 // false alarm.
+
+import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import type { CheckRequest, SuggestRequest, VerbMeaningsRequest } from '#lib/api/ai.ts';
 import {
   type Meaning,
   meaningsToAnkiFieldHtml,
   type PrepositionChoice,
 } from '#lib/card/meanings.ts';
-import type { GovernedPreposition } from '#lib/hebrew/preposition.ts';
 import type { FieldKey, FieldValues } from '#lib/note-type.ts';
 import type { Homograph } from '#lib/server/ai/homographs.ts';
 

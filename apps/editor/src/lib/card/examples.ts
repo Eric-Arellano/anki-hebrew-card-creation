@@ -9,8 +9,9 @@
 //
 // The word is bolded in the Hebrew wherever `examplesWithoutWord` would find it, so the warning
 // and the bold can't disagree.
+
+import { usageRanges, type WordUsage } from '@anki-hebrew/hebrew/usage.ts';
 import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '#lib/anki/html.ts';
-import { usageRanges, type WordUsage } from '#lib/hebrew/usage.ts';
 
 // Each part is plain text, as a meaning is, not HTML.
 export type Example = { hebrew: string; english: string };

@@ -1,5 +1,5 @@
+import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import { error } from '@sveltejs/kit';
-import { formatRoot } from '#lib/hebrew/root.ts';
 import type { AnkiClient } from '#lib/server/anki/client.ts';
 import { anki } from '#lib/server/anki/connection.ts';
 import { findExistingNotes } from '#lib/server/anki/existing-notes.ts';

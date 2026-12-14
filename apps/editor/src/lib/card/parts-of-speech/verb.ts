@@ -1,6 +1,10 @@
+import {
+  type Binyan,
+  type BinyanWithInfinitive,
+  hasInfinitive,
+} from '@anki-hebrew/hebrew/binyan.ts';
 import { textToAnkiFieldHtml } from '#lib/anki/html.ts';
 import { formsHtml } from '#lib/card/parts-of-speech/forms.ts';
-import { type Binyan, type BinyanWithInfinitive, hasInfinitive } from '#lib/hebrew/binyan.ts';
 import type { FieldValues } from '#lib/note-type.ts';
 
 // The forms for “he”, there to see beside the infinitive. They are pointed, as the human copies

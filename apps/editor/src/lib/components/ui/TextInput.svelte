@@ -1,6 +1,6 @@
 <script lang="ts">
 import { type Held, textChange } from '#lib/card/changed-from.ts';
-import { isSamePointedText } from '#lib/hebrew/normalize.ts';
+import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import ChangedFrom from './ChangedFrom.svelte';
 import WiktionaryHas from './WiktionaryHas.svelte';
 

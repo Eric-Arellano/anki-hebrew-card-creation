@@ -1,5 +1,5 @@
-import { FINAL_BY_MEDIAL, MEDIAL_BY_FINAL } from '#lib/hebrew/final-letters.ts';
-import { GERESH_STAND_INS } from '#lib/hebrew/normalize.ts';
+import { FINAL_BY_MEDIAL, MEDIAL_BY_FINAL } from './final-letters.ts';
+import { GERESH_STAND_INS } from './normalize.ts';
 
 // Hebrew letters, without niqqud, which a root never carries. Only ג, ז and צ take a geresh, for the
 // sounds of loanwords: פ־נ־צ׳־ר, and ץ׳ at the end of ק־ו־צ׳־ץ׳.

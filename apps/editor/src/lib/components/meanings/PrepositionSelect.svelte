@@ -5,7 +5,7 @@ import {
   type PrepositionChoice,
   prepositionLabel,
 } from '#lib/card/meanings.ts';
-import type { GovernedPreposition } from '#lib/hebrew/preposition.ts';
+import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 
 let {

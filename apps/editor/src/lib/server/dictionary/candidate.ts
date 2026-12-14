@@ -1,8 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { toBinyan } from '@anki-hebrew/hebrew/binyan.ts';
+import {
+  isSamePointedText,
+  toLookupKey,
+  uniquePointedText,
+} from '@anki-hebrew/hebrew/normalize.ts';
+import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
-import { toBinyan } from '#lib/hebrew/binyan.ts';
-import { isSamePointedText, toLookupKey, uniquePointedText } from '#lib/hebrew/normalize.ts';
-import type { GovernedPreposition } from '#lib/hebrew/preposition.ts';
 import { governedPreposition, nounGender, partOfSpeechOf } from '#lib/server/dictionary/convert.ts';
 import { type Entry, entriesWithKey } from '#lib/server/dictionary/entries.ts';
 

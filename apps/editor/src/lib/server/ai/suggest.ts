@@ -1,10 +1,11 @@
 // Claude's suggestions for the fields the dictionary can't fill. Only the word, its meanings, its
 // forms and its homographs' meanings go in the request.
+
+import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
 import type { Suggestions, SuggestRequest } from '#lib/api/ai.ts';
 import type { Example } from '#lib/card/examples.ts';
 import { FIELD_HELP, guidanceText } from '#lib/field-help.ts';
-import { hasHebrewLetters } from '#lib/hebrew/letters.ts';
 import type { PartOfSpeech } from '#lib/note-type.ts';
 import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
 import { type Homograph, homographLines } from './homographs.ts';
