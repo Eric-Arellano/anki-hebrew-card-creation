@@ -70,13 +70,13 @@ passives, stacked clauses and subject-less fragments.
   - AnkiConnect's own failures ("AnkiConnect answered 500 to addNote", "unexpected reply") and
     `http.ts`'s "The server answered 500" are the app's bugs, so they get Copy details.
   - The Downloads errors name a folder path, `FORVO_DOWNLOADS` and macOS settings. The stale index
-    asks for `npm run build-index`. The add-on decides what replaces each.
+    asks for `pnpm build-index`. The add-on decides what replaces each.
   - The route 400s ("word is required") only appear when the app has a bug, so they get Copy
     details too.
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` for each PR.
+- `pnpm lint && pnpm check && pnpm test` for each PR.
 - Sessions follow `learner-onboarding.md`'s test of a learner I don't help, as under "Watching
   someone use it".
 

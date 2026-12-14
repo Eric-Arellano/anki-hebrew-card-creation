@@ -39,9 +39,9 @@ the sandbox from `dev-sandbox.md`, which lands first.
 - **One theme.** The editor is dark only (`src/routes/layout.css`).
 - **Ordinary PNGs in git, compressed with `oxipng`.** `oxipng` is a dependency to approve.
 - *Rejected: Git LFS, for its bandwidth quotas and the setup it adds to every CI checkout.*
-- **`npm test` stays vitest.** `npm run test:screenshots` needs Docker and the sandbox, so it is
+- **`pnpm test` stays vitest.** `ppnpm test:screenshots` needs Docker and the sandbox, so it is
   its own script. It is run before saying a change to what the editor shows works, and CI runs it
-  on every PR. `npm run screenshots:update` rewrites the images after an intended change.
+  on every PR. `pnpm screenshots:update` rewrites the images after an intended change.
 - **`@playwright/test` and the container image were approved on 2026-11-29.**
 - **The editor ships Noto Sans Hebrew (OFL)**, which `--font-hebrew` already names first. Without
   it the container has neither that face nor Arial Hebrew, which macOS falls back to, so the shots
@@ -58,7 +58,7 @@ the sandbox from `dev-sandbox.md`, which lands first.
 - The first states, none needing Claude: the empty editor, a lookup's choices, a duplicate, and
   Anki unreachable.
 - A CI job with Python for the sandbox and Docker for the browser.
-- `AGENTS.md`'s "Verifying a change" gains `npm run test:screenshots` for changes to what the
+- `AGENTS.md`'s "Verifying a change" gains `ppnpm test:screenshots` for changes to what the
   editor shows, and the README gains both scripts.
 
 ## PR 2: Every state
@@ -94,8 +94,8 @@ the sandbox from `dev-sandbox.md`, which lands first.
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` and `npm run test:screenshots` for each PR.
+- `pnpm lint && pnpm check && pnpm test` and `ppnpm test:screenshots` for each PR.
 - Two runs with no change in between write no image.
 - A colour changed in one section's component fails that section's images alone, at both widths,
-  and `npm run screenshots:update` rewrites only those.
+  and `pnpm screenshots:update` rewrites only those.
 - A PR whose images weren't updated fails in CI.

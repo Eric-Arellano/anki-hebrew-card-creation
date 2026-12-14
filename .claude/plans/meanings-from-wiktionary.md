@@ -72,9 +72,9 @@ both can't tell which to use, and most classmates won't have Claude at all.
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` for each PR.
+- `pnpm lint && pnpm check && pnpm test` for each PR.
 - In the running app, without clicking Add to deck: pick לקחת and add, mark and remove
   definitions. Pick a one-definition entry such as יפה (adjective) and see it fill, then Undo.
   Edit a note that already has meanings and see the ✓ marks.
-- PR 3: `npm run eval -- verb-meanings`, which bills the API key, so only after asking.
+- PR 3: `pnpm eval verb-meanings`, which bills the API key, so only after asking.
 - After PR 3, recapture the showcase with `/refresh-showcase`.

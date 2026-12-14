@@ -159,7 +159,7 @@ editor's messages read in general is `AGENTS.md` § What the editor says, and
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` for PRs 2 and 3.
+- `pnpm lint && pnpm check && pnpm test` for PRs 2 and 3.
 - After each PR, someone who hasn't seen that part does it alone while I watch and say nothing.
   Every place they stop becomes a fix before the next person. My partner for PRs 1–3; a classmate,
   on their own computer, for PRs 4–5. The sitting for PR 3 is the first session under "Watching
