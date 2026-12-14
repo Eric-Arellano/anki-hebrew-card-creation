@@ -3,6 +3,11 @@
 engineStrict: true
 strictPeerDependencies: true
 
+# SvelteKit's build keeps this dependency of the Anthropic SDK as an import, on purpose, so the
+# built server finds it by walking up to the root's `node_modules`.
+publicHoistPattern:
+  - "@opentelemetry/api"
+
 # One version of each dependency, for every package: a package names it as `catalog:`.
 catalog:
   "@anthropic-ai/sdk": ^1.12.0
