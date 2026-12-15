@@ -86,7 +86,7 @@ add-on, give it to my partner, then to a classmate.
   want an add-on can't try today's setup, so a weak response would mean nothing.*
 - **PRs 1–5 land in a row.** Each moves logic out of the server and adds a pass-through the Node
   server doesn't need, so a half-finished move leaves seams with no reason to exist. They start
-  after `screenshot-tests.md`'s PR 2, so its screenshots show that each move changed nothing on
+  after `screenshot-tests.md`'s PR 1, so its screenshots show that each move changed nothing on
   screen.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
   to build, and a browser engine gives it Hebrew text input, pasting and dropping files for free.

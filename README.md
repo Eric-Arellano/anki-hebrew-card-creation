@@ -86,6 +86,22 @@ sandbox, Claude answers with replies recorded from real calls, which a scenario 
 `claude-suggest-sefer` queues, so nothing bills your key, even with one in `.env`. Its pictures are
 stand-ins we may publish, and every recording is the same tone.
 
+### Screenshot tests
+
+`apps/editor/e2e/__screenshots__/` holds an image of each state of the editor the specs beside it
+reach, and CI fails when the editor renders one differently. The failed run's `screenshots`
+artifact then holds the images CI rendered, ready to commit, and `screenshot-diffs` shows what
+changed. To compare locally you need Docker too, for the browser that takes them:
+
+```sh
+pnpm test:screenshots      # compare
+pnpm screenshots:update    # rewrite the images that changed, after a change you meant
+```
+
+The first run pulls Playwright's browser image, a couple of gigabytes, and leaves its container
+running for the next. Writing an image needs [oxipng](https://github.com/oxipng/oxipng) too, which
+compresses it (`brew install oxipng`).
+
 ### Keep it running (macOS)
 
 To have the built app start at login and come back if it crashes, without a terminal open, install
