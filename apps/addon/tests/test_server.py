@@ -14,7 +14,7 @@ import pytest
 from anki.collection import Collection
 
 from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES, NOTHING_QUEUED
-from hebrew_editor.sandbox.collection import REPO_ROOT
+from hebrew_editor.sandbox.collection import REPO_ROOT, TONE, seed_notes
 from hebrew_editor.sandbox.server import (
     ACTIONS,
     SCENARIOS,
@@ -25,6 +25,7 @@ from hebrew_editor.sandbox.server import (
 )
 
 BAYIT_QUERY = '"note:Hebrew" "Word:*בית*"'
+LALECHET_DOWNLOADS = ["pronunciation_he_הלך.mp3", "pronunciation_he_ללכת.mp3"]
 
 
 def ankiconnect_request(action: str, **params: object) -> bytes:
@@ -93,9 +94,10 @@ def test_load_scenario_loads_each_scenario_in_the_repo(
 ) -> None:
     notes_before = len(collection.find_notes(""))
 
-    claude_replies = load_scenario(collection, scenario)
+    loaded = load_scenario(collection, scenario)
 
-    assert len(collection.find_notes("")) > notes_before or claude_replies
+    seeded = len(collection.find_notes("")) > notes_before
+    assert seeded or loaded.claude_replies or loaded.forvo_downloads
 
 
 @pytest.mark.parametrize(
@@ -115,6 +117,32 @@ def test_load_scenario_refuses_a_claude_reply_of_another_shape(
 
     with pytest.raises(ValueError, match="a Claude reply"):
         load_scenario(collection, "odd")
+
+
+@pytest.mark.parametrize("filename", ["../pronunciation_he_דג.mp3", 5])
+def test_load_scenario_refuses_a_forvo_download_that_is_not_a_file_name(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, filename: object
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"forvo": [filename]}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match="a Forvo download is a file name"):
+        load_scenario(collection, "odd")
+
+
+def test_sandbox_fills_the_forvo_folder_and_a_reset_empties_it() -> None:
+    sandbox = Sandbox("forvo-lalechet")
+    try:
+        assert sorted(path.name for path in sandbox.forvo_downloads.iterdir()) == LALECHET_DOWNLOADS
+        for filename in LALECHET_DOWNLOADS:
+            assert (sandbox.forvo_downloads / filename).read_bytes() == TONE.read_bytes()
+
+        sandbox.reset("bayit")
+
+        assert list(sandbox.forvo_downloads.iterdir()) == []
+    finally:
+        sandbox.close()
+    assert not sandbox.forvo_downloads.exists()
 
 
 def test_sandbox_replays_the_scenarios_claude_replies_in_order_then_refuses() -> None:
@@ -153,13 +181,16 @@ def test_sandbox_reset_discards_a_note_added_since() -> None:
         sandbox.close()
 
 
-def test_sandbox_reset_keeps_the_collection_when_a_scenario_fails() -> None:
-    sandbox = Sandbox("bayit")
+def test_sandbox_reset_keeps_the_sandbox_as_it_was_when_a_scenario_fails() -> None:
+    sandbox = Sandbox("forvo-lalechet")
     try:
+        seed_notes(sandbox.collection, "notes-info-bayit.json")
+
         with pytest.raises(ValueError, match="tests/scenarios/ has no scenario missing"):
             sandbox.reset("missing")
 
         assert len(sandbox.collection.find_notes(BAYIT_QUERY)) == 5
+        assert sorted(path.name for path in sandbox.forvo_downloads.iterdir()) == LALECHET_DOWNLOADS
     finally:
         sandbox.close()
 
@@ -251,7 +282,10 @@ def test_main_removes_the_collection_when_stopped(tmp_path: Path) -> None:
     try:
         assert process.stdout is not None
         assert re.fullmatch(r"http://127\.0\.0\.1:\d+\n", process.stdout.readline())
-        assert len(list(tmp_path.iterdir())) == 1
+        forvo_downloads = Path(process.stdout.readline().rstrip("\n"))
+        assert forvo_downloads.parent == tmp_path
+        # The collection's folder, and the Forvo folder.
+        assert len(list(tmp_path.iterdir())) == 2
 
         process.send_signal(signal.SIGTERM)
 

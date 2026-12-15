@@ -6,7 +6,7 @@ paths:
 # Python
 
 `apps/addon/` is the Python half of the tool: today the sandbox Anki
-(`.claude/plans/dev-sandbox.md`), later the add-on (`.claude/plans/anki-addon.md`). `AGENTS.md`
+(`hebrew_editor/sandbox/`), later the add-on (`.claude/plans/anki-addon.md`). `AGENTS.md`
 applies here too, apart from what is specific to TypeScript and Svelte.
 
 - **Run the tools through the root `Justfile`**, which `just` lists, from anywhere in the repo:

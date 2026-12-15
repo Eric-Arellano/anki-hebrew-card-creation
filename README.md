@@ -83,7 +83,8 @@ pnpm sandbox same-meaning    # plus the notes a scenario in tests/scenarios/ nam
 Your own Anki may stay open beside it. Add to deck and Save changes land in the sandbox, and Ctrl-C
 deletes it. The terminal shows how to start over from a scenario without restarting. In the
 sandbox, Claude answers with replies recorded from real calls, which a scenario such as
-`claude-suggest-sefer` queues, so nothing bills your key, even with one in `.env`.
+`claude-suggest-sefer` queues, so nothing bills your key, even with one in `.env`. Its pictures are
+stand-ins we may publish, and every recording is the same tone.
 
 ### Keep it running (macOS)
 

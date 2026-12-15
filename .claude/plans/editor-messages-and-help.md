@@ -83,7 +83,7 @@ passives, stacked clauses and subject-less fragments.
 ## Before anyone sees it
 
 The audit's inventory and walkthrough above ran against my real Anki, read-only, before the
-sandbox from `dev-sandbox.md` landed. Two parts are left:
+sandbox landed. Two parts are left:
 - **A card with Claude.** It needs the real API, so it costs money: ask first. Run it in
   `refresh-showcase`'s demo profile, since the sandbox never calls Claude. It covers Claude's
   notices, which were rewritten from the code alone: the tooltips on the Suggest buttons, and the

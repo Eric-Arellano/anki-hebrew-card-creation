@@ -139,7 +139,7 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 - **Open:** if Anki no longer offers the legacy export, the modern `collection.anki21b` needs
   zstd (`zlib.zstdDecompressSync`, in Node 24) and protobuf decoding for templates. Then check
   only fields and deck names, which are plain SQL tables.
-- **Open:** once `dev-sandbox.md` lands, whether a pytest that imports the `.apkg` into a sandbox
+- **Open:** whether a pytest that imports the `.apkg` into a sandbox
   collection and reads it through `anki` itself is simpler than the zip reader. It would make the
   Open above moot.
 

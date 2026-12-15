@@ -9,7 +9,7 @@ hand. A PR that changes how a state looks shows nothing of it in its diff.
 
 Images committed beside the specs make a visual change part of the diff, give an agent a picture
 to check its design work against, and fail CI when an image wasn't regenerated. They run against
-the sandbox from `dev-sandbox.md`, which lands first.
+the sandbox Anki that `pnpm sandbox` runs (`apps/addon/src/hebrew_editor/sandbox/`).
 
 ## Decisions
 
@@ -64,7 +64,7 @@ the sandbox from `dev-sandbox.md`, which lands first.
 ## PR 2: Every state
 
 - The states with Claude reset to a `claude-*` scenario, which queues the recorded reply
-  (`dev-sandbox.md`).
+  (`tests/scenarios/`).
 - A spec per section of the editor, grouped as `apps/editor/src/lib/components/` is: the word, grammar,
   meanings, hints and examples, media, saving, and the header's statuses. The audit fixes under
   each PR of `editor-messages-and-help.md` name the states whose messages change, so each of those
@@ -90,6 +90,14 @@ the sandbox from `dev-sandbox.md`, which lands first.
   them for the showcase's words costs one call each, asked for first.
 - The showcase's images stay in `.github/about/`, apart from the gate's. They are crops chosen to
   explain, not to guard.
+- Its pictures become the sandbox's, from `tests/fixtures/media/`. Today `ABOUT.md` and the README
+  show my own, which came from Google Images and aren't ours to publish. So this PR is wanted
+  soon, and need not wait for PR 2 where the showcase's states don't depend on it. The stand-ins
+  have to look good there too, since the showcase shows off the real app.
+- **Open:** whether the starter deck should ship pictures for its three notes, from
+  `tests/fixtures/media/`, now that the repo holds pictures it may publish. A card needs no
+  picture, but I lean towards it. It needs no recordings, since a card reads a word without one
+  aloud (`text-to-speech-fallback.md`).
 - **Open:** whether the sandbox can export the starter deck too, with Anki's own package export,
   which would take the GUI out of the skill entirely.
 
