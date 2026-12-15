@@ -30,7 +30,8 @@ those two facts.
   through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, and only when I
   click a button, Add to deck or Save changes. No test reaches the network, a real Anki or the real Anthropic API.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
-  or from a script. Every call costs money.
+  or from a script. Every call costs money. The sandbox's Claude replays recorded replies, so
+  there a click needs no asking.
 - **Never download the dictionary, and never load it whole.** I put the kaikki.org JSONL in
   `data/`. It is large, so stream it with `grep`, `head` or `readline`.
 - **Follow the Hebrew text rules.** Build keys through `packages/hebrew/`, never by ad hoc string

@@ -1,0 +1,4 @@
+{
+  "description": "The starter deck, and Claude answering the first request with the meanings of לִשְׁמֹר split from the line “to keep, guard”.",
+  "claude": [{ "status": 200, "reply": "verb-meanings-lishmor.json" }]
+}

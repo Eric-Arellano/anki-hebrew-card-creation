@@ -41,9 +41,9 @@ export function claudeAccess(apiKey: string | undefined): ClaudeAccess {
 }
 
 // The editor hides Claude without a key, so a request sent around it fails only once it is sent,
-// as an `AiError` like any other.
-export function anthropicMessages(apiKey: string | undefined): ClaudeMessages {
-  if (apiKey !== undefined) return new Anthropic({ apiKey }).beta.messages;
+// as an `AiError` like any other. `baseURL` is the sandbox's, which replays recorded replies.
+export function anthropicMessages(apiKey: string | undefined, baseURL?: string): ClaudeMessages {
+  if (apiKey !== undefined) return new Anthropic({ apiKey, baseURL }).beta.messages;
   return {
     create: async () => {
       throw new AiError('No Claude key is set.');

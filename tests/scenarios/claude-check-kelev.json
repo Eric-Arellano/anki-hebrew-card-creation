@@ -1,0 +1,5 @@
+{
+  "description": "כלב, חתול and דג as tests/fixtures/anki/ holds them, and Claude answering the first request with its check of כלב with the faults tests/fixtures/claude/README.md lists planted in it.",
+  "notes": ["notes-info-kelev-chatul-dag.json"],
+  "claude": [{ "status": 200, "reply": "check-kelev-planted.json" }]
+}

@@ -63,7 +63,8 @@ the sandbox from `dev-sandbox.md`, which lands first.
 
 ## PR 2: Every state
 
-- Needs `dev-sandbox.md` PR 1 for the states with Claude.
+- The states with Claude reset to a `claude-*` scenario, which queues the recorded reply
+  (`dev-sandbox.md`).
 - A spec per section of the editor, grouped as `apps/editor/src/lib/components/` is: the word, grammar,
   meanings, hints and examples, media, saving, and the header's statuses. The audit fixes under
   each PR of `editor-messages-and-help.md` name the states whose messages change, so each of those

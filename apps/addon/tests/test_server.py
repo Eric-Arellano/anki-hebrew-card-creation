@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from anki.collection import Collection
 
+from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES, NOTHING_QUEUED
 from hebrew_editor.sandbox.collection import REPO_ROOT
 from hebrew_editor.sandbox.server import (
     ACTIONS,
@@ -92,9 +93,45 @@ def test_load_scenario_loads_each_scenario_in_the_repo(
 ) -> None:
     notes_before = len(collection.find_notes(""))
 
-    load_scenario(collection, scenario)
+    claude_replies = load_scenario(collection, scenario)
 
-    assert len(collection.find_notes("")) > notes_before
+    assert len(collection.find_notes("")) > notes_before or claude_replies
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "suggest-sefer.json",
+        {"reply": "suggest-sefer.json"},
+        {"status": 200, "reply": "suggest-sefer.json", "after": 1},
+        {"status": "200", "reply": "suggest-sefer.json"},
+    ],
+)
+def test_load_scenario_refuses_a_claude_reply_of_another_shape(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, entry: object
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"claude": [entry]}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match="a Claude reply"):
+        load_scenario(collection, "odd")
+
+
+def test_sandbox_replays_the_scenarios_claude_replies_in_order_then_refuses() -> None:
+    sandbox = Sandbox("claude-spend-cap")
+    try:
+        cap = sandbox.next_claude_reply()
+        assert (cap.status, cap.body) == (
+            429,
+            (CLAUDE_FIXTURES / "spend-cap-reached.json").read_bytes(),
+        )
+        assert sandbox.next_claude_reply() == NOTHING_QUEUED
+
+        sandbox.reset("claude-spend-cap")
+
+        assert sandbox.next_claude_reply() == cap
+    finally:
+        sandbox.close()
 
 
 def test_sandbox_reset_discards_a_note_added_since() -> None:
@@ -141,12 +178,17 @@ def sandbox_url() -> Iterator[str]:
 
 
 def post(url: str, body: bytes) -> tuple[int, object]:
+    status, _, reply = post_with_headers(url, body)
+    return status, reply
+
+
+def post_with_headers(url: str, body: bytes) -> tuple[int, dict[str, str], object]:
     request = urllib.request.Request(url, data=body, method="POST")
     try:
         with urllib.request.urlopen(request) as response:
-            return response.status, json.load(response)
+            return response.status, dict(response.headers), json.load(response)
     except urllib.error.HTTPError as error:
-        return error.code, json.load(error)
+        return error.code, dict(error.headers), json.load(error)
 
 
 def test_server_answers_ankiconnect(sandbox_url: str) -> None:
@@ -166,6 +208,23 @@ def test_server_resets_to_a_scenario(sandbox_url: str) -> None:
     assert status == 200
     assert isinstance(reply, dict)
     assert len(reply["result"]) == 5
+
+
+def test_server_replays_claude_where_the_sdk_asks_and_forbids_a_retry(sandbox_url: str) -> None:
+    post(sandbox_url + "/sandbox/reset", b'{"scenario": "claude-spend-cap"}')
+
+    status, headers, reply = post_with_headers(sandbox_url + "/v1/messages?beta=true", b"{}")
+
+    assert status == 429
+    assert headers["x-should-retry"] == "false"
+    assert reply == json.loads((CLAUDE_FIXTURES / "spend-cap-reached.json").read_text())
+
+
+def test_server_answers_claude_with_an_error_once_nothing_is_queued(sandbox_url: str) -> None:
+    assert post(sandbox_url + "/v1/messages?beta=true", b"{}") == (
+        400,
+        json.loads(NOTHING_QUEUED.body),
+    )
 
 
 def test_server_refuses_a_reset_to_a_missing_scenario(sandbox_url: str) -> None:

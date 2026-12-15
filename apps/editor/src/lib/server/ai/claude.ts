@@ -11,14 +11,18 @@ import {
 } from '@anki-hebrew/claude/client.ts';
 import { ANTHROPIC_API_KEY, SANDBOX_URL } from '$app/env/private';
 
-// Under the sandbox, the real key is never read, so nothing done there can bill it, even with the
-// key in `.env`. Claude stays off there until the sandbox can replay recorded replies.
-const API_KEY = SANDBOX_URL === undefined ? ANTHROPIC_API_KEY : undefined;
+// Under the sandbox, Claude's requests go to the sandbox, which replays recorded replies. The real
+// key is never read there, so nothing done in the sandbox can bill it, even with the key in `.env`.
+// The placeholder must stay a string: the SDK reads `ANTHROPIC_API_KEY` itself when given no key.
+const CLAUDE =
+  SANDBOX_URL === undefined
+    ? { apiKey: ANTHROPIC_API_KEY, baseURL: undefined }
+    : { apiKey: 'sandbox-placeholder-key', baseURL: SANDBOX_URL };
 
 export function claudeAccess(): ClaudeAccess {
-  return accessWith(API_KEY);
+  return accessWith(CLAUDE.apiKey);
 }
 
 export function claudeMessages(): ClaudeMessages {
-  return anthropicMessages(API_KEY);
+  return anthropicMessages(CLAUDE.apiKey, CLAUDE.baseURL);
 }
