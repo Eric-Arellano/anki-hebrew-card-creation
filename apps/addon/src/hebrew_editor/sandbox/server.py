@@ -1,8 +1,10 @@
 import inspect
 import json
 import re
+import shutil
 from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -14,12 +16,18 @@ from anki.collection import Collection
 
 from hebrew_editor import ankiconnect
 from hebrew_editor.sandbox.claude import NOTHING_QUEUED, ClaudeReply, read_reply
-from hebrew_editor.sandbox.collection import REPO_ROOT, seed_notes, starter_collection
+from hebrew_editor.sandbox.collection import (
+    MEDIA_FIXTURES,
+    REPO_ROOT,
+    seed_notes,
+    starter_collection,
+)
 
 # A scenario is `tests/scenarios/<name>.json`. Its `notes` lists `notesInfo` fixtures in
 # `tests/fixtures/anki/`, whose notes join the starter deck's. Its `claude` lists the replies from
-# `tests/fixtures/claude/` that Claude's requests get, in order. Its `description` says what state
-# it reaches.
+# `tests/fixtures/claude/` that Claude's requests get, in order. Its `forvo` lists the recordings
+# in `tests/fixtures/media/` that the Forvo folder holds. Its `description` says what state it
+# reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
 # The allowlist. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
@@ -72,42 +80,69 @@ def _perform(collection: Collection, request: object) -> object:
     return perform(*bound.args, **bound.kwargs)
 
 
+@dataclass(frozen=True)
+class Scenario:
+    """What a scenario sets beside the notes it seeds."""
+
+    claude_replies: list[ClaudeReply]
+    forvo_downloads: list[Path]
+
+
+STARTER_DECK_ALONE = Scenario(claude_replies=[], forvo_downloads=[])
+
+
 class Sandbox:
-    """A collection in a folder of its own, and Claude's replies to come, which a reset replaces."""
+    """A collection in a folder of its own, Claude's replies to come, and a Forvo folder, all of
+    which a reset replaces."""
 
     def __init__(self, scenario: str | None = None) -> None:
-        self._folder, self.collection, self.claude_replies = _open(scenario)
+        # The editor reads the Forvo folder from its start, so the folder outlives each reset.
+        # The sandbox makes it, rather than being handed one, because a reset empties it.
+        self._forvo_folder = TemporaryDirectory(prefix="forvo-downloads-")
+        self.forvo_downloads = Path(self._forvo_folder.name)
+        self._folder, self.collection, loaded = _open(scenario)
+        self._apply(loaded)
 
     def reset(self, scenario: str | None = None) -> None:
         # Opened first, so a scenario that fails to load leaves the sandbox as it was.
-        folder, collection, claude_replies = _open(scenario)
-        self.close()
-        self._folder, self.collection, self.claude_replies = folder, collection, claude_replies
+        folder, collection, loaded = _open(scenario)
+        self._close_collection()
+        self._folder, self.collection = folder, collection
+        self._apply(loaded)
 
     def next_claude_reply(self) -> ClaudeReply:
         return self.claude_replies.popleft() if self.claude_replies else NOTHING_QUEUED
 
     def close(self) -> None:
+        self._close_collection()
+        self._forvo_folder.cleanup()
+
+    def _apply(self, scenario: Scenario) -> None:
+        self.claude_replies = deque(scenario.claude_replies)
+        for path in self.forvo_downloads.iterdir():
+            path.unlink()
+        for path in scenario.forvo_downloads:
+            shutil.copyfile(path, self.forvo_downloads / path.name)
+
+    def _close_collection(self) -> None:
         self.collection.close()
         self._folder.cleanup()
 
 
-def _open(
-    scenario: str | None,
-) -> tuple[TemporaryDirectory[str], Collection, deque[ClaudeReply]]:
+def _open(scenario: str | None) -> tuple[TemporaryDirectory[str], Collection, Scenario]:
     folder = TemporaryDirectory(prefix="anki-sandbox-")
     collection = starter_collection(Path(folder.name))
     try:
-        claude_replies = [] if scenario is None else load_scenario(collection, scenario)
+        loaded = STARTER_DECK_ALONE if scenario is None else load_scenario(collection, scenario)
     except Exception:
         collection.close()
         folder.cleanup()
         raise
-    return folder, collection, deque(claude_replies)
+    return folder, collection, loaded
 
 
-def load_scenario(collection: Collection, name: str) -> list[ClaudeReply]:
-    """Seed the scenario's notes, and return the Claude replies it queues."""
+def load_scenario(collection: Collection, name: str) -> Scenario:
+    """Seed the scenario's notes, and return the rest of what it sets."""
     if not re.fullmatch(r"[a-z0-9-]+", name):
         raise ValueError(f"a scenario's name is lowercase words and dashes, not {name!r}")
     path = SCENARIOS / f"{name}.json"
@@ -116,13 +151,25 @@ def load_scenario(collection: Collection, name: str) -> list[ClaudeReply]:
     scenario = json.loads(path.read_text())
     if not isinstance(scenario, dict):
         raise ValueError(f"scenario {name} is not a JSON object")
-    unknown_keys = scenario.keys() - {"description", "notes", "claude"}
+    unknown_keys = scenario.keys() - {"description", "notes", "claude", "forvo"}
     if unknown_keys:
         raise ValueError(f"scenario {name} has unknown keys {sorted(unknown_keys)}")
-    claude_replies = [read_reply(entry) for entry in scenario.get("claude", [])]
+    loaded = Scenario(
+        claude_replies=[read_reply(entry) for entry in scenario.get("claude", [])],
+        forvo_downloads=[_media_fixture(filename) for filename in scenario.get("forvo", [])],
+    )
     for fixture in scenario.get("notes", []):
         seed_notes(collection, fixture)
-    return claude_replies
+    return loaded
+
+
+def _media_fixture(filename: object) -> Path:
+    if not isinstance(filename, str) or Path(filename).name != filename:
+        raise ValueError(f"a Forvo download is a file name, not {filename!r}")
+    path = MEDIA_FIXTURES / filename
+    if not path.is_file():
+        raise ValueError(f"tests/fixtures/media/ has no {filename}")
+    return path
 
 
 # Not `ThreadingHTTPServer`: one request at a time, because a collection is not safe to share

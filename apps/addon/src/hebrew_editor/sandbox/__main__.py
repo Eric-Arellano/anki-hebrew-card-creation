@@ -22,8 +22,10 @@ def main() -> None:
     except (ValueError, OSError) as error:
         parser.error(str(error))
     server = SandboxServer(sandbox, args.port)
-    # The first line out is the URL, for whatever started the sandbox to read.
+    # The first line out is the URL and the second the Forvo folder, for whatever started the
+    # sandbox to read.
     print(f"http://127.0.0.1:{server.server_port}", flush=True)
+    print(sandbox.forvo_downloads, flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

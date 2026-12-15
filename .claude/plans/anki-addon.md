@@ -225,7 +225,7 @@ add-on, give it to my partner, then to a classmate.
   browser. `homographs.ts` reads the dictionary through PR 3's query.
 - Add a CSP: `connect-src 'self'`.
 - Point `apps/editor/evals/claude/` at the moved modules.
-- Under `SANDBOX_URL` (`dev-sandbox.md`), the pass-through forwards to the sandbox's recorded
+- Under `SANDBOX_URL`, the pass-through forwards to the sandbox's recorded
   replies instead, with its placeholder key, never mine.
 
 ## PR 5: A static build
@@ -255,7 +255,7 @@ Needs the choice from "Choosing where the editor runs".
 - The "Claude key…" menu item and its dialog, with the key check, and the refused-key state in
   the editor.
 - The Python project, its tooling, and the handlers that work on a collection already exist, from
-  `dev-sandbox.md`. The add-on supplies `mw.col` and the main thread to those same handlers, and
+  the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
   the sandbox switches from speaking AnkiConnect to serving this contract over HTTP. That is how
   `vite dev` reaches a backend in either place the editor might run.
 - Document the dev setup: the separate data folder, the symlink, and how `vite dev` reaches the
@@ -318,7 +318,7 @@ Decide before PR 6, with a throwaway spike in the dev data folder.
     with Anki; and a learner never has two apps to keep track of.
   - Costs: the editor lives in an Anki window; links it builds must open in the default browser;
     and `vite dev` in a browser needs a stand-in that carries the bridge's requests over HTTP,
-    which the sandbox from `dev-sandbox.md` can be.
+    which the sandbox can be.
 
 The spike checks, in the webview: typing Hebrew, pasting and dropping an image and an audio file,
 opening a link in the default browser, and a Claude request through the SDK's `fetch` option.

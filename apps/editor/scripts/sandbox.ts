@@ -1,11 +1,10 @@
 // `pnpm sandbox [scenario]`: the editor against a throwaway Anki, with the fixture dictionary and
-// an empty Forvo folder, so it can add and save notes without touching the human's collection.
+// the sandbox's own Forvo folder, so it can add and save notes without touching the human's
+// collection.
 // Each run picks its own ports, so every worktree can run one. Stopping it, or either half
 // exiting, stops the other and deletes everything it made, the sandbox's collection included.
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readdirSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 
@@ -26,15 +25,14 @@ sandbox.on('error', (error: NodeJS.ErrnoException) => {
   process.exit(1);
 });
 
-const sandboxUrl = await firstLine(sandbox);
-if (sandboxUrl === undefined) {
+const [sandboxUrl, forvoDownloads] = await firstTwoLines(sandbox);
+if (sandboxUrl === undefined || forvoDownloads === undefined) {
   // The sandbox already said why on stderr, such as a scenario that doesn't exist.
   console.error('The sandbox Anki stopped before it started serving.');
   process.exit(1);
 }
 
 const index = await buildFixtureIndex();
-const forvoDownloads = mkdtempSync(join(tmpdir(), 'forvo-downloads-'));
 
 const scenarios = readdirSync('../../tests/scenarios')
   .filter((name) => name.endsWith('.json'))
@@ -43,8 +41,10 @@ const resetBody = scenario ? `{"scenario": "${scenario}"}` : '{}';
 console.log(`
 Sandbox Anki at ${sandboxUrl}, holding ${scenario ? `scenario ${scenario}` : 'the starter deck alone'}.
   It is a throwaway collection. Your own Anki is untouched and may stay open.
-  The dictionary is the test fixture's, a few dozen words, and Forvo downloads are read from
-  ${forvoDownloads}.
+  The dictionary is the test fixture's, a few dozen words. Pictures and recordings are
+  stand-ins, and each recording is a tone. Forvo downloads are read from this folder, which
+  the scenario fills:
+  ${forvoDownloads}
   Claude answers with the replies the scenario queues, recorded from real calls, so nothing
   bills your key.
 
@@ -67,12 +67,11 @@ let stopping = false;
 function stop(exitCode: number) {
   if (stopping) return;
   stopping = true;
-  // SIGTERM is what has the sandbox delete its collection.
+  // SIGTERM is what has the sandbox delete its collection and its Forvo folder.
   for (const child of [sandbox, editor]) {
     if (child.exitCode === null) child.kill('SIGTERM');
   }
   index.remove();
-  rmSync(forvoDownloads, { recursive: true });
   process.exitCode = exitCode;
 }
 
@@ -85,13 +84,18 @@ editor.on('exit', (code) => stop(code ?? 0));
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
-// The sandbox prints its URL first. Any later line is read and dropped, so the pipe never fills.
-function firstLine(child: ChildProcess): Promise<string | undefined> {
+// The sandbox prints its URL, then its Forvo folder. Any later line is read and dropped, so the
+// pipe never fills.
+function firstTwoLines(child: ChildProcess): Promise<(string | undefined)[]> {
   const { stdout } = child;
-  if (stdout === null) return Promise.resolve(undefined);
+  if (stdout === null) return Promise.resolve([]);
   return new Promise((resolve) => {
+    const read: string[] = [];
     const lines = createInterface({ input: stdout });
-    lines.once('line', resolve);
-    lines.once('close', () => resolve(undefined));
+    lines.on('line', (line) => {
+      read.push(line);
+      if (read.length === 2) resolve(read);
+    });
+    lines.once('close', () => resolve(read));
   });
 }

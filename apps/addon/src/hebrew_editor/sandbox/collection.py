@@ -11,13 +11,17 @@ from hebrew_editor.ankiconnect import NoteInfo
 REPO_ROOT = Path(__file__).resolve().parents[5]
 STARTER_DECK = REPO_ROOT / "starter-deck" / "Hebrew.apkg"
 ANKI_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "anki"
+# A file for each image and recording a fixture note names, under that name. The bytes stand in for
+# mine, which aren't ours to publish: its README says where each comes from.
+MEDIA_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "media"
 # The deck the editor adds to, `DECK` in `packages/anki/src/note-type.ts`. A card still goes where
 # its template's deck override sends it.
 DECK = "Hebrew"
 
 
 def starter_collection(folder: Path) -> Collection:
-    """A new collection in `folder`, holding what the starter deck brings."""
+    """A new collection in `folder`, holding what the starter deck brings and every media
+    fixture."""
     # Anki gives the imported decks new IDs, but the note type's deck overrides keep naming the old
     # ones, so a card added afterwards lands in Default. A learner who imports the deck gets the
     # same.
@@ -29,7 +33,14 @@ def starter_collection(folder: Path) -> Collection:
             options=ImportAnkiPackageOptions(with_deck_configs=True),
         )
     )
+    # All of them, whatever the scenario seeds: a file no note names changes nothing on screen.
+    for path in media_fixtures():
+        collection.media.write_data(path.name, path.read_bytes())
     return collection
+
+
+def media_fixtures() -> list[Path]:
+    return sorted(path for path in MEDIA_FIXTURES.iterdir() if path.name != "README.md")
 
 
 def seed_notes(collection: Collection, fixture: str) -> list[NoteId]:
