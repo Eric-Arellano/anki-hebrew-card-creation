@@ -73,7 +73,7 @@ add-on, give it to my partner, then to a classmate.
   there and a new branch in `ClaudeStatus.svelte`, which is also where the key setting is reached.
 - **A Claude route answers a reason Claude is off with its own status** (`SPEND_LIMIT_STATUS`, a
   402, in `apps/editor/src/lib/api/ai.ts`), and `accessAfterFailure` turns that into the new access. The
-  server raises it as a `SpendLimitError` (`server/ai/client.ts`) for the tier's and a contract's
+  server raises it as a `SpendLimitError` (`packages/claude/src/client.ts`) for the tier's and a contract's
   spend caps, which carry error codes, and for a limit the account set, which is a 400 told apart
   only by the message prefix Anthropic documents for it. A refused key will need the same path.
 - **A spent prepaid balance still shows Anthropic's own message**, and Claude stays on. It is a
@@ -174,7 +174,7 @@ add-on, give it to my partner, then to a classmate.
     writes from `anki-setup-and-template-sync.md`;
   - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
     `user_files/claude-key`;
-  - that Claude is reached only from `apps/editor/src/lib/server/ai/`, now from the pass-through, plus the
+  - that Claude is reached only through `packages/claude/`, now from the pass-through, plus the
     dialog's key check;
   - "never download the dictionary", now that the index ships to learners;
   - the comment on `server/anki/connection.ts` that card contents may only go to this machine,
@@ -219,7 +219,7 @@ add-on, give it to my partner, then to a classmate.
 
 - A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
   `ANTHROPIC_API_KEY` as `x-api-key`, and keeps `request-guard.ts`. It is the only code that
-  reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `apps/editor/src/lib/server/ai/`.
+  reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `packages/claude/`.
 - Move the rest of `server/ai/` into `apps/editor/src/lib/`. The SDK client gets the pass-through as its
   `baseURL`, a placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any
   browser. `homographs.ts` reads the dictionary through PR 3's query.

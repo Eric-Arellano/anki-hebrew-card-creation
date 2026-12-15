@@ -1,30 +1,17 @@
-// The one module that reaches api.anthropic.com. Only a route answering the human's click, add or
-// save calls it, and a request holds only the note's own text and part of speech, the
-// dictionary's definitions of other entries spelled the same, and, for a verb's meanings, its own
-// entry's definitions and prepositions.
+// The one module that reaches api.anthropic.com. The caller passes in the key and the request
+// settings, since a package can't read SvelteKit's env.
 import Anthropic, { type AnthropicError } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
-import type { ClaudeAccess } from '#lib/api/ai.ts';
-import { ANTHROPIC_API_KEY, SANDBOX_URL } from '$app/env/private';
 
-// Opus, because Hebrew is where models are weakest. Medium effort, since a wrong card costs the
-// learner far more than the under half a cent it adds. In `evals/claude/`, Opus at low skipped
-// thinking on most calls, broke the prompt's rules, such as how many examples to write, and gave
-// verbs wrong prepositions, like a ל for “to speak to”.
-// `fallbacks: 'default'` reruns a refused request on the model Anthropic picks for that kind of
-// refusal, rather than one we would have to keep current.
-// *Rejected: high, because in the eval it caught no mistake that medium missed.*
-const REQUEST_SETTINGS: Omit<
+// Whether the editor can ask Claude. When it can't, it hides what would ask.
+export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' } | { kind: 'spendLimit' };
+
+// Everything but the prompt, such as the model and the effort.
+export type RequestSettings = Omit<
   Anthropic.Beta.MessageCreateParamsNonStreaming,
   'system' | 'messages'
-> & { output_config: { effort: 'medium' } } = {
-  model: 'claude-opus-5-5',
-  output_config: { effort: 'medium' },
-  betas: ['server-side-fallback-2026-07-01'],
-  fallbacks: 'default',
-  max_tokens: 16000,
-};
+>;
 
 /** What went wrong asking Claude, in words the editor can show as they are. */
 export class AiError extends Error {
@@ -49,30 +36,32 @@ export type StructuredRequest<T> = {
   schema: z.ZodType<T>;
 };
 
-// Under the sandbox, the real key is never read, so nothing done there can bill it, even with the
-// key in `.env`. Claude stays off there until the sandbox can replay recorded replies.
-const API_KEY = SANDBOX_URL === undefined ? ANTHROPIC_API_KEY : undefined;
-
-export function claudeAccess(): ClaudeAccess {
-  return API_KEY === undefined ? { kind: 'noKey' } : { kind: 'ready' };
+export function claudeAccess(apiKey: string | undefined): ClaudeAccess {
+  return apiKey === undefined ? { kind: 'noKey' } : { kind: 'ready' };
 }
 
-// The editor hides Claude without a key, so this refuses only a request sent around it.
-function defaultMessages(): ClaudeMessages {
-  if (API_KEY === undefined) throw new AiError('No Claude key is set.');
-  return new Anthropic({ apiKey: API_KEY }).beta.messages;
+// The editor hides Claude without a key, so a request sent around it fails only once it is sent,
+// as an `AiError` like any other.
+export function anthropicMessages(apiKey: string | undefined): ClaudeMessages {
+  if (apiKey !== undefined) return new Anthropic({ apiKey }).beta.messages;
+  return {
+    create: async () => {
+      throw new AiError('No Claude key is set.');
+    },
+  };
 }
 
 /** Claude's answer to `user`, parsed against `schema`. */
 export async function askForStructured<T>(
   { system, user, schema }: StructuredRequest<T>,
-  messages: ClaudeMessages = defaultMessages(),
+  messages: ClaudeMessages,
+  settings: RequestSettings,
 ): Promise<T> {
   const format = betaZodOutputFormat(schema);
   const message = await withSdkErrorsAsAiErrors(() =>
     messages.create({
-      ...REQUEST_SETTINGS,
-      output_config: { ...REQUEST_SETTINGS.output_config, format },
+      ...settings,
+      output_config: { ...settings.output_config, format },
       system,
       messages: [{ role: 'user', content: user }],
     }),

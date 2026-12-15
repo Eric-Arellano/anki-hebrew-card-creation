@@ -1,11 +1,11 @@
 import { fromAnkiFields } from '@anki-hebrew/anki/note-type.ts';
+import { claudeMessage, fakeClaude, textBlock } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import checkKelevPlanted from '@anki-hebrew/tests/fixtures/claude/check-kelev-planted.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
 import type { CheckRequest } from '#lib/api/ai.ts';
 import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
-import { claudeMessage, fakeClaude, textBlock } from '#tests/fake-claude.ts';
 import { realNote } from '#tests/real-notes.ts';
 import { checkNote, checkPrompt, fieldTexts, toNoteCheck } from './check.ts';
 import type { Homograph } from './homographs.ts';

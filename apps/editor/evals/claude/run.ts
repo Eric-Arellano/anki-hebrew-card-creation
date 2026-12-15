@@ -8,9 +8,9 @@
 // guards included. Only the effort is swapped, on its way to the API.
 
 import type { FieldKey } from '@anki-hebrew/anki/note-type.ts';
+import type { ClaudeMessages } from '@anki-hebrew/claude/client.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { checkNote } from '#lib/server/ai/check.ts';
-import type { ClaudeMessages } from '#lib/server/ai/client.ts';
 import { suggest } from '#lib/server/ai/suggest.ts';
 import { suggestVerbMeanings } from '#lib/server/ai/verb-meanings.ts';
 import {

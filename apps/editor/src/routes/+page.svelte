@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ClaudeAccess } from '#lib/api/ai.ts';
+import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import CardEditor from '#lib/components/CardEditor.svelte';
 import type { PageProps } from './$types';

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount, untrack } from 'svelte';
-import type { ClaudeAccess, Suggestions } from '#lib/api/ai.ts';
+import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
+import type { Suggestions } from '#lib/api/ai.ts';
 import {
   type AnkiStatus,
   ankiStatusProblem,

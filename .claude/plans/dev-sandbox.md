@@ -13,7 +13,7 @@ harder than they should be:
   quit, because both want port 8765.
 
 Unit tests don't have this problem: they fake AnkiConnect and Claude in-process
-(`packages/anki/src/testing/fake-anki.ts`, `apps/editor/tests/fake-claude.ts`). The whole app now runs without my Anki; what's
+(`packages/anki/src/testing/fake-anki.ts`, `packages/claude/src/testing/fake-claude.ts`). The whole app now runs without my Anki; what's
 missing is Claude there, so the states after a Claude click can be reached without a real call.
 
 ### What was established
@@ -78,7 +78,7 @@ missing is Claude there, so the states after a Claude click can be reached witho
   reply joins the fixtures README like the others.
 - **One switch, `SANDBOX_URL`, sends both Anki and Claude to the sandbox**, and `apps/editor/src/env.ts`
   accepts only a loopback origin (`parseSandboxUrl`). While it is set, the server never reads
-  `ANTHROPIC_API_KEY` (`API_KEY` in `server/ai/client.ts`), so Claude is off there until the replay
+  `ANTHROPIC_API_KEY` (`API_KEY` in `apps/editor/src/lib/server/ai/claude.ts`), so Claude is off there until the replay
   lands; then it sends a placeholder key and reports Claude as ready. Separate switches could send
   my real key to whatever Claude URL was set.
 - **The dictionary and Forvo stay files the server reads.** `pnpm sandbox` builds the fixture

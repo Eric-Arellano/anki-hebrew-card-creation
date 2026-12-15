@@ -6,6 +6,11 @@
 // *Rejected: asking only for the prepositions of the human's lines, because the meanings worth
 // adding are the ones a learner wouldn't think to write, like “to look after” for שמר.*
 
+import {
+  askForStructured,
+  type ClaudeMessages,
+  type StructuredRequest,
+} from '@anki-hebrew/claude/client.ts';
 import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
 import type {
@@ -15,8 +20,8 @@ import type {
 } from '#lib/api/ai.ts';
 import { type Meaning, PREPOSITION_CHOICES } from '#lib/card/meanings.ts';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
-import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
 import { isPlainLine, isUnpointedHebrew } from './plain-text.ts';
+import { REQUEST_SETTINGS } from './settings.ts';
 
 // `usage` comes before `preposition`, so Claude writes the phrase before naming what it shows.
 const answerSchema = z.object({
@@ -164,8 +169,8 @@ export function toVerbMeaningSuggestions(
 
 export async function suggestVerbMeanings(
   request: VerbMeaningsRequest,
-  messages?: ClaudeMessages,
+  messages: ClaudeMessages,
 ): Promise<VerbMeaningSuggestions> {
-  const answer = await askForStructured(verbMeaningsPrompt(request), messages);
+  const answer = await askForStructured(verbMeaningsPrompt(request), messages, REQUEST_SETTINGS);
   return toVerbMeaningSuggestions(answer, request.meanings.length);
 }

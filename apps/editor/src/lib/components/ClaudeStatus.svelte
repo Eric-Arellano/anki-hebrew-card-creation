@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ClaudeAccess } from '#lib/api/ai.ts';
+import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 
 let { access }: { access: ClaudeAccess } = $props();
 </script>

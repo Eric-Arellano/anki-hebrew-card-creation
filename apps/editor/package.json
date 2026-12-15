@@ -14,7 +14,7 @@
     "build": "vite build",
     "start": "HOST=127.0.0.1 BODY_SIZE_LIMIT=8M node --env-file-if-exists=../../.env build",
     "launch-agent": "node scripts/launch-agent.ts",
-    "eval": "node --env-file=../../.env --import ./evals/claude/env-hook.ts evals/claude/run.ts",
+    "eval": "node --env-file=../../.env evals/claude/run.ts",
     "self-update": "node scripts/self-update.ts",
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@anki-hebrew/anki": "workspace:*",
+    "@anki-hebrew/claude": "workspace:*",
     "@anki-hebrew/dictionary": "workspace:*",
     "@anki-hebrew/hebrew": "workspace:*",
     "@anki-hebrew/tests": "workspace:*",

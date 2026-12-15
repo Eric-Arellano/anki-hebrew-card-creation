@@ -1,10 +1,11 @@
 import { PARTS_OF_SPEECH } from '@anki-hebrew/anki/note-type.ts';
+import type { ClaudeMessages } from '@anki-hebrew/claude/client.ts';
 import { type DictionaryPaths, dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { CheckRequest } from '#lib/api/ai.ts';
 import { checkNote, fieldTexts } from '#lib/server/ai/check.ts';
-import type { ClaudeMessages } from '#lib/server/ai/client.ts';
+import { claudeMessages } from '#lib/server/ai/claude.ts';
 import { lookUpHomographs } from '#lib/server/ai/homographs.ts';
 import {
   parseJsonBody,
@@ -25,7 +26,7 @@ export const POST: RequestHandler = ({ request }) =>
 export async function _check(
   paths: DictionaryPaths,
   request: Request,
-  messages?: ClaudeMessages,
+  messages: ClaudeMessages = claudeMessages(),
 ): Promise<Response> {
   const body = await parseJsonBody(
     request,

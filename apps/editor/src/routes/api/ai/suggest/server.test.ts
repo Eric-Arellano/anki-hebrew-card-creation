@@ -1,10 +1,10 @@
+import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 import suggestSefer from '@anki-hebrew/tests/fixtures/claude/suggest-sefer.json' with {
   type: 'json',
 };
 import { isHttpError } from '@sveltejs/kit';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { fakeClaude } from '#tests/fake-claude.ts';
 import { _suggest } from './+server.ts';
 
 let index: Awaited<ReturnType<typeof buildFixtureIndex>>;

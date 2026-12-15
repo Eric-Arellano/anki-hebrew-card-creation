@@ -2,14 +2,19 @@
 // forms and its homographs' meanings go in the request.
 
 import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import {
+  askForStructured,
+  type ClaudeMessages,
+  type StructuredRequest,
+} from '@anki-hebrew/claude/client.ts';
 import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
 import type { Suggestions, SuggestRequest } from '#lib/api/ai.ts';
 import type { Example } from '#lib/card/examples.ts';
 import { FIELD_HELP, guidanceText } from '#lib/field-help.ts';
-import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
 import { type Homograph, homographLines } from './homographs.ts';
 import { isPlainLine, isUnpointedHebrew } from './plain-text.ts';
+import { REQUEST_SETTINGS } from './settings.ts';
 import { verbMeaningLines } from './verb-meanings.ts';
 
 const exampleSchema = z.object({ hebrew: z.string(), english: z.string() });
@@ -182,7 +187,9 @@ export function toSuggestions(answer: Answer): Suggestions {
 export async function suggest(
   request: SuggestRequest,
   homographs: readonly Homograph[],
-  messages?: ClaudeMessages,
+  messages: ClaudeMessages,
 ): Promise<Suggestions> {
-  return toSuggestions(await askForStructured(suggestPrompt(request, homographs), messages));
+  return toSuggestions(
+    await askForStructured(suggestPrompt(request, homographs), messages, REQUEST_SETTINGS),
+  );
 }

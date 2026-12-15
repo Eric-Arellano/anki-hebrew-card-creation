@@ -4,14 +4,19 @@
 
 import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
 import { FIELDS, type FieldKey, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import {
+  askForStructured,
+  type ClaudeMessages,
+  type StructuredRequest,
+} from '@anki-hebrew/claude/client.ts';
 import { hasNiqqud, isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { z } from 'zod';
 import type { CheckRequest, Finding, NoteCheck } from '#lib/api/ai.ts';
 import { examplesFromHtml, isBlankExample } from '#lib/card/examples.ts';
 import { meaningsFromHtml } from '#lib/card/meanings.ts';
 import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
-import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
 import { type Homograph, homographLines } from './homographs.ts';
+import { REQUEST_SETTINGS } from './settings.ts';
 import { PREPOSITION_RULES, verbMeaningLines } from './verb-meanings.ts';
 
 // What Claude reads, in the order a card shows them. `Answer` stays out, since it is
@@ -303,7 +308,10 @@ export function toNoteCheck(answer: Answer, request: CheckRequest): NoteCheck {
 export async function checkNote(
   request: CheckRequest,
   homographs: readonly Homograph[],
-  messages?: ClaudeMessages,
+  messages: ClaudeMessages,
 ): Promise<NoteCheck> {
-  return toNoteCheck(await askForStructured(checkPrompt(request, homographs), messages), request);
+  return toNoteCheck(
+    await askForStructured(checkPrompt(request, homographs), messages, REQUEST_SETTINGS),
+    request,
+  );
 }

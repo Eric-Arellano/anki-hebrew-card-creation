@@ -1,10 +1,10 @@
+import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meanings-lishmor.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
 import type { VerbMeaningsRequest } from '#lib/api/ai.ts';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
-import { fakeClaude } from '#tests/fake-claude.ts';
 import {
   suggestVerbMeanings,
   toVerbMeaningSuggestions,

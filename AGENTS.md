@@ -27,8 +27,8 @@ those two facts.
   mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
-  from `apps/editor/src/lib/server/ai/` and only when I click a button, Add to deck or Save
-  changes. No test reaches the network, a real Anki or the real Anthropic API.
+  through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, and only when I
+  click a button, Add to deck or Save changes. No test reaches the network, a real Anki or the real Anthropic API.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
   or from a script. Every call costs money.
 - **Never download the dictionary, and never load it whole.** I put the kaikki.org JSONL in
@@ -116,6 +116,8 @@ imports:
   none of ours.
 - `dictionary` builds the Wiktionary index and looks words up in it. It imports `hebrew`, and
   `anki` for the part of speech.
+- `claude` asks Claude for a structured answer. It imports none of ours, and the caller passes in
+  the key and the request settings.
 
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
 imports allow:

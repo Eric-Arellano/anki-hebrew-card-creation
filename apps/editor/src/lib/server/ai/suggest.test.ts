@@ -1,10 +1,10 @@
+import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import suggestSefer from '@anki-hebrew/tests/fixtures/claude/suggest-sefer.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
 import type { SuggestRequest } from '#lib/api/ai.ts';
 import { FIELD_HELP, guidanceText } from '#lib/field-help.ts';
-import { fakeClaude } from '#tests/fake-claude.ts';
 import type { Homograph } from './homographs.ts';
 import { suggest, suggestPrompt, toSuggestions } from './suggest.ts';
 
