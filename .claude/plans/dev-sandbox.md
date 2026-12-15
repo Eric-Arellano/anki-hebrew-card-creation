@@ -106,7 +106,7 @@ Claude included. What's left is open below.
   the sandbox, and a `findNotes` against my Anki doesn't find the note. Not yet run with my Anki
   open.
 - In the sandbox, a Claude click answers with the recorded reply, and the Console shows no
-  request. Not yet clicked in the browser.
+  request. Clicked for `claude-suggest-sefer` and `claude-spend-limit`.
 
 ## Relation to other plans
 
