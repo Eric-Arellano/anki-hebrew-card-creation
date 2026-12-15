@@ -7,7 +7,7 @@ import {
   GOVERNED_PREPOSITIONS,
   type GovernedPreposition,
 } from '@anki-hebrew/hebrew/preposition.ts';
-import type { DictionaryNoun } from '#lib/api/dictionary.ts';
+import type { DictionaryNoun } from './types.ts';
 
 export function partOfSpeechOf(wiktionaryPartOfSpeech: string): PartOfSpeech {
   switch (wiktionaryPartOfSpeech) {

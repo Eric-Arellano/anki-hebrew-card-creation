@@ -10,7 +10,8 @@ import {
   fetchSameMeaningNotes,
   type LoadedNote,
 } from '#lib/api/anki.ts';
-import { type DictionaryCandidate, fetchDictionaryLookup } from '#lib/api/dictionary.ts';
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
+import { fetchDictionaryLookup } from '#lib/api/dictionary.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { composeFields } from '#lib/card/compose.ts';
 import { filledMeanings } from '#lib/card/meanings.ts';

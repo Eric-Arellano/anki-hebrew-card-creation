@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
+import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
-import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,

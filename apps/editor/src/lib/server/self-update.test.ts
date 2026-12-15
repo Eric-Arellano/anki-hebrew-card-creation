@@ -3,10 +3,8 @@ import { needsIndexRebuild } from './self-update.ts';
 
 describe('needsIndexRebuild', () => {
   test('is true when the index builder or reader changed', () => {
-    expect(needsIndexRebuild(['README.md', 'apps/editor/src/lib/server/dictionary/build.ts'])).toBe(
-      true,
-    );
-    expect(needsIndexRebuild(['apps/editor/scripts/build-index.ts'])).toBe(true);
+    expect(needsIndexRebuild(['README.md', 'packages/dictionary/src/build.ts'])).toBe(true);
+    expect(needsIndexRebuild(['packages/dictionary/scripts/build-index.ts'])).toBe(true);
   });
 
   test('is false for anything else, and for no change', () => {

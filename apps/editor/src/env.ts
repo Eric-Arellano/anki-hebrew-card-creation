@@ -1,7 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { DICTIONARY_DIRECTORY } from '@anki-hebrew/dictionary/paths.ts';
 import { defineEnvVars } from '@sveltejs/kit/env';
-import { DICTIONARY_DIRECTORY } from '#lib/server/dictionary/paths.ts';
 import { parseSandboxUrl } from '#lib/server/sandbox-url.ts';
 
 export const variables = defineEnvVars({

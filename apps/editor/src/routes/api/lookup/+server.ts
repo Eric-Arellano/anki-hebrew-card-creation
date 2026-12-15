@@ -1,6 +1,6 @@
+import { lookUp, withDictionary } from '@anki-hebrew/dictionary/lookup.ts';
+import { type DictionaryPaths, dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
 import { error } from '@sveltejs/kit';
-import { lookUp, withDictionary } from '#lib/server/dictionary/lookup.ts';
-import { type DictionaryPaths, dictionaryPaths } from '#lib/server/dictionary/paths.ts';
 import { withDictionaryAs503 } from '#lib/server/route-errors.ts';
 import { DICTIONARY_DIR } from '$app/env/private';
 import type { RequestHandler } from './$types';

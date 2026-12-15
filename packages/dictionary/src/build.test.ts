@@ -2,8 +2,8 @@ import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, rmSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { DICTIONARY_FIXTURE } from '#tests/dictionary-index.ts';
 import { buildIndex } from './build.ts';
+import { DICTIONARY_FIXTURE } from './testing/dictionary-index.ts';
 
 const fixtureLines = readFileSync(DICTIONARY_FIXTURE, 'utf8').trim().split('\n').length;
 

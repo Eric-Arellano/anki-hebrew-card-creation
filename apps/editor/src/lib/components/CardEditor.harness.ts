@@ -1,3 +1,4 @@
+import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
@@ -10,7 +11,6 @@ import type {
   VerbMeaningsRequest,
 } from '#lib/api/ai.ts';
 import type { AnkiStatus, ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
-import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
 import type { Example } from '#lib/card/examples.ts';
 import { loadedNote } from '#tests/real-notes.ts';

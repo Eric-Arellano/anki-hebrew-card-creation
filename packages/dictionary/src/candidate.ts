@@ -6,9 +6,9 @@ import {
   uniquePointedText,
 } from '@anki-hebrew/hebrew/normalize.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
-import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
-import { governedPreposition, nounGender, partOfSpeechOf } from '#lib/server/dictionary/convert.ts';
-import { type Entry, entriesWithKey } from '#lib/server/dictionary/entries.ts';
+import { governedPreposition, nounGender, partOfSpeechOf } from './convert.ts';
+import { type Entry, entriesWithKey } from './entries.ts';
+import type { DictionaryCandidate } from './types.ts';
 
 // A form shared by many words, like a common possessive, shouldn't list them all.
 const MAX_CANDIDATES = 12;

@@ -1,7 +1,7 @@
+import { lookUp, withDictionary } from '@anki-hebrew/dictionary/lookup.ts';
+import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
+import type { DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import type { DictionaryLookup } from '#lib/api/dictionary.ts';
-import { lookUp, withDictionary } from '#lib/server/dictionary/lookup.ts';
-import { buildFixtureIndex } from '#tests/dictionary-index.ts';
 import { homographsOf } from './homographs.ts';
 
 let index: Awaited<ReturnType<typeof buildFixtureIndex>>;

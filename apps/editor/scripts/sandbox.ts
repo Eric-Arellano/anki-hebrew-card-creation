@@ -7,7 +7,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { buildFixtureIndex } from '#tests/dictionary-index.ts';
+import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 
 const scenario = process.argv[2];
 

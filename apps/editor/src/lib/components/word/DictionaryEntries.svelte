@@ -1,6 +1,6 @@
 <script lang="ts">
 import { untrack } from 'svelte';
-import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
+import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { INPUT_NAMES } from '#lib/card/inputs.ts';
 import { buildLinkUrl, LINKS, wiktionaryPage } from '#lib/links.ts';

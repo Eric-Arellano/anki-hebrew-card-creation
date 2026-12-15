@@ -1,5 +1,5 @@
+import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
-import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
 import { buildLinkUrl, LINKS, wiktionaryPage } from './links.ts';
 
 describe('buildLinkUrl', () => {

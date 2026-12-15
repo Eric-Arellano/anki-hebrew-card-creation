@@ -5,7 +5,7 @@
 export function needsIndexRebuild(changedFiles: readonly string[]): boolean {
   return changedFiles.some(
     (file) =>
-      file.startsWith('apps/editor/src/lib/server/dictionary/') ||
-      file === 'apps/editor/scripts/build-index.ts',
+      file.startsWith('packages/dictionary/src/') ||
+      file === 'packages/dictionary/scripts/build-index.ts',
   );
 }

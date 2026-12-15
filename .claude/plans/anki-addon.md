@@ -211,7 +211,7 @@ add-on, give it to my partner, then to a classmate.
 ## PR 3: Dictionary lookups through a query by key
 
 - The server keeps only the SQL: one route that returns entry rows for a set of keys. That is the
-  shape the add-on will answer with Python's `sqlite3`. The rest of `server/dictionary/lookup.ts`
+  shape the add-on will answer with Python's `sqlite3`. The rest of `packages/dictionary/src/lookup.ts`
   moves to the browser, and `/api/lookup` goes.
 - `pnpm build-index` stays a Node script.
 

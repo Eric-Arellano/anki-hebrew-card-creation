@@ -1,6 +1,6 @@
+import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { buildFixtureIndex } from '#tests/dictionary-index.ts';
 import { _lookUp } from './+server.ts';
 
 let index: Awaited<ReturnType<typeof buildFixtureIndex>>;

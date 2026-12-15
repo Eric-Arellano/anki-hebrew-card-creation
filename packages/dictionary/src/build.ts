@@ -4,8 +4,8 @@ import { createReadStream, renameSync, rmSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { DatabaseSync } from 'node:sqlite';
 import { toDefectiveKey, toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
-import { type DictionaryPaths, sourceStamp } from '#lib/server/dictionary/paths.ts';
-import { readEntry, type SourceEntry } from '#lib/server/dictionary/source.ts';
+import { type DictionaryPaths, sourceStamp } from './paths.ts';
+import { readEntry, type SourceEntry } from './source.ts';
 
 // Bump it whenever the index's tables or what goes in them changes, so an index built by older
 // code is refused rather than misread.
