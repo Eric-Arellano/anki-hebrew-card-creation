@@ -95,7 +95,9 @@ the sandbox Anki that `pnpm sandbox` runs (`apps/addon/src/hebrew_editor/sandbox
   soon, and need not wait for PR 2 where the showcase's states don't depend on it. The stand-ins
   have to look good there too, since the showcase shows off the real app.
 - **Open:** whether the starter deck should ship pictures for its three notes, from
-  `tests/fixtures/media/`, now that the repo holds pictures it may publish.
+  `tests/fixtures/media/`, now that the repo holds pictures it may publish. A card needs no
+  picture, but I lean towards it. It needs no recordings, since a card reads a word without one
+  aloud (`text-to-speech-fallback.md`).
 - **Open:** whether the sandbox can export the starter deck too, with Anki's own package export,
   which would take the GUI out of the skill entirely.
 
