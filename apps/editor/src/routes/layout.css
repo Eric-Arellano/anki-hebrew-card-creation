@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* Shipped rather than left to the system, so macOS, Windows, Anki's webview and the screenshots'
+   Linux browser all render the same Hebrew. The variable font from google/fonts'
+   ofl/notosanshebrew, made WOFF2 by fonttools, under the license beside it. Hebrew only, so Latin
+   text keeps the system face. */
+@font-face {
+  font-family: "Noto Sans Hebrew";
+  src: url("/fonts/NotoSansHebrew.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
 @theme {
   /* Fonts whose niqqud stays legible, before the system fallback. */
   --font-hebrew: "Noto Sans Hebrew", "Arial Hebrew", Arial, sans-serif;

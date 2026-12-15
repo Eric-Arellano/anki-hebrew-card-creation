@@ -207,4 +207,5 @@ A few things to know:
 
 The code is [MIT](LICENSE). Wiktionary's content, including the dictionary extract, any test
 fixtures taken from it and the forms in the starter deck's sample notes, is
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and keeps that license.
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and keeps that license. The editor
+ships the Noto Sans Hebrew font, under the [SIL Open Font License](apps/editor/static/fonts/OFL.txt).
