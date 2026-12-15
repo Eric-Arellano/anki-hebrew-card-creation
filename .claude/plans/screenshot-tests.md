@@ -50,8 +50,9 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
   worktrees have to run the suite at once.*
 - **One theme.** The editor is dark only (`apps/editor/src/routes/layout.css`).
 - **Ordinary PNGs in git, compressed by `oxipng`**, approved on 2026-12-14. Only an image a run
-  wrote, in the worker that wrote it, so a run that writes nothing pays nothing; CI never writes
-  one, so it needs no `oxipng` (`compress` in `e2e/lib/screenshots.ts`).
+  wrote, in the worker that wrote it, so a run that writes nothing pays nothing (`compress` in
+  `e2e/lib/screenshots.ts`). CI installs `oxipng` only when the gate fails, to regenerate the
+  images as an artifact to download and commit.
 - *Rejected: `--opt max` over the whole folder at teardown, as foodservice-insights does, because
   on these images `max` took three times as long as `--opt 4` to save nothing more.*
 - *Rejected: Git LFS, for its bandwidth quotas and the setup it adds to every CI checkout.*

@@ -89,8 +89,9 @@ stand-ins we may publish, and every recording is the same tone.
 ### Screenshot tests
 
 `apps/editor/e2e/__screenshots__/` holds an image of each state of the editor the specs beside it
-reach, and CI fails when the editor renders one differently. To compare locally you need Docker
-too, for the browser that takes them:
+reach, and CI fails when the editor renders one differently. The failed run's `screenshots`
+artifact then holds the images CI rendered, ready to commit, and `screenshot-diffs` shows what
+changed. To compare locally you need Docker too, for the browser that takes them:
 
 ```sh
 pnpm test:screenshots      # compare
