@@ -49,8 +49,11 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
 - *Rejected: one shared sandbox with specs run one at a time, because concurrent sessions and
   worktrees have to run the suite at once.*
 - **One theme.** The editor is dark only (`apps/editor/src/routes/layout.css`).
-- **Ordinary PNGs in git.** **Open:** compressing them with `oxipng`, a dependency to approve.
-  The first eight images come to under 500 KB, so it can wait until the set grows.
+- **Ordinary PNGs in git, compressed by `oxipng`**, approved on 2026-12-14. Only an image a run
+  wrote, in the worker that wrote it, so a run that writes nothing pays nothing; CI never writes
+  one, so it needs no `oxipng` (`compress` in `e2e/lib/screenshots.ts`).
+- *Rejected: `--opt max` over the whole folder at teardown, as foodservice-insights does, because
+  on these images `max` took three times as long as `--opt 4` to save nothing more.*
 - *Rejected: Git LFS, for its bandwidth quotas and the setup it adds to every CI checkout.*
 - **`pnpm test` stays vitest.** `pnpm test:screenshots` needs Docker and the sandbox, so it is
   its own script, and `pnpm screenshots:update` rewrites only the images that changed.

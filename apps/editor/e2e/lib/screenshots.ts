@@ -1,5 +1,10 @@
+import { execFile } from 'node:child_process';
+import { rename, rm, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { promisify } from 'node:util';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+
+const run = promisify(execFile);
 
 // Mobile guards a narrow Anki window or browser tab, not a phone: AnkiMobile runs no add-ons. The
 // layout changes only at Tailwind's `sm:`, 640px, so no width between adds a layout.
@@ -20,6 +25,10 @@ export async function expectScreenshots(target: Page | Locator, name: string): P
   for (const [label, viewport] of Object.entries(WIDTHS)) {
     await page.setViewportSize(viewport);
     const path = label === 'desktop' ? [spec, `${name}.png`] : [spec, label, `${name}.png`];
+    // Without `kind: 'screenshot'`, whose form flattens the folders into the name. The path is the
+    // same, as long as the config gives screenshots no template of their own.
+    const file = test.info().snapshotPath(...path);
+    const before = await modified(file);
     if ('page' in target) {
       await expect.soft(target).toHaveScreenshot(path);
     } else {
@@ -32,7 +41,30 @@ export async function expectScreenshots(target: Page | Locator, name: string): P
       });
       await expect.soft(page).toHaveScreenshot(path);
     }
+    if ((await modified(file)) !== before) await compress(file);
   }
   // So nothing after the capture runs at another size unawares.
   await page.setViewportSize(WIDTHS.desktop);
+}
+
+async function modified(file: string): Promise<number | undefined> {
+  return (await stat(file).catch(() => undefined))?.mtimeMs;
+}
+
+/** Shrinks an image this run wrote, losslessly, since the comparison is of decoded pixels.
+ *
+ * Only what a run wrote, in the worker that wrote it, so a run that writes nothing pays nothing.
+ * `--opt 4`, since on these images `max` took three times as long to save no more. Written beside
+ * the image and renamed over it, so a concurrent run never reads half an image. */
+async function compress(file: string): Promise<void> {
+  const compressed = `${file}.${process.pid}.tmp`;
+  try {
+    await run('oxipng', ['--quiet', '--opt', '4', '--strip', 'safe', '--out', compressed, file]);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    // Deleted, so the next run writes it again rather than an uncompressed image landing in git.
+    await rm(file);
+    throw new Error('Writing a screenshot needs oxipng, to compress it: brew install oxipng');
+  }
+  await rename(compressed, file);
 }

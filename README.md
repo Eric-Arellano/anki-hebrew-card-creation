@@ -98,7 +98,8 @@ pnpm screenshots:update    # rewrite the images that changed, after a change you
 ```
 
 The first run pulls Playwright's browser image, a couple of gigabytes, and leaves its container
-running for the next.
+running for the next. Writing an image needs [oxipng](https://github.com/oxipng/oxipng) too, which
+compresses it (`brew install oxipng`).
 
 ### Keep it running (macOS)
 
