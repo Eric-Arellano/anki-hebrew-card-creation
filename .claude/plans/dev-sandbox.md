@@ -13,8 +13,8 @@ harder than they should be:
   quit, because both want port 8765.
 
 Unit tests don't have this problem: they fake AnkiConnect and Claude in-process
-(`packages/anki/src/testing/fake-anki.ts`, `packages/claude/src/testing/fake-claude.ts`). The whole app now runs without my Anki; what's
-missing is Claude there, so the states after a Claude click can be reached without a real call.
+(`packages/anki/src/testing/fake-anki.ts`, `packages/claude/src/testing/fake-claude.ts`). The whole app now runs without my Anki,
+Claude included. What's left is open below.
 
 ### What was established
 
@@ -31,7 +31,12 @@ missing is Claude there, so the states after a Claude click can be reached witho
 - **`pnpm sandbox [scenario]` runs the whole editor against it** (`apps/editor/scripts/sandbox.ts`), with
   the fixture dictionary and an empty Forvo folder, and prints how to reset and which scenarios
   there are. Ctrl-C, or either half exiting, stops both and deletes all three. The scenarios so far
-  are `bayit`, `same-meaning` and `two-examples`, and a pytest loads each one in the folder.
+  are `bayit`, `same-meaning` and `two-examples`, plus one per recorded Claude reply
+  (`claude-*`), and a pytest loads each one in the folder.
+- **The sandbox replays Claude** at `/v1/messages` (`sandbox/claude.py`), and under `SANDBOX_URL`
+  the editor sends Claude's requests there with a placeholder key and reports Claude as ready
+  (`apps/editor/src/lib/server/ai/claude.ts`). The real SDK, pointed at a running sandbox, turns
+  the replayed 429 into a `SpendLimitError` as it would the API's.
 - **The starter deck's note type sends new cards to Default.** Its templates' deck overrides name
   the deck IDs of my collection, which the import replaces, so a card added after importing it
   lands in Default. A learner's Anki does the same, so the sandbox shows it rather than hiding
@@ -65,22 +70,24 @@ missing is Claude there, so the states after a Claude click can be reached witho
 - **A scenario is a JSON file in `tests/scenarios/`**, naming the fixture notes to add and anything
   else about the state, such as Anki being unreachable or Claude's replies. Specs and
   `pnpm sandbox` pick one by name. `POST /sandbox/reset` with `{"scenario": "<name>"}`, or `{}`
-  for the starter deck alone, starts over from it. A scenario holds a `description` and the
-  `notes` fixtures to seed, and `load_scenario` (`sandbox/server.py`) refuses a key it doesn't
+  for the starter deck alone, starts over from it. A scenario holds a `description`, the
+  `notes` fixtures to seed and the `claude` replies to queue, and `load_scenario` (`sandbox/server.py`) refuses a key it doesn't
   know, so each new kind of state is a key added there.
 - **Claude is replayed from `tests/fixtures/claude/`**, because a real call costs money and never
   answers the same way twice. The sandbox also answers `POST /v1/messages`, in order, from a queue
-  of recorded replies and error bodies with their status, which the scenario or the spec fills. An
-  empty queue answers with an error saying so, never a made-up reply.
+  of recorded replies and error bodies, each `{"status": ..., "reply": "<fixture>.json"}` in the
+  scenario's `claude`. A spec fills the queue by resetting to a scenario. An empty queue answers
+  with a 400 saying so, never a made-up reply. Every reply forbids a retry (`x-should-retry:
+  false`), since the SDK would otherwise retry a 429 or a 5xx and take the next reply queued.
 - *Rejected: choosing a reply by reading the request, because it would tie the sandbox to each
   prompt's wording.*
 - **A state that needs a reply we haven't recorded costs one real call**, asked for first, and the
   reply joins the fixtures README like the others.
 - **One switch, `SANDBOX_URL`, sends both Anki and Claude to the sandbox**, and `apps/editor/src/env.ts`
   accepts only a loopback origin (`parseSandboxUrl`). While it is set, the server never reads
-  `ANTHROPIC_API_KEY` (`API_KEY` in `apps/editor/src/lib/server/ai/claude.ts`), so Claude is off there until the replay
-  lands; then it sends a placeholder key and reports Claude as ready. Separate switches could send
-  my real key to whatever Claude URL was set.
+  `ANTHROPIC_API_KEY` (`CLAUDE` in `apps/editor/src/lib/server/ai/claude.ts`), and sends a
+  placeholder key instead. A test with `fetch` mocked holds that no request carries the real key.
+  Separate switches could send my real key to whatever Claude URL was set.
 - **The dictionary and Forvo stay files the server reads.** `pnpm sandbox` builds the fixture
   index (`packages/dictionary/src/testing/dictionary-index.ts`, laid out like `data/`) and points `DICTIONARY_DIR` at it and
   `FORVO_DOWNLOADS` at a scratch folder. A
@@ -89,39 +96,26 @@ missing is Claude there, so the states after a Claude click can be reached witho
 - **The port is picked free on each run**, so each worktree can run a sandbox of its own. A port
   other than 8765 is outside `anki-guard.sh` on purpose.
 - **In the sandbox, writes and Claude need no asking.** It holds nothing of mine, and its Claude
-  costs nothing. `AGENTS.md`'s rule on writes already says so, and the rule on Claude gains the
-  same once the replay lands. Both still bind my real Anki and the real API as written.
-
-## PR 1: Claude through the sandbox
-
-- The replay endpoint and its queue. Under `SANDBOX_URL`, Claude's requests go there with the
-  placeholder key, and `claudeAccess()` reports ready, which `client.sandbox.test.ts` now expects
-  off.
-- `AGENTS.md`'s rule on Claude names the sandbox as exempt, and the README and the banner
-  `apps/editor/scripts/sandbox.ts` prints stop saying Claude is off there.
-- Scenarios for the spend limit, the spend cap, suggestions, the check and a verb's meanings, from
-  the replies already recorded.
-- A test with `fetch` mocked that, with both `SANDBOX_URL` and `ANTHROPIC_API_KEY` set, no request
-  carries the key.
+  costs nothing. `AGENTS.md`'s rules on writes and on Claude say so, and both still bind my real
+  Anki and the real API as written.
 
 ## Verification
 
-- `pnpm lint && pnpm check && pnpm test` and `just lint && just check && just test` for each
-  PR.
+- `pnpm lint && pnpm check && pnpm test` and `just lint && just check && just test`.
 - With my real Anki open, `pnpm sandbox` runs beside it. Add to deck and Save changes land in
   the sandbox, and a `findNotes` against my Anki doesn't find the note. Not yet run with my Anki
   open.
-- In the sandbox, a Claude click answers with the recorded reply, and the Console shows no request.
+- In the sandbox, a Claude click answers with the recorded reply, and the Console shows no
+  request. Not yet clicked in the browser.
 
 ## Relation to other plans
 
-- `screenshot-tests.md` runs against the sandbox, and can start now. Its states with Claude wait
-  for PR 1.
+- `screenshot-tests.md` runs against the sandbox, Claude's states included.
 - `anki-addon.md`: PR 4's pass-through forwards to the sandbox under `SANDBOX_URL`, and PR 6 reuses
   the handlers. The sandbox then serves the add-on's contract over HTTP, which is how `vite dev`
   reaches it in either place the editor might run, and PR 8 removes its AnkiConnect layer.
-- `editor-messages-and-help.md`'s inventory and walkthrough can run here without asking, except
-  the card with Claude.
+- `editor-messages-and-help.md`'s inventory and walkthrough can run here without asking, the card
+  with Claude included.
 
 ## Open
 

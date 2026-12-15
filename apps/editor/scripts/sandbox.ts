@@ -45,7 +45,8 @@ Sandbox Anki at ${sandboxUrl}, holding ${scenario ? `scenario ${scenario}` : 'th
   It is a throwaway collection. Your own Anki is untouched and may stay open.
   The dictionary is the test fixture's, a few dozen words, and Forvo downloads are read from
   ${forvoDownloads}.
-  Claude is off here, so nothing bills your key.
+  Claude answers with the replies the scenario queues, recorded from real calls, so nothing
+  bills your key.
 
   Start over:  curl -X POST ${sandboxUrl}/sandbox/reset -d '${resetBody}'
   Scenarios:   ${scenarios.join(', ')}, in tests/scenarios/

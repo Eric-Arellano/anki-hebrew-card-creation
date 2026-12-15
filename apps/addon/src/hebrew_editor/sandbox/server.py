@@ -1,21 +1,25 @@
 import inspect
 import json
 import re
+from collections import deque
 from collections.abc import Callable
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import cast
+from urllib.parse import urlsplit
 
 from anki.collection import Collection
 
 from hebrew_editor import ankiconnect
+from hebrew_editor.sandbox.claude import NOTHING_QUEUED, ClaudeReply, read_reply
 from hebrew_editor.sandbox.collection import REPO_ROOT, seed_notes, starter_collection
 
 # A scenario is `tests/scenarios/<name>.json`. Its `notes` lists `notesInfo` fixtures in
-# `tests/fixtures/anki/`, whose notes join the starter deck's, and its `description` says what
-# state it reaches.
+# `tests/fixtures/anki/`, whose notes join the starter deck's. Its `claude` lists the replies from
+# `tests/fixtures/claude/` that Claude's requests get, in order. Its `description` says what state
+# it reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
 # The allowlist. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
@@ -69,36 +73,41 @@ def _perform(collection: Collection, request: object) -> object:
 
 
 class Sandbox:
-    """A collection in a folder of its own, which a reset replaces."""
+    """A collection in a folder of its own, and Claude's replies to come, which a reset replaces."""
 
     def __init__(self, scenario: str | None = None) -> None:
-        self._folder, self.collection = _open(scenario)
+        self._folder, self.collection, self.claude_replies = _open(scenario)
 
     def reset(self, scenario: str | None = None) -> None:
         # Opened first, so a scenario that fails to load leaves the sandbox as it was.
-        folder, collection = _open(scenario)
+        folder, collection, claude_replies = _open(scenario)
         self.close()
-        self._folder, self.collection = folder, collection
+        self._folder, self.collection, self.claude_replies = folder, collection, claude_replies
+
+    def next_claude_reply(self) -> ClaudeReply:
+        return self.claude_replies.popleft() if self.claude_replies else NOTHING_QUEUED
 
     def close(self) -> None:
         self.collection.close()
         self._folder.cleanup()
 
 
-def _open(scenario: str | None) -> tuple[TemporaryDirectory[str], Collection]:
+def _open(
+    scenario: str | None,
+) -> tuple[TemporaryDirectory[str], Collection, deque[ClaudeReply]]:
     folder = TemporaryDirectory(prefix="anki-sandbox-")
     collection = starter_collection(Path(folder.name))
     try:
-        if scenario is not None:
-            load_scenario(collection, scenario)
+        claude_replies = [] if scenario is None else load_scenario(collection, scenario)
     except Exception:
         collection.close()
         folder.cleanup()
         raise
-    return folder, collection
+    return folder, collection, deque(claude_replies)
 
 
-def load_scenario(collection: Collection, name: str) -> None:
+def load_scenario(collection: Collection, name: str) -> list[ClaudeReply]:
+    """Seed the scenario's notes, and return the Claude replies it queues."""
     if not re.fullmatch(r"[a-z0-9-]+", name):
         raise ValueError(f"a scenario's name is lowercase words and dashes, not {name!r}")
     path = SCENARIOS / f"{name}.json"
@@ -107,17 +116,20 @@ def load_scenario(collection: Collection, name: str) -> None:
     scenario = json.loads(path.read_text())
     if not isinstance(scenario, dict):
         raise ValueError(f"scenario {name} is not a JSON object")
-    unknown_keys = scenario.keys() - {"description", "notes"}
+    unknown_keys = scenario.keys() - {"description", "notes", "claude"}
     if unknown_keys:
         raise ValueError(f"scenario {name} has unknown keys {sorted(unknown_keys)}")
+    claude_replies = [read_reply(entry) for entry in scenario.get("claude", [])]
     for fixture in scenario.get("notes", []):
         seed_notes(collection, fixture)
+    return claude_replies
 
 
 # Not `ThreadingHTTPServer`: one request at a time, because a collection is not safe to share
 # between threads.
 class SandboxServer(HTTPServer):
-    """AnkiConnect's protocol at `/`, and a reset to a scenario at `/sandbox/reset`."""
+    """AnkiConnect's protocol at `/`, Claude's replies at `/v1/messages`, and a reset to a scenario
+    at `/sandbox/reset`."""
 
     def __init__(self, sandbox: Sandbox, port: int = 0) -> None:
         super().__init__(("127.0.0.1", port), _Handler)
@@ -137,10 +149,15 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        match self.path:
+        # The SDK asks for `/v1/messages?beta=true`.
+        match urlsplit(self.path).path:
             case "/":
                 # AnkiConnect answers a refusal with a 200 too.
                 self._reply(HTTPStatus.OK, answer(self._sandbox.collection, body))
+            # The request is not read: the reply is the next one queued, whatever was asked.
+            case "/v1/messages":
+                reply = self._sandbox.next_claude_reply()
+                self._send(reply.status, reply.body)
             case "/sandbox/reset":
                 self._reset(body)
             case _:
@@ -162,9 +179,13 @@ class _Handler(BaseHTTPRequestHandler):
         self._reply(HTTPStatus.OK, {"scenario": scenario})
 
     def _reply(self, status: HTTPStatus, body: dict[str, object]) -> None:
-        encoded = json.dumps(body).encode()
+        self._send(status, json.dumps(body).encode())
+
+    def _send(self, status: HTTPStatus, body: bytes) -> None:
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(encoded)))
+        self.send_header("Content-Length", str(len(body)))
+        # The SDK retries a 429 or a 5xx, which here would only take the next reply in the queue.
+        self.send_header("x-should-retry", "false")
         self.end_headers()
-        self.wfile.write(encoded)
+        self.wfile.write(body)
