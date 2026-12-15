@@ -21,7 +21,9 @@
     "check": "pnpm --recursive check",
     "lint": "biome ci --error-on-warnings .",
     "format": "biome check --write .",
-    "test": "pnpm --recursive test"
+    "test": "pnpm --recursive test",
+    "test:screenshots": "pnpm --filter @anki-hebrew/editor test:screenshots",
+    "screenshots:update": "pnpm --filter @anki-hebrew/editor screenshots:update"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:"

@@ -72,7 +72,9 @@ several plans.
 Run `pnpm lint && pnpm check && pnpm test` before saying a change works, however narrow the
 change. `svelte-kit sync` is inlined into `check` and `test` on purpose: it has to run first, and
 pnpm runs `prepare` only on install. A change under `apps/addon/` also needs
-`just lint && just check && just test`.
+`just lint && just check && just test`. A change to what the editor shows also needs
+`pnpm test:screenshots`; after one you meant, run `pnpm screenshots:update` and look at each image
+it rewrote.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if
 something is failing or you skipped a step, say so. A test that fails and then passes unchanged

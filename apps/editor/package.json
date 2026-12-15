@@ -18,7 +18,9 @@
     "self-update": "node scripts/self-update.ts",
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
-    "test": "svelte-kit sync && vitest run"
+    "test": "svelte-kit sync && vitest run",
+    "test:screenshots": "playwright test",
+    "screenshots:update": "playwright test --update-snapshots=changed"
   },
   "devDependencies": {
     "@anki-hebrew/anki": "workspace:*",
@@ -28,6 +30,7 @@
     "@anki-hebrew/hebrew": "workspace:*",
     "@anki-hebrew/tests": "workspace:*",
     "@anthropic-ai/sdk": "catalog:",
+    "@playwright/test": "catalog:",
     "@sveltejs/adapter-node": "catalog:",
     "@sveltejs/kit": "catalog:",
     "@sveltejs/vite-plugin-svelte": "catalog:",
