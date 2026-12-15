@@ -6,8 +6,9 @@
 // wrote; the × beside it does.
 // *Rejected: replacing the meanings with the answer whole, because Claude offers more meanings
 // than a card wants, and the reasons it gives for each are gone once the answer is used.*
+
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import type { SuggestedVerbMeaning, VerbMeaningsRequest } from '#lib/api/ai.ts';
-import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
 import { filledMeanings, type Meaning, type PrepositionChoice } from '#lib/card/meanings.ts';
 
 /** Why there is nothing to ask Claude for yet, or `undefined` once there is. */

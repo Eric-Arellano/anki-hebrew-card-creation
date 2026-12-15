@@ -2,11 +2,11 @@
 // and the check tell Claude about, so a Reading context can be judged against them.
 
 import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import { lookUp, withDictionary } from '@anki-hebrew/dictionary/lookup.ts';
+import type { DictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
+import { readingSpelled } from '@anki-hebrew/dictionary/readings.ts';
+import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import { isSameReading, toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
-import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
-import { lookUp, withDictionary } from '#lib/server/dictionary/lookup.ts';
-import type { DictionaryPaths } from '#lib/server/dictionary/paths.ts';
-import { readingSpelled } from '#lib/server/dictionary/readings.ts';
 
 export type Homograph = { pointed: string; partOfSpeech: PartOfSpeech; definitions: string[] };
 

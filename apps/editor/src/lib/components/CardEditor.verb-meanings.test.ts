@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import type { VerbMeaningSuggestions } from '#lib/api/ai.ts';
-import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
 import {
   choosePartOfSpeech,
   choosePreposition,

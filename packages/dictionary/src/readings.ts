@@ -1,7 +1,7 @@
 // The words a spelling without niqqud could be read as, by the dictionary entries it spells.
 
 import { isSameReading, toDefectiveKey, toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
-import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
+import type { DictionaryCandidate, DictionaryLookup } from './types.ts';
 
 // A lemma the lookup reached through one of its forms isn't a reading of this spelling: `כלב`
 // finds `כַּלְבָּה` through its masculine. A verb's infinitive is, since the deck files a verb under

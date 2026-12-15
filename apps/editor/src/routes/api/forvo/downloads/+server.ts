@@ -1,12 +1,12 @@
-import { error } from '@sveltejs/kit';
-import type { ForvoDownloads } from '#lib/api/forvo.ts';
 import {
   DictionaryUnavailableError,
   lookUp,
   withDictionary,
-} from '#lib/server/dictionary/lookup.ts';
-import { type DictionaryPaths, dictionaryPaths } from '#lib/server/dictionary/paths.ts';
-import { spellingReadings } from '#lib/server/dictionary/readings.ts';
+} from '@anki-hebrew/dictionary/lookup.ts';
+import { type DictionaryPaths, dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
+import { spellingReadings } from '@anki-hebrew/dictionary/readings.ts';
+import { error } from '@sveltejs/kit';
+import type { ForvoDownloads } from '#lib/api/forvo.ts';
 import { findForvoDownloads } from '#lib/server/forvo-downloads.ts';
 import { DICTIONARY_DIR, FORVO_DOWNLOADS } from '$app/env/private';
 import type { RequestHandler } from './$types';

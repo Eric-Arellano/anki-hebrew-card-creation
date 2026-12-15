@@ -14,7 +14,7 @@
     "sandbox": "pnpm --filter @anki-hebrew/editor sandbox",
     "build": "pnpm --filter @anki-hebrew/editor build",
     "start": "pnpm --filter @anki-hebrew/editor start",
-    "build-index": "pnpm --filter @anki-hebrew/editor build-index",
+    "build-index": "pnpm --filter @anki-hebrew/dictionary build-index",
     "launch-agent": "pnpm --filter @anki-hebrew/editor launch-agent",
     "eval": "pnpm --filter @anki-hebrew/editor eval",
     "self-update": "pnpm --filter @anki-hebrew/editor self-update",

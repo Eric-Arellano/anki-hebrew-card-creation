@@ -11,9 +11,10 @@ export function dictionaryPaths(directory: string): DictionaryPaths {
   };
 }
 
-// `data/` at the repo's root, relative to `apps/editor/`, where every script of the editor runs.
-// The human downloads the source; the index is built from it by `pnpm build-index`. The server
-// reads `DICTIONARY_DIR` instead, which defaults to the same folder.
+// `data/` at the repo's root, relative to a package's directory two levels down, where pnpm runs its
+// scripts: this package's `build-index` and the editor's server alike. The human downloads the
+// source; the index is built from it by `pnpm build-index`. The server reads `DICTIONARY_DIR`
+// instead, which defaults to the same folder.
 export const DICTIONARY_DIRECTORY = '../../data';
 export const DICTIONARY_PATHS = dictionaryPaths(DICTIONARY_DIRECTORY);
 

@@ -1,4 +1,5 @@
 import { PARTS_OF_SPEECH } from '@anki-hebrew/anki/note-type.ts';
+import { type DictionaryPaths, dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { SuggestRequest } from '#lib/api/ai.ts';
@@ -7,7 +8,6 @@ import { suggestRequestBlocker } from '#lib/card/suggestions.ts';
 import type { ClaudeMessages } from '#lib/server/ai/client.ts';
 import { lookUpHomographs } from '#lib/server/ai/homographs.ts';
 import { suggest } from '#lib/server/ai/suggest.ts';
-import { type DictionaryPaths, dictionaryPaths } from '#lib/server/dictionary/paths.ts';
 import {
   parseJsonBody,
   withAiErrorsAsHttpErrors,

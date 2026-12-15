@@ -14,12 +14,8 @@ import {
 } from '@anki-hebrew/hebrew/normalize.ts';
 import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import { z } from 'zod';
-import type { DictionaryInfinitive } from '#lib/api/dictionary.ts';
-import {
-  infinitives,
-  isWordForm,
-  pointedFormsTagged,
-} from '#lib/server/dictionary/source-forms.ts';
+import { infinitives, isWordForm, pointedFormsTagged } from './source-forms.ts';
+import type { DictionaryInfinitive } from './types.ts';
 
 // A word or form, without the direction controls that wrap some of them.
 function withoutControls(text: string): string {

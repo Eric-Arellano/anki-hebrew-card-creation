@@ -1,5 +1,5 @@
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
-import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import { draftFromNote } from './from-note.ts';
 import { type CardInputsDraft, emptyInputsDraft } from './inputs.ts';

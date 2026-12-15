@@ -1,9 +1,9 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { buildFixtureIndex } from '#tests/dictionary-index.ts';
 import { _findForvoDownloads } from './+server.ts';
 import { _readForvoDownload } from './file/+server.ts';
 

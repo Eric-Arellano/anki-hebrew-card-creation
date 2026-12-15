@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import type { DictionaryLookup } from '#lib/api/dictionary.ts';
-import { lookUp, withDictionary } from '#lib/server/dictionary/lookup.ts';
-import { buildFixtureIndex } from '#tests/dictionary-index.ts';
+import { lookUp, withDictionary } from './lookup.ts';
 import { spellingReadings } from './readings.ts';
+import { buildFixtureIndex } from './testing/dictionary-index.ts';
+import type { DictionaryLookup } from './types.ts';
 
 let index: Awaited<ReturnType<typeof buildFixtureIndex>>;
 

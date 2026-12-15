@@ -1,6 +1,6 @@
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
 import type { SuggestedVerbMeaning } from '#lib/api/ai.ts';
-import type { DictionaryCandidate } from '#lib/api/dictionary.ts';
 import type { Meaning } from './meanings.ts';
 import {
   changesAnyMeaning,

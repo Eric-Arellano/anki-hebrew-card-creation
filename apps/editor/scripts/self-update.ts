@@ -40,7 +40,8 @@ const changed = (await output('git', ['diff', '--name-only', before, 'HEAD'])).s
 await step('Installing', 'pnpm', ['install', '--frozen-lockfile']);
 await rm(nextBuild, { recursive: true, force: true });
 await step('Building', 'pnpm', ['run', 'build'], { ...process.env, BUILD_DIR: nextBuild });
-if (needsIndexRebuild(changed)) await step('Reindexing', 'pnpm', ['run', 'build-index']);
+if (needsIndexRebuild(changed))
+  await step('Reindexing', 'pnpm', ['--workspace-root', 'run', 'build-index']);
 await rm('build', { recursive: true, force: true });
 await rename(nextBuild, 'build');
 await step('Restarting', 'pnpm', ['run', 'launch-agent', 'restart']);

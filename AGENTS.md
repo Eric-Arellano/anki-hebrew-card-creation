@@ -114,6 +114,8 @@ imports:
   `fetch`, the DOM or a `node:` import.
 - `anki` is Anki's own formats, our note type and the allowlisted AnkiConnect client. It imports
   none of ours.
+- `dictionary` builds the Wiktionary index and looks words up in it. It imports `hebrew`, and
+  `anki` for the part of speech.
 
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
 imports allow:

@@ -6,11 +6,11 @@ import {
   toDefectiveKey,
   toLookupKey,
 } from '@anki-hebrew/hebrew/normalize.ts';
-import type { DictionaryLookup } from '#lib/api/dictionary.ts';
-import { INDEX_SCHEMA_VERSION } from '#lib/server/dictionary/build.ts';
-import { toCandidates } from '#lib/server/dictionary/candidate.ts';
-import { type Entry, entriesTitled, entriesWithKey } from '#lib/server/dictionary/entries.ts';
-import { type DictionaryPaths, sourceStamp } from '#lib/server/dictionary/paths.ts';
+import { INDEX_SCHEMA_VERSION } from './build.ts';
+import { toCandidates } from './candidate.ts';
+import { type Entry, entriesTitled, entriesWithKey } from './entries.ts';
+import { type DictionaryPaths, sourceStamp } from './paths.ts';
+import type { DictionaryLookup } from './types.ts';
 
 /** The index is missing or was built by older code; the message says how to fix it. */
 export class DictionaryUnavailableError extends Error {

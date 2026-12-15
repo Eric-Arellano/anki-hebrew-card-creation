@@ -82,7 +82,7 @@ missing is Claude there, so the states after a Claude click can be reached witho
   lands; then it sends a placeholder key and reports Claude as ready. Separate switches could send
   my real key to whatever Claude URL was set.
 - **The dictionary and Forvo stay files the server reads.** `pnpm sandbox` builds the fixture
-  index (`apps/editor/tests/dictionary-index.ts`, laid out like `data/`) and points `DICTIONARY_DIR` at it and
+  index (`packages/dictionary/src/testing/dictionary-index.ts`, laid out like `data/`) and points `DICTIONARY_DIR` at it and
   `FORVO_DOWNLOADS` at a scratch folder. A
   state whose word the fixture dictionary lacks adds that word's lines to
   `tests/fixtures/kaikki/hebrew.jsonl`, copied from the real dictionary with `grep`.

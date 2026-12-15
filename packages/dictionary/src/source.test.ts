@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { DICTIONARY_FIXTURE } from '#tests/dictionary-index.ts';
 import { readEntry } from './source.ts';
+import { DICTIONARY_FIXTURE } from './testing/dictionary-index.ts';
 
 const lines = readFileSync(DICTIONARY_FIXTURE, 'utf8')
   .split('\n')
