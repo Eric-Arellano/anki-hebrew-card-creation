@@ -6,11 +6,12 @@
 //
 // The English meaning is left alone: the human writes their own, with the definitions beside them.
 // **Open:** whether it should ever start from the definitions.
+
+import { type Binyan, hasInfinitive } from '@anki-hebrew/hebrew/binyan.ts';
+import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
+import { isSamePointedText, toDefectiveKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { DictionaryCandidate, DictionaryInfinitive } from '#lib/api/dictionary.ts';
 import type { CardInputsDraft } from '#lib/card/inputs.ts';
-import { type Binyan, hasInfinitive } from '#lib/hebrew/binyan.ts';
-import type { Gender } from '#lib/hebrew/gender.ts';
-import { isSamePointedText, toDefectiveKey } from '#lib/hebrew/normalize.ts';
 import type { PartOfSpeech } from '#lib/note-type.ts';
 
 // Each list holds two or more values, except where `prefillBlanks` offers the one value a note

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { formatRoot } from '#lib/hebrew/root.ts';
+import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import TextInput from '../ui/TextInput.svelte';
 
 let {

@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import type { DictionaryLookup } from '#lib/api/dictionary.ts';
 import {
   hasNiqqud,
   isSamePointedText,
   toDefectiveKey,
   toLookupKey,
-} from '#lib/hebrew/normalize.ts';
+} from '@anki-hebrew/hebrew/normalize.ts';
+import type { DictionaryLookup } from '#lib/api/dictionary.ts';
 import { INDEX_SCHEMA_VERSION } from '#lib/server/dictionary/build.ts';
 import { toCandidates } from '#lib/server/dictionary/candidate.ts';
 import { type Entry, entriesTitled, entriesWithKey } from '#lib/server/dictionary/entries.ts';

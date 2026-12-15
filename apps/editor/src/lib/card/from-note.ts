@@ -2,6 +2,9 @@
 // writer it undoes. Every value loads as the note holds it, right or wrong. Nothing here recognizes
 // an old format, and what no input can hold, like a `Forms` line with a label none has, is left
 // for the review before a save to show.
+
+import { toBinyan } from '@anki-hebrew/hebrew/binyan.ts';
+import { GENDERS } from '@anki-hebrew/hebrew/gender.ts';
 import { ankiFieldHtmlToText, ankiFieldHtmlToTextarea } from '#lib/anki/html.ts';
 import { soundsInAnkiField, splitImages } from '#lib/anki/media.ts';
 import type { CardDraft, Recordings } from '#lib/card/draft.ts';
@@ -12,8 +15,6 @@ import { adjectiveInputsFrom } from '#lib/card/parts-of-speech/adjective.ts';
 import { formsByLabel } from '#lib/card/parts-of-speech/forms.ts';
 import { nounDraftFrom } from '#lib/card/parts-of-speech/noun.ts';
 import { verbDraftFrom } from '#lib/card/parts-of-speech/verb.ts';
-import { toBinyan } from '#lib/hebrew/binyan.ts';
-import { GENDERS } from '#lib/hebrew/gender.ts';
 import type { StoredAttachment } from '#lib/media/attach.ts';
 import {
   FIELDS,

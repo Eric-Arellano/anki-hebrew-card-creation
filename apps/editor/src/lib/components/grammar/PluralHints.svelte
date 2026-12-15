@@ -2,8 +2,8 @@
 import { pluralHints } from '#lib/card/checks/plural-hints.ts';
 import type { Meaning } from '#lib/card/meanings.ts';
 import type { NounDraft } from '#lib/card/parts-of-speech/noun.ts';
-import { includesPointedText } from '#lib/hebrew/normalize.ts';
-import type { IrregularPlural } from '#lib/hebrew/plural.ts';
+import { includesPointedText } from '@anki-hebrew/hebrew/normalize.ts';
+import type { IrregularPlural } from '@anki-hebrew/hebrew/plural.ts';
 import {
   type FieldKey,
   type FieldValues,

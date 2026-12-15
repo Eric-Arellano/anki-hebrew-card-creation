@@ -1,7 +1,7 @@
 // What Claude writes goes into an input that is saved as Anki HTML, where `<`, `>` and `&` would be
 // markup, and a line break would split one suggestion into two.
-import { hasHebrewLetters, hasLatinLetters } from '#lib/hebrew/letters.ts';
-import { hasNiqqud } from '#lib/hebrew/normalize.ts';
+import { hasHebrewLetters, hasLatinLetters } from '@anki-hebrew/hebrew/letters.ts';
+import { hasNiqqud } from '@anki-hebrew/hebrew/normalize.ts';
 
 /** Not blank, on one line, and with nothing Anki would read as markup. */
 export function isPlainLine(text: string): boolean {

@@ -4,7 +4,7 @@ import type { Held } from '#lib/card/changed-from.ts';
 import type { UnofferedValues } from '#lib/card/from-note.ts';
 import type { NounDraft } from '#lib/card/parts-of-speech/noun.ts';
 import type { PrefillChoices } from '#lib/card/prefill.ts';
-import type { Gender } from '#lib/hebrew/gender.ts';
+import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import Checkbox from '../ui/Checkbox.svelte';
 import TextInput from '../ui/TextInput.svelte';
 import ChoiceChips from './ChoiceChips.svelte';

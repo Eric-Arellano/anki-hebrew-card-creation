@@ -3,8 +3,8 @@
 // ever reaches the filesystem.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { ForvoDownload, ForvoListing } from '#lib/api/forvo.ts';
-import { toComparisonKey } from '#lib/hebrew/normalize.ts';
 
 // Forvo names a download `pronunciation_he_<word>.mp3`, with `_` for each space, and a browser
 // saving a name again adds ` (1)`. A download still in progress, `….mp3.crdownload`, never matches.

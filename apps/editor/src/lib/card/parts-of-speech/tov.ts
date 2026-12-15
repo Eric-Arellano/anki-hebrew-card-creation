@@ -1,4 +1,4 @@
-import type { Gender } from '#lib/hebrew/gender.ts';
+import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 
 // The deck's convention gives an `mf` noun the masculine. A noun that is only plural agrees in the
 // plural: “מים טובים”.

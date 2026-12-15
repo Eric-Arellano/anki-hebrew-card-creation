@@ -1,5 +1,5 @@
+import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
-import { toComparisonKey } from '#lib/hebrew/normalize.ts';
 
 type Link = {
   label: string;

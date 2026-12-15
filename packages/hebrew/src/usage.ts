@@ -1,8 +1,8 @@
 // Where text uses a word. Only a warning, or bold the human can see, can rest on the answer: a
 // form no one listed goes unrecognized, like `שב` for `לשבת`, and ignoring ו and י inside a word
 // lets `סיפור` pass for `ספר`.
-import { withMedialLetters } from '#lib/hebrew/final-letters.ts';
-import { POINT_OR_CANTILLATION, toComparisonKey, toDefectiveKey } from '#lib/hebrew/normalize.ts';
+import { withMedialLetters } from './final-letters.ts';
+import { POINT_OR_CANTILLATION, toComparisonKey, toDefectiveKey } from './normalize.ts';
 
 // The one-letter words written joined to the next: ו “and”, ה “the”, ב “in”, כ “like”, ל “to”,
 // מ “from” and ש “that”. They stack, as in `וכשהרכבת`, but rarely more than four deep.

@@ -1,13 +1,14 @@
 // Claude's review of a whole note before it's saved. It advises, and never changes a field: each
 // finding names a field, and the human applies any rewrite by hand. Only the note's text goes in
 // the request, never its images or audio.
+
+import { hasNiqqud, isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { z } from 'zod';
 import { ankiFieldHtmlToText } from '#lib/anki/html.ts';
 import type { CheckRequest, Finding, NoteCheck } from '#lib/api/ai.ts';
 import { examplesFromHtml, isBlankExample } from '#lib/card/examples.ts';
 import { meaningsFromHtml } from '#lib/card/meanings.ts';
 import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
-import { hasNiqqud, isSamePointedText } from '#lib/hebrew/normalize.ts';
 import { FIELDS, type FieldKey, type PartOfSpeech } from '#lib/note-type.ts';
 import { askForStructured, type ClaudeMessages, type StructuredRequest } from './client.ts';
 import { type Homograph, homographLines } from './homographs.ts';
