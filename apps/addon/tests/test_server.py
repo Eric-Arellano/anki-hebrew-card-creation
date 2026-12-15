@@ -14,7 +14,7 @@ import pytest
 from anki.collection import Collection
 
 from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES, NOTHING_QUEUED
-from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, REPO_ROOT, seed_notes
+from hebrew_editor.sandbox.collection import REPO_ROOT, TONE, seed_notes
 from hebrew_editor.sandbox.server import (
     ACTIONS,
     SCENARIOS,
@@ -119,25 +119,14 @@ def test_load_scenario_refuses_a_claude_reply_of_another_shape(
         load_scenario(collection, "odd")
 
 
-@pytest.mark.parametrize(
-    ("filename", "message"),
-    [
-        ("missing.mp3", "tests/fixtures/media/ has no missing.mp3"),
-        ("../media/pronunciation_he_דג.mp3", "a Forvo download is a file name"),
-        (5, "a Forvo download is a file name"),
-    ],
-)
-def test_load_scenario_refuses_a_forvo_download_not_in_the_media_fixtures(
-    collection: Collection,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    filename: object,
-    message: str,
+@pytest.mark.parametrize("filename", ["../pronunciation_he_דג.mp3", 5])
+def test_load_scenario_refuses_a_forvo_download_that_is_not_a_file_name(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, filename: object
 ) -> None:
     (tmp_path / "odd.json").write_text(json.dumps({"forvo": [filename]}))
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
-    with pytest.raises(ValueError, match=re.escape(message)):
+    with pytest.raises(ValueError, match="a Forvo download is a file name"):
         load_scenario(collection, "odd")
 
 
@@ -145,9 +134,8 @@ def test_sandbox_fills_the_forvo_folder_and_a_reset_empties_it() -> None:
     sandbox = Sandbox("forvo-lalechet")
     try:
         assert sorted(path.name for path in sandbox.forvo_downloads.iterdir()) == LALECHET_DOWNLOADS
-        assert (sandbox.forvo_downloads / LALECHET_DOWNLOADS[0]).read_bytes() == (
-            MEDIA_FIXTURES / LALECHET_DOWNLOADS[0]
-        ).read_bytes()
+        for filename in LALECHET_DOWNLOADS:
+            assert (sandbox.forvo_downloads / filename).read_bytes() == TONE.read_bytes()
 
         sandbox.reset("bayit")
 

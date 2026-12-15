@@ -10,23 +10,22 @@ from hebrew_editor.sandbox.collection import (
     ANKI_FIXTURES,
     MEDIA_FIXTURES,
     REPO_ROOT,
-    media_fixtures,
+    SOUND_TAG,
+    TONE,
+    picture_fixtures,
     saved_notes,
     seed_notes,
 )
 
-MEDIA_REFERENCE = re.compile(r'src="([^"]+)"|\[sound:([^\]]+)\]')
+IMAGE_SOURCE = re.compile(r'src="([^"]+)"')
 
 
-def media_names_in_fixture_notes() -> set[str]:
+def names_in_notes(fixture: str, reference: re.Pattern[str]) -> set[str]:
     return {
         name
-        for fixture in ANKI_FIXTURES.glob("notes-info-*.json")
-        for note in saved_notes(fixture.name)
+        for note in saved_notes(fixture)
         for field in note["fields"].values()
-        for match in MEDIA_REFERENCE.finditer(field["value"])
-        for name in match.groups()
-        if name is not None
+        for name in reference.findall(field["value"])
     }
 
 
@@ -47,27 +46,46 @@ def test_starter_collection_holds_the_starter_deck(collection: Collection) -> No
     ]
 
 
-def test_starter_collection_holds_every_media_fixture(collection: Collection) -> None:
+def test_starter_collection_holds_every_picture_fixture(collection: Collection) -> None:
     media_folder = Path(collection.media.dir())
     # Listed, not opened by name, so a lowercased name fails on a case-insensitive Mac too.
     assert {path.name for path in media_folder.iterdir()} >= {
-        path.name for path in media_fixtures()
+        path.name for path in picture_fixtures()
     }
 
-    for path in media_fixtures():
+    for path in picture_fixtures():
         assert (media_folder / path.name).read_bytes() == path.read_bytes()
 
 
-def test_media_fixtures_hold_every_file_a_fixture_note_names() -> None:
-    assert media_names_in_fixture_notes() <= {path.name for path in media_fixtures()}
+def test_picture_fixtures_hold_every_picture_a_fixture_note_names() -> None:
+    pictures = {
+        name
+        for fixture in ANKI_FIXTURES.glob("notes-info-*.json")
+        for name in names_in_notes(fixture.name, IMAGE_SOURCE)
+    }
+
+    assert pictures <= {path.name for path in picture_fixtures()}
 
 
-def test_media_fixtures_readme_lists_each_image() -> None:
+def test_media_fixtures_readme_lists_each_picture() -> None:
     readme = (MEDIA_FIXTURES / "README.md").read_text()
 
-    for path in media_fixtures():
-        if path.suffix != ".mp3":
-            assert f"`{path.name}`" in readme
+    for path in picture_fixtures():
+        assert f"`{path.name}`" in readme
+
+
+def test_seed_notes_writes_the_tone_under_each_recording_the_notes_name(
+    collection: Collection,
+) -> None:
+    recordings = names_in_notes("notes-info-bayit.json", SOUND_TAG)
+    assert len(recordings) == 5
+
+    seed_notes(collection, "notes-info-bayit.json")
+
+    media_folder = Path(collection.media.dir())
+    assert {path.name for path in media_folder.iterdir()} >= recordings
+    for filename in recordings:
+        assert (media_folder / filename).read_bytes() == TONE.read_bytes()
 
 
 def test_seed_notes_replaces_the_starter_decks_copy_of_a_note(collection: Collection) -> None:

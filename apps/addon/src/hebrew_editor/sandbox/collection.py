@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -12,16 +13,18 @@ from hebrew_editor.ankiconnect import NoteInfo
 REPO_ROOT = Path(__file__).resolve().parents[5]
 STARTER_DECK = REPO_ROOT / "starter-deck" / "Hebrew.apkg"
 ANKI_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "anki"
-# A file for each image and recording a fixture note names, under that name. The bytes stand in for
-# mine, which aren't ours to publish: its README says where each comes from.
+# A picture for each a fixture note names, under that name, and a tone for every recording. They
+# stand in for mine, which aren't ours to publish: its README says where each comes from.
 MEDIA_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "media"
+TONE = MEDIA_FIXTURES / "tone.mp3"
+SOUND_TAG = re.compile(r"\[sound:([^\]]+)\]")
 # The deck the editor adds to, `DECK` in `packages/anki/src/note-type.ts`. A card still goes where
 # its template's deck override sends it.
 DECK = "Hebrew"
 
 
 def starter_collection(folder: Path) -> Collection:
-    """A new collection in `folder`, holding what the starter deck brings and every media
+    """A new collection in `folder`, holding what the starter deck brings and every picture
     fixture."""
     # Anki gives the imported decks new IDs, but the note type's deck overrides keep naming the old
     # ones, so a card added afterwards lands in Default. A learner who imports the deck gets the
@@ -39,13 +42,14 @@ def starter_collection(folder: Path) -> Collection:
     # `Porcupine-fish-Diodon-hystox.jpg` as my Mac's case-insensitive folder kept it, and on Linux
     # the lowercased file would leave that note's image broken.
     media_folder = Path(collection.media.dir())
-    for path in media_fixtures():
+    for path in picture_fixtures():
         shutil.copyfile(path, media_folder / path.name)
     return collection
 
 
-def media_fixtures() -> list[Path]:
-    return sorted(path for path in MEDIA_FIXTURES.iterdir() if path.name != "README.md")
+def picture_fixtures() -> list[Path]:
+    not_pictures = {MEDIA_FIXTURES / "README.md", TONE}
+    return sorted(path for path in MEDIA_FIXTURES.iterdir() if path not in not_pictures)
 
 
 def seed_notes(collection: Collection, fixture: str) -> list[NoteId]:
@@ -79,6 +83,9 @@ def _seed_note(collection: Collection, fixture: str, saved: NoteInfo) -> NoteId:
     for name in field_names:
         note[name] = saved["fields"][name]["value"] if name in saved["fields"] else ""
     note.tags = saved["tags"]
+    # Copied for the same reason `starter_collection` copies the pictures.
+    for filename in SOUND_TAG.findall(" ".join(note.values())):
+        shutil.copyfile(TONE, Path(collection.media.dir()) / filename)
 
     if note.id:
         collection.update_note(note)

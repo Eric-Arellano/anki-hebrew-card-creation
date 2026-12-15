@@ -17,17 +17,17 @@ from anki.collection import Collection
 from hebrew_editor import ankiconnect
 from hebrew_editor.sandbox.claude import NOTHING_QUEUED, ClaudeReply, read_reply
 from hebrew_editor.sandbox.collection import (
-    MEDIA_FIXTURES,
     REPO_ROOT,
+    TONE,
     seed_notes,
     starter_collection,
 )
 
 # A scenario is `tests/scenarios/<name>.json`. Its `notes` lists `notesInfo` fixtures in
 # `tests/fixtures/anki/`, whose notes join the starter deck's. Its `claude` lists the replies from
-# `tests/fixtures/claude/` that Claude's requests get, in order. Its `forvo` lists the recordings
-# in `tests/fixtures/media/` that the Forvo folder holds. Its `description` says what state it
-# reaches.
+# `tests/fixtures/claude/` that Claude's requests get, in order. Its `forvo` names the recordings
+# the Forvo folder holds, each the tone in `tests/fixtures/media/`. Its `description` says what
+# state it reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
 # The allowlist. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
@@ -85,7 +85,7 @@ class Scenario:
     """What a scenario sets beside the notes it seeds."""
 
     claude_replies: list[ClaudeReply]
-    forvo_downloads: list[Path]
+    forvo_downloads: list[str]
 
 
 STARTER_DECK_ALONE = Scenario(claude_replies=[], forvo_downloads=[])
@@ -121,8 +121,8 @@ class Sandbox:
         self.claude_replies = deque(scenario.claude_replies)
         for path in self.forvo_downloads.iterdir():
             path.unlink()
-        for path in scenario.forvo_downloads:
-            shutil.copyfile(path, self.forvo_downloads / path.name)
+        for filename in scenario.forvo_downloads:
+            shutil.copyfile(TONE, self.forvo_downloads / filename)
 
     def _close_collection(self) -> None:
         self.collection.close()
@@ -156,20 +156,17 @@ def load_scenario(collection: Collection, name: str) -> Scenario:
         raise ValueError(f"scenario {name} has unknown keys {sorted(unknown_keys)}")
     loaded = Scenario(
         claude_replies=[read_reply(entry) for entry in scenario.get("claude", [])],
-        forvo_downloads=[_media_fixture(filename) for filename in scenario.get("forvo", [])],
+        forvo_downloads=[_forvo_download(filename) for filename in scenario.get("forvo", [])],
     )
     for fixture in scenario.get("notes", []):
         seed_notes(collection, fixture)
     return loaded
 
 
-def _media_fixture(filename: object) -> Path:
+def _forvo_download(filename: object) -> str:
     if not isinstance(filename, str) or Path(filename).name != filename:
         raise ValueError(f"a Forvo download is a file name, not {filename!r}")
-    path = MEDIA_FIXTURES / filename
-    if not path.is_file():
-        raise ValueError(f"tests/fixtures/media/ has no {filename}")
-    return path
+    return filename
 
 
 # Not `ThreadingHTTPServer`: one request at a time, because a collection is not safe to share

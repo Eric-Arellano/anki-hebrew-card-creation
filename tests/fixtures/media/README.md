@@ -1,10 +1,10 @@
-Stand-ins for the pictures and recordings my notes hold, each under the name a note in
-`tests/fixtures/anki/` gives it, so the sandbox can show a seeded note whole. My own files can't be
-published: my pictures came from Google Images, so each belongs to the site it came from, and
-Forvo's terms restrict copying its recordings.
+Stand-ins for the pictures and recordings my notes hold, so the sandbox can show a seeded note
+whole. My own files can't be published: my pictures came from Google Images, so each belongs to the
+site it came from, and Forvo's terms restrict copying its recordings.
 
-Every `.mp3` is the same two-second tone. Nothing reads a recording's sound, and git stores the
-identical files once. It was made with:
+Each picture is under the name a note in `tests/fixtures/anki/` gives it. Every recording is
+`tone.mp3`, a two-second tone, which the sandbox copies under each name a seeded note or a
+scenario's Forvo folder gives one. Nothing reads a recording's sound. It was made with:
 
 ```sh
 ffmpeg -f lavfi -i "sine=frequency=440:duration=2" -ac 1 -ar 22050 -b:a 32k \
