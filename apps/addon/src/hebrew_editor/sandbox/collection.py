@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 from anki.collection import Collection, ImportAnkiPackageOptions, ImportAnkiPackageRequest
@@ -34,8 +35,12 @@ def starter_collection(folder: Path) -> Collection:
         )
     )
     # All of them, whatever the scenario seeds: a file no note names changes nothing on screen.
+    # Copied rather than passed to `write_data`, which lowercases the name. A note names
+    # `Porcupine-fish-Diodon-hystox.jpg` as my Mac's case-insensitive folder kept it, and on Linux
+    # the lowercased file would leave that note's image broken.
+    media_folder = Path(collection.media.dir())
     for path in media_fixtures():
-        collection.media.write_data(path.name, path.read_bytes())
+        shutil.copyfile(path, media_folder / path.name)
     return collection
 
 

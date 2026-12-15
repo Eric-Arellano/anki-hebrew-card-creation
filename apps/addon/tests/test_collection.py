@@ -49,6 +49,10 @@ def test_starter_collection_holds_the_starter_deck(collection: Collection) -> No
 
 def test_starter_collection_holds_every_media_fixture(collection: Collection) -> None:
     media_folder = Path(collection.media.dir())
+    # Listed, not opened by name, so a lowercased name fails on a case-insensitive Mac too.
+    assert {path.name for path in media_folder.iterdir()} >= {
+        path.name for path in media_fixtures()
+    }
 
     for path in media_fixtures():
         assert (media_folder / path.name).read_bytes() == path.read_bytes()
