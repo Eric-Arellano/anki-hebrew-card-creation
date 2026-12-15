@@ -3,34 +3,21 @@
 // collection.
 // Each run picks its own ports, so every worktree can run one. Stopping it, or either half
 // exiting, stops the other and deletes everything it made, the sandbox's collection included.
-import { type ChildProcess, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
-import { createInterface } from 'node:readline';
 import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
+import { type SandboxAnki, startSandboxAnki } from './sandbox-anki.ts';
 
 const scenario = process.argv[2];
 
-const sandbox = spawn('uv', ['run', '--project', '../addon', 'sandbox', ...process.argv.slice(2)], {
-  // uv uses apps/addon/.venv whatever virtualenv the shell has active, and warns about the one it
-  // ignores. The sandbox's own errors pass straight through.
-  env: { ...process.env, VIRTUAL_ENV: '' },
-  stdio: ['ignore', 'pipe', 'inherit'],
-});
-sandbox.on('error', (error: NodeJS.ErrnoException) => {
-  console.error(
-    error.code === 'ENOENT'
-      ? 'pnpm sandbox needs uv, which runs the sandbox Anki: https://docs.astral.sh/uv/'
-      : `Couldn't start the sandbox Anki: ${error.message}`,
-  );
-  process.exit(1);
-});
-
-const [sandboxUrl, forvoDownloads] = await firstTwoLines(sandbox);
-if (sandboxUrl === undefined || forvoDownloads === undefined) {
-  // The sandbox already said why on stderr, such as a scenario that doesn't exist.
-  console.error('The sandbox Anki stopped before it started serving.');
+let sandboxAnki: SandboxAnki;
+try {
+  sandboxAnki = await startSandboxAnki(scenario);
+} catch (error) {
+  console.error((error as Error).message);
   process.exit(1);
 }
+const { process: sandbox, url: sandboxUrl, forvoDownloads } = sandboxAnki;
 
 const index = await buildFixtureIndex();
 
@@ -83,19 +70,3 @@ editor.on('exit', (code) => stop(code ?? 0));
 // Ctrl-C reaches both children too, since they share the terminal's process group.
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
-
-// The sandbox prints its URL, then its Forvo folder. Any later line is read and dropped, so the
-// pipe never fills.
-function firstTwoLines(child: ChildProcess): Promise<(string | undefined)[]> {
-  const { stdout } = child;
-  if (stdout === null) return Promise.resolve([]);
-  return new Promise((resolve) => {
-    const read: string[] = [];
-    const lines = createInterface({ input: stdout });
-    lines.on('line', (line) => {
-      read.push(line);
-      if (read.length === 2) resolve(read);
-    });
-    lines.once('close', () => resolve(read));
-  });
-}
