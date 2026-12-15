@@ -1,6 +1,6 @@
+import type { AnkiClient } from '@anki-hebrew/anki/client.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import type { AnkiClient } from '#lib/server/anki/client.ts';
 import { anki } from '#lib/server/anki/connection.ts';
 import { readNoteOr404, refuseUnknownFields } from '#lib/server/anki/notes.ts';
 import { parseJsonBody, withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';

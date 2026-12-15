@@ -1,11 +1,11 @@
 // What Suggest with Claude asks about, and what its reply may fill.
 
+import type { FieldKey, FieldValues, PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import { SUGGESTED_HINTS, type Suggestions, type SuggestRequest } from '#lib/api/ai.ts';
 import type { CardDraft } from '#lib/card/draft.ts';
 import { type Example, isBlankExample } from '#lib/card/examples.ts';
 import { filledMeanings } from '#lib/card/meanings.ts';
 import { labeledForms } from '#lib/card/parts-of-speech/forms.ts';
-import type { FieldKey, FieldValues, PartOfSpeech } from '#lib/note-type.ts';
 
 function isBlankHint(edits: FieldValues, field: FieldKey): boolean {
   return (edits[field] ?? '').trim() === '';

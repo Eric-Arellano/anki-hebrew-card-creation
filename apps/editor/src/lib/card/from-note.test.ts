@@ -1,11 +1,12 @@
+import { changedFields } from '@anki-hebrew/anki/changed-fields.ts';
+import { soundToAnkiField } from '@anki-hebrew/anki/media.ts';
+import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';
+import { realField } from '@anki-hebrew/anki/testing/real-notes.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { changedFields } from '#lib/anki/changed-fields.ts';
-import { soundToAnkiField } from '#lib/anki/media.ts';
-import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '#lib/note-type.ts';
-import { realField, realNote } from '#tests/real-notes.ts';
+import { realNote } from '#tests/real-notes.ts';
 import { composeFields } from './compose.ts';
 import { emptyCardDraft, type MediaDraft, stillNeeded } from './draft.ts';
 import { examplesToAnkiFieldHtml } from './examples.ts';

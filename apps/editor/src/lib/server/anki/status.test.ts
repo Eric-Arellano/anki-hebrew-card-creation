@@ -1,8 +1,8 @@
+import { closedAnki, closedAnkiMessage, fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { closedAnki, closedAnkiMessage, fakeAnki } from '#tests/fake-anki.ts';
 import { getAnkiStatus } from './status.ts';
 
 describe('getAnkiStatus', () => {

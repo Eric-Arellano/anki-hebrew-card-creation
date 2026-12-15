@@ -1,5 +1,5 @@
+import { FIELDS, type FieldKey } from '@anki-hebrew/anki/note-type.ts';
 import { describe, expect, test } from 'vitest';
-import { FIELDS, type FieldKey } from '#lib/note-type.ts';
 import {
   FIELD_HELP,
   type FieldHelp,

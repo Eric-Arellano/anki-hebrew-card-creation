@@ -1,6 +1,7 @@
 // Everything the editor holds of the card itself, which a note loaded from Anki would fill. The
 // dictionary entry picked and Anki's status belong to the session, not the card, so they stay out.
 
+import type { FieldValues, VariantPrompt } from '@anki-hebrew/anki/note-type.ts';
 import { blankExample, type Example } from '#lib/card/examples.ts';
 import {
   type CardInputsDraft,
@@ -10,7 +11,6 @@ import {
   missingInputs,
 } from '#lib/card/inputs.ts';
 import type { Attachment, RecordedForm } from '#lib/media/attach.ts';
-import type { FieldValues, VariantPrompt } from '#lib/note-type.ts';
 
 // A recording of each form the note quizzes: the word, and a verb's past, since neither form
 // predicts the other. Either may be blank.

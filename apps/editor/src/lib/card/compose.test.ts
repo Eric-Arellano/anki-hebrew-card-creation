@@ -1,7 +1,7 @@
+import { FIELDS, type FieldKey } from '@anki-hebrew/anki/note-type.ts';
 import { describe, expect, test } from 'vitest';
 import type { AdjectiveInputs } from '#lib/card/parts-of-speech/adjective.ts';
 import type { NounInputs } from '#lib/card/parts-of-speech/noun.ts';
-import { FIELDS, type FieldKey } from '#lib/note-type.ts';
 import { realNote } from '#tests/real-notes.ts';
 import { composeFields } from './compose.ts';
 import type { CardInputs } from './inputs.ts';

@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { realField } from '#tests/real-notes.ts';
 import {
   ankiFieldAsLines,
   imagesToAnkiFieldHtml,
@@ -7,6 +6,7 @@ import {
   soundToAnkiField,
   splitImages,
 } from './media.ts';
+import { realField } from './testing/real-notes.ts';
 
 describe('imagesToAnkiFieldHtml', () => {
   test('wraps each image in its own div', () => {

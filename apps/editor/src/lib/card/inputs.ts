@@ -1,3 +1,4 @@
+import type { PartOfSpeech, PlainPartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import { hasInfinitive } from '@anki-hebrew/hebrew/binyan.ts';
 import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import {
@@ -23,7 +24,6 @@ import {
   type VerbDraft,
   type VerbInputs,
 } from '#lib/card/parts-of-speech/verb.ts';
-import type { PartOfSpeech, PlainPartOfSpeech } from '#lib/note-type.ts';
 
 type WordInputs = { word: string; wordPointed: string };
 

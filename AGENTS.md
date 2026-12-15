@@ -3,7 +3,7 @@
 How we want code written here, and the rules this project can't afford to have broken.
 
 **The code is the source of truth.** Commands are defined in [`package.json`](package.json); the
-layout is the filesystem; the note type lives in `apps/editor/src/lib/note-type.ts`, and each
+layout is the filesystem; the note type lives in `packages/anki/src/note-type.ts`, and each
 format in the module that uses it. The README orients someone getting started and can lag
 behind — when it disagrees with the code, the code wins and the README is a bug to fix.
 
@@ -19,7 +19,7 @@ those two facts.
   `curl` alone may also call `getDeckConfig`, `findCards`, `cardsInfo` and `getReviewsOfCards`,
   which only read. Nothing here deletes a note, and a note is written only when I click Add to deck
   or Save changes. `.claude/hooks/anki-guard.sh` enforces this list on `curl`, and
-  `apps/editor/src/lib/server/anki/client.ts` holds the app's part of it, as the sandbox's
+  `packages/anki/src/client.ts` holds the app's part of it, as the sandbox's
   `apps/addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
@@ -112,6 +112,8 @@ imports:
 
 - `hebrew` knows Hebrew text, and nothing of Anki or the editor. It is pure: its `check` fails on a
   `fetch`, the DOM or a `node:` import.
+- `anki` is Anki's own formats, our note type and the allowlisted AnkiConnect client. It imports
+  none of ours.
 
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
 imports allow:
@@ -120,7 +122,6 @@ imports allow:
   from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, and what only advises the human, never
   filling a field, in `checks/`. It stays pure, with no DOM and no `fetch`.
 - `media/` is what the browser does with an attachment before it is stored.
-- `anki/` is Anki's own formats, shared by the browser and the server.
 - `api/` is the browser's calls to our routes, and the types those routes answer with.
 - `server/` is whatever reaches AnkiConnect, Anthropic or the disk. Nothing the browser loads
   imports it.

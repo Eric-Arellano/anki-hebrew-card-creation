@@ -1,5 +1,5 @@
+import type { AnkiClient } from '@anki-hebrew/anki/client.ts';
 import { error } from '@sveltejs/kit';
-import type { AnkiClient } from '#lib/server/anki/client.ts';
 import { anki } from '#lib/server/anki/connection.ts';
 import { findSameMeaningNotes } from '#lib/server/anki/same-meaning-notes.ts';
 import { withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';

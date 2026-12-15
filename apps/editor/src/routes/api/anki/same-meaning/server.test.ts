@@ -1,9 +1,9 @@
+import { closedAnki, closedAnkiMessage, fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import mechonitOtoNotes from '@anki-hebrew/tests/fixtures/anki/notes-info-mechonit-oto.json' with {
   type: 'json',
 };
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { closedAnki, closedAnkiMessage, fakeAnki } from '#tests/fake-anki.ts';
 import { _findSameMeaning } from './+server.ts';
 
 function sameMeaningUrl(query: string) {

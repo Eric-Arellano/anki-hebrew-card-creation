@@ -1,10 +1,14 @@
+import type { AnkiClient } from '@anki-hebrew/anki/client.ts';
+import { FIELDS, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
+import {
+  searchByFieldHavingPhrase,
+  searchByNoteType,
+  searchForAny,
+} from '@anki-hebrew/anki/search.ts';
 import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
-import { searchByFieldHavingPhrase, searchByNoteType, searchForAny } from '#lib/anki/search.ts';
 import type { SameMeaningNote } from '#lib/api/anki.ts';
 import { senseKeys, sharedSenses } from '#lib/card/checks/meanings.ts';
 import { meaningsFromHtml } from '#lib/card/meanings.ts';
-import { FIELDS, NOTE_TYPE } from '#lib/note-type.ts';
-import type { AnkiClient } from '#lib/server/anki/client.ts';
 import { fieldHtml, fieldText } from '#lib/server/anki/notes.ts';
 
 /** The notes that share a sense with `meanings`, other than the notes for any of `words`. */

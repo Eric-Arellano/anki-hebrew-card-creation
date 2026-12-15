@@ -62,12 +62,12 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
   keeps its live preview. `pnpm snapshot-note-type` reads the templates and styling with
   `modelTemplates` and `modelStyling`, both allowlisted reads, and writes them into the repo to
   commit.
-- **The snapshot is plain files, one per side**, in `apps/editor/src/lib/anki/note-type/`:
+- **The snapshot is plain files, one per side**, in `packages/anki/src/note-type/`:
   `Reading.front.html`, `Reading.back.html`, …, and `styling.css`. That way diffs read like code.
   They are byte-exact copies of what Anki stores, so Biome must not format them: exclude the
   folder in `biome.json`.
 - **Every released version of each part is remembered.** The snapshot also appends each part's
-  SHA-256 to `apps/editor/src/lib/anki/note-type/versions.json`. Comparing Anki's live copy, part by part
+  SHA-256 to `packages/anki/src/note-type/versions.json`. Comparing Anki's live copy, part by part
   (each card side, and the CSS), gives one of three states:
   - *current*: it matches today's snapshot;
   - *behind*: it matches an older one, so nobody edited it and updating is safe;
@@ -105,8 +105,8 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 
 ## PR 1: Snapshot the templates and styling into the repo
 
-- `apps/editor/scripts/snapshot-note-type.ts` and a package script for it. It uses `server/anki/client.ts`,
-  which imports only `zod`, so Node runs it without Vite. It writes `apps/editor/src/lib/anki/note-type/` and
+- `apps/editor/scripts/snapshot-note-type.ts` and a package script for it. It uses `packages/anki/src/client.ts`,
+  which imports only `zod`, so Node runs it without Vite. It writes `packages/anki/src/note-type/` and
   appends to `versions.json`. It deletes files for card types that no longer exist.
 - Commit the first snapshot. Exclude the folder in `biome.json`.
 - Extend `note-type.ts`'s header: a field rename also means re-exporting the starter deck, and a
@@ -119,7 +119,7 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 - The status also reads `modelTemplates` and `modelStyling`, and classifies each part as
   current, behind or customized against the snapshot (imported with Vite's `?raw`) and
   `versions.json`. A card type missing from either side is its own state. The classification is a
-  pure function in `apps/editor/src/lib/anki/`, so it moves to the browser with the other reads.
+  pure function in `packages/anki/src/`, so it moves to the browser with the other reads.
 - A non-blocking notice beside the connection status. It is read-only here: it says which parts
   are behind or customized, and nothing is written yet.
 - Tests through the fake AnkiConnect client for each state, and a component test for the notice.

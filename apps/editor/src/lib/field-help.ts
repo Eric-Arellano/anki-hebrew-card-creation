@@ -9,7 +9,7 @@ import {
   type FieldGroup,
   type FieldKey,
   type PartOfSpeech,
-} from '#lib/note-type.ts';
+} from '@anki-hebrew/anki/note-type.ts';
 
 /**
  * Guidance shown as a one-line `summary`, enough on its own to fill the field, with an `example`

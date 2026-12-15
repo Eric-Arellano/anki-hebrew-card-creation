@@ -1,8 +1,9 @@
+import { AnkiRefusal } from '@anki-hebrew/anki/client.ts';
+import { closedAnki, fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
+import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { AnkiRefusal } from '#lib/server/anki/client.ts';
-import { closedAnki, fakeAnki } from '#tests/fake-anki.ts';
-import { noteInfo, realNote } from '#tests/real-notes.ts';
+import { realNote } from '#tests/real-notes.ts';
 import { _addNote } from './+server.ts';
 
 const kelev = noteInfo('כלב');

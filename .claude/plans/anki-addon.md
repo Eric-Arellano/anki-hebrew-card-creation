@@ -169,7 +169,7 @@ add-on, give it to my partner, then to a classmate.
   `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
 - **When the add-on lands, rewrite these hard rules in `AGENTS.md`:**
-  - the allowlist's home, now the add-on's contract (with `server/anki/client.ts` and
+  - the allowlist's home, now the add-on's contract (with `packages/anki/src/client.ts` and
     `.claude/hooks/anki-guard.sh` until the Node server goes), including the setup and template
     writes from `anki-setup-and-template-sync.md`;
   - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
@@ -199,13 +199,13 @@ add-on, give it to my partner, then to a classmate.
   allowlist, and forwards the rest to AnkiConnect. The read allowlist is today's allowlist without
   `addNote`, `updateNoteFields` and `storeMediaFile`. The add-on will answer the same request
   shape. The route keeps `request-guard.ts`.
-- A browser-side client for it in `apps/editor/src/lib/anki/`, typed by the read allowlist.
+- A browser-side client for it in `packages/anki/src/`, typed by the read allowlist.
 - Move the status check onto it and delete `/api/anki/status`. A small first PR proves the seam.
 
 ## PR 2: The Anki reads in the browser
 
 - Move what the `existing` and `same-meaning` routes do, and the reads of a note and of its
-  media, into `apps/editor/src/lib/anki/`, calling the pass-through. Delete the routes they leave empty.
+  media, into `packages/anki/src/`, calling the pass-through. Delete the routes they leave empty.
 - The add and save routes stay as they are, with their checks. The add-on will mirror them.
 
 ## PR 3: Dictionary lookups through a query by key

@@ -1,14 +1,14 @@
-import { textareaToAnkiFieldHtml } from '#lib/anki/html.ts';
-import { imagesToAnkiFieldHtml, soundToAnkiField } from '#lib/anki/media.ts';
-import type { MediaDraft, Recordings } from '#lib/card/draft.ts';
-import type { Attachment, NewAttachment } from '#lib/media/attach.ts';
+import { textareaToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
+import { imagesToAnkiFieldHtml, soundToAnkiField } from '@anki-hebrew/anki/media.ts';
 import {
   type FieldKey,
   type FieldValues,
   toAnkiFields,
   VARIANT_ANSWERS,
   type VariantPrompt,
-} from '#lib/note-type.ts';
+} from '@anki-hebrew/anki/note-type.ts';
+import type { MediaDraft, Recordings } from '#lib/card/draft.ts';
+import type { Attachment, NewAttachment } from '#lib/media/attach.ts';
 
 type AttachmentsByField = Partial<
   Record<'images' | 'audio' | VariantPrompt, readonly Attachment[]>

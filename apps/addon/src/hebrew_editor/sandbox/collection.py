@@ -11,8 +11,8 @@ from hebrew_editor.ankiconnect import NoteInfo
 REPO_ROOT = Path(__file__).resolve().parents[5]
 STARTER_DECK = REPO_ROOT / "starter-deck" / "Hebrew.apkg"
 ANKI_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "anki"
-# The deck the editor adds to, `DECK` in `src/lib/note-type.ts`. A card still goes where its
-# template's deck override sends it.
+# The deck the editor adds to, `DECK` in `packages/anki/src/note-type.ts`. A card still goes where
+# its template's deck override sends it.
 DECK = "Hebrew"
 
 

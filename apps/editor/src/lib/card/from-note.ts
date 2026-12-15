@@ -3,10 +3,18 @@
 // an old format, and what no input can hold, like a `Forms` line with a label none has, is left
 // for the review before a save to show.
 
+import { ankiFieldHtmlToText, ankiFieldHtmlToTextarea } from '@anki-hebrew/anki/html.ts';
+import { soundsInAnkiField, splitImages } from '@anki-hebrew/anki/media.ts';
+import {
+  FIELDS,
+  type Field,
+  type FieldKey,
+  fromAnkiFields,
+  isVariantPrompt,
+  PARTS_OF_SPEECH,
+} from '@anki-hebrew/anki/note-type.ts';
 import { toBinyan } from '@anki-hebrew/hebrew/binyan.ts';
 import { GENDERS } from '@anki-hebrew/hebrew/gender.ts';
-import { ankiFieldHtmlToText, ankiFieldHtmlToTextarea } from '#lib/anki/html.ts';
-import { soundsInAnkiField, splitImages } from '#lib/anki/media.ts';
 import type { CardDraft, Recordings } from '#lib/card/draft.ts';
 import { examplesFromHtml } from '#lib/card/examples.ts';
 import { type CardInputsDraft, holdsVerbPast } from '#lib/card/inputs.ts';
@@ -16,14 +24,6 @@ import { formsByLabel } from '#lib/card/parts-of-speech/forms.ts';
 import { nounDraftFrom } from '#lib/card/parts-of-speech/noun.ts';
 import { verbDraftFrom } from '#lib/card/parts-of-speech/verb.ts';
 import type { StoredAttachment } from '#lib/media/attach.ts';
-import {
-  FIELDS,
-  type Field,
-  type FieldKey,
-  fromAnkiFields,
-  isVariantPrompt,
-  PARTS_OF_SPEECH,
-} from '#lib/note-type.ts';
 
 type ChipInput = 'partOfSpeech' | 'gender' | 'binyan';
 

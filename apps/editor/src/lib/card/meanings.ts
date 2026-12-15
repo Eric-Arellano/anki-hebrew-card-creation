@@ -16,13 +16,13 @@
 // *Rejected: parentheses, because Meanings already use them for English notes ("(computing) to
 // save"), so a preposition in them is easy to skim past.*
 
+import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import {
   GOVERNED_PREPOSITIONS,
   type GovernedPreposition,
   POINTED_PREPOSITIONS,
 } from '@anki-hebrew/hebrew/preposition.ts';
-import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '#lib/anki/html.ts';
 
 export const PREPOSITION_CHOICES = [...GOVERNED_PREPOSITIONS, 'none'] as const;
 

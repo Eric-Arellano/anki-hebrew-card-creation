@@ -9,7 +9,7 @@ import {
   type FieldValues,
   VARIANT_ANSWERS,
   type VariantPrompt,
-} from '#lib/note-type.ts';
+} from '@anki-hebrew/anki/note-type.ts';
 
 const REASONS = {
   'masculine-with-ot': 'a masculine noun, but its plural ends in ־ות',

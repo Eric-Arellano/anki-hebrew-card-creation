@@ -1,13 +1,13 @@
-import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
+import type { AnkiClient, NoteInfo } from '@anki-hebrew/anki/client.ts';
+import { FIELDS, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import {
   searchByFieldContainingKey,
   searchByFieldEquals,
   searchByNoteType,
   searchForAny,
-} from '#lib/anki/search.ts';
+} from '@anki-hebrew/anki/search.ts';
+import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { ExistingNotes } from '#lib/api/anki.ts';
-import { FIELDS, NOTE_TYPE } from '#lib/note-type.ts';
-import type { AnkiClient, NoteInfo } from '#lib/server/anki/client.ts';
 import { fieldText } from '#lib/server/anki/notes.ts';
 
 const NONE: ExistingNotes = { exactMatches: [], sameRootMatches: [], relatedMatches: [] };

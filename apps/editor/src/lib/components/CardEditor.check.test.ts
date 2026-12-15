@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { fromAnkiFields } from '@anki-hebrew/anki/note-type.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
@@ -8,7 +9,6 @@ import { describe, expect, test } from 'vitest';
 import type { NoteCheck } from '#lib/api/ai.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
-import { fromAnkiFields } from '#lib/note-type.ts';
 import {
   addRequests,
   claudeAnswered,

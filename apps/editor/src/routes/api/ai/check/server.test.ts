@@ -1,7 +1,7 @@
+import { fromAnkiFields } from '@anki-hebrew/anki/note-type.ts';
 import type Anthropic from '@anthropic-ai/sdk';
 import { isHttpError } from '@sveltejs/kit';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { fromAnkiFields } from '#lib/note-type.ts';
 import { buildFixtureIndex } from '#tests/dictionary-index.ts';
 import { claudeMessage, fakeClaude, textBlock } from '#tests/fake-claude.ts';
 import { realNote } from '#tests/real-notes.ts';

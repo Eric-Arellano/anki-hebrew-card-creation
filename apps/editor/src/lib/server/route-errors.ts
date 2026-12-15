@@ -1,8 +1,8 @@
+import { AnkiError } from '@anki-hebrew/anki/client.ts';
 import { error } from '@sveltejs/kit';
 import type { z } from 'zod';
 import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
 import { AiError, SpendLimitError } from '#lib/server/ai/client.ts';
-import { AnkiError } from '#lib/server/anki/client.ts';
 import { DictionaryUnavailableError } from '#lib/server/dictionary/lookup.ts';
 
 /** The request's JSON body as `schema` parses it, else a 400 that says `message`. */

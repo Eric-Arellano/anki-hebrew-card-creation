@@ -10,7 +10,7 @@ import {
 import { errorMessage } from '#lib/api/http.ts';
 import type { Example } from '#lib/card/examples.ts';
 import { filledBlanks } from '#lib/card/suggestions.ts';
-import type { FieldKey, FieldValues } from '#lib/note-type.ts';
+import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeButton from '../ui/ClaudeButton.svelte';
 
 let {

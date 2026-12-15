@@ -1,11 +1,11 @@
+import { textToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
+import type { FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import {
   type Binyan,
   type BinyanWithInfinitive,
   hasInfinitive,
 } from '@anki-hebrew/hebrew/binyan.ts';
-import { textToAnkiFieldHtml } from '#lib/anki/html.ts';
 import { formsHtml } from '#lib/card/parts-of-speech/forms.ts';
-import type { FieldValues } from '#lib/note-type.ts';
 
 // The forms for “he”, there to see beside the infinitive. They are pointed, as the human copies
 // them from a dictionary, and any may be blank. The past is quizzed, so it is in the answers

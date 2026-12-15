@@ -242,6 +242,9 @@ importers:
 
   apps/editor:
     devDependencies:
+      '@anki-hebrew/anki':
+        specifier: workspace:*
+        version: link:../../packages/anki
       '@anki-hebrew/hebrew':
         specifier: workspace:*
         version: link:../../packages/hebrew
@@ -293,6 +296,25 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
+
+  packages/anki:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@anki-hebrew/tests':
+        specifier: workspace:*
+        version: link:../../tests
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.2
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))
 
   packages/hebrew:
     devDependencies:
