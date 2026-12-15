@@ -1,4 +1,4 @@
-import { splitImages } from '#lib/anki/media.ts';
+import { splitImages } from './media.ts';
 
 // What a field reads as, whatever HTML spells it. Composition and Anki's editor write the same
 // field differently: a `<div>` round each image or none, an `alt` or none, `&nbsp;` or a space, a

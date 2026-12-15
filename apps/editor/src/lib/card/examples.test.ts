@@ -1,6 +1,6 @@
+import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
+import { realField } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { describe, expect, test } from 'vitest';
-import { ankiFieldHtmlToText } from '#lib/anki/html.ts';
-import { realField } from '#tests/real-notes.ts';
 import { blankExample, examplesFromHtml, examplesToAnkiFieldHtml } from './examples.ts';
 
 const rakevet = { forms: ['רכבת', 'רַכֶּבֶת'] };

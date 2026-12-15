@@ -1,8 +1,4 @@
-import {
-  ankiFieldHtmlToTextarea,
-  decodeHtmlEntities,
-  textToAnkiFieldHtml,
-} from '#lib/anki/html.ts';
+import { ankiFieldHtmlToTextarea, decodeHtmlEntities, textToAnkiFieldHtml } from './html.ts';
 
 /** An `Images` field's HTML, or a variant prompt's images, from the names Anki stored them under. */
 export function imagesToAnkiFieldHtml(filenames: readonly string[]): string {

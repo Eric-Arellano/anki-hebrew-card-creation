@@ -32,7 +32,7 @@ cards before setting up the editor. Set up Anki once:
    Every card type gets a deck; none is left off. Pick `Hebrew` itself, never `Default`, which is
    an unrelated deck Anki makes in every collection. Then click Save.
 
-The editor is built for this note type, which `apps/editor/src/lib/note-type.ts` describes. To
+The editor is built for this note type, which `packages/anki/src/note-type.ts` describes. To
 adapt it, edit that file.
 
 ## Requirements

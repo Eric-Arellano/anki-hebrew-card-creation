@@ -46,7 +46,7 @@ import { suggestBlocker, suggestRequest } from '#lib/card/suggestions.ts';
 import { verbMeaningsRequest } from '#lib/card/verb-meaning-suggestions.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
-import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '#lib/note-type.ts';
+import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import ClaudeStatus from './ClaudeStatus.svelte';
 import ConnectionStatus from './ConnectionStatus.svelte';

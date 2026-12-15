@@ -1,4 +1,4 @@
-import { createAnkiClient } from '#lib/server/anki/client.ts';
+import { createAnkiClient } from '@anki-hebrew/anki/client.ts';
 import { SANDBOX_URL } from '$app/env/private';
 
 // Card contents go wherever this points, so it may only point at this machine. `SANDBOX_URL` is

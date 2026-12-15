@@ -1,6 +1,6 @@
+import { closedAnki, fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { closedAnki, fakeAnki } from '#tests/fake-anki.ts';
 import { _readMedia } from './+server.ts';
 
 const BYTES = 'not really an image';

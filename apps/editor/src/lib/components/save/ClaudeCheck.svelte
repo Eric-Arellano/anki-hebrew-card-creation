@@ -8,7 +8,7 @@ export type Checking =
 </script>
 
 <script lang="ts">
-import { FIELDS } from '#lib/note-type.ts';
+import { FIELDS } from '@anki-hebrew/anki/note-type.ts';
 
 let {
   checking,

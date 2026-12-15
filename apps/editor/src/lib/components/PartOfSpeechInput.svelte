@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Held } from '#lib/card/changed-from.ts';
 import { PART_OF_SPEECH_HELP } from '#lib/field-help.ts';
-import { PARTS_OF_SPEECH, type PartOfSpeech } from '#lib/note-type.ts';
+import { PARTS_OF_SPEECH, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import ChoiceChips from './grammar/ChoiceChips.svelte';
 import QuotedText from './ui/QuotedText.svelte';
 

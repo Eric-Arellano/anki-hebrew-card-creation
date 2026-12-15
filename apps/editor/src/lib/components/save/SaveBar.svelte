@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy, untrack } from 'svelte';
-import { changedFields } from '#lib/anki/changed-fields.ts';
-import { ankiFieldAsLines } from '#lib/anki/media.ts';
+import { changedFields } from '@anki-hebrew/anki/changed-fields.ts';
+import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
 import {
   accessAfterFailure,
   type CheckRequest,
@@ -11,7 +11,7 @@ import {
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
 import { errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '#lib/media/attach.ts';
-import { fromAnkiFields, type PartOfSpeech } from '#lib/note-type.ts';
+import { fromAnkiFields, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
 import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';
 

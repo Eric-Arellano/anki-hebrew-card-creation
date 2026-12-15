@@ -6,8 +6,9 @@
 //
 // It calls the same functions as the app's routes, so it grades what the editor would show,
 // guards included. Only the effort is swapped, on its way to the API.
+
+import type { FieldKey } from '@anki-hebrew/anki/note-type.ts';
 import Anthropic from '@anthropic-ai/sdk';
-import type { FieldKey } from '#lib/note-type.ts';
 import { checkNote } from '#lib/server/ai/check.ts';
 import type { ClaudeMessages } from '#lib/server/ai/client.ts';
 import { suggest } from '#lib/server/ai/suggest.ts';

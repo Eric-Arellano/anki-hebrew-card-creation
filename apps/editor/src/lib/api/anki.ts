@@ -1,6 +1,7 @@
 // Our `/api/anki/` endpoints: what each answers, and the browser's one way to call each.
+
+import { DECK, FIELD_NAMES, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import { getJson, postJsonForReply } from '#lib/api/http.ts';
-import { DECK, FIELD_NAMES, NOTE_TYPE } from '#lib/note-type.ts';
 
 export type FieldDrift = { missingFromAnki: string[]; unexpectedInAnki: string[] };
 
@@ -71,7 +72,7 @@ export function ankiStatusProblem(status: AnkiStatus): string | undefined {
     ...(unexpectedInAnki.length > 0 ? [`not in note-type.ts: ${unexpectedInAnki.join(', ')}`] : []),
   ];
   if (mismatches.length === 0) return undefined;
-  return `src/lib/note-type.ts and the ${NOTE_TYPE} note type disagree on fields (${mismatches.join('; ')})`;
+  return `packages/anki/src/note-type.ts and the ${NOTE_TYPE} note type disagree on fields (${mismatches.join('; ')})`;
 }
 
 /** The notes that hold any of `words`, or whose root is `root`, as `formatRoot` writes it. */

@@ -1,9 +1,9 @@
 // The other words a note's spelling could be read as without niqqud, which both the suggestions
 // and the check tell Claude about, so a Reading context can be judged against them.
 
+import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import { isSameReading, toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '#lib/api/dictionary.ts';
-import type { PartOfSpeech } from '#lib/note-type.ts';
 import { lookUp, withDictionary } from '#lib/server/dictionary/lookup.ts';
 import type { DictionaryPaths } from '#lib/server/dictionary/paths.ts';
 import { readingSpelled } from '#lib/server/dictionary/readings.ts';

@@ -31,7 +31,7 @@ def ankiconnect_request(action: str, **params: object) -> bytes:
 
 
 def test_actions_are_the_apps_allowlist() -> None:
-    client = (REPO_ROOT / "apps/editor/src/lib/server/anki/client.ts").read_text()
+    client = (REPO_ROOT / "packages/anki/src/client.ts").read_text()
     match = re.search(r"const resultSchemaByAllowedAction = \{\n(.*?)\n\};", client, re.S)
     assert match is not None
 

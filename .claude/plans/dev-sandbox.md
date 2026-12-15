@@ -13,7 +13,7 @@ harder than they should be:
   quit, because both want port 8765.
 
 Unit tests don't have this problem: they fake AnkiConnect and Claude in-process
-(`apps/editor/tests/fake-anki.ts`, `apps/editor/tests/fake-claude.ts`). The whole app now runs without my Anki; what's
+(`packages/anki/src/testing/fake-anki.ts`, `apps/editor/tests/fake-claude.ts`). The whole app now runs without my Anki; what's
 missing is Claude there, so the states after a Claude click can be reached without a real call.
 
 ### What was established

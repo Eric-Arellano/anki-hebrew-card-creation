@@ -1,3 +1,6 @@
+import type { NoteInfo } from '@anki-hebrew/anki/client.ts';
+import { ankiWithNotes, fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
+import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import bayitNotes from '@anki-hebrew/tests/fixtures/anki/notes-info-bayit.json' with {
   type: 'json',
 };
@@ -5,9 +8,6 @@ import kelevChatulDagNotes from '@anki-hebrew/tests/fixtures/anki/notes-info-kel
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { ankiWithNotes, fakeAnki } from '#tests/fake-anki.ts';
-import { noteInfo } from '#tests/real-notes.ts';
-import type { NoteInfo } from './client.ts';
 import { findExistingNotes } from './existing-notes.ts';
 
 // `&nbsp;` in a field decodes to this, not to a space.

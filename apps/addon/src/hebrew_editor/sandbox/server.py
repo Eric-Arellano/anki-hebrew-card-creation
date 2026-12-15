@@ -18,7 +18,7 @@ from hebrew_editor.sandbox.collection import REPO_ROOT, seed_notes, starter_coll
 # state it reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
-# The allowlist. It is also spelled out in AGENTS.md, typed in `src/lib/server/anki/client.ts` and
+# The allowlist. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
 # enforced on Bash by `.claude/hooks/anki-guard.sh`: change all four together. An action missing
 # here is refused, as the guard would refuse it.
 ACTIONS: dict[str, Callable[..., object]] = {

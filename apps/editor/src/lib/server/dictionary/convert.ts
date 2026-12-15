@@ -1,13 +1,13 @@
 // Converts what Wiktionary writes into the values the editor's inputs take. Anything without a
 // sure counterpart converts to nothing, so the input stays blank rather than guessed.
 
+import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import { toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
 import {
   GOVERNED_PREPOSITIONS,
   type GovernedPreposition,
 } from '@anki-hebrew/hebrew/preposition.ts';
 import type { DictionaryNoun } from '#lib/api/dictionary.ts';
-import type { PartOfSpeech } from '#lib/note-type.ts';
 
 export function partOfSpeechOf(wiktionaryPartOfSpeech: string): PartOfSpeech {
   switch (wiktionaryPartOfSpeech) {

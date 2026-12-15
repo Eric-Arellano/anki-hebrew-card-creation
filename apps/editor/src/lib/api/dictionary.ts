@@ -1,10 +1,10 @@
 // Our `/api/lookup` endpoint: what it answers, and the browser's one way to call it.
 
+import type { PlainPartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { Binyan } from '@anki-hebrew/hebrew/binyan.ts';
 import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { getJson } from '#lib/api/http.ts';
-import type { PlainPartOfSpeech } from '#lib/note-type.ts';
 
 // Pointed forms throughout, as the dictionary spells them. A list may hold several, for the human
 // to choose between, or none.

@@ -1,11 +1,11 @@
 // Our `/api/ai/` endpoints: what each answers, and the browser's one way to call each.
 
+import type { FieldKey, FieldValues, PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { postJsonForReply, RouteError } from '#lib/api/http.ts';
 import type { Example } from '#lib/card/examples.ts';
 import type { Meaning, PrepositionChoice } from '#lib/card/meanings.ts';
 import type { LabeledForm } from '#lib/card/parts-of-speech/forms.ts';
-import type { FieldKey, FieldValues, PartOfSpeech } from '#lib/note-type.ts';
 
 // Whether the editor can ask Claude. When it can't, it hides what would ask.
 export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' } | { kind: 'spendLimit' };

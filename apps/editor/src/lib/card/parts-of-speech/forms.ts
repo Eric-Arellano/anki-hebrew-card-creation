@@ -1,6 +1,6 @@
+import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
 import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import type { WordUsage } from '@anki-hebrew/hebrew/usage.ts';
-import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '#lib/anki/html.ts';
 import type { CardInputsDraft } from '#lib/card/inputs.ts';
 
 export type FormLine = [label: string, form: string];

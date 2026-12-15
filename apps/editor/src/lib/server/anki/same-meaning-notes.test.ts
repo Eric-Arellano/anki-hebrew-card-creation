@@ -1,3 +1,4 @@
+import { ankiWithNotes } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import bayitNotes from '@anki-hebrew/tests/fixtures/anki/notes-info-bayit.json' with {
   type: 'json',
 };
@@ -5,7 +6,6 @@ import mechonitOtoNotes from '@anki-hebrew/tests/fixtures/anki/notes-info-mechon
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { ankiWithNotes } from '#tests/fake-anki.ts';
 import { findSameMeaningNotes } from './same-meaning-notes.ts';
 
 describe('findSameMeaningNotes', () => {

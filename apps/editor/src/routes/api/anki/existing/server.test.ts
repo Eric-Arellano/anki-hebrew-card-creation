@@ -1,7 +1,7 @@
+import { closedAnki, closedAnkiMessage, fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
+import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { closedAnki, closedAnkiMessage, fakeAnki } from '#tests/fake-anki.ts';
-import { noteInfo } from '#tests/real-notes.ts';
 import { _findExisting } from './+server.ts';
 
 function existingUrl(query: string) {

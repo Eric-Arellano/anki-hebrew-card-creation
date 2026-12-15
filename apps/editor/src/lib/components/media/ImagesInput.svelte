@@ -14,7 +14,7 @@ import {
   showingAttachment,
   withAttached,
 } from '#lib/media/attach.ts';
-import type { VariantPrompt } from '#lib/note-type.ts';
+import type { VariantPrompt } from '@anki-hebrew/anki/note-type.ts';
 
 let {
   images = $bindable(),

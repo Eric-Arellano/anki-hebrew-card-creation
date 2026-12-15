@@ -1,7 +1,7 @@
+import type { FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import { type FormLine, formsHtml } from '#lib/card/parts-of-speech/forms.ts';
 import { isPluralTov, pointedProductionTov, productionTov } from '#lib/card/parts-of-speech/tov.ts';
-import type { FieldValues } from '#lib/note-type.ts';
 
 // The forms are pointed, as the human copies them from a dictionary, and any may be blank. A noun
 // that is only ever plural, like מים, has no other forms. Of the rest, only a masculine noun

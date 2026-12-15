@@ -1,5 +1,5 @@
 <script lang="ts">
-import { ankiFieldHtmlToText } from '#lib/anki/html.ts';
+import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
 import type { Suggestions } from '#lib/api/ai.ts';
 import type { SameMeaningNote } from '#lib/api/anki.ts';
 import { attachmentsChange, type Held, textChange } from '#lib/card/changed-from.ts';
@@ -16,7 +16,7 @@ import {
   type PartOfSpeech,
   VARIANT_ANSWERS,
   type VariantPrompt,
-} from '#lib/note-type.ts';
+} from '@anki-hebrew/anki/note-type.ts';
 import ImagesInput from '../media/ImagesInput.svelte';
 import LinkChip from '../ui/LinkChip.svelte';
 import ChangedFrom from '../ui/ChangedFrom.svelte';

@@ -1,8 +1,8 @@
+import { FIELD_NAMES } from '@anki-hebrew/anki/note-type.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { FIELD_NAMES } from '#lib/note-type.ts';
 import { ankiStatusProblem, type FieldDrift, fieldOrder } from './anki.ts';
 
 function connectedWithDrift(drift: FieldDrift) {
@@ -60,7 +60,7 @@ describe('ankiStatusProblem', () => {
           connectedWithDrift({ missingFromAnki: ['Notes'], unexpectedInAnki: ['Comments'] }),
         ),
       ).toBe(
-        'src/lib/note-type.ts and the Hebrew note type disagree on fields (missing from Anki: Notes; not in note-type.ts: Comments)',
+        'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (missing from Anki: Notes; not in note-type.ts: Comments)',
       );
     });
 
@@ -70,7 +70,7 @@ describe('ankiStatusProblem', () => {
           connectedWithDrift({ missingFromAnki: [], unexpectedInAnki: ['Comments', 'Tags'] }),
         ),
       ).toBe(
-        'src/lib/note-type.ts and the Hebrew note type disagree on fields (not in note-type.ts: Comments, Tags)',
+        'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (not in note-type.ts: Comments, Tags)',
       );
     });
   });

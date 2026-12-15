@@ -6,7 +6,7 @@ import {
   AnkiError,
   type NoteInfo,
   unreachableMessage,
-} from '#lib/server/anki/client.ts';
+} from '../client.ts';
 
 type FakeActionHandlers = {
   [A in AllowedAction]?: (params: ActionParams[A]) => ActionResult<A>;
