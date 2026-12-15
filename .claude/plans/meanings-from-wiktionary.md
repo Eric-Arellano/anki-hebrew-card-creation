@@ -64,7 +64,7 @@ both can't tell which to use, and most classmates won't have Claude at all.
 - In the prompt in `server/ai/verb-meanings.ts`, drop the rule for writing meanings when there
   are no lines yet. Let Claude shorten a line copied from Wiktionary to the deck's style, like
   "to take (grasp with the hands)" to "to take". The `reworded` change already shows that.
-- In `evals/claude/cases.ts`, turn each `blank` case into one whose lines are definitions added
+- In `apps/editor/evals/claude/cases.ts`, turn each `blank` case into one whose lines are definitions added
   from the list, as written.
 - Update ABOUT.md's Claude section and the README line that describes the feature. Also update
   the `editor-verb-meanings` row in `.claude/skills/refresh-showcase/SKILL.md`, and the button's

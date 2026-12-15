@@ -67,12 +67,12 @@ add-on, give it to my partner, then to a classmate.
 - **When Claude is off, the editor hides what would ask it and says why once, in the header**
   (`ClaudeStatus.svelte`), rather than disabling each button with its own reason. The save bar
   then offers only "Add without check". Whether Claude is on is a `ClaudeAccess` union
-  (`src/lib/api/ai.ts`): the server's `claudeAccess()` reports it through the page's load, and
+  (`apps/editor/src/lib/api/ai.ts`): the server's `claudeAccess()` reports it through the page's load, and
   `+page.svelte` holds it above the per-card `{#key}`, so a state the browser learns, such as a
   reached spend limit, lasts until the page reloads. A new reason Claude is off is a new variant
   there and a new branch in `ClaudeStatus.svelte`, which is also where the key setting is reached.
 - **A Claude route answers a reason Claude is off with its own status** (`SPEND_LIMIT_STATUS`, a
-  402, in `src/lib/api/ai.ts`), and `accessAfterFailure` turns that into the new access. The
+  402, in `apps/editor/src/lib/api/ai.ts`), and `accessAfterFailure` turns that into the new access. The
   server raises it as a `SpendLimitError` (`server/ai/client.ts`) for the tier's and a contract's
   spend caps, which carry error codes, and for a limit the account set, which is a 400 told apart
   only by the message prefix Anthropic documents for it. A refused key will need the same path.
@@ -104,7 +104,7 @@ add-on, give it to my partner, then to a classmate.
   type, only its known fields, and only if `mod` hasn't changed since the note loaded
   (`routes/api/anki/notes/[noteId]/+server.ts`). So the add-on ports those checks to Python rather
   than trusting the page. Everything else, meaning what to read and what to make of it, stays
-  TypeScript under `src/lib/`, beside its tests. Until the add-on exists, the Node server serves
+  TypeScript under `apps/editor/src/lib/`, beside its tests. Until the add-on exists, the Node server serves
   the same contract, so the app works after every PR. Requests and answers are plain JSON, so
   either place the editor runs can carry them.
 - *Rejected: one pass-through for every action, because it moves the write checks into the page,
@@ -174,7 +174,7 @@ add-on, give it to my partner, then to a classmate.
     writes from `anki-setup-and-template-sync.md`;
   - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
     `user_files/claude-key`;
-  - that Claude is reached only from `src/lib/server/ai/`, now from the pass-through, plus the
+  - that Claude is reached only from `apps/editor/src/lib/server/ai/`, now from the pass-through, plus the
     dialog's key check;
   - "never download the dictionary", now that the index ships to learners;
   - the comment on `server/anki/connection.ts` that card contents may only go to this machine,
@@ -199,13 +199,13 @@ add-on, give it to my partner, then to a classmate.
   allowlist, and forwards the rest to AnkiConnect. The read allowlist is today's allowlist without
   `addNote`, `updateNoteFields` and `storeMediaFile`. The add-on will answer the same request
   shape. The route keeps `request-guard.ts`.
-- A browser-side client for it in `src/lib/anki/`, typed by the read allowlist.
+- A browser-side client for it in `apps/editor/src/lib/anki/`, typed by the read allowlist.
 - Move the status check onto it and delete `/api/anki/status`. A small first PR proves the seam.
 
 ## PR 2: The Anki reads in the browser
 
 - Move what the `existing` and `same-meaning` routes do, and the reads of a note and of its
-  media, into `src/lib/anki/`, calling the pass-through. Delete the routes they leave empty.
+  media, into `apps/editor/src/lib/anki/`, calling the pass-through. Delete the routes they leave empty.
 - The add and save routes stay as they are, with their checks. The add-on will mirror them.
 
 ## PR 3: Dictionary lookups through a query by key
@@ -219,12 +219,12 @@ add-on, give it to my partner, then to a classmate.
 
 - A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
   `ANTHROPIC_API_KEY` as `x-api-key`, and keeps `request-guard.ts`. It is the only code that
-  reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `src/lib/server/ai/`.
-- Move the rest of `server/ai/` into `src/lib/`. The SDK client gets the pass-through as its
+  reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `apps/editor/src/lib/server/ai/`.
+- Move the rest of `server/ai/` into `apps/editor/src/lib/`. The SDK client gets the pass-through as its
   `baseURL`, a placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any
   browser. `homographs.ts` reads the dictionary through PR 3's query.
 - Add a CSP: `connect-src 'self'`.
-- Point `evals/claude/` at the moved modules.
+- Point `apps/editor/evals/claude/` at the moved modules.
 - Under `SANDBOX_URL` (`dev-sandbox.md`), the pass-through forwards to the sandbox's recorded
   replies instead, with its placeholder key, never mine.
 

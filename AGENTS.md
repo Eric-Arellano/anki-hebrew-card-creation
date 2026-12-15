@@ -3,9 +3,9 @@
 How we want code written here, and the rules this project can't afford to have broken.
 
 **The code is the source of truth.** Commands are defined in [`package.json`](package.json); the
-layout is the filesystem; the note type lives in `src/lib/note-type.ts`, and each format in the
-module that uses it. The README orients someone getting started and can lag behind — when it
-disagrees with the code, the code wins and the README is a bug to fix.
+layout is the filesystem; the note type lives in `apps/editor/src/lib/note-type.ts`, and each
+format in the module that uses it. The README orients someone getting started and can lag
+behind — when it disagrees with the code, the code wins and the README is a bug to fix.
 
 ## Hard rules
 
@@ -19,23 +19,23 @@ those two facts.
   `curl` alone may also call `getDeckConfig`, `findCards`, `cardsInfo` and `getReviewsOfCards`,
   which only read. Nothing here deletes a note, and a note is written only when I click Add to deck
   or Save changes. `.claude/hooks/anki-guard.sh` enforces this list on `curl`, and
-  `server/anki/client.ts` holds the app's part of it, as the sandbox's
-  `addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
+  `apps/editor/src/lib/server/anki/client.ts` holds the app's part of it, as the sandbox's
+  `apps/addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
   and Save changes edits one. The sandbox Anki that `pnpm sandbox` starts holds nothing of
   mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
-  from `src/lib/server/ai/` and only when I click a button, Add to deck or Save changes. No test
-  reaches the network, a real Anki or the real Anthropic API.
+  from `apps/editor/src/lib/server/ai/` and only when I click a button, Add to deck or Save
+  changes. No test reaches the network, a real Anki or the real Anthropic API.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
   or from a script. Every call costs money.
 - **Never download the dictionary, and never load it whole.** I put the kaikki.org JSONL in
   `data/`. It is large, so stream it with `grep`, `head` or `readline`.
-- **Follow the Hebrew text rules.** Build keys through `src/lib/hebrew/`, never by ad hoc string
-  edits. Display pointed text exactly as its source has it, and NFC-normalize both sides before
-  comparing. Never derive the unpointed `Word` field from the pointed one.
+- **Follow the Hebrew text rules.** Build keys through `apps/editor/src/lib/hebrew/`, never by ad
+  hoc string edits. Display pointed text exactly as its source has it, and NFC-normalize both
+  sides before comparing. Never derive the unpointed `Word` field from the pointed one.
 - **Never guess.** Missing or ambiguous data leaves a field blank or shows choices.
 - **Ask before adding a dependency**, including a dev dependency. Prefer the standard library,
   then first-party code when it is simple to write, because supply-chain security is a pain.
@@ -70,7 +70,7 @@ several plans.
 
 Run `pnpm lint && pnpm check && pnpm test` before saying a change works, however narrow the
 change. `svelte-kit sync` is inlined into `check` and `test` on purpose: it has to run first, and
-pnpm runs `prepare` only on install. A change under `addon/` also needs
+pnpm runs `prepare` only on install. A change under `apps/addon/` also needs
 `just lint && just check && just test`.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if
@@ -98,17 +98,17 @@ differ from an agent's defaults:
 - **Early returns**, so the main logic is not nested. **Extract pure functions** from impure
   ones; they are what tests reach easily.
 - **Use `async`/`await`**, not promise chains.
-- **Anything `scripts/` imports stays clear of `$app/*`**, because Node runs those files
-  directly, without Vite. `#lib/….ts` is fine there: it is a subpath import in `package.json`,
-  which Node resolves itself.
+- **Anything the editor's `scripts/` imports stays clear of `$app/*`**, because Node runs those
+  files directly, without Vite. `#lib/….ts` is fine there: it is a subpath import in the editor's
+  `package.json`, which Node resolves itself.
 - Don't bind a local that only renames something already named; inline the access instead. A
   local that names a computed value, or adds meaning, is fine. Tests get more slack for
   arrange-step locals.
 
 ### Where code goes
 
-A directory under `src/lib/` says what its files may touch, so put a module where its imports
-allow:
+A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
+imports allow:
 
 - `hebrew/` knows Hebrew text, and nothing of Anki or the editor.
 - `card/` turns the editor's inputs into fields and back, and fills them from the dictionary and

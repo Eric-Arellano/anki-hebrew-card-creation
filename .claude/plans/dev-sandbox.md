@@ -13,7 +13,7 @@ harder than they should be:
   quit, because both want port 8765.
 
 Unit tests don't have this problem: they fake AnkiConnect and Claude in-process
-(`tests/fake-anki.ts`, `tests/fake-claude.ts`). The whole app now runs without my Anki; what's
+(`apps/editor/tests/fake-anki.ts`, `apps/editor/tests/fake-claude.ts`). The whole app now runs without my Anki; what's
 missing is Claude there, so the states after a Claude click can be reached without a real call.
 
 ### What was established
@@ -24,11 +24,11 @@ missing is Claude there, so the states after a Claude click can be reached witho
 - **`anki-addon.md` PR 6 already planned this toolchain**: uv, ruff, ty, pytest, and `anki`, so
   tests can open a real collection without the GUI. All five were approved for this plan on
   2026-11-29, and `just` runs them since.
-- **The sandbox Anki exists, in `addon/`.** `anki` is pinned to 26.9.4, the version my Anki runs,
+- **The sandbox Anki exists, in `apps/addon/`.** `anki` is pinned to 26.9.4, the version my Anki runs,
   on Python 3.13, which Anki bundles. The wheel opens a collection on CI's Linux runner as on my
   Mac. `just sandbox [scenario]` (or `uv run --project addon sandbox`) serves it on a free loopback
   port, or `--port`, and prints its URL as the first line on stdout.
-- **`pnpm sandbox [scenario]` runs the whole editor against it** (`scripts/sandbox.ts`), with
+- **`pnpm sandbox [scenario]` runs the whole editor against it** (`apps/editor/scripts/sandbox.ts`), with
   the fixture dictionary and an empty Forvo folder, and prints how to reset and which scenarios
   there are. Ctrl-C, or either half exiting, stops both and deletes all three. The scenarios so far
   are `bayit`, `same-meaning` and `two-examples`, and a pytest loads each one in the folder.
@@ -76,13 +76,13 @@ missing is Claude there, so the states after a Claude click can be reached witho
   prompt's wording.*
 - **A state that needs a reply we haven't recorded costs one real call**, asked for first, and the
   reply joins the fixtures README like the others.
-- **One switch, `SANDBOX_URL`, sends both Anki and Claude to the sandbox**, and `src/env.ts`
+- **One switch, `SANDBOX_URL`, sends both Anki and Claude to the sandbox**, and `apps/editor/src/env.ts`
   accepts only a loopback origin (`parseSandboxUrl`). While it is set, the server never reads
   `ANTHROPIC_API_KEY` (`API_KEY` in `server/ai/client.ts`), so Claude is off there until the replay
   lands; then it sends a placeholder key and reports Claude as ready. Separate switches could send
   my real key to whatever Claude URL was set.
 - **The dictionary and Forvo stay files the server reads.** `pnpm sandbox` builds the fixture
-  index (`tests/dictionary-index.ts`, laid out like `data/`) and points `DICTIONARY_DIR` at it and
+  index (`apps/editor/tests/dictionary-index.ts`, laid out like `data/`) and points `DICTIONARY_DIR` at it and
   `FORVO_DOWNLOADS` at a scratch folder. A
   state whose word the fixture dictionary lacks adds that word's lines to
   `tests/fixtures/kaikki/hebrew.jsonl`, copied from the real dictionary with `grep`.
@@ -98,7 +98,7 @@ missing is Claude there, so the states after a Claude click can be reached witho
   placeholder key, and `claudeAccess()` reports ready, which `client.sandbox.test.ts` now expects
   off.
 - `AGENTS.md`'s rule on Claude names the sandbox as exempt, and the README and the banner
-  `scripts/sandbox.ts` prints stop saying Claude is off there.
+  `apps/editor/scripts/sandbox.ts` prints stop saying Claude is off there.
 - Scenarios for the spend limit, the spend cap, suggestions, the check and a verb's meanings, from
   the replies already recorded.
 - A test with `fetch` mocked that, with both `SANDBOX_URL` and `ANTHROPIC_API_KEY` set, no request

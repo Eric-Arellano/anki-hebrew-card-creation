@@ -78,7 +78,7 @@ and getting the templates to new learners.
 - Prefer the voice named `Carmit (Enhanced)`, which the templates name, then the first local
   Hebrew voice. The choice is a pure function, tested with plain voice objects.
 - **Open:** where the pure function lives. `media/` is about attachments, so maybe a file of its
-  own beside the top-level `src/lib/*.ts`.
+  own beside the top-level `apps/editor/src/lib/*.ts`.
 - **Open:** whether the variants' answers get a Listen button too.
 
 ## PR 3: Re-export the starter deck with the new templates

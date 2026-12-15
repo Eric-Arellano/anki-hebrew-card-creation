@@ -25,8 +25,8 @@ case $file in
     "$PWD/node_modules/.bin/biome" check --write --no-errors-on-unmatched "$file"
     ;;
   *.py)
-    "$PWD/addon/.venv/bin/ruff" check --fix --quiet "$file"
-    "$PWD/addon/.venv/bin/ruff" format --quiet "$file"
+    "$PWD/apps/addon/.venv/bin/ruff" check --fix --quiet "$file"
+    "$PWD/apps/addon/.venv/bin/ruff" format --quiet "$file"
     ;;
 esac
 

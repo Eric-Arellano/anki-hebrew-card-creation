@@ -1,17 +1,17 @@
 ---
 paths:
-  - "addon/**"
+  - "apps/addon/**"
 ---
 
 # Python
 
-`addon/` is the Python half of the tool: today the sandbox Anki (`.claude/plans/dev-sandbox.md`),
-later the add-on (`.claude/plans/anki-addon.md`). `AGENTS.md` applies here too, apart from what is
-specific to TypeScript and Svelte.
+`apps/addon/` is the Python half of the tool: today the sandbox Anki
+(`.claude/plans/dev-sandbox.md`), later the add-on (`.claude/plans/anki-addon.md`). `AGENTS.md`
+applies here too, apart from what is specific to TypeScript and Svelte.
 
 - **Run the tools through the root `Justfile`**, which `just` lists, from anywhere in the repo:
-  `just test -k notes_info -x`. Anything else is `uv run` from `addon/`. `AGENTS.md` § Verifying a
-  change has the full gate.
+  `just test -k notes_info -x`. Anything else is `uv run` from `apps/addon/`. `AGENTS.md` §
+  Verifying a change has the full gate.
 - **ty is the typechecker. Annotate new code.**
 - **What works on a collection takes a `Collection`**, never Anki's running app, so the add-on can
   hand it `mw.col` later. What only the sandbox needs, such as making a collection or serving HTTP,

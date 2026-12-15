@@ -5,46 +5,25 @@
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.29.0",
-  "imports": {
-    "#lib": "./src/lib",
-    "#lib/*": "./src/lib/*",
-    "#tests/*": "./tests/*"
-  },
   "engines": {
     "node": ">=24",
     "pnpm": ">=12.29.0"
   },
   "scripts": {
-    "dev": "vite dev",
-    "sandbox": "node scripts/sandbox.ts",
-    "build": "vite build",
-    "start": "HOST=127.0.0.1 BODY_SIZE_LIMIT=8M node --env-file-if-exists=.env build",
-    "build-index": "node scripts/build-index.ts",
-    "launch-agent": "node scripts/launch-agent.ts",
-    "eval": "node --env-file=.env --import ./evals/claude/env-hook.ts evals/claude/run.ts",
-    "self-update": "node scripts/self-update.ts",
-    "prepare": "svelte-kit sync || echo ''",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "dev": "pnpm --filter @anki-hebrew/editor dev",
+    "sandbox": "pnpm --filter @anki-hebrew/editor sandbox",
+    "build": "pnpm --filter @anki-hebrew/editor build",
+    "start": "pnpm --filter @anki-hebrew/editor start",
+    "build-index": "pnpm --filter @anki-hebrew/editor build-index",
+    "launch-agent": "pnpm --filter @anki-hebrew/editor launch-agent",
+    "eval": "pnpm --filter @anki-hebrew/editor eval",
+    "self-update": "pnpm --filter @anki-hebrew/editor self-update",
+    "check": "pnpm --recursive check",
     "lint": "biome ci --error-on-warnings .",
     "format": "biome check --write .",
-    "test": "svelte-kit sync && vitest run"
+    "test": "pnpm --recursive test"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "catalog:",
-    "@biomejs/biome": "catalog:",
-    "@sveltejs/adapter-node": "catalog:",
-    "@sveltejs/kit": "catalog:",
-    "@sveltejs/vite-plugin-svelte": "catalog:",
-    "@tailwindcss/vite": "catalog:",
-    "@testing-library/svelte": "catalog:",
-    "@types/node": "catalog:",
-    "jsdom": "catalog:",
-    "svelte": "catalog:",
-    "svelte-check": "catalog:",
-    "tailwindcss": "catalog:",
-    "typescript": "catalog:",
-    "vite": "catalog:",
-    "vitest": "catalog:",
-    "zod": "catalog:"
+    "@biomejs/biome": "catalog:"
   }
 }

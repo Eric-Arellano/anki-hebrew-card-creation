@@ -116,7 +116,7 @@ editor's messages read in general is `AGENTS.md` § What the editor says, and
 ## PR 3: The first card, in the editor
 
 - The first-run prompt, the message after the first add and the "How this works" link, as under
-  Decisions. Recognizing the samples is a pure function in `src/lib/anki/`, tested with the
+  Decisions. Recognizing the samples is a pure function in `apps/editor/src/lib/anki/`, tested with the
   samples' notes as `notesInfo` returns them.
 - Component tests for:
   - no notes, only the samples, and a note of the learner's own;
