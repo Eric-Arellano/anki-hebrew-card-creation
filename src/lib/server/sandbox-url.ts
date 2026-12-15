@@ -1,4 +1,4 @@
-// The sandbox Anki (`npm run sandbox`) is reached at `SANDBOX_URL`, and card contents go wherever it
+// The sandbox Anki (`pnpm sandbox`) is reached at `SANDBOX_URL`, and card contents go wherever it
 // points, so it may only point at this machine, like the real AnkiConnect's address.
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 

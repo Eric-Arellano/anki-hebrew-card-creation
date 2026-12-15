@@ -17,7 +17,7 @@ export class DictionaryUnavailableError extends Error {
   override name = 'DictionaryUnavailableError';
 }
 
-const BUILD_COMMAND = 'npm run build-index';
+const BUILD_COMMAND = 'pnpm build-index';
 
 // Following form-of and alt-of targets this deep finds every lemma in the dictionary; a cycle in
 // the data must not loop.

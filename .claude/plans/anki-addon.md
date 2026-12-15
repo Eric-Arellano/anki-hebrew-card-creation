@@ -213,7 +213,7 @@ add-on, give it to my partner, then to a classmate.
 - The server keeps only the SQL: one route that returns entry rows for a set of keys. That is the
   shape the add-on will answer with Python's `sqlite3`. The rest of `server/dictionary/lookup.ts`
   moves to the browser, and `/api/lookup` goes.
-- `npm run build-index` stays a Node script.
+- `pnpm build-index` stays a Node script.
 
 ## PR 4: Claude from the browser through a pass-through
 

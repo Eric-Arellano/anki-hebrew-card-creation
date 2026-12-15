@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { launchAgentPlist, selfUpdatePlist } from './launch-agent.ts';
 
 describe('launchAgentPlist', () => {
-  test('runs npm start from the clone, logging to one file', () => {
+  test('runs pnpm start from the clone, logging to one file', () => {
     const plist = launchAgentPlist({
       label: 'local.example',
       workingDirectory: '/opt/example/clone',
@@ -18,7 +18,7 @@ describe('launchAgentPlist', () => {
   <string>local.example</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/opt/example/node/bin/npm</string>
+    <string>/opt/example/node/bin/pnpm</string>
     <string>start</string>
   </array>
   <key>WorkingDirectory</key>
@@ -62,7 +62,7 @@ describe('selfUpdatePlist', () => {
     logFile: '/opt/example/logs/example.log',
   });
 
-  test('runs npm run self-update daily, not at load or on exit', () => {
+  test('runs pnpm run self-update daily, not at load or on exit', () => {
     expect(plist).toContain('<string>run</string>\n    <string>self-update</string>');
     expect(plist).toContain('<key>StartCalendarInterval</key>');
     expect(plist).not.toContain('RunAtLoad');

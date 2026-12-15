@@ -1,4 +1,4 @@
-// `npm run sandbox [scenario]`: the editor against a throwaway Anki, with the fixture dictionary and
+// `pnpm sandbox [scenario]`: the editor against a throwaway Anki, with the fixture dictionary and
 // an empty Forvo folder, so it can add and save notes without touching the human's collection.
 // Each run picks its own ports, so every worktree can run one. Stopping it, or either half
 // exiting, stops the other and deletes everything it made, the sandbox's collection included.
@@ -20,7 +20,7 @@ const sandbox = spawn('uv', ['run', '--project', 'addon', 'sandbox', ...process.
 sandbox.on('error', (error: NodeJS.ErrnoException) => {
   console.error(
     error.code === 'ENOENT'
-      ? 'npm run sandbox needs uv, which runs the sandbox Anki: https://docs.astral.sh/uv/'
+      ? 'pnpm sandbox needs uv, which runs the sandbox Anki: https://docs.astral.sh/uv/'
       : `Couldn't start the sandbox Anki: ${error.message}`,
   );
   process.exit(1);

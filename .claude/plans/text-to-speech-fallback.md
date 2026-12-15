@@ -91,7 +91,7 @@ and getting the templates to new learners.
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` for PRs 1 and 2.
+- `pnpm lint && pnpm check && pnpm test` for PRs 1 and 2.
 - After PR 2, the Listen button speaks in Chrome and Safari on my Mac, and is absent with no local
   Hebrew voice.
 - After PR 3, a fresh profile that imports the starter deck reads a word without a recording aloud

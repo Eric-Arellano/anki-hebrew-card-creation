@@ -17,11 +17,11 @@ export const variables = defineEnvVars({
   },
   DICTIONARY_DIR: {
     description: 'The folder holding the dictionary and its index.',
-    // `npm run sandbox` points it at an index of the fixture dictionary. Blank counts as unset.
+    // `pnpm sandbox` points it at an index of the fixture dictionary. Blank counts as unset.
     schema: (value) => value || 'data',
   },
   SANDBOX_URL: {
-    description: 'The sandbox Anki to use in place of the real one. `npm run sandbox` sets it.',
+    description: 'The sandbox Anki to use in place of the real one. `pnpm sandbox` sets it.',
     schema: parseSandboxUrl,
   },
 });

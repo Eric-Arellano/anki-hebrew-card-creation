@@ -18,8 +18,8 @@ const storeMediaRequestBodySchema = z.strictObject({
 export const POST: RequestHandler = ({ request }) => _storeMedia(anki, request);
 
 // The bytes arrive as base64 inside JSON because `request-guard.ts` refuses anything else. That
-// inflates them by a third, and adapter-node refuses bodies over 512K, so `npm start` raises its
-// `BODY_SIZE_LIMIT`. `vite dev` and `vite preview` have no limit, so only `npm start` can test it.
+// inflates them by a third, and adapter-node refuses bodies over 512K, so `pnpm start` raises its
+// `BODY_SIZE_LIMIT`. `vite dev` and `vite preview` have no limit, so only `pnpm start` can test it.
 // A body over the limit fails in `request.json()`, so it gets the same 400, which says so.
 export async function _storeMedia(anki: AnkiClient, request: Request): Promise<Response> {
   const { filename, data } = await parseJsonBody(

@@ -59,7 +59,7 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 ## Decisions
 
 - **Anki is where templates are edited; the repo is where they're recorded.** Editing in Anki
-  keeps its live preview. `npm run snapshot-note-type` reads the templates and styling with
+  keeps its live preview. `pnpm snapshot-note-type` reads the templates and styling with
   `modelTemplates` and `modelStyling`, both allowlisted reads, and writes them into the repo to
   commit.
 - **The snapshot is plain files, one per side**, in `src/lib/anki/note-type/`:
@@ -96,7 +96,7 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
   happens in Anki, and a script would be a write reachable from the terminal.*
 - **With FSRS off, Set up says how to turn it on rather than turning it on**, because it changes
   scheduling for every deck in the learner's collection, not just Hebrew.
-- **The starter deck is checked against the snapshot in `npm test`.** That closes the loop:
+- **The starter deck is checked against the snapshot in `pnpm test`.** That closes the loop:
   - I edit a template in Anki;
   - my editor marks it customized;
   - I run the snapshot;
@@ -105,7 +105,7 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 
 ## PR 1: Snapshot the templates and styling into the repo
 
-- `scripts/snapshot-note-type.ts` and an npm script for it. It uses `server/anki/client.ts`,
+- `scripts/snapshot-note-type.ts` and a package script for it. It uses `server/anki/client.ts`,
   which imports only `zod`, so Node runs it without Vite. It writes `src/lib/anki/note-type/` and
   appends to `versions.json`. It deletes files for card types that no longer exist.
 - Commit the first snapshot. Exclude the folder in `biome.json`.
@@ -178,8 +178,8 @@ reads here land now, through AnkiConnect, and the writes are built once, in the 
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` for each PR.
-- `npm run snapshot-note-type` against my Anki writes no diff on a second run.
+- `pnpm lint && pnpm check && pnpm test` for each PR.
+- `pnpm snapshot-note-type` against my Anki writes no diff on a second run.
 - In the add-on's dev data folder:
   1. A fresh collection offers Set up, and afterwards cards land in the right decks with the
      presets, and a note added afterwards puts its Production card in `Hebrew::Production`.

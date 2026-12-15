@@ -4,13 +4,15 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "packageManager": "pnpm@12.29.0",
   "imports": {
     "#lib": "./src/lib",
     "#lib/*": "./src/lib/*",
     "#tests/*": "./tests/*"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "pnpm": ">=12.29.0"
   },
   "scripts": {
     "dev": "vite dev",
@@ -28,21 +30,21 @@
     "test": "svelte-kit sync && vitest run"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.12.0",
-    "@biomejs/biome": "2.6.8",
-    "@sveltejs/adapter-node": "^6.0.5",
-    "@sveltejs/kit": "^3.4.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@tailwindcss/vite": "^4.3.5",
-    "@testing-library/svelte": "^5.4.2",
-    "@types/node": "^24.19.2",
-    "jsdom": "^31.0.1",
-    "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vitest": "5.1.1",
-    "zod": "^4.6.7"
+    "@anthropic-ai/sdk": "catalog:",
+    "@biomejs/biome": "catalog:",
+    "@sveltejs/adapter-node": "catalog:",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@testing-library/svelte": "catalog:",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "svelte": "catalog:",
+    "svelte-check": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
   }
 }

@@ -1,4 +1,4 @@
-# Python only: TypeScript runs through the npm scripts in `package.json`. The recipes run in
+# Python only: TypeScript runs through the pnpm scripts in `package.json`. The recipes run in
 # `addon/`, from anywhere in the repo.
 
 set working-directory := "addon"

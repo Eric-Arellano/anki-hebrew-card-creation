@@ -110,7 +110,7 @@ describe('_suggest', () => {
       ).rejects.toSatisfy(
         (error) =>
           isHttpError(error, 503) &&
-          error.body.message === "There's no dictionary index yet. Run npm run build-index.",
+          error.body.message === "There's no dictionary index yet. Run pnpm build-index.",
       );
       expect(messages.create).not.toHaveBeenCalled();
     });

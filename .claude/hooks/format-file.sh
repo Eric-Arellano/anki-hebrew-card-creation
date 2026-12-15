@@ -2,7 +2,7 @@
 # Formats the file Claude just edited, so formatting never shows up in review.
 #
 # Always exits 0. A formatter that fails or is not installed is not something Claude should stop
-# and fix mid-edit — `npm run lint` and ruff are what gate a change.
+# and fix mid-edit — `pnpm lint` and ruff are what gate a change.
 
 set -uo pipefail
 

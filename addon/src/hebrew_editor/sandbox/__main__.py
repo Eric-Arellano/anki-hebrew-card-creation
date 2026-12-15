@@ -29,7 +29,7 @@ def main() -> None:
     except KeyboardInterrupt:
         pass
     finally:
-        # Ctrl-C reaches the sandbox, and `npm run sandbox` then sends SIGTERM too, which must not
+        # Ctrl-C reaches the sandbox, and `pnpm sandbox` then sends SIGTERM too, which must not
         # cut the cleanup short.
         signal.signal(signal.SIGINT, signal.SIG_IGN)
         signal.signal(signal.SIGTERM, signal.SIG_IGN)

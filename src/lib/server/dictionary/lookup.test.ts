@@ -405,7 +405,7 @@ describe('withDictionary', () => {
   describe('without an index', () => {
     test('says how to build one', () => {
       expect(() => look('כלב', { ...index, index: `${index.index}.missing` })).toThrow(
-        new DictionaryUnavailableError("There's no dictionary index yet. Run npm run build-index."),
+        new DictionaryUnavailableError("There's no dictionary index yet. Run pnpm build-index."),
       );
     });
   });

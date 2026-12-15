@@ -28,7 +28,7 @@ missing is Claude there, so the states after a Claude click can be reached witho
   on Python 3.13, which Anki bundles. The wheel opens a collection on CI's Linux runner as on my
   Mac. `just sandbox [scenario]` (or `uv run --project addon sandbox`) serves it on a free loopback
   port, or `--port`, and prints its URL as the first line on stdout.
-- **`npm run sandbox [scenario]` runs the whole editor against it** (`scripts/sandbox.ts`), with
+- **`pnpm sandbox [scenario]` runs the whole editor against it** (`scripts/sandbox.ts`), with
   the fixture dictionary and an empty Forvo folder, and prints how to reset and which scenarios
   there are. Ctrl-C, or either half exiting, stops both and deletes all three. The scenarios so far
   are `bayit`, `same-meaning` and `two-examples`, and a pytest loads each one in the folder.
@@ -64,7 +64,7 @@ missing is Claude there, so the states after a Claude click can be reached witho
   edited in the sandbox.
 - **A scenario is a JSON file in `tests/scenarios/`**, naming the fixture notes to add and anything
   else about the state, such as Anki being unreachable or Claude's replies. Specs and
-  `npm run sandbox` pick one by name. `POST /sandbox/reset` with `{"scenario": "<name>"}`, or `{}`
+  `pnpm sandbox` pick one by name. `POST /sandbox/reset` with `{"scenario": "<name>"}`, or `{}`
   for the starter deck alone, starts over from it. A scenario holds a `description` and the
   `notes` fixtures to seed, and `load_scenario` (`sandbox/server.py`) refuses a key it doesn't
   know, so each new kind of state is a key added there.
@@ -81,7 +81,7 @@ missing is Claude there, so the states after a Claude click can be reached witho
   `ANTHROPIC_API_KEY` (`API_KEY` in `server/ai/client.ts`), so Claude is off there until the replay
   lands; then it sends a placeholder key and reports Claude as ready. Separate switches could send
   my real key to whatever Claude URL was set.
-- **The dictionary and Forvo stay files the server reads.** `npm run sandbox` builds the fixture
+- **The dictionary and Forvo stay files the server reads.** `pnpm sandbox` builds the fixture
   index (`tests/dictionary-index.ts`, laid out like `data/`) and points `DICTIONARY_DIR` at it and
   `FORVO_DOWNLOADS` at a scratch folder. A
   state whose word the fixture dictionary lacks adds that word's lines to
@@ -106,9 +106,9 @@ missing is Claude there, so the states after a Claude click can be reached witho
 
 ## Verification
 
-- `npm run lint && npm run check && npm test` and `just lint && just check && just test` for each
+- `pnpm lint && pnpm check && pnpm test` and `just lint && just check && just test` for each
   PR.
-- With my real Anki open, `npm run sandbox` runs beside it. Add to deck and Save changes land in
+- With my real Anki open, `pnpm sandbox` runs beside it. Add to deck and Save changes land in
   the sandbox, and a `findNotes` against my Anki doesn't find the note. Not yet run with my Anki
   open.
 - In the sandbox, a Claude click answers with the recorded reply, and the Console shows no request.

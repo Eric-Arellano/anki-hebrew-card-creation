@@ -40,7 +40,7 @@ that file.
 - [Anki](https://apps.ankiweb.net/) desktop, running while you use the tool, set up as in
   [Try it](#try-it).
 - The [AnkiConnect](https://ankiweb.net/shared/info/2055492159) add-on.
-- [Node.js](https://nodejs.org/) 24 or newer.
+- [Node.js](https://nodejs.org/) 24 or newer, and [pnpm](https://pnpm.io/installation).
 - Optionally, an Anthropic API key, set up as in [Claude](#claude).
 
 ## Setup and running
@@ -51,19 +51,19 @@ JSONL (about 60 MB) and save it as `data/kaikki.org-dictionary-Hebrew.jsonl`. Th
 takes a few seconds; lookups fail until you do:
 
 ```sh
-npm install
-npm run build-index
-npm run dev      # http://127.0.0.1:5173
+pnpm install
+pnpm build-index
+pnpm dev       # http://127.0.0.1:5173
 ```
 
 Or build it once and run that:
 
 ```sh
-npm run build
-npm start        # http://127.0.0.1:3000
+pnpm build
+pnpm start     # http://127.0.0.1:3000
 ```
 
-To pick up a newer Wiktionary, download the file again and rerun `npm run build-index`. The editor
+To pick up a newer Wiktionary, download the file again and rerun `pnpm build-index`. The editor
 says when the index is older than the file.
 
 It writes a note only when you click Add to deck or Save changes, and never deletes one; review
@@ -76,8 +76,8 @@ engine on a throwaway copy of the starter deck, with a small test dictionary. It
 [uv](https://docs.astral.sh/uv/), and neither Anki desktop nor the downloaded dictionary.
 
 ```sh
-npm run sandbox                # the starter deck alone
-npm run sandbox same-meaning   # plus the notes a scenario in tests/scenarios/ names
+pnpm sandbox                 # the starter deck alone
+pnpm sandbox same-meaning    # plus the notes a scenario in tests/scenarios/ names
 ```
 
 Your own Anki may stay open beside it. Add to deck and Save changes land in the sandbox, and Ctrl-C
@@ -91,22 +91,22 @@ it as a launchd agent. Clone this folder outside `~/Documents` and `~/Desktop`, 
 and iCloud may sync. Then:
 
 ```sh
-npm run build
-npm run launch-agent install
+pnpm build
+pnpm launch-agent install
 ```
 
 Bookmark `http://127.0.0.1:3000`. Anki desktop must be open to add cards. The log is
 `~/Library/Logs/local.anki-hebrew-card-creation.log`.
 
 The agent also checks for new code daily at 4 AM, or on wake if the Mac was asleep, and does
-nothing when there is none. To update right away, run `npm run self-update`. It pulls, reinstalls,
+nothing when there is none. To update right away, run `pnpm run self-update`. It pulls, reinstalls,
 rebuilds, reindexes the dictionary when the indexing code changed, and restarts the app. It stops,
 leaving the running app untouched, if git or the build fails or you have local edits. Run
-`npm run launch-agent install` again once to turn on the daily check.
+`pnpm launch-agent install` again once to turn on the daily check.
 
-After you rebuild or edit `.env`, run `npm run launch-agent restart`. To stop it for good, run
-`npm run launch-agent uninstall`. If you upgrade Node with something other than Homebrew or the
-official installer, run `install` again.
+After you rebuild or edit `.env`, run `pnpm launch-agent restart`. To stop it for good, run
+`pnpm launch-agent uninstall`. If you upgrade Node or pnpm with something other than Homebrew,
+run `install` again.
 
 ## Claude
 
@@ -125,10 +125,10 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 Restart the server to pick it up.
 
-To see how Claude does after changing a prompt or its settings, `npm run eval -- check` reviews a
-set of notes with mistakes planted in them, `npm run eval -- verb-meanings` grades the
-prepositions it suggests for a set of verbs, and `npm run eval -- suggest` prints suggestions to
-read. Each bills your key, a dollar or two a run.
+To see how Claude does after changing a prompt or its settings, `pnpm eval check` reviews a set
+of notes with mistakes planted in them, `pnpm eval verb-meanings` grades the prepositions it
+suggests for a set of verbs, and `pnpm eval suggest` prints suggestions to read. Each bills your
+key, a dollar or two a run.
 
 The server only listens on `127.0.0.1`. Don't expose it: anything that can reach it can change the
 notes in your collection, add new ones and add files to its media folder.
@@ -144,8 +144,8 @@ For someone else to make cards for their own deck on their own Mac:
 2. Set up their Anki as in [Try it](#try-it). To start them from your notes instead of the sample
    ones, import your deck as in [Sharing your deck](#sharing-your-deck), then do steps 2 and 3.
 3. Clone this folder, download the dictionary and set up `.env` as above, then follow
-   [Keep it running](#keep-it-running-macos). Install Node with Homebrew or the official
-   installer. Afterwards, `npm run self-update` is all an update takes.
+   [Keep it running](#keep-it-running-macos). Install Node and pnpm with Homebrew. Afterwards,
+   `pnpm run self-update` is all an update takes.
 
 If they want Claude, a key from its own workspace in the Claude Console keeps their spend separate,
 with its own limit, and lets you revoke it without touching yours.
