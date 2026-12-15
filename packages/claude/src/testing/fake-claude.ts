@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { vi } from 'vitest';
-import type { ClaudeMessages } from '#lib/server/ai/client.ts';
+import type { ClaudeMessages } from '../client.ts';
 
 /** A `ClaudeMessages` that answers every call with `message`, and records each call. */
 export function fakeClaude(message: unknown) {

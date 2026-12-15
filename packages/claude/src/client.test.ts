@@ -7,8 +7,17 @@ import spendLimitReached from '@anki-hebrew/tests/fixtures/claude/spend-limit-re
 import Anthropic, { type APIError } from '@anthropic-ai/sdk';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { claudeMessage, failingClaude, fakeClaude, textBlock } from '#tests/fake-claude.ts';
-import { AiError, askForStructured, claudeAccess, SpendLimitError } from './client.ts';
+import {
+  AiError,
+  anthropicMessages,
+  askForStructured as askWith,
+  type ClaudeMessages,
+  claudeAccess,
+  type RequestSettings,
+  SpendLimitError,
+  type StructuredRequest,
+} from './client.ts';
+import { claudeMessage, failingClaude, fakeClaude, textBlock } from './testing/fake-claude.ts';
 
 const request = {
   system: 'Answer with the word’s gender.',
@@ -25,22 +34,46 @@ function apiError(status: number, message: string): APIError {
   );
 }
 
+const settings: RequestSettings = {
+  model: 'claude-opus-5-5',
+  output_config: { effort: 'medium' },
+  max_tokens: 1000,
+};
+
+function askForStructured<T>(request: StructuredRequest<T>, messages: ClaudeMessages) {
+  return askWith(request, messages, settings);
+}
+
 describe('claudeAccess', () => {
   test('is ready with a key', () => {
-    expect(claudeAccess()).toEqual({ kind: 'ready' });
+    expect(claudeAccess('sk-ant-key')).toEqual({ kind: 'ready' });
+  });
+
+  test('is off without a key', () => {
+    expect(claudeAccess(undefined)).toEqual({ kind: 'noKey' });
+  });
+});
+
+describe('anthropicMessages', () => {
+  describe('without a key', () => {
+    test('refuses a request before reaching Anthropic', async () => {
+      await expect(askForStructured(request, anthropicMessages(undefined))).rejects.toThrow(
+        new AiError('No Claude key is set.'),
+      );
+    });
   });
 });
 
 describe('askForStructured', () => {
   describe('when Claude answers', () => {
-    test('sends the system prompt and the message, and returns the parsed answer', async () => {
+    test('sends the settings, the system prompt and the message, and returns the parsed answer', async () => {
       const messages = fakeClaude(claudeMessage('end_turn', [textBlock('{"gender":"m"}')]));
 
       expect(await askForStructured(request, messages)).toEqual({ gender: 'm' });
       expect(messages.create).toHaveBeenCalledWith(
         expect.objectContaining({
           model: 'claude-opus-5-5',
-          fallbacks: 'default',
+          max_tokens: 1000,
           system: 'Answer with the word’s gender.',
           messages: [{ role: 'user', content: 'ספר' }],
           output_config: expect.objectContaining({

@@ -1,7 +1,7 @@
 <script lang="ts">
+import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import {
   accessAfterFailure,
-  type ClaudeAccess,
   fetchVerbMeaningSuggestions,
   type VerbMeaningsRequest,
 } from '#lib/api/ai.ts';

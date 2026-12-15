@@ -1,3 +1,4 @@
+import { failingClaude, fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import spendLimitReached from '@anki-hebrew/tests/fixtures/claude/spend-limit-reached.json' with {
   type: 'json',
 };
@@ -7,7 +8,6 @@ import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meaning
 import Anthropic from '@anthropic-ai/sdk';
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { failingClaude, fakeClaude } from '#tests/fake-claude.ts';
 import { _suggestVerbMeanings } from './+server.ts';
 
 const lishmor = {

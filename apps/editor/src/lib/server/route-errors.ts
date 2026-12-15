@@ -1,9 +1,9 @@
 import { AnkiError } from '@anki-hebrew/anki/client.ts';
+import { AiError, SpendLimitError } from '@anki-hebrew/claude/client.ts';
 import { DictionaryUnavailableError } from '@anki-hebrew/dictionary/lookup.ts';
 import { error } from '@sveltejs/kit';
 import type { z } from 'zod';
 import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
-import { AiError, SpendLimitError } from '#lib/server/ai/client.ts';
 
 /** The request's JSON body as `schema` parses it, else a 400 that says `message`. */
 export async function parseJsonBody<T>(

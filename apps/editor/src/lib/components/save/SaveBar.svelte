@@ -2,12 +2,8 @@
 import { onDestroy, untrack } from 'svelte';
 import { changedFields } from '@anki-hebrew/anki/changed-fields.ts';
 import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
-import {
-  accessAfterFailure,
-  type CheckRequest,
-  type ClaudeAccess,
-  fetchNoteCheck,
-} from '#lib/api/ai.ts';
+import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
+import { accessAfterFailure, type CheckRequest, fetchNoteCheck } from '#lib/api/ai.ts';
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
 import { errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '#lib/media/attach.ts';
