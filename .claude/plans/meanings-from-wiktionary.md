@@ -41,7 +41,7 @@ both can't tell which to use, and most classmates won't have Claude at all.
 - Move the definitions list out of `DictionaryEntries.svelte` into a component under
   `components/meanings/`, shown in Meanings while a picked entry has definitions. Its header
   comment carries the rejected alternative above.
-- A pure toggle in `card/`: the meanings with a definition added or removed, and which
+- A pure toggle in `packages/card/`: the meanings with a definition added or removed, and which
   definitions some row holds. NFC-normalize both sides before comparing, since a definition can
   hold Hebrew, like `[with לְ־ ‘for’]`.
 - The list's one-line summary names the word and says to click the meanings the card should

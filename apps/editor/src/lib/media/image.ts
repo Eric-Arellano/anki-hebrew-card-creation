@@ -1,6 +1,6 @@
 // Media syncs to the phone, and Copy Image tends to hand over a PNG whatever the original was, so
 // every image is re-encoded here before it reaches the media folder.
-import type { NewAttachment } from '#lib/media/attach.ts';
+import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
 
 const LONG_EDGE = 1000;
 const JPEG_QUALITY = 0.85;

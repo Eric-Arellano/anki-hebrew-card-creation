@@ -67,7 +67,7 @@ add-on, give it to my partner, then to a classmate.
 - **When Claude is off, the editor hides what would ask it and says why once, in the header**
   (`ClaudeStatus.svelte`), rather than disabling each button with its own reason. The save bar
   then offers only "Add without check". Whether Claude is on is a `ClaudeAccess` union
-  (`apps/editor/src/lib/api/ai.ts`): the server's `claudeAccess()` reports it through the page's load, and
+  (`packages/claude/src/client.ts`): the server's `claudeAccess()` reports it through the page's load, and
   `+page.svelte` holds it above the per-card `{#key}`, so a state the browser learns, such as a
   reached spend limit, lasts until the page reloads. A new reason Claude is off is a new variant
   there and a new branch in `ClaudeStatus.svelte`, which is also where the key setting is reached.

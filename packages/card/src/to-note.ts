@@ -7,8 +7,8 @@ import {
   VARIANT_ANSWERS,
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
-import type { MediaDraft, Recordings } from '#lib/card/draft.ts';
-import type { Attachment, NewAttachment } from '#lib/media/attach.ts';
+import type { Attachment, NewAttachment } from './attachments.ts';
+import type { MediaDraft, Recordings } from './draft.ts';
 
 type AttachmentsByField = Partial<
   Record<'images' | 'audio' | VariantPrompt, readonly Attachment[]>

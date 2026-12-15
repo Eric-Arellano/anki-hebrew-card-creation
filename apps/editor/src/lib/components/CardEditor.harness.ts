@@ -1,3 +1,5 @@
+import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { Example } from '@anki-hebrew/card/examples.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
@@ -5,10 +7,9 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { vi } from 'vitest';
-import type { CheckRequest, SuggestRequest, VerbMeaningsRequest } from '#lib/api/ai.ts';
+import type { CheckRequest } from '#lib/api/ai.ts';
 import type { AnkiStatus, ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
-import type { Example } from '#lib/card/examples.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import CardEditor from './CardEditor.svelte';
 

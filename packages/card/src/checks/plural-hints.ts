@@ -1,10 +1,10 @@
 import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { type IrregularPlural, irregularPlural } from '@anki-hebrew/hebrew/plural.ts';
-import { englishPlural } from '#lib/card/english-plural.ts';
-import { filledMeanings, type Meaning } from '#lib/card/meanings.ts';
-import type { NounDraft } from '#lib/card/parts-of-speech/noun.ts';
-import { pluralVariantAnswers } from '#lib/card/parts-of-speech/tov.ts';
+import { englishPlural } from '../english-plural.ts';
+import { filledMeanings, type Meaning } from '../meanings.ts';
+import type { NounDraft } from '../parts-of-speech/noun.ts';
+import { pluralVariantAnswers } from '../parts-of-speech/tov.ts';
 
 type PluralHint = {
   plural: string;

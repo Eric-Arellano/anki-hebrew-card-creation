@@ -13,7 +13,7 @@ Casts on my iPhone as a podcast I can play on the subway, with the transcript in
 pointed Hebrew, unpointed Hebrew and English. My partner may want it later.
 
 This is a second tool in this repo, beside the editor. It reuses what the editor already has,
-which `pnpm-monorepo.md` makes into packages first:
+which the workspace already shares as packages:
 - the Hebrew keys in `@anki-hebrew/hebrew`;
 - the dictionary index, which already maps an inflected form to its lemma, in
   `@anki-hebrew/dictionary`;
@@ -50,10 +50,9 @@ reason is under Decisions.
 
 ## Decisions
 
-- **It lives in this repo, as a second app in `pnpm-monorepo.md`'s workspace.** Code goes in
+- **It lives in this repo, as a second app in the pnpm workspace.** Code goes in
   `apps/listening/`, as `@anki-hebrew/listening`, and episodes in a top-level `episodes/`. It
   imports `hebrew`, `anki`, `dictionary` and `claude` from `packages/`, and nothing imports it.
-  It starts after that plan's PR 7, which gives it the Claude client.
   - *Rejected: a separate repo, because it would lose the Hebrew keys, the index, the Anki and
     Claude clients and the fakes, or copy them.*
   - *Rejected: a top-level `listening/` in the one npm project, importing through `#lib/*`,

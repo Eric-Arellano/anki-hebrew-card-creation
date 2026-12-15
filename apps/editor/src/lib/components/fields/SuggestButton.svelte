@@ -1,15 +1,14 @@
 <script lang="ts">
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import {
-  accessAfterFailure,
-  fetchSuggestions,
   SUGGESTED_HINTS,
   type SuggestRequest,
   type Suggestions,
-} from '#lib/api/ai.ts';
+} from '@anki-hebrew/card/claude-requests.ts';
+import { accessAfterFailure, fetchSuggestions } from '#lib/api/ai.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import type { Example } from '#lib/card/examples.ts';
-import { filledBlanks } from '#lib/card/suggestions.ts';
+import type { Example } from '@anki-hebrew/card/examples.ts';
+import { filledBlanks } from '@anki-hebrew/card/suggestions.ts';
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeButton from '../ui/ClaudeButton.svelte';
 

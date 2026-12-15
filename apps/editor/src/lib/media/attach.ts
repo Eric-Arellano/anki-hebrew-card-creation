@@ -1,22 +1,8 @@
 // The one intake for media. Paste, drop and the file picker differ only in how the files arrive,
 // so a new source needs nothing here.
+import type { Attachment, NewAttachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
 import { storedMediaUrl } from '#lib/api/anki.ts';
 import { encodeImage } from '#lib/media/image.ts';
-
-/** A file ready for Anki, under the name it asks for. */
-export type NewAttachment = {
-  kind: 'new';
-  filename: string;
-  blob: Blob;
-  // A recording found in Downloads for the spelling typed. It is found again the same way, so
-  // dropping it loses nothing the human did.
-  foundInDownloads?: true;
-};
-
-/** A file already in Anki's media folder, under the name Anki stored it as. */
-export type StoredAttachment = { kind: 'stored'; filename: string };
-
-export type Attachment = NewAttachment | StoredAttachment;
 
 /** The files on a clipboard. Most copies carry none, and paste as usual. */
 export function pastedFiles(clipboard: DataTransfer | null): File[] {
@@ -70,7 +56,6 @@ export function imageFieldAt(element: EventTarget | null): string | undefined {
 }
 
 /** The form a recording says: the word, or a verb's past. */
-export type RecordedForm = 'word' | 'verbPast';
 
 /**
  * The recording a paste or drop at `element` goes to: the `data-recorded-form` of the box holding

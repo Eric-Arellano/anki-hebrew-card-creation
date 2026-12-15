@@ -1,7 +1,7 @@
 import { usageRanges } from '@anki-hebrew/hebrew/usage.ts';
-import type { Example } from '#lib/card/examples.ts';
-import type { CardInputsDraft } from '#lib/card/inputs.ts';
-import { wordUsage } from '#lib/card/parts-of-speech/forms.ts';
+import type { Example } from '../examples.ts';
+import type { CardInputsDraft } from '../inputs.ts';
+import { wordUsage } from '../parts-of-speech/forms.ts';
 
 /** The index of each example whose Hebrew is filled but uses no form of the word. */
 export function examplesWithoutWord({

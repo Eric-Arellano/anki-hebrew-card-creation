@@ -4,6 +4,8 @@
 
 import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
 import { FIELDS, type FieldKey, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import { examplesFromHtml, isBlankExample } from '@anki-hebrew/card/examples.ts';
+import { meaningsFromHtml } from '@anki-hebrew/card/meanings.ts';
 import {
   askForStructured,
   type ClaudeMessages,
@@ -12,8 +14,6 @@ import {
 import { hasNiqqud, isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { z } from 'zod';
 import type { CheckRequest, Finding, NoteCheck } from '#lib/api/ai.ts';
-import { examplesFromHtml, isBlankExample } from '#lib/card/examples.ts';
-import { meaningsFromHtml } from '#lib/card/meanings.ts';
 import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
 import { type Homograph, homographLines } from './homographs.ts';
 import { REQUEST_SETTINGS } from './settings.ts';

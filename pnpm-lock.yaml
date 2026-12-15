@@ -245,6 +245,9 @@ importers:
       '@anki-hebrew/anki':
         specifier: workspace:*
         version: link:../../packages/anki
+      '@anki-hebrew/card':
+        specifier: workspace:*
+        version: link:../../packages/card
       '@anki-hebrew/claude':
         specifier: workspace:*
         version: link:../../packages/claude
@@ -315,6 +318,28 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.2
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.1(@opentelemetry/api@1.10.0)(@types/node@24.19.2)(jsdom@31.0.1)(vite@8.3.8(@types/node@24.19.2)(jiti@2.7.0))
+
+  packages/card:
+    dependencies:
+      '@anki-hebrew/anki':
+        specifier: workspace:*
+        version: link:../anki
+      '@anki-hebrew/dictionary':
+        specifier: workspace:*
+        version: link:../dictionary
+      '@anki-hebrew/hebrew':
+        specifier: workspace:*
+        version: link:../hebrew
+    devDependencies:
+      '@anki-hebrew/tests':
+        specifier: workspace:*
+        version: link:../../tests
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

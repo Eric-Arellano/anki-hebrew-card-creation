@@ -1,0 +1,23 @@
+{
+  "name": "@anki-hebrew/card",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*"
+  },
+  "scripts": {
+    "check": "tsc --project tsconfig.pure.json && tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anki-hebrew/anki": "workspace:*",
+    "@anki-hebrew/dictionary": "workspace:*",
+    "@anki-hebrew/hebrew": "workspace:*"
+  },
+  "devDependencies": {
+    "@anki-hebrew/tests": "workspace:*",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

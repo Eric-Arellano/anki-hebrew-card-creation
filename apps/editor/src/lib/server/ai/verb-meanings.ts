@@ -6,6 +6,12 @@
 // *Rejected: asking only for the prepositions of the human's lines, because the meanings worth
 // adding are the ones a learner wouldn't think to write, like “to look after” for שמר.*
 
+import type {
+  SuggestedVerbMeaning,
+  VerbMeaningSuggestions,
+  VerbMeaningsRequest,
+} from '@anki-hebrew/card/claude-requests.ts';
+import { type Meaning, PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
 import {
   askForStructured,
   type ClaudeMessages,
@@ -13,12 +19,6 @@ import {
 } from '@anki-hebrew/claude/client.ts';
 import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
-import type {
-  SuggestedVerbMeaning,
-  VerbMeaningSuggestions,
-  VerbMeaningsRequest,
-} from '#lib/api/ai.ts';
-import { type Meaning, PREPOSITION_CHOICES } from '#lib/card/meanings.ts';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
 import { isPlainLine, isUnpointedHebrew } from './plain-text.ts';
 import { REQUEST_SETTINGS } from './settings.ts';

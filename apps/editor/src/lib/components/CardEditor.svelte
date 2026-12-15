@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, untrack } from 'svelte';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import type { Suggestions } from '#lib/api/ai.ts';
+import type { Suggestions } from '@anki-hebrew/card/claude-requests.ts';
 import {
   type AnkiStatus,
   ankiStatusProblem,
@@ -14,21 +14,21 @@ import {
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fetchDictionaryLookup } from '#lib/api/dictionary.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import { composeFields } from '#lib/card/compose.ts';
-import { filledMeanings } from '#lib/card/meanings.ts';
+import { composeFields } from '@anki-hebrew/card/compose.ts';
+import { filledMeanings } from '@anki-hebrew/card/meanings.ts';
 import {
   type CardDraft,
   changedBeyondWord,
   emptyCardDraft,
   isUntouched,
   stillNeeded,
-} from '#lib/card/draft.ts';
-import { examplesWithoutWord } from '#lib/card/checks/examples.ts';
-import { examplesToAnkiFieldHtml } from '#lib/card/examples.ts';
-import { attachmentsChange } from '#lib/card/changed-from.ts';
-import { draftFromNote, type NoteDraft } from '#lib/card/from-note.ts';
-import { wordUsage } from '#lib/card/parts-of-speech/forms.ts';
-import { attachmentsToStore, noteFields } from '#lib/card/to-note.ts';
+} from '@anki-hebrew/card/draft.ts';
+import { examplesWithoutWord } from '@anki-hebrew/card/checks/examples.ts';
+import { examplesToAnkiFieldHtml } from '@anki-hebrew/card/examples.ts';
+import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
+import { draftFromNote, type NoteDraft } from '@anki-hebrew/card/from-note.ts';
+import { wordUsage } from '@anki-hebrew/card/parts-of-speech/forms.ts';
+import { attachmentsToStore, noteFields } from '@anki-hebrew/card/to-note.ts';
 import {
   type CardInputsDraft,
   completeInputs,
@@ -36,16 +36,16 @@ import {
   holdsVerbPast,
   INPUT_NAMES,
   wordLabel,
-} from '#lib/card/inputs.ts';
+} from '@anki-hebrew/card/inputs.ts';
 import {
   type PrefillChoices,
   prefillBlanks,
   prefillDraft,
   stillSpellsEntry,
   undoPrefill,
-} from '#lib/card/prefill.ts';
-import { suggestBlocker, suggestRequest } from '#lib/card/suggestions.ts';
-import { verbMeaningsRequest } from '#lib/card/verb-meaning-suggestions.ts';
+} from '@anki-hebrew/card/prefill.ts';
+import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/suggestions.ts';
+import { verbMeaningsRequest } from '@anki-hebrew/card/verb-meaning-suggestions.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';

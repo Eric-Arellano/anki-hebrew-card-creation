@@ -22,6 +22,7 @@
   },
   "devDependencies": {
     "@anki-hebrew/anki": "workspace:*",
+    "@anki-hebrew/card": "workspace:*",
     "@anki-hebrew/claude": "workspace:*",
     "@anki-hebrew/dictionary": "workspace:*",
     "@anki-hebrew/hebrew": "workspace:*",
