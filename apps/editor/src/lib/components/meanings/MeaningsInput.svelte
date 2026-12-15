@@ -6,8 +6,8 @@ import {
   textChange,
   withoutRow,
   withRowMoved,
-} from '#lib/card/changed-from.ts';
-import { blankMeaning, isBlankMeaning, type Meaning } from '#lib/card/meanings.ts';
+} from '@anki-hebrew/card/changed-from.ts';
+import { blankMeaning, isBlankMeaning, type Meaning } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';

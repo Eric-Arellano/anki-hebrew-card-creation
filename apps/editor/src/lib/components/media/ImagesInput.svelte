@@ -4,8 +4,8 @@
 // tab and comes back with the focus where they left it, often on the search link they clicked. A
 // drop goes by where it lands.
 import type { Snippet } from 'svelte';
+import type { Attachment } from '@anki-hebrew/card/attachments.ts';
 import {
-  type Attachment,
   encodeImages,
   imageFieldAt,
   isAudio,

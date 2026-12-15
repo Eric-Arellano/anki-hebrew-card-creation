@@ -2,6 +2,8 @@
 // forms and its homographs' meanings go in the request.
 
 import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import type { Suggestions, SuggestRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { Example } from '@anki-hebrew/card/examples.ts';
 import {
   askForStructured,
   type ClaudeMessages,
@@ -9,8 +11,6 @@ import {
 } from '@anki-hebrew/claude/client.ts';
 import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
-import type { Suggestions, SuggestRequest } from '#lib/api/ai.ts';
-import type { Example } from '#lib/card/examples.ts';
 import { FIELD_HELP, guidanceText } from '#lib/field-help.ts';
 import { type Homograph, homographLines } from './homographs.ts';
 import { isPlainLine, isUnpointedHebrew } from './plain-text.ts';

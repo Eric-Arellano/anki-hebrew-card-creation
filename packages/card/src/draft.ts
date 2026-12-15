@@ -2,15 +2,15 @@
 // dictionary entry picked and Anki's status belong to the session, not the card, so they stay out.
 
 import type { FieldValues, VariantPrompt } from '@anki-hebrew/anki/note-type.ts';
-import { blankExample, type Example } from '#lib/card/examples.ts';
+import type { Attachment, RecordedForm } from './attachments.ts';
+import { blankExample, type Example } from './examples.ts';
 import {
   type CardInputsDraft,
   emptyInputsDraft,
   holdsVerbPast,
   inputName,
   missingInputs,
-} from '#lib/card/inputs.ts';
-import type { Attachment, RecordedForm } from '#lib/media/attach.ts';
+} from './inputs.ts';
 
 // A recording of each form the note quizzes: the word, and a verb's past, since neither form
 // predicts the other. Either may be blank.

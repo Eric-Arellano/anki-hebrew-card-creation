@@ -6,7 +6,7 @@ import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { accessAfterFailure, type CheckRequest, fetchNoteCheck } from '#lib/api/ai.ts';
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
 import { errorMessage, RouteError } from '#lib/api/http.ts';
-import type { NewAttachment } from '#lib/media/attach.ts';
+import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
 import { fromAnkiFields, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
 import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';

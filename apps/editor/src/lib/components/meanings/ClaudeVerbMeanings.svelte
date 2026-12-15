@@ -1,12 +1,9 @@
 <script lang="ts">
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import {
-  accessAfterFailure,
-  fetchVerbMeaningSuggestions,
-  type VerbMeaningsRequest,
-} from '#lib/api/ai.ts';
+import type { VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
+import { accessAfterFailure, fetchVerbMeaningSuggestions } from '#lib/api/ai.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import { type Meaning, prepositionLabel } from '#lib/card/meanings.ts';
+import { type Meaning, prepositionLabel } from '@anki-hebrew/card/meanings.ts';
 import {
   changesAnyMeaning,
   type ProposedVerbMeaning,
@@ -14,7 +11,7 @@ import {
   type VerbMeaningChange,
   verbMeaningsAfterUse,
   verbMeaningsBlocker,
-} from '#lib/card/verb-meaning-suggestions.ts';
+} from '@anki-hebrew/card/verb-meaning-suggestions.ts';
 import Checkbox from '../ui/Checkbox.svelte';
 import ClaudeButton from '../ui/ClaudeButton.svelte';
 

@@ -1,8 +1,8 @@
 <script lang="ts">
-import type { Held } from '#lib/card/changed-from.ts';
-import type { UnofferedValues } from '#lib/card/from-note.ts';
-import { type CardInputsDraft, inputName, wordLabel } from '#lib/card/inputs.ts';
-import type { PrefillChoices } from '#lib/card/prefill.ts';
+import type { Held } from '@anki-hebrew/card/changed-from.ts';
+import type { UnofferedValues } from '@anki-hebrew/card/from-note.ts';
+import { type CardInputsDraft, inputName, wordLabel } from '@anki-hebrew/card/inputs.ts';
+import type { PrefillChoices } from '@anki-hebrew/card/prefill.ts';
 import { spellsWord } from '@anki-hebrew/hebrew/normalize.ts';
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import TextInput from '../ui/TextInput.svelte';

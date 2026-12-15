@@ -8,15 +8,10 @@ import {
   forvoDownloadUrl,
 } from '#lib/api/forvo.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import { recordingCaution } from '#lib/card/checks/recording.ts';
+import { recordingCaution } from '@anki-hebrew/card/checks/recording.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
-import {
-  type Attachment,
-  audioAttachment,
-  isAudio,
-  type RecordedForm,
-  showingAttachment,
-} from '#lib/media/attach.ts';
+import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
+import { audioAttachment, isAudio, showingAttachment } from '#lib/media/attach.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import LinkChip from '../ui/LinkChip.svelte';
 

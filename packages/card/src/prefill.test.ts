@@ -1,6 +1,6 @@
+import { realNote } from '@anki-hebrew/anki/testing/real-notes.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
-import { loadedNote } from '#tests/real-notes.ts';
 import { draftFromNote } from './from-note.ts';
 import { type CardInputsDraft, emptyInputsDraft } from './inputs.ts';
 import { prefillBlanks, prefillDraft, stillSpellsEntry, undoPrefill } from './prefill.ts';
@@ -405,7 +405,7 @@ describe('prefillDraft', () => {
 
 describe('prefillBlanks', () => {
   // The deck's כלב note, which holds every form the entry gives but no part of speech.
-  const held = draftFromNote(loadedNote('כלב').fields).inputs;
+  const held = draftFromNote(realNote('כלב')).inputs;
 
   test('fills only what the note leaves blank', () => {
     const blankPlural = { ...held, noun: { ...held.noun, plural: '' } };

@@ -8,8 +8,8 @@
 // than a card wants, and the reasons it gives for each are gone once the answer is used.*
 
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
-import type { SuggestedVerbMeaning, VerbMeaningsRequest } from '#lib/api/ai.ts';
-import { filledMeanings, type Meaning, type PrepositionChoice } from '#lib/card/meanings.ts';
+import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './claude-requests.ts';
+import { filledMeanings, type Meaning, type PrepositionChoice } from './meanings.ts';
 
 /** Why there is nothing to ask Claude for yet, or `undefined` once there is. */
 export function verbMeaningsBlocker({

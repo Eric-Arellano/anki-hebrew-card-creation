@@ -28,9 +28,16 @@ export function noteInfo(word: string): NoteInfo {
   return note;
 }
 
+/** Each field of the fixture note whose `Word` is `word`, by Anki name, as Anki holds it. */
+export function realNote(word: string): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(noteInfo(word).fields).map(([name, { value }]) => [name, value]),
+  );
+}
+
 /** One field of the fixture note whose `Word` is `word`, by its Anki name. */
 export function realField(word: string, field: string): string {
-  const value = noteInfo(word).fields[field]?.value;
+  const value = realNote(word)[field];
   if (value === undefined) throw new Error(`No fixture field ${field} for ${word}`);
   return value;
 }

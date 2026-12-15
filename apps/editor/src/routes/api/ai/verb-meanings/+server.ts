@@ -1,10 +1,10 @@
+import type { VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
+import { PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
+import { verbMeaningsBlocker } from '@anki-hebrew/card/verb-meaning-suggestions.ts';
 import type { ClaudeMessages } from '@anki-hebrew/claude/client.ts';
 import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import type { VerbMeaningsRequest } from '#lib/api/ai.ts';
-import { PREPOSITION_CHOICES } from '#lib/card/meanings.ts';
-import { verbMeaningsBlocker } from '#lib/card/verb-meaning-suggestions.ts';
 import { claudeMessages } from '#lib/server/ai/claude.ts';
 import { suggestVerbMeanings } from '#lib/server/ai/verb-meanings.ts';
 import { parseJsonBody, withAiErrorsAsHttpErrors } from '#lib/server/route-errors.ts';

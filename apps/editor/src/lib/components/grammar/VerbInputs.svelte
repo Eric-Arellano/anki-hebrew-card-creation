@@ -1,9 +1,9 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
-import type { UnofferedValues } from '#lib/card/from-note.ts';
-import type { VerbDraft } from '#lib/card/parts-of-speech/verb.ts';
-import type { PrefillChoices } from '#lib/card/prefill.ts';
-import { type Held, textChange } from '#lib/card/changed-from.ts';
+import type { UnofferedValues } from '@anki-hebrew/card/from-note.ts';
+import type { VerbDraft } from '@anki-hebrew/card/parts-of-speech/verb.ts';
+import type { PrefillChoices } from '@anki-hebrew/card/prefill.ts';
+import { type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
 import { BINYANIM, type Binyan, hasInfinitive } from '@anki-hebrew/hebrew/binyan.ts';
 import { spellsWord } from '@anki-hebrew/hebrew/normalize.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';

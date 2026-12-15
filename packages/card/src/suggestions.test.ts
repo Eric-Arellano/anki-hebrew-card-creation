@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Suggestions, SuggestRequest } from '#lib/api/ai.ts';
+import type { Suggestions, SuggestRequest } from './claude-requests.ts';
 import { type CardDraft, emptyCardDraft } from './draft.ts';
 import {
   filledBlanks,

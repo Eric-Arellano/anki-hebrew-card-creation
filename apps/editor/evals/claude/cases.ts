@@ -5,13 +5,14 @@
 // false alarm.
 
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
-import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
-import type { CheckRequest, SuggestRequest, VerbMeaningsRequest } from '#lib/api/ai.ts';
+import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
 import {
   type Meaning,
   meaningsToAnkiFieldHtml,
   type PrepositionChoice,
-} from '#lib/card/meanings.ts';
+} from '@anki-hebrew/card/meanings.ts';
+import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
+import type { CheckRequest } from '#lib/api/ai.ts';
 import type { Homograph } from '#lib/server/ai/homographs.ts';
 
 /** A note to review, and the fields a right review faults: none when the note is clean. */

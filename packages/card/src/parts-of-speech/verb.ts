@@ -5,7 +5,7 @@ import {
   type BinyanWithInfinitive,
   hasInfinitive,
 } from '@anki-hebrew/hebrew/binyan.ts';
-import { formsHtml } from '#lib/card/parts-of-speech/forms.ts';
+import { formsHtml } from './forms.ts';
 
 // The forms for “he”, there to see beside the infinitive. They are pointed, as the human copies
 // them from a dictionary, and any may be blank. The past is quizzed, so it is in the answers

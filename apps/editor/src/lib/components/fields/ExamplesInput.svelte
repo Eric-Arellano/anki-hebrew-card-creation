@@ -5,8 +5,8 @@ import {
   restoredThrough,
   textChange,
   withoutRow,
-} from '#lib/card/changed-from.ts';
-import { blankExample, type Example, isBlankExample } from '#lib/card/examples.ts';
+} from '@anki-hebrew/card/changed-from.ts';
+import { blankExample, type Example, isBlankExample } from '@anki-hebrew/card/examples.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
 

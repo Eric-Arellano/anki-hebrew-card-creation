@@ -5,10 +5,10 @@ import {
   searchByNoteType,
   searchForAny,
 } from '@anki-hebrew/anki/search.ts';
+import { senseKeys, sharedSenses } from '@anki-hebrew/card/checks/meanings.ts';
+import { meaningsFromHtml } from '@anki-hebrew/card/meanings.ts';
 import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { SameMeaningNote } from '#lib/api/anki.ts';
-import { senseKeys, sharedSenses } from '#lib/card/checks/meanings.ts';
-import { meaningsFromHtml } from '#lib/card/meanings.ts';
 import { fieldHtml, fieldText } from '#lib/server/anki/notes.ts';
 
 /** The notes that share a sense with `meanings`, other than the notes for any of `words`. */

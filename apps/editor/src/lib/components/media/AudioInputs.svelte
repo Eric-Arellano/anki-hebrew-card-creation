@@ -2,17 +2,11 @@
 // Listens on the window, beside every `ImagesInput`, which leave audio to these boxes wherever it
 // is pasted or dropped. A box takes what lands on it, and the rest goes to the one box still
 // empty, since which form a recording says would otherwise be a guess.
-import { attachmentsChange } from '#lib/card/changed-from.ts';
-import type { Recordings } from '#lib/card/draft.ts';
-import { INPUT_NAMES } from '#lib/card/inputs.ts';
-import {
-  type Attachment,
-  boxForStrayRecording,
-  isAudio,
-  pastedFiles,
-  type RecordedForm,
-  recordedFormAt,
-} from '#lib/media/attach.ts';
+import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
+import type { Recordings } from '@anki-hebrew/card/draft.ts';
+import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
+import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
+import { boxForStrayRecording, isAudio, pastedFiles, recordedFormAt } from '#lib/media/attach.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import AudioInput from './AudioInput.svelte';
 

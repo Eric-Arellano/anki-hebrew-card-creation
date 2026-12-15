@@ -9,21 +9,21 @@ import {
   type Meaning,
   type Meanings,
   type VerbMeanings,
-} from '#lib/card/meanings.ts';
-import { type AdjectiveInputs, emptyAdjectiveInputs } from '#lib/card/parts-of-speech/adjective.ts';
+} from './meanings.ts';
+import { type AdjectiveInputs, emptyAdjectiveInputs } from './parts-of-speech/adjective.ts';
 import {
   completeNoun,
   emptyNounDraft,
   missingNounInputs,
   type NounDraft,
   type NounInputs,
-} from '#lib/card/parts-of-speech/noun.ts';
+} from './parts-of-speech/noun.ts';
 import {
   completeVerb,
   emptyVerbDraft,
   type VerbDraft,
   type VerbInputs,
-} from '#lib/card/parts-of-speech/verb.ts';
+} from './parts-of-speech/verb.ts';
 
 type WordInputs = { word: string; wordPointed: string };
 

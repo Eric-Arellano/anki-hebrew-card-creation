@@ -1,7 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import type { AdjectiveInputs } from '#lib/card/parts-of-speech/adjective.ts';
-import type { NounDraft } from '#lib/card/parts-of-speech/noun.ts';
-import type { VerbDraft } from '#lib/card/parts-of-speech/verb.ts';
 import {
   type CardInputsDraft,
   completeInputs,
@@ -10,6 +7,9 @@ import {
   missingInputs,
   wordLabel,
 } from './inputs.ts';
+import type { AdjectiveInputs } from './parts-of-speech/adjective.ts';
+import type { NounDraft } from './parts-of-speech/noun.ts';
+import type { VerbDraft } from './parts-of-speech/verb.ts';
 
 const noun: NounDraft = {
   gender: undefined,
