@@ -4,9 +4,9 @@
 
 A sprint of structural work just landed. The pnpm monorepo (#193–#200) moved every file into
 `apps/` and `packages/`, and the sandbox Anki (#176–#203) gave the editor a throwaway collection
-with recorded Claude replies. Next come `screenshot-tests.md`, then `text-to-speech-fallback.md`
-and `meanings-from-wiktionary.md`. Before those start, this pass looked for bugs the earlier work
-missed, and for drift the moves left.
+with recorded Claude replies. Next come the rest of `screenshot-tests.md`, then
+`text-to-speech-fallback.md` and `meanings-from-wiktionary.md`. Before those start, this pass
+looked for bugs the earlier work missed, and for drift the moves left.
 
 The structure held up:
 - Every boundary in AGENTS.md holds. No browser code imports `server/`, and `anki`, `claude` and
@@ -14,27 +14,11 @@ The structure held up:
 - No export is dead.
 - The tests cover the editor broadly.
 
-So this pass adds tests only where a bug shows the suite missed something.
+So this pass adds tests only where a bug shows the suite missed something. Three editor bugs
+are already fixed that way, each with a test that failed before its fix.
 
-### Bugs found
+### Bug found
 
-- **Suggest meanings with Claude says Claude answered before it was asked.** In
-  `ClaudeVerbMeanings.svelte`, the status line's last branch, `{:else if !offersChanges}`, is also
-  true while `status` is `idle`. On every verb with a word and a meaning or a picked entry, and
-  after Dismiss, the line under the button reads "Claude would keep the meanings and prepositions
-  as they are, with a note." #121 had an `idle` branch with a line of help. #165 moved that help
-  into the tooltip and dropped the branch. No test covers the idle state once nothing blocks the
-  button.
-- **Opening a note whose Images names one file twice breaks the editor.** `splitImages` keeps a
-  repeated name, and `ImagesInput.svelte` keys its `{#each}` by `image.filename`. Svelte 5.59
-  throws `each_key_duplicate` on a repeated key in production builds, not only in dev. Anki's own
-  editor can leave one pasted image twice in a field. A variant prompt's images go through the
-  same component.
-- **Choosing a verb meaning's preposition restarts the same-meaning search.** `sameMeaningSearch`
-  in `CardEditor.svelte` reads `meanings.length` synchronously. `meanings` is a new array whenever
-  any meaning changes, its preposition included. So the "Your deck has other words for this
-  English" notice vanishes for the 300 ms pause and a request, and Anki gets the same search
-  again. `DeckCheck.svelte` already avoids this by reading only its query string synchronously.
 - **`pnpm run self-update` never retries a run that failed after pulling.**
   `scripts/self-update.ts` compares `HEAD` with `@{upstream}`. If the install, build or reindex
   fails, for example on a 4 AM network blip, `HEAD` is already at upstream. The next day's run
@@ -67,13 +51,6 @@ So this pass adds tests only where a bug shows the suite missed something.
 
 ## Decisions
 
-- **Fix a bug before the screenshot gate captures it.** PR 1 lands before `screenshot-tests.md`
-  commits its first images. Otherwise the gate records the wrong Suggest meanings line as correct.
-- **A loaded note keeps a repeated image.** `from-note.ts` loads every value "as the note holds
-  it, right or wrong". So `ImagesInput` keys each image by identity, as `MeaningsInput` and
-  `ExamplesInput` key their rows.
-  *Rejected: dropping the repeat in `draftFromNote`, because the next save would then change
-  Images without the human touching it.*
 - **Self-update compares upstream with the commit the running build came from**, not with `HEAD`.
   That commit is recorded in `build/` only once a run finishes, restart included. A failed run
   then runs again the next day, and the changed files are diffed from that commit, so no reindex
@@ -108,24 +85,7 @@ So this pass adds tests only where a bug shows the suite missed something.
   - **More tests across the board.** Coverage is broad, and each gap this pass found gets its test
     with its fix.
 
-## PR 1: Three editor bugs the tests missed
-
-Each fix lands with a test that fails before it.
-
-- **Suggest meanings:** in `ClaudeVerbMeanings.svelte`, the last branch becomes
-  `{:else if status.kind === 'proposed' && !offersChanges}`, so nothing shows under the button
-  until Claude answers. The test goes in `CardEditor.verb-meanings.test.ts`: with a verb, a
-  meaning and nothing blocking, the status line is blank, and blank again after Dismiss.
-- **Repeated image:** in `ImagesInput.svelte`, use `{#each images as image, index (image)}`. The
-  test goes in `CardEditor.images.test.ts`: open `kelevNote({ Images: … })` naming one file
-  twice. The editor shows both images, and removing one leaves the other.
-- **Same-meaning search:** `sameMeaningSearch` in `CardEditor.svelte` reads only
-  `sameMeaningQuery` and a `hasMeaning` boolean synchronously. The test goes in
-  `CardEditor.test.ts`, beside the same-meaning tests there: once a same-meaning note is found
-  for a verb's meaning, choosing a preposition keeps the notice on screen, with no second request
-  to `/api/anki/same-meaning`.
-
-## PR 2: Self-update retries a failed run
+## PR 1: Self-update retries a failed run
 
 - A pure function in `apps/editor/src/lib/server/self-update.ts` decides what to do, from the
   recorded commit, `HEAD` and upstream:
@@ -142,7 +102,7 @@ Each fix lands with a test that fails before it.
 - README's "Keep it running" says a failed update runs again the next day.
 - Tests: the decision function's cases, and `needsIndexRebuild` for a change in `packages/hebrew`.
 
-## PR 3: The card's Claude modules in a folder of their own
+## PR 2: The card's Claude modules in a folder of their own
 
 A pure move: a reviewer reads every change as moved or renamed.
 
@@ -155,7 +115,7 @@ A pure move: a reviewer reads every change as moved or renamed.
 - After the move, `git grep` for `claude-requests`, `verb-meaning-suggestions` and
   `card/suggestions` finds nothing.
 
-## PR 4: `CardEditor`'s sections as components
+## PR 3: `CardEditor`'s sections as components
 
 - `CardEditor.svelte` keeps the draft, the picked entry, the lookups and the save wiring. It lays
   out the sections in order.
@@ -170,7 +130,7 @@ A pure move: a reviewer reads every change as moved or renamed.
 - Each section component renders its own `Section`, title included.
 - The tests don't change. No test imports these components; all of them drive `CardEditor`.
 
-## PR 5: What the moves left behind
+## PR 4: What the moves left behind
 
 A reviewer reads every change here as moved, or said more exactly, except the Dependabot entry.
 
@@ -185,11 +145,9 @@ A reviewer reads every change here as moved, or said more exactly, except the De
   - fix the paths in `editor-messages-and-help.md` and `learner-onboarding.md`;
   - change `editor-messages-and-help.md`'s "A card with Claude" step to use the sandbox's recorded
     replies, with the real API only for a word without one.
-- **`screenshot-tests.md` gains:**
-  - an **Open:** for its PR 1. Dependabot bumps `@playwright/test` but not the container's
-    digest, which is pinned to that version. Either Dependabot ignores the package, or a check
-    fails when the two disagree.
-  - a note that it starts after this plan's PR 1.
+- **`screenshot-tests.md` gains an Open:** Dependabot bumps `@playwright/test` but not the
+  gate's container digest, which is pinned to that version. Either Dependabot ignores the
+  package, or a check fails when the two disagree.
 - **Dependabot:** a weekly `uv` entry in `.github/dependabot.yml` for `/apps/addon`, with its minor
   and patch updates grouped, as the npm entry groups them, and `anki` ignored.
 
@@ -197,19 +155,14 @@ A reviewer reads every change here as moved, or said more exactly, except the De
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`, and run `svelte-autofixer` on each
   Svelte file touched until it reports nothing.
-- PR 1: each new test fails before its fix and passes after. Then check by hand in the sandbox:
-  - `pnpm sandbox claude-verb-meanings-lishmor`: a verb with a meaning shows nothing under Suggest
-    meanings with Claude. Click it, then Dismiss, and the line is blank again.
-  - `pnpm sandbox same-meaning`: choose Verb and give it the meaning "car". Then choose a
-    preposition, and the notice about מכונית and אוטו stays on screen.
-- PR 2: in a scratch clone with `data/` linked in and no launch agent installed, run
+- PR 1: in a scratch clone with `data/` linked in and no launch agent installed, run
   `pnpm run self-update` twice. The first run fails at Restarting, since nothing is installed. The
   second run builds again rather than printing "Up to date."
-- PR 3: the tests pass with no change beyond their imports, and `pnpm build` bundles the moved
+- PR 2: the tests pass with no change beyond their imports, and `pnpm build` bundles the moved
   modules.
-- PR 4: the `CardEditor.*.test.ts` files pass unchanged. In `pnpm sandbox`, the header, Meanings
+- PR 3: the `CardEditor.*.test.ts` files pass unchanged. In `pnpm sandbox`, the header, Meanings
   and Media look and behave as before, at desktop and phone widths.
-- PR 5: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
+- PR 4: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
   nothing. After merging, the repo's Dependabot page lists `/apps/addon` under uv.
 - Before each commit, read `git status` and the diff for secrets, absolute home paths and anything
   from `data/`.
