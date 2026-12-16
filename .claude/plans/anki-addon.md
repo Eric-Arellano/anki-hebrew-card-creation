@@ -54,6 +54,12 @@ add-on, give it to my partner, then to a classmate.
 
   The MIT code shipped beside it is aggregated with it, not adapted from it, so it stays MIT.
 - **The index is 18 MB** (`data/hebrew.sqlite`), before zipping.
+- **A spike in Anki 26.9.5 on this Mac found no blocker in either place the editor might run**,
+  a browser tab or Anki's webview. Its results are under "The spike". It also found:
+  - Anki's Python ships `sqlite3`, so the add-on can query the index.
+  - A second Anki runs beside my real one with `ANKI_SINGLE_INSTANCE_KEY` set and `-b` on its own
+    data folder. Without the key, Anki hands the launch to the copy already running. A new data
+    folder stops at a language dialog until its `prefs21.db` exists.
 
 ## Decisions
 
@@ -78,8 +84,20 @@ add-on, give it to my partner, then to a classmate.
   tests cover every state of the editor, so they show that each move changed nothing on screen.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
   to build, and a browser engine gives it Hebrew text input, pasting and dropping files for free.
-  Whether that page runs in a browser tab or in Anki's own webview is open; see "Choosing where
-  the editor runs".
+- **The editor runs in an Anki window, in Anki's webview.** The menu item opens it, and the page
+  calls Python through Anki's bridge.
+  - A learner new to Anki has one app to keep track of. Closing the window hides it, so the menu
+    item brings back the word in progress, and the window can't outlive Anki or its profile.
+  - Every learner gets the same engine, Anki's Chromium, which is the one the tests run.
+  - Nothing listens on a port, so no other site can reach the add-on's writes or the learner's
+    Claude credit, and there is no request guard to port.
+  - The cost is two transports: the bridge inside Anki, and HTTP in tests, the sandbox and under
+    the Node server. One small function picks between them, so it is the only page code the tests
+    don't reach. The other cost is the Anki internals the window leans on, listed under "The
+    spike", which each Anki release can break.
+- *Rejected: a browser tab served by the add-on, because it needs a port that any site can reach,
+  leaves the learner's browser untested, and loses the draft-keeping window. Its one gain, sitting
+  beside the tabs the editor opens, doesn't outweigh those.*
 - **Reads go through one generic request; writes keep their own requests and checks.** The add-on
   serves a narrow contract and nothing more:
   - the allowlisted read actions, called by name,
@@ -94,7 +112,7 @@ add-on, give it to my partner, then to a classmate.
   than trusting the page. Everything else, meaning what to read and what to make of it, stays
   TypeScript under `apps/editor/src/lib/`, beside its tests. Until the add-on exists, the Node server serves
   the same contract, so the app works after every PR. Requests and answers are plain JSON, so
-  either place the editor runs can carry them.
+  the bridge and HTTP carry the same ones.
 - *Rejected: one pass-through for every action, because it moves the write checks into the page,
   where a bug could write to any note in the collection.*
 - **The Python checks can't drift from `note-type.ts`.**
@@ -105,8 +123,7 @@ add-on, give it to my partner, then to a classmate.
     routes and pytest against the add-on, until the Node server goes; then they stay the add-on's
     spec.
 - **The add-on touches as little of Anki as it can**: `mw.col`'s note and model calls, work on
-  the main thread through `mw.taskman`, one menu item, one dialog, and in the webview option one
-  window. Each piece is something an Anki release can break.
+  the main thread through `mw.taskman`, one menu item, one dialog and one window. Each piece is something an Anki release can break.
 - **The allowlist moves into the add-on, which has no way to delete.** Because the add-on calls
   the collection directly rather than going through AnkiConnect, no `deleteNotes` exists for
   anything to reach. That is a tighter guarantee than today's. A learner no longer installs
@@ -119,12 +136,9 @@ add-on, give it to my partner, then to a classmate.
 - **The key never reaches the page.** The prompts and parsing move to the browser, but the
   request goes to a local pass-through that forwards only `POST /v1/messages` to
   `api.anthropic.com` and adds the `x-api-key` header itself. The page's SDK holds a placeholder
-  key, and no request anywhere answers with the key.
-  - In a browser tab, the SDK's `baseURL` is the pass-through, so the CSP can be
-    `connect-src 'self'`. Porting `request-guard.ts` is what stops a DNS-rebinding site from
-    spending the learner's credit through the pass-through, so the port must be exact.
-  - In Anki's webview, the SDK's `fetch` option carries the request over Anki's bridge instead,
-    and there is no port for another site to reach.
+  key, and no request anywhere answers with the key. In Anki, the SDK's `fetch` option carries
+  the request over the bridge, so there is no port for another site to reach. Under the Node
+  server, the SDK's `baseURL` is the pass-through, behind `request-guard.ts`.
 - *Rejected: serving the key to the page and calling `api.anthropic.com` from the browser, because
   any script or bug in the page could then read it, and a route would exist whose answer is the
   key.*
@@ -154,8 +168,15 @@ add-on, give it to my partner, then to a classmate.
   it into the dialog, then revokes the old one. A key Anthropic refuses, revoked or mistyped, is a
   `ClaudeAccess` variant like a reached spend limit: the editor says the key was refused, names the menu
   item, and keeps Claude off until the page reloads.
-- **Development uses its own Anki data folder** (`anki -b <folder>`), with the add-on symlinked
-  into that folder's `addons21/`. My real Anki runs the released add-on, like any learner's.
+- **My real Anki runs the add-on from my checkout, so a change reaches my deck without a
+  release.** A script builds the editor and symlinks the repo's add-on into my real Anki's
+  `addons21/`. After an editor change I rebuild and reopen the editor; after a Python change I
+  restart Anki, which loads add-on code only at startup. The AnkiWeb copy isn't installed beside
+  it, since Anki would load both. Releases are tried on a fresh macOS user account instead.
+- **Work on the add-on's Anki side uses its own data folder** (`anki -b <folder>`), so a bug
+  there never reaches my collection.
+- **One way to run the app.** The Node server serves the same contract only until the add-on can
+  replace it. Once my real Anki runs the add-on from my checkout, PR 11 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
@@ -235,28 +256,33 @@ add-on, give it to my partner, then to a classmate.
 
 ## PR 6: The add-on opens the editor
 
-Needs the choice from "Choosing where the editor runs".
-
-- A Python package with a Tools menu item that opens the editor, in the default browser or in an
-  Anki window. The add-on serves the static build, from a `ThreadingHTTPServer` on `127.0.0.1`
-  for a browser tab or through Anki's web exports for its webview, and runs the allowlisted reads
-  on Anki's main thread.
-- For a browser tab, port `request-guard.ts`, since any site the learner visits can send requests
-  to that port.
+- A Python package with a Tools menu item that opens the editor in an Anki window. The add-on
+  serves the static build through Anki's web exports, and runs the allowlisted reads on Anki's
+  main thread.
+- The window, as the spike found it needs to be:
+  - an `AnkiWebPage` subclass that lets the editor's own URL load;
+  - `allow_drops` set after each load;
+  - Paste added to the right-click menu, through Anki's `webview_will_show_context_menu` hook;
+  - ⌘W and closing hide it rather than destroy it, and the menu item shows it again;
+  - it closes with its profile.
+- The page's transport: the bridge when the page runs inside Anki, HTTP otherwise.
 - The Python project, its tooling, and the handlers that work on a collection already exist, from
   the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
-  the sandbox serves this contract over HTTP too. That is how `vite dev` reaches a backend in
-  either place the editor might run. The sandbox keeps speaking AnkiConnect until PR 11, since
-  the Node server's add and save routes, and the screenshot gate through them, still do.
-- Document the dev setup: the separate data folder, the symlink, and how `vite dev` reaches the
-  add-on.
+  the sandbox serves this contract over HTTP too, which is how `vite dev` in a browser reaches
+  a backend. The sandbox keeps speaking AnkiConnect until PR 11, since the Node server's add and
+  save routes, and the screenshot gate through them, still do.
+- The script that installs my checkout's add-on into my real Anki, and the dev setup: the
+  separate data folder and how `vite dev` reaches the add-on.
 - Until PRs 7–9, the editor the add-on opens reads Anki but can't add, save, look a word up in
-  Wiktionary or ask Claude. Nobody uses the add-on before its release, so that is fine.
+  Wiktionary or ask Claude. My real Anki keeps the Node server until then, so that is fine.
 
 ## PR 7: Adding and saving from the add-on
 
 - The add and save requests, with the same checks as the Node routes: our note type, only known
   fields, and the `mod` check before a save.
+- The draft, saved by the add-on to `user_files/` as the learner types and cleared on add or save,
+  so a word in progress survives quitting Anki or a crash. Anki's webview storage can't hold it,
+  since it doesn't survive a restart.
 - The generated `note-type.json` and its staleness test, and the shared cases in
   `tests/contract/`, run by vitest against the Node routes and by pytest against the add-on.
 
@@ -286,7 +312,8 @@ Needs the choice from "Choosing where the editor runs".
 
 ## PR 11: Retire the Node server
 
-- After a few weeks on the add-on, delete the launch agent, `self-update` and the Node backend.
+- Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
+  the Node backend.
   Keep `build-index` and the evals. The contract cases stay, run by pytest only. The sandbox's
   AnkiConnect layer goes too, and `packages/anki/src/client.ts` keeps only the read actions, for
   my own AnkiConnect.
@@ -302,7 +329,7 @@ Needs the choice from "Choosing where the editor runs".
 After the add-on, on a fresh macOS user account:
 
 1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
-2. Make a card without a Claude key, in Safari if the editor runs in a browser tab. Then set a key
+2. Make a card without a Claude key. Then set a key
    from the Tools menu and make one with it. Confirm nothing the page receives contains the key.
 3. Paste a mistyped key and confirm the dialog refuses it. Replace the key with a new one, revoke
    the old one in the Console, and confirm the next Claude click works without restarting Anki.
@@ -310,43 +337,49 @@ After the add-on, on a fresh macOS user account:
 4. Attach a Forvo download, edit an existing note and save it.
 5. Upload a new version and confirm the update arrives.
 
-## Choosing where the editor runs
+## The spike
 
-Both options serve the same page and the same contract, so PRs 1–5 don't depend on the choice.
-Decide before PR 6, with a throwaway spike in the dev data folder.
-
-- **A browser tab.** The Tools menu item opens the default browser at a `ThreadingHTTPServer` on
-  `127.0.0.1`.
-  - Gains: the editor is an ordinary tab, beside the dictionary and Forvo links it builds, and
-    `vite dev` talks to the add-on the way it talks to the Node server today.
-  - Costs: a port to choose, and to handle when it's taken; `request-guard.ts` ported exactly,
-    since any site the learner visits can send requests to that port; and Anki can be closed while
-    the tab stays open, which the editor has to explain.
-- **Anki's webview.** The menu item opens an Anki window showing the editor, served through
-  Anki's web exports, and the page calls Python through Anki's page-to-Python bridge.
-  - Gains: no port and nothing another site can reach, so no request guard; the window closes
-    with Anki; and a learner never has two apps to keep track of.
-  - Costs: the editor lives in an Anki window; links it builds must open in the default browser;
-    and `vite dev` in a browser needs a stand-in that carries the bridge's requests over HTTP,
-    which the sandbox can be.
-
-The spike checks, in the webview: typing Hebrew, pasting and dropping an image and an audio file,
-opening a link in the default browser, a Claude request through the SDK's `fetch` option, and
-whether `speechSynthesis` lists the Mac's Hebrew voices, for the Listen button in
-`text-to-speech-fallback.md`.
+In Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140), before choosing the webview:
+- **The editor runs in Anki's webview.** It runs both served through Anki's web exports and loaded
+  from `vite dev` against the sandbox. The `vite dev` page gets the bridge too, with hot reload,
+  so `vite dev` can reach the add-on in my real Anki.
+- **Anki's page refuses any top-level URL but its own pages**, including `/_addons/`, and opens
+  the URL in the default browser instead. Showing the editor takes a subclass of `AnkiWebPage`
+  that lets its own URL through: one more internal that an Anki release can break. The same rule
+  already sends the editor's links to the default browser, whether `target=_blank` or not.
+- **The checks pass in the webview.**
+  - `speechSynthesis` lists the Mac's Hebrew voices (Carmit), for the Listen button in
+    `text-to-speech-fallback.md`.
+  - Typed Hebrew with niqqud arrives NFC.
+  - A pasted image arrives as a `File`, and so does an mp3 copied in the Finder.
+  - The bridge carries 1 MB in about 20 ms. Fetch-shaped requests answered later from a thread,
+    as a Claude call would be, resolve concurrently.
+  - Anki's `evalWithCallback` waits for a message only Anki's own pages send. Qt's `runJavaScript`
+    works.
+- **The page's storage doesn't survive a restart.** Anki's webviews use an off-the-record
+  profile, so localStorage and IndexedDB start empty each time Anki opens.
+- **A browser tab's server would have worked too.** A `ThreadingHTTPServer` thread hands each
+  read to the main thread through `mw.taskman.run_on_main` and waits on a future.
+- **By hand, in Anki opened from the Finder:**
+  - Clicking a link opens it in the default browser.
+  - ⌘A, ⌘C, ⌘X, ⌘V and ⌘Z work; Anki's menus take none of them.
+  - Right-click → Paste, added through the hook, pastes. ⌘W, wired to hide the window, hides it,
+    and the menu item brings back the draft.
+  - An image or an mp3 dropped from the Finder arrives as a `File`, but only with the view's
+    `allow_drops` set. Anki's webview discards drops by default, and `load_url` turns
+    `allow_drops` off again on every load, so the editor's window sets it after each load.
+  - Anki read `~/Downloads` with no prompt, likely because my Anki already had access. A learner's
+    Mac may still ask, and a learner who clicks Don't Allow needs the editor to say what to do.
 
 ## Open
 
-- **Open:** where the editor runs; see "Choosing where the editor runs".
 - **Open:** a captured body for a spent prepaid balance, from an organization with no credit,
   which would let the editor recognize it too. Until then it shows Anthropic's own message, and
   Claude stays on (`packages/claude/src/client.ts`).
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
-- **Open:** whether the dev Anki and my real Anki can run at the same time. This is about the GUI
-  dev profile only: the sandbox opens no window, so it runs beside my real Anki.
-- **Open:** for a browser tab, which port the add-on listens on, and what happens when that port
-  is taken.
+- **Open:** what macOS does the first time an Anki without access reads `~/Downloads`, on a
+  fresh macOS user account.
 - **Open:** AnkiWeb's terms of service and size limit for add-ons. The terms page renders with
   JavaScript and couldn't be read.
 - **Open:** kaikki.org's postprocessed file says it merges "additional data from other sources",
