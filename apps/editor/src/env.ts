@@ -25,4 +25,12 @@ export const variables = defineEnvVars({
     description: 'The sandbox Anki to use in place of the real one. `pnpm sandbox` sets it.',
     schema: parseSandboxUrl,
   },
+  SANDBOX_CLAUDE: {
+    description: 'Under the sandbox, `off` shows the editor as it is without a Claude key.',
+    schema: (value): 'on' | 'off' => {
+      if (!value || value === 'on') return 'on';
+      if (value === 'off') return 'off';
+      throw new Error(`SANDBOX_CLAUDE must be on or off, not ${value}`);
+    },
+  },
 });
