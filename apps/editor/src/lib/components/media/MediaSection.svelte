@@ -1,0 +1,75 @@
+<script lang="ts">
+import type { ComponentProps } from 'svelte';
+import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
+import type { MediaDraft } from '@anki-hebrew/card/draft.ts';
+import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
+import { buildLinkUrl, LINKS } from '#lib/links.ts';
+import ChangedFrom from '../ui/ChangedFrom.svelte';
+import Checkbox from '../ui/Checkbox.svelte';
+import LinkChip from '../ui/LinkChip.svelte';
+import Section from '../ui/Section.svelte';
+import AudioInputs from './AudioInputs.svelte';
+import ImagesInput from './ImagesInput.svelte';
+
+type Spelled = ComponentProps<typeof AudioInputs>['word'];
+
+let {
+  media = $bindable(),
+  held,
+  meanings,
+  word,
+  verbPast,
+}: {
+  media: MediaDraft;
+  // What Anki holds, while there is a note to differ from.
+  held: MediaDraft | undefined;
+  // The filled meanings' English.
+  meanings: readonly string[];
+  word: Spelled;
+  // While the note holds one.
+  verbPast: Spelled | undefined;
+} = $props();
+</script>
+
+<Section title="Media">
+  <div class="space-y-2">
+    <ChangedFrom
+      label="Images"
+      change={attachmentsChange(held?.images, media.images, 'image')}
+      quoted={false}
+      onrestore={() => {
+        if (held !== undefined) media.images = [...held.images];
+      }}
+    >
+      <ImagesInput
+        label="Images"
+        required={media.images.length === 0 && !media.noImage}
+        bind:images={media.images}
+      >
+        <!-- A card usually has one image per meaning, so each meaning gets its own search. -->
+        {#snippet links()}
+          {#each meanings.length === 0 ? [''] : meanings as meaning, index (index)}
+            <LinkChip
+              label={meaning || LINKS['images-en'].label}
+              url={buildLinkUrl(LINKS['images-en'], meaning)}
+              blankInput="meaning"
+            />
+          {/each}
+          <LinkChip
+            label={word.unpointed.trim() || LINKS['images-he'].label}
+            url={buildLinkUrl(LINKS['images-he'], word.unpointed)}
+            blankInput={INPUT_NAMES.word}
+            lang="he"
+          />
+        {/snippet}
+        <!-- The human's say that this word has no image worth finding. -->
+        {#if media.images.length === 0}
+          <span class="ml-auto text-sm text-neutral-400">
+            <Checkbox label="No image for this word" bind:checked={media.noImage} />
+          </span>
+        {/if}
+      </ImagesInput>
+    </ChangedFrom>
+    <AudioInputs bind:audio={media.audio} held={held?.audio} {word} {verbPast} />
+  </div>
+</Section>
