@@ -122,8 +122,9 @@ imports:
 - `claude` asks Claude for a structured answer. It imports none of ours, and the caller passes in
   the key and the request settings.
 - `card` turns the editor's inputs into fields and back, and fills them from the dictionary and
-  from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, and what only
-  advises the human, never filling a field, in `checks/`. It imports `hebrew`, `anki` and
+  from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, what Claude is
+  asked and how its answers fill the inputs in `ai/`, and what only advises the human, never
+  filling a field, in `checks/`. It imports `hebrew`, `anki` and
   `dictionary`, and is pure like `hebrew`.
 
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its

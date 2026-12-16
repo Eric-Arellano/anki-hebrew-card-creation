@@ -4,11 +4,11 @@ import {
   SUGGESTED_HINTS,
   type SuggestRequest,
   type Suggestions,
-} from '@anki-hebrew/card/claude-requests.ts';
+} from '@anki-hebrew/card/ai/requests.ts';
 import { accessAfterFailure, fetchSuggestions } from '#lib/api/ai.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
-import { filledBlanks } from '@anki-hebrew/card/suggestions.ts';
+import { filledBlanks } from '@anki-hebrew/card/ai/suggest.ts';
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeButton from '../ui/ClaudeButton.svelte';
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, untrack } from 'svelte';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import type { Suggestions } from '@anki-hebrew/card/claude-requests.ts';
+import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import {
   type AnkiStatus,
   ankiStatusProblem,
@@ -44,8 +44,8 @@ import {
   stillSpellsEntry,
   undoPrefill,
 } from '@anki-hebrew/card/prefill.ts';
-import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/suggestions.ts';
-import { verbMeaningsRequest } from '@anki-hebrew/card/verb-meaning-suggestions.ts';
+import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
+import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';

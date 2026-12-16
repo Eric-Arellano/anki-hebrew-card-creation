@@ -45,9 +45,6 @@ that failed before its fix.
 
 - **The header gets a folder**, `components/header/`, as AGENTS.md's rule asks. It also lines the
   folders up with `screenshot-tests.md`'s spec for each section.
-- **The card's Claude modules get a folder, `packages/card/src/ai/`.** It is named like the
-  editor's `server/ai/`, and each file is named for the feature it serves: `requests.ts`,
-  `suggest.ts` and `verb-meanings.ts`. Decided on 2026-12-14.
 - **`CardEditor` keeps the draft and the session state.** The header, Meanings and Media become
   section components of their own. Decided on 2026-12-14.
   - The Word section stays. Its pick feeds Meanings, Grammar and Hints, so as a component it would
@@ -71,20 +68,7 @@ that failed before its fix.
   - **More tests across the board.** Coverage is broad, and each gap this pass found gets its test
     with its fix.
 
-## PR 1: The card's Claude modules in a folder of their own
-
-A pure move: a reviewer reads every change as moved or renamed.
-
-- In `packages/card/src/`, `claude-requests.ts` becomes `ai/requests.ts`, `suggestions.ts`
-  becomes `ai/suggest.ts`, and `verb-meaning-suggestions.ts` becomes `ai/verb-meanings.ts`. Each
-  test moves with its file.
-- Update the importers, about 20 across `apps/editor/` and `packages/card/`, `evals/` included.
-- AGENTS.md's "Where code goes" names `ai/` for `card`, beside `parts-of-speech/` and `checks/`:
-  what Claude is asked, and how its answers fill the inputs.
-- After the move, `git grep` for `claude-requests`, `verb-meaning-suggestions` and
-  `card/suggestions` finds nothing.
-
-## PR 2: `CardEditor`'s sections as components
+## PR 1: `CardEditor`'s sections as components
 
 - `CardEditor.svelte` keeps the draft, the picked entry, the lookups and the save wiring. It lays
   out the sections in order.
@@ -99,7 +83,7 @@ A pure move: a reviewer reads every change as moved or renamed.
 - Each section component renders its own `Section`, title included.
 - The tests don't change. No test imports these components; all of them drive `CardEditor`.
 
-## PR 3: What the moves left behind
+## PR 2: What the moves left behind
 
 A reviewer reads every change here as moved, or said more exactly, except the Dependabot entry.
 
@@ -124,11 +108,9 @@ A reviewer reads every change here as moved, or said more exactly, except the De
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`, and run `svelte-autofixer` on each
   Svelte file touched until it reports nothing.
-- PR 1: the tests pass with no change beyond their imports, and `pnpm build` bundles the moved
-  modules.
-- PR 2: the `CardEditor.*.test.ts` files pass unchanged. In `pnpm sandbox`, the header, Meanings
+- PR 1: the `CardEditor.*.test.ts` files pass unchanged. In `pnpm sandbox`, the header, Meanings
   and Media look and behave as before, at desktop and phone widths.
-- PR 3: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
+- PR 2: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
   nothing. After merging, the repo's Dependabot page lists `/apps/addon` under uv.
 - Before each commit, read `git status` and the diff for secrets, absolute home paths and anything
   from `data/`.

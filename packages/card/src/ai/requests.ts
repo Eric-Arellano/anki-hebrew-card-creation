@@ -3,9 +3,9 @@
 
 import type { FieldKey, PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
-import type { Example } from './examples.ts';
-import type { Meaning, PrepositionChoice } from './meanings.ts';
-import type { LabeledForm } from './parts-of-speech/forms.ts';
+import type { Example } from '../examples.ts';
+import type { Meaning, PrepositionChoice } from '../meanings.ts';
+import type { LabeledForm } from '../parts-of-speech/forms.ts';
 
 // The fields the dictionary can't fill, which Claude suggests, are the examples and these hints.
 export const SUGGESTED_HINTS = [

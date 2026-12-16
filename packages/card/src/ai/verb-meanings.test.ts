@@ -1,7 +1,7 @@
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
-import type { SuggestedVerbMeaning } from './claude-requests.ts';
-import type { Meaning } from './meanings.ts';
+import type { Meaning } from '../meanings.ts';
+import type { SuggestedVerbMeaning } from './requests.ts';
 import {
   changesAnyMeaning,
   proposedVerbMeanings,
@@ -9,7 +9,7 @@ import {
   verbMeaningsAfterUse,
   verbMeaningsBlocker,
   verbMeaningsRequest,
-} from './verb-meaning-suggestions.ts';
+} from './verb-meanings.ts';
 
 // As the lookup answers for the fixture dictionary.
 const diber: DictionaryCandidate = {

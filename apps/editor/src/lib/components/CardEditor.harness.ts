@@ -1,4 +1,4 @@
-import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';

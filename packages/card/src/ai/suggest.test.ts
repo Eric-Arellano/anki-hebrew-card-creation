@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import type { Suggestions, SuggestRequest } from './claude-requests.ts';
-import { type CardDraft, emptyCardDraft } from './draft.ts';
+import { type CardDraft, emptyCardDraft } from '../draft.ts';
+import type { Suggestions, SuggestRequest } from './requests.ts';
 import {
   filledBlanks,
   isUnreadSuggestion,
   suggestBlocker,
   suggestRequest,
   suggestRequestBlocker,
-} from './suggestions.ts';
+} from './suggest.ts';
 
 // As `/api/ai/suggest` answers for סֵפֶר, from the captured reply in `tests/fixtures/claude/`.
 const seferSuggestions: Suggestions = {

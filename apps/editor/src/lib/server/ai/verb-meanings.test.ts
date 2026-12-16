@@ -1,4 +1,4 @@
-import type { VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meanings-lishmor.json' with {
   type: 'json',

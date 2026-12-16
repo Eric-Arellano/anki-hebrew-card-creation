@@ -2,7 +2,7 @@
 // forms and its homographs' meanings go in the request.
 
 import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
-import type { Suggestions, SuggestRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { Suggestions, SuggestRequest } from '@anki-hebrew/card/ai/requests.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import {
   askForStructured,
