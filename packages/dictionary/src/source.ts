@@ -1,9 +1,14 @@
 // Reads one line of kaikki.org's extract of English Wiktionary (wiktextract's JSONL) into what the
 // index keeps of it. `tests/fixtures/kaikki/hebrew.jsonl` holds real lines for every shape below.
 //
-// **Open:** kaikki.org marks this postprocessed file deprecated and "will be removed". The fallback
-// is to filter the 24.8 GB all-language raw extract for `lang_code == "he"`, whose format differs,
-// so this parser would need checking against it.
+// **Open:** kaikki.org marks this postprocessed file deprecated and "will be removed", as it has
+// since May 2025. The fallback is to filter the 24.8 GB all-language raw extract for
+// `lang_code == "he"`. Compared on one dump, the raw lines are the same entries, with two
+// differences that matter here. A category is a string, not `{ name }`. And a root category
+// that Wiktionary puts on a whole page sits on each line of the page, outside its senses. Here,
+// kaikki.org instead gives it to one entry by a scored guess, marked `"source": "w+disamb"`.
+// Without that guess, the page's root is ambiguous unless its entries share one etymology, so
+// the move would lose about 90 roots.
 
 import {
   hasNiqqud,

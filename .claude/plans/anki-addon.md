@@ -74,15 +74,24 @@ add-on, give it to my partner, then to a classmate.
 
   The MIT code shipped beside it is aggregated with it, not adapted from it, so it stays MIT.
 - **kaikki.org's postprocessed Hebrew file is deprecated, but may never go.** Its page marks it
-  "DEPRECATED, will be removed in the near future", and still doesn't name the "other sources" it
-  merges. It was deprecated in May 2025
+  "DEPRECATED, will be removed in the near future". That was in May 2025
   ([wiktextract#1178](https://github.com/tatuylonen/wiktextract/issues/1178)), and users there
-  keep asking to keep it. Its maintainers call the raw extract "the more complete of the
-  datasets", and the postprocessed file the same data with "irrelevant added bits", re-sorted
-  for the website, and some of it "will lose information". The raw extract, on
-  [kaikki.org/dictionary/rawdata.html](https://kaikki.org/dictionary/rawdata.html), comes for all
-  languages together, 2.9 GB gzipped, so it is streamed and filtered to `lang_code` `he`, never
-  unpacked. `packages/dictionary/src/source.ts` tracks the parser's side of a move.
+  keep asking to keep it. The alternative is the raw extract on
+  [kaikki.org/dictionary/rawdata.html](https://kaikki.org/dictionary/rawdata.html), for all
+  languages together: 2.9 GB gzipped, filtered to `lang_code` `he` as it streams.
+- **The two files hold the same Hebrew entries, and build the same index but for roots.** Compared
+  on the 2026-10-01 dump, each has the same 18,182 entries, and the indexes built from them have
+  the same keys. The difference is root categories that Wiktionary puts on a whole page:
+  - kaikki.org assigns each to one entry on the page, by a scored guess (`"source": "w+disamb"`,
+    4,403 of the file's 7,217 root categories);
+  - the raw extract copies it onto every entry on the page, so פִּיצָה, "pizza", gets פ־צ־ה from
+    the verb beside it. 50 entries without a `he-rootbox` gain a root that way, many of them wrong;
+  - using a page's root only when all its entries share one etymology loses 90 roots that
+    kaikki.org gets right, such as שָׁלוֹם's ש־ל־ם, and gains 2.
+
+  Every field the index reads is in the raw extract, so kaikki.org's unnamed "other sources" don't
+  reach the index; its own part is only where a page's root category lands. The parser's side of
+  a move is in `packages/dictionary/src/source.ts`.
 - **The index is 15 MB** (`data/hebrew.sqlite`), and 4 MB gzipped, far under AnkiWeb's limit.
 - **A spike in Anki 26.9.5 on this Mac found no blocker in either place the editor might run**,
   a browser tab or Anki's webview. Its results are under "The spike". It also found:
@@ -209,13 +218,29 @@ add-on, give it to my partner, then to a classmate.
   replace it. Once my real Anki runs the add-on from my checkout, PR 11 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
+- **CI tests the add-on on Windows, Linux and macOS**, so a change can't break a platform I
+  can't run. An agent here runs only the Mac's share, and CI runs the rest. Standard runners
+  cost nothing for a public repo. Anki publishes `aqt[qt]` on PyPI for all three, pinned to the
+  Qt and WebEngine its own build ships, so the tests run the add-on in Anki's real code:
+  - pytest for the handlers, the write checks and the contract cases;
+  - a headless smoke test, with Qt's `offscreen` platform: the editor's window loads the built
+    editor, the page calls Python over the bridge and gets an answer, and Downloads is found
+    where Qt says it is.
+
+  A person still checks what no runner has: a Hebrew voice, a Hebrew keyboard, dropping a file
+  from Explorer, and installing from AnkiWeb.
 - **CI builds releases, and the index is built once per dictionary refresh.** A refresh is rare
-  and manual: a CI workflow downloads the dictionary once, builds `hebrew.sqlite`, and attaches
+  and manual: a CI workflow downloads the 57 MB dictionary, builds `hebrew.sqlite`, and attaches
   it to a GitHub Release named for the dump date. A tag then makes CI build the editor, fetch that
   4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft, and
   upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
-- *Rejected: downloading the raw extract for each release, because 2.9 GB a release is a poor way
-  to treat kaikki.org.*
+- *Rejected: downloading the dictionary for each release, because a release would then change
+  whenever kaikki.org does, and the index asset names the dump it was built from.*
+- **The index stays built from kaikki.org's postprocessed file while it exists.** It gives 90
+  entries a right root that the raw extract can't, and the parser reads it as it is. If kaikki.org
+  removes it, the raw extract replaces it, at the cost of those roots, as `source.ts` says.
+- *Rejected: moving to the raw extract now, because it loses roots, and a CI refresh would
+  download 2.9 GB rather than 57 MB.*
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
   `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
@@ -303,6 +328,9 @@ add-on, give it to my partner, then to a classmate.
   - ⌘W and closing hide it rather than destroy it, and the menu item shows it again;
   - it closes with its profile.
 - The page's transport: the bridge when the page runs inside Anki, HTTP otherwise.
+- The CI matrix under Decisions, with `aqt[qt]` as a dev dependency, pinned to the `anki`
+  version beside it. That needs my approval, as any dependency does. If Anki's webview won't run
+  without a main window, the smoke test starts Anki on a throwaway profile instead.
 - The Python project, its tooling, and the handlers that work on a collection already exist, from
   the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
   the sandbox serves this contract over HTTP too, which is how `vite dev` in a browser reaches
@@ -373,8 +401,8 @@ add-on, give it to my partner, then to a classmate.
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
-  `just lint && just check && just test` from PR 6. The screenshots show that PRs 1–5 change
-  nothing on screen.
+  `just lint && just check && just test` from PR 6, which CI also runs on Windows and Linux. The
+  screenshots show that PRs 1–5 change nothing on screen.
 
 After the add-on, on a fresh macOS user account:
 
@@ -425,14 +453,11 @@ In Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140), before choosing the webview:
 
 ## Open
 
-- **Open:** which source the index is built from. The raw extract and the postprocessed file are
-  to be compared on the same dump: the entries each has, and the index each builds. If the raw
-  extract loses nothing the index uses, it wins, since it has one source to credit and isn't
-  deprecated.
-- **Open:** Windows and Linux. The add-on is Python and Qt, so it should run on both, but I can
-  only test on a Mac, and a classmate may well have Windows. What to check there:
-  - where Downloads is, asked of Qt (`QStandardPaths`) rather than assumed to be `~/Downloads`;
-  - whether Anki's webview lists a Hebrew voice;
-  - Ctrl in place of ⌘ for the window's shortcuts;
-  - that `0600` on `user_files/claude-key` means nothing on Windows, where the user's own folder is
+- **Open:** who checks a release on Windows by hand, for what CI can't: whether Anki's webview
+  lists a Hebrew voice, typing with a Hebrew keyboard, and dropping a file from Explorer. A
+  classmate on Windows trying a GitHub Releases build would do. Known differences, which the
+  code handles and CI covers:
+  - Downloads is asked of Qt (`QStandardPaths`), not assumed to be `~/Downloads`;
+  - the window's shortcuts use Qt's standard keys, so ⌘ on a Mac is Ctrl elsewhere;
+  - `0600` on `user_files/claude-key` means nothing on Windows, where the user's own folder is
     what keeps other accounts out.
