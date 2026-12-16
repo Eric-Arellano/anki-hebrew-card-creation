@@ -1,0 +1,37 @@
+# `apps/` holds what runs, and `packages/` what they share. `tests/` holds the fixtures and
+# scenarios, real data that the add-on reads too, so it stays at the root and is a package only for
+# the TypeScript that imports them.
+packages:
+  - apps/*
+  - packages/*
+  - tests
+
+engineStrict: true
+strictPeerDependencies: true
+
+# SvelteKit's build keeps this dependency of the Anthropic SDK as an import, on purpose, so the
+# built server finds it by walking up to the root's `node_modules`.
+publicHoistPattern:
+  - "@opentelemetry/api"
+
+# One version of each dependency, for every package: a package names it as `catalog:`.
+catalog:
+  "@anthropic-ai/sdk": ^1.12.0
+  "@biomejs/biome": 2.6.8
+  # Exact, because the screenshots' browser container runs the same version, and Playwright refuses
+  # to connect a client to a server of another (`apps/editor/e2e/setup/browser-container.ts`).
+  "@playwright/test": 1.66.0
+  "@sveltejs/adapter-node": ^6.0.5
+  "@sveltejs/kit": ^3.4.0
+  "@sveltejs/vite-plugin-svelte": ^7.3.1
+  "@tailwindcss/vite": ^4.3.5
+  "@testing-library/svelte": ^5.4.2
+  "@types/node": ^24.19.2
+  jsdom: ^31.0.1
+  svelte: ^5.59.1
+  svelte-check: ^4.7.8
+  tailwindcss: ^4.3.3
+  typescript: ^6.0.3
+  vite: ^8.3.8
+  vitest: 5.1.1
+  zod: ^4.6.7

@@ -1,0 +1,69 @@
+// The cards Anki makes from the note type, rendered by Anki itself through the sandbox. A change to
+// the starter deck's templates or Styling changes these images. Mobile width only: the Styling has
+// no breakpoint, so a wider card is the same card with more room, and narrow is where a line wraps
+// and a picture shrinks.
+import type { Page } from '@playwright/test';
+import { expectScreenshots } from './lib/screenshots.ts';
+import { test } from './lib/test.ts';
+
+type Card = {
+  // The note's Word, which names it in the sandbox.
+  word: string;
+  cardType: string;
+  // What the learner types into a Production card's box, which the back compares with Answer.
+  typed?: string;
+};
+
+// The starter deck's three samples, each with every card Anki makes for it. They hold no
+// recording, so Anki makes them no Listening card.
+const STARTER_DECK: Record<string, Card> = {
+  'kelev-reading': { word: 'כלב', cardType: 'Reading' },
+  'kelev-production': { word: 'כלב', cardType: 'Production', typed: 'כלב טוב' },
+  'kelev-variant-1': { word: 'כלב', cardType: 'Variant 1' },
+  'gadol-reading': { word: 'גדול', cardType: 'Reading' },
+  'gadol-production': { word: 'גדול', cardType: 'Production', typed: 'גדול' },
+  'lalechet-reading': { word: 'ללכת', cardType: 'Reading' },
+  'lalechet-production': { word: 'ללכת', cardType: 'Production', typed: 'ללכת הלך' },
+};
+
+// אמא holds a recording, so it has a Listening card and play buttons, and pictures.
+const IMA: Record<string, Card> = {
+  'ima-reading': { word: 'אמא', cardType: 'Reading' },
+  // A slip in agreement, so the back shows what the comparison marks wrong and missing.
+  'ima-production': { word: 'אמא', cardType: 'Production', typed: 'אמא טוב' },
+  'ima-listening': { word: 'אמא', cardType: 'Listening' },
+  'ima-variant-1': { word: 'אמא', cardType: 'Variant 1' },
+};
+
+for (const [name, card] of Object.entries(STARTER_DECK)) {
+  test(name, async ({ page, sandbox }) => {
+    await expectCard(page, sandbox.url, name, card);
+  });
+}
+
+test.describe('with אמא holding a recording', () => {
+  test.use({ anki: { scenario: 'two-examples' } });
+
+  for (const [name, card] of Object.entries(IMA)) {
+    test(name, async ({ page, sandbox }) => {
+      await expectCard(page, sandbox.url, name, card);
+    });
+  }
+});
+
+async function expectCard(page: Page, sandboxUrl: string, name: string, card: Card) {
+  for (const side of ['front', 'back'] as const) {
+    const query = new URLSearchParams({
+      word: card.word,
+      card: card.cardType,
+      side,
+      typed: card.typed ?? '',
+    });
+    await page.goto(`${sandboxUrl}/sandbox/card?${query}`);
+    // Every picture drawn, since a shot taken before one loads catches a page of another height.
+    await page.waitForFunction(() =>
+      Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0),
+    );
+    await expectScreenshots(page, `${name}-${side}`, ['mobile']);
+  }
+}

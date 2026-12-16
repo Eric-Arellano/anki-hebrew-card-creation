@@ -5,6 +5,12 @@ node_modules/
 build/
 build-next/
 
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*

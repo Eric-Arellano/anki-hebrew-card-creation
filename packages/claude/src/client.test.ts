@@ -1,0 +1,171 @@
+import spendCapReached from '@anki-hebrew/tests/fixtures/claude/spend-cap-reached.json' with {
+  type: 'json',
+};
+import spendLimitReached from '@anki-hebrew/tests/fixtures/claude/spend-limit-reached.json' with {
+  type: 'json',
+};
+import Anthropic, { type APIError } from '@anthropic-ai/sdk';
+import { describe, expect, test } from 'vitest';
+import { z } from 'zod';
+import {
+  AiError,
+  anthropicMessages,
+  askForStructured as askWith,
+  type ClaudeMessages,
+  claudeAccess,
+  type RequestSettings,
+  SpendLimitError,
+  type StructuredRequest,
+} from './client.ts';
+import { claudeMessage, failingClaude, fakeClaude, textBlock } from './testing/fake-claude.ts';
+
+const request = {
+  system: 'Answer with the word’s gender.',
+  user: 'ספר',
+  schema: z.object({ gender: z.enum(['m', 'f']) }),
+};
+
+function apiError(status: number, message: string): APIError {
+  return Anthropic.APIError.generate(
+    status,
+    { type: 'error', error: { type: 'error', message } },
+    undefined,
+    new Headers(),
+  );
+}
+
+const settings: RequestSettings = {
+  model: 'claude-opus-5-5',
+  output_config: { effort: 'medium' },
+  max_tokens: 1000,
+};
+
+function askForStructured<T>(request: StructuredRequest<T>, messages: ClaudeMessages) {
+  return askWith(request, messages, settings);
+}
+
+describe('claudeAccess', () => {
+  test('is ready with a key', () => {
+    expect(claudeAccess('sk-ant-key')).toEqual({ kind: 'ready' });
+  });
+
+  test('is off without a key', () => {
+    expect(claudeAccess(undefined)).toEqual({ kind: 'noKey' });
+  });
+});
+
+describe('anthropicMessages', () => {
+  describe('without a key', () => {
+    test('refuses a request before reaching Anthropic', async () => {
+      await expect(askForStructured(request, anthropicMessages(undefined))).rejects.toThrow(
+        new AiError('No Claude key is set.'),
+      );
+    });
+  });
+});
+
+describe('askForStructured', () => {
+  describe('when Claude answers', () => {
+    test('sends the settings, the system prompt and the message, and returns the parsed answer', async () => {
+      const messages = fakeClaude(claudeMessage('end_turn', [textBlock('{"gender":"m"}')]));
+
+      expect(await askForStructured(request, messages)).toEqual({ gender: 'm' });
+      expect(messages.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model: 'claude-opus-5-5',
+          max_tokens: 1000,
+          system: 'Answer with the word’s gender.',
+          messages: [{ role: 'user', content: 'ספר' }],
+          output_config: expect.objectContaining({
+            effort: 'medium',
+            format: expect.objectContaining({ type: 'json_schema' }),
+          }),
+        }),
+      );
+    });
+
+    test('reads the text block after a thinking block', async () => {
+      const thinking = { type: 'thinking', thinking: '', signature: 'sig' } as const;
+      const messages = fakeClaude(
+        claudeMessage('end_turn', [thinking, textBlock('{"gender":"f"}')]),
+      );
+      expect(await askForStructured(request, messages)).toEqual({ gender: 'f' });
+    });
+
+    test('rejects an answer that fails the schema', async () => {
+      const messages = fakeClaude(claudeMessage('end_turn', [textBlock('{"gender":"n"}')]));
+      await expect(askForStructured(request, messages)).rejects.toThrow(
+        new AiError('Claude sent an answer in the wrong shape.'),
+      );
+    });
+
+    test('rejects an answer with no text', async () => {
+      await expect(
+        askForStructured(request, fakeClaude(claudeMessage('end_turn', []))),
+      ).rejects.toThrow(new AiError('Claude sent no answer.'));
+    });
+  });
+
+  describe('when Claude stops early', () => {
+    test('rejects a refusal', async () => {
+      const messages = fakeClaude(claudeMessage('refusal', [textBlock('{"gen')]));
+      await expect(askForStructured(request, messages)).rejects.toThrow(
+        new AiError('Claude declined to answer.'),
+      );
+    });
+
+    test('rejects an answer cut off at max_tokens', async () => {
+      const messages = fakeClaude(claudeMessage('max_tokens', [textBlock('{"gen')]));
+      await expect(askForStructured(request, messages)).rejects.toThrow(
+        new AiError('Claude’s answer was cut off.'),
+      );
+    });
+  });
+
+  describe('when the API fails', () => {
+    test.each([
+      [
+        apiError(401, 'invalid x-api-key'),
+        'Anthropic refused the API key. Check ANTHROPIC_API_KEY.',
+      ],
+      [apiError(429, 'rate_limit_error'), 'Claude is rate limited. Try again in a minute.'],
+      [apiError(529, 'Overloaded'), 'Claude is overloaded or down. Try again shortly.'],
+      [
+        apiError(400, 'Your credit balance is too low to access the Anthropic API.'),
+        'Anthropic answered 400: Your credit balance is too low to access the Anthropic API.',
+      ],
+      [new Anthropic.APIConnectionTimeoutError(), 'Claude took too long to answer.'],
+      [
+        new Anthropic.APIConnectionError({ message: 'Connection error.' }),
+        'Can’t reach api.anthropic.com. Are you online?',
+      ],
+    ])('rejects %o saying so', async (error, message) => {
+      await expect(askForStructured(request, failingClaude(error))).rejects.toThrow(
+        new AiError(message),
+      );
+    });
+
+    // Through the SDK itself, which picks the error's class from its status and code.
+    test.each([
+      ['a limit the account set', 400, spendLimitReached],
+      ['its tier’s monthly cap', 429, spendCapReached],
+    ])('rejects reaching %s as a spend limit', async (_, status, body) => {
+      const anthropicAnswering = new Anthropic({
+        apiKey: 'test',
+        maxRetries: 0,
+        fetch: async () => Response.json(body, { status }),
+      }).beta.messages;
+
+      const rejection = askForStructured(request, anthropicAnswering);
+      await expect(rejection).rejects.toThrow(
+        new SpendLimitError('Claude reached the Anthropic account’s spend limit.'),
+      );
+      await expect(rejection).rejects.toBeInstanceOf(SpendLimitError);
+    });
+
+    test('lets an error from outside the SDK through', async () => {
+      const bug = new TypeError('not a function');
+      await expect(askForStructured(request, failingClaude(bug))).rejects.toBe(bug);
+    });
+  });
+});

@@ -3,9 +3,9 @@
 How we want code written here, and the rules this project can't afford to have broken.
 
 **The code is the source of truth.** Commands are defined in [`package.json`](package.json); the
-layout is the filesystem; the note type lives in `src/lib/note-type.ts`, and each format in the
-module that uses it. The README orients someone getting started and can lag behind — when it
-disagrees with the code, the code wins and the README is a bug to fix.
+layout is the filesystem; the note type lives in `packages/anki/src/note-type.ts`, and each
+format in the module that uses it. The README orients someone getting started and can lag
+behind — when it disagrees with the code, the code wins and the README is a bug to fix.
 
 ## Hard rules
 
@@ -15,21 +15,26 @@ those two facts.
 - **Call only the allowlisted AnkiConnect actions**: `version`, `deckNames`, `modelNames`,
   `modelFieldNames`, `modelFieldDescriptions`, `modelTemplates`, `modelStyling`, `findNotes`,
   `notesInfo`, `retrieveMediaFile`, and `storeMediaFile` — from code and from `curl` alike — and `addNote` and
-  `updateNoteFields` from the app's buttons alone, never from `curl`. Nothing here deletes a note,
-  and a note is written only when I click Add to deck or Save changes. `server/anki/client.ts`
-  and `.claude/hooks/anki-guard.sh` enforce this list, so a change to it changes all three.
+  `updateNoteFields` from the app's buttons alone, never from `curl`. To review my scheduling,
+  `curl` alone may also call `getDeckConfig`, `findCards`, `cardsInfo` and `getReviewsOfCards`,
+  which only read. Nothing here deletes a note, and a note is written only when I click Add to deck
+  or Save changes. `.claude/hooks/anki-guard.sh` enforces this list on `curl`, and
+  `packages/anki/src/client.ts` holds the app's part of it, as the sandbox's
+  `apps/addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
-  and Save changes edits one.
+  and Save changes edits one. The sandbox Anki that `pnpm sandbox` starts holds nothing of
+  mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
-  from `src/lib/server/ai/` and only when I click a button, Add to deck or Save changes. No test
-  reaches the network, a real Anki or the real Anthropic API.
+  through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, and only when I
+  click a button, Add to deck or Save changes. No test reaches the network, a real Anki or the real Anthropic API.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
-  or from a script. Every call costs money.
+  or from a script. Every call costs money. The sandbox's Claude replays recorded replies, so
+  there a click needs no asking.
 - **Never download the dictionary, and never load it whole.** I put the kaikki.org JSONL in
   `data/`. It is large, so stream it with `grep`, `head` or `readline`.
-- **Follow the Hebrew text rules.** Build keys through `src/lib/hebrew/`, never by ad hoc string
+- **Follow the Hebrew text rules.** Build keys through `packages/hebrew/`, never by ad hoc string
   edits. Display pointed text exactly as its source has it, and NFC-normalize both sides before
   comparing. Never derive the unpointed `Word` field from the pointed one.
 - **Never guess.** Missing or ambiguous data leaves a field blank or shows choices.
@@ -60,13 +65,17 @@ Write a plan in the one shape `/plan-advance` edits by heading: `# Title`, `## C
 `## Decisions`, then a top-level `## PR N: <title>` for each PR in landing order, each able to land
 alone, then `## Verification`. Anything else, such as steps for me to do or follow-ups, gets its
 own `##` section after the PRs. One feature per file: a plan that would hold several becomes
-several plans.
+several plans. Name another plan's PR by its title, never its number, since `/plan-advance`
+renumbers what's left.
 
 ## Verifying a change
 
-Run `npm run lint && npm run check && npm test` before saying a change works, however narrow the
+Run `pnpm lint && pnpm check && pnpm test` before saying a change works, however narrow the
 change. `svelte-kit sync` is inlined into `check` and `test` on purpose: it has to run first, and
-npm runs `prepare` only on install.
+pnpm runs `prepare` only on install. A change under `apps/addon/` also needs
+`just lint && just check && just test`. A change to what the editor shows also needs
+`pnpm test:screenshots`; after one you meant, run `pnpm screenshots:update` and look at each image
+it rewrote.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if
 something is failing or you skipped a step, say so. A test that fails and then passes unchanged
@@ -93,24 +102,36 @@ differ from an agent's defaults:
 - **Early returns**, so the main logic is not nested. **Extract pure functions** from impure
   ones; they are what tests reach easily.
 - **Use `async`/`await`**, not promise chains.
-- **Anything `scripts/` imports stays clear of `$app/*`**, because Node runs those files
-  directly, without Vite. `#lib/….ts` is fine there: it is a subpath import in `package.json`,
-  which Node resolves itself.
+- **Anything the editor's `scripts/` imports stays clear of `$app/*`**, because Node runs those
+  files directly, without Vite. `#lib/….ts` is fine there: it is a subpath import in the editor's
+  `package.json`, which Node resolves itself.
 - Don't bind a local that only renames something already named; inline the access instead. A
   local that names a computed value, or adds meaning, is fine. Tests get more slack for
   arrange-step locals.
 
 ### Where code goes
 
-A directory under `src/lib/` says what its files may touch, so put a module where its imports
-allow:
+A package under `packages/` is shared by the apps, and its `package.json` lists the packages it
+imports:
 
-- `hebrew/` knows Hebrew text, and nothing of Anki or the editor.
-- `card/` turns the editor's inputs into fields and back, and fills them from the dictionary and
-  from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, and what only advises the human, never
-  filling a field, in `checks/`. It stays pure, with no DOM and no `fetch`.
+- `hebrew` knows Hebrew text, and nothing of Anki or the editor. It is pure: its `check` fails on a
+  `fetch`, the DOM or a `node:` import.
+- `anki` is Anki's own formats, our note type and the allowlisted AnkiConnect client. It imports
+  none of ours.
+- `dictionary` builds the Wiktionary index and looks words up in it. It imports `hebrew`, and
+  `anki` for the part of speech.
+- `claude` asks Claude for a structured answer. It imports none of ours, and the caller passes in
+  the key and the request settings.
+- `card` turns the editor's inputs into fields and back, and fills them from the dictionary and
+  from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, what Claude is
+  asked and how its answers fill the inputs in `ai/`, and what only advises the human, never
+  filling a field, in `checks/`. It imports `hebrew`, `anki` and
+  `dictionary`, and is pure like `hebrew`.
+
+A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
+imports allow:
+
 - `media/` is what the browser does with an attachment before it is stored.
-- `anki/` is Anki's own formats, shared by the browser and the server.
 - `api/` is the browser's calls to our routes, and the types those routes answer with.
 - `server/` is whatever reaches AnkiConnect, Anthropic or the disk. Nothing the browser loads
   imports it.
@@ -163,7 +184,8 @@ Our worry is not too few docs; it is docs that quietly stop being true.
   dependency, or a leaf module with its own exhaustive tests. Test the integration point
   instead: does *this* code call it correctly and handle the edges it exposes.
 - **Fixtures are real data**: Anki notes as AnkiConnect returned them, and JSONL lines copied
-  from the dictionary. Never invent one.
+  from the dictionary. Never invent one. A state that needs what a learner typed or renamed in
+  Anki is a sandbox scenario's `edit` or `rename` of a real note, not a made-up fixture.
 - Prefer `toEqual` over `toMatchObject`: a full equality check catches an unexpected field a
   partial match would silently let through. Fall back to a partial match only when the full
   value is noisy or irrelevant to what the test is checking.
@@ -190,7 +212,10 @@ follows these rules.
 - **Name what a pronoun points at.** A message is read alone, so "it", "this" and "that" open
   no message and never stand for something only the screen shows. Name the word, the field or
   the button instead: "Wiktionary has no entry for כלב", not "Wiktionary doesn't have it".
-- **Give each thing one name**, the same everywhere, and name a control by its exact label.
+- **Give each thing one name**, the same everywhere, and name a control by its exact label. A
+  word is what the learner makes, even a phrase, and a card is what Anki quizzes them on. "Note"
+  never appears, since a newcomer doesn't know a note makes several cards, and calling the note a
+  card would mislead a power user. The dictionary is Wiktionary, the name on its link.
 - **Say what happened, then what to do.** A message that leaves the learner stuck names the next
   step. An error the learner can do nothing about is the app's bug. It says so, and offers Copy
   details for them to paste to whoever pointed them at the app.
@@ -202,7 +227,7 @@ follows these rules.
 - **Guidance is a one-line summary, with the rest folded under it**, for everyone, every time.
   `PrepositionHelp.svelte`'s `<details>` is the pattern. The summary is enough on its own to fill
   the field, and the fold doesn't repeat it. A field whose label already says enough gets no
-  summary.
+  summary. Only guidance folds: every section shows on every card.
 - **Claude being off is an offer, not a fault**: one quiet line in the header, saying what Claude
   would do for a card and roughly what it costs.
 

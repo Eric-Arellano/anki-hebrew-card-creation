@@ -1,0 +1,113 @@
+import { expect, type Page } from '@playwright/test';
+import {
+  choosePartOfSpeech,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
+  sectionTitled,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
+} from './lib/editor.ts';
+import { expectScreenshots } from './lib/screenshots.ts';
+import { test } from './lib/test.ts';
+
+test('dictionary-choices', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'ספר');
+  await expect(page.getByText('Pick one to start from Wiktionary.')).toBeVisible();
+  await expect(page.getByText('Not in the deck yet.')).toBeVisible();
+  await expectScreenshots(wordSection(page), 'dictionary-choices');
+});
+
+test('possible-match', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'חיתולה');
+  await expect(page.getByText('Did you mean one of these?')).toBeVisible();
+  await expectScreenshots(wordSection(page), 'possible-match');
+});
+
+test('no-entry', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'קרינג׳י');
+  await expect(page.getByText('Wiktionary has no entry for')).toBeVisible();
+  await expectScreenshots(wordSection(page), 'no-entry');
+});
+
+test('entry-picked', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await expectScreenshots(wordSection(page), 'entry-picked');
+});
+
+test('already-in-deck', async ({ page }) => {
+  // The starter deck holds כלב.
+  await typeWordIntoNewCard(page, 'כלב');
+  await expect(page.getByText('Already in your deck: edit it instead?')).toBeVisible();
+  await expect(page.getByText('Pick one to start from Wiktionary.')).toBeVisible();
+  await expectScreenshots(wordSection(page), 'already-in-deck');
+});
+
+test('replace-what-you-typed', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'כלב');
+  await typeEnglishMeaning(page, 'dog');
+  await wordSection(page).getByRole('button').filter({ hasText: 'Edit' }).click();
+  await expect(page.getByText("replaces what you've typed here")).toBeVisible();
+  await expectScreenshots(wordSection(page), 'replace-what-you-typed');
+});
+
+test('same-root', async ({ page }) => {
+  // The starter deck holds ללכת, whose root is ה־ל־ך.
+  await typeWordIntoNewCard(page, 'הליכה');
+  await choosePartOfSpeech(page, 'Noun');
+  await page.getByLabel('Root, like').fill('הלך');
+  await expect(page.getByText('Same root')).toBeVisible();
+  await expectScreenshots(wordSection(page), 'same-root');
+});
+
+test.describe('with notes whose word holds בית', () => {
+  test.use({ anki: { scenario: 'bayit' } });
+
+  test('related-words', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'בית');
+    await expect(page.getByText('Related words')).toBeVisible();
+    await expectScreenshots(wordSection(page), 'related-words');
+  });
+});
+
+test('editing', async ({ page }) => {
+  await openNoteFromDeck(page, 'כלב');
+  await expect(page.getByText(/^Fill blanks from Wiktionary/)).toBeVisible();
+  await expectScreenshots(wordSection(page), 'editing');
+});
+
+test.describe('with notes from before the part of speech was a field', () => {
+  test.use({ anki: { scenario: 'claude-check-kelev' } });
+
+  test('editing-without-part-of-speech', async ({ page }) => {
+    await openNoteFromDeck(page, 'כלב');
+    await expect(
+      page.getByText('Picking an entry keeps everything already filled in.'),
+    ).toBeVisible();
+    await expectScreenshots(wordSection(page), 'editing-without-part-of-speech');
+  });
+});
+
+test.describe('with the dictionary never indexed', () => {
+  test.use({ dictionary: 'not indexed' });
+
+  test('dictionary-not-indexed', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await expect(wordSection(page).getByRole('alert')).toBeVisible();
+    await expectScreenshots(wordSection(page), 'dictionary-not-indexed');
+  });
+});
+
+test.describe('with the dictionary changed since it was indexed', () => {
+  test.use({ dictionary: 'changed since indexed' });
+
+  test('dictionary-changed-since-indexed', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await expect(page.getByText('The dictionary file changed after it was indexed.')).toBeVisible();
+    await expectScreenshots(wordSection(page), 'dictionary-changed-since-indexed');
+  });
+});
+
+function wordSection(page: Page) {
+  return sectionTitled(page, 'Word');
+}

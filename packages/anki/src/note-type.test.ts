@@ -1,0 +1,103 @@
+import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
+  type: 'json',
+};
+import { describe, expect, test } from 'vitest';
+import { FIELD_NAMES, shownFieldGroups, toAnkiFields } from './note-type.ts';
+
+const hints = {
+  group: 'Hints and examples',
+  fields: ['productionContext', 'readingContext', 'examples'],
+};
+const notes = { group: 'Notes', fields: ['notes'] };
+const variantsAndNotes = [
+  {
+    group: 'Unusual variants',
+    fields: ['variant1Prompt', 'variant1Answer', 'variant2Prompt', 'variant2Answer'],
+  },
+  notes,
+];
+
+describe('shownFieldGroups', () => {
+  describe('for a noun', () => {
+    test('shows none of the fields its inputs write', () => {
+      expect(shownFieldGroups(fieldNames, 'noun')).toEqual([hints, ...variantsAndNotes]);
+    });
+  });
+
+  describe('for a verb', () => {
+    test('shows none of the fields its inputs write, nor forms', () => {
+      expect(shownFieldGroups(fieldNames, 'verb')).toEqual([hints, ...variantsAndNotes]);
+    });
+  });
+
+  describe('for an adjective', () => {
+    test('shows variants but not forms, which its inputs write', () => {
+      expect(shownFieldGroups(fieldNames, 'adjective')).toEqual([hints, ...variantsAndNotes]);
+    });
+  });
+
+  describe('for an adverb', () => {
+    test('shows neither forms nor variants', () => {
+      expect(shownFieldGroups(fieldNames, 'adverb')).toEqual([hints, notes]);
+    });
+  });
+
+  describe('for a preposition', () => {
+    test('shows forms and variants', () => {
+      expect(shownFieldGroups(fieldNames, 'preposition')).toEqual([
+        { group: 'Grammar', fields: ['forms'] },
+        hints,
+        ...variantsAndNotes,
+      ]);
+    });
+  });
+
+  describe('for a phrase', () => {
+    test('shows variants but not forms', () => {
+      expect(shownFieldGroups(fieldNames, 'phrase')).toEqual([hints, ...variantsAndNotes]);
+    });
+  });
+
+  describe('for any other word', () => {
+    test('shows forms only', () => {
+      expect(shownFieldGroups(fieldNames, 'other')).toEqual([
+        { group: 'Grammar', fields: ['forms'] },
+        hints,
+        ...variantsAndNotes,
+      ]);
+    });
+  });
+
+  describe('when Anki orders fields differently', () => {
+    test('keeps its order within a group', () => {
+      expect(shownFieldGroups(['Notes', 'Reading context', 'Examples'], 'noun')).toEqual([
+        { group: 'Hints and examples', fields: ['readingContext', 'examples'] },
+        { group: 'Notes', fields: ['notes'] },
+      ]);
+    });
+  });
+
+  describe('when Anki has a field note-type.ts does not name', () => {
+    test('leaves it out', () => {
+      expect(shownFieldGroups(['Notes', 'Comments'], 'noun')).toEqual([
+        { group: 'Notes', fields: ['notes'] },
+      ]);
+    });
+  });
+});
+
+describe('toAnkiFields', () => {
+  test('names every field as Anki does, blank where there is no value', () => {
+    expect(toAnkiFields((key) => (key === 'meanings' ? 'fish' : undefined))).toEqual({
+      ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
+      Meanings: 'fish',
+    });
+  });
+});
+
+describe('FIELD_NAMES', () => {
+  // Two keys naming one field would make composition a guess about which one it fills.
+  test('names each field once', () => {
+    expect(new Set(FIELD_NAMES).size).toBe(FIELD_NAMES.length);
+  });
+});

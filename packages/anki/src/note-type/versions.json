@@ -1,0 +1,41 @@
+{
+  "Listening.back.html": [
+    "d3653327a2d55a9a7795a41b1724aa0c55a339ea33406963b396c03fc3dabf91"
+  ],
+  "Listening.front.html": [
+    "6895eecee0bf2b1aca9426988f632a0458141cf03ef440600c8b2088119b0a4e",
+    "98a47ef2706d01991e59f537177942df0efdd2b4fd9232503f31a0c65bf0c5e8"
+  ],
+  "Production.back.html": [
+    "1a176a2d43cc77018e0804ec96f186c5c4ed1e80b84736267dfc18d5fdd56d1d",
+    "92f894c03339eab828b78d636d4adce08f6963ba33924e1c16a12404dc192b78"
+  ],
+  "Production.front.html": [
+    "61eb82d82ff498cc5d6310e8afe5ae9de892ef2cc8c29282b18f48bb6df239c2"
+  ],
+  "Reading.back.html": [
+    "fb0ed0400a488530d65a3e84b0b051492fa1dbfd1ca5e777d049743666cf1787",
+    "0e1173df0428e22b3e42a18d25a95c5b34b6e1ecefaa65cca301c68052c63a7f"
+  ],
+  "Reading.front.html": [
+    "809bf188cb55451c047ba80ee947dc3974e83bd57027ce5b22dd4cc29cbf6bea",
+    "956e914201faffd7bbf925f864901dac9dd90e4ae9c17cb9079714a2c5d37993"
+  ],
+  "styling.css": [
+    "12568d92d4a267f29615ad0a9283f83f82ce11dab3e13cb2b04a0b30e2b6791e"
+  ],
+  "Variant 1.back.html": [
+    "5ba66bdf96d9f9f25e6ea7036b0a5b843602061035722b239fa5ddebec8f2083",
+    "f09994b7bb3b759f0f74730174612764f1b086562c13907e3b2fa4e47cee747b"
+  ],
+  "Variant 1.front.html": [
+    "98d21c678c8ec5dc3611cbde6b2e205c7201eab92c29253d823ceed5eb6f6842"
+  ],
+  "Variant 2.back.html": [
+    "a3e209c9729450bb66fce41039e202bd50db6b6cd96a2a3d61b54f284eb6aec5",
+    "9db0058660872c2e9d182041c3e4bdb945da85355102cc20bd420c3678197585"
+  ],
+  "Variant 2.front.html": [
+    "a1c6f14c83f3e0776a0c33b7f2e907dad9b556fc20d6319375f8cb4ee3b4581e"
+  ]
+}

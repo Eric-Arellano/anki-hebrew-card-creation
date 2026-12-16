@@ -4,45 +4,29 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "imports": {
-    "#lib": "./src/lib",
-    "#lib/*": "./src/lib/*",
-    "#tests/*": "./tests/*"
-  },
+  "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "pnpm": ">=12.29.0"
   },
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "start": "HOST=127.0.0.1 BODY_SIZE_LIMIT=8M node --env-file-if-exists=.env build",
-    "build-index": "node scripts/build-index.ts",
-    "snapshot-note-type": "node scripts/snapshot-note-type.ts",
-    "launch-agent": "node scripts/launch-agent.ts",
-    "eval": "node --env-file=.env --import ./evals/claude/env-hook.ts evals/claude/run.ts",
-    "self-update": "node scripts/self-update.ts",
-    "prepare": "svelte-kit sync || echo ''",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "dev": "pnpm --filter @anki-hebrew/editor run dev",
+    "sandbox": "pnpm --filter @anki-hebrew/editor run sandbox",
+    "build": "pnpm --filter @anki-hebrew/editor run build",
+    "start": "pnpm --filter @anki-hebrew/editor run start",
+    "build-index": "pnpm --filter @anki-hebrew/dictionary run build-index",
+    "snapshot-note-type": "pnpm --filter @anki-hebrew/anki run snapshot-note-type",
+    "launch-agent": "pnpm --filter @anki-hebrew/editor run launch-agent",
+    "eval": "pnpm --filter @anki-hebrew/editor run eval",
+    "self-update": "pnpm --filter @anki-hebrew/editor run self-update",
+    "check": "pnpm --recursive check",
     "lint": "biome ci --error-on-warnings .",
     "format": "biome check --write .",
-    "test": "svelte-kit sync && vitest run"
+    "test": "pnpm --recursive test",
+    "test:screenshots": "pnpm --filter @anki-hebrew/editor run test:screenshots",
+    "screenshots:update": "pnpm --filter @anki-hebrew/editor run screenshots:update"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "^1.12.0",
-    "@biomejs/biome": "2.6.8",
-    "@sveltejs/adapter-node": "^6.0.5",
-    "@sveltejs/kit": "^3.4.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@tailwindcss/vite": "^4.3.5",
-    "@testing-library/svelte": "^5.4.2",
-    "@types/node": "^24.19.2",
-    "jsdom": "^31.0.1",
-    "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8",
-    "vitest": "5.1.1",
-    "zod": "^4.6.7"
+    "@biomejs/biome": "catalog:"
   }
 }

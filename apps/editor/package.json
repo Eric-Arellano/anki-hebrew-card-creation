@@ -1,0 +1,49 @@
+{
+  "name": "@anki-hebrew/editor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib": "./src/lib",
+    "#lib/*": "./src/lib/*",
+    "#tests/*": "./tests/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "sandbox": "node scripts/sandbox.ts",
+    "build": "vite build",
+    "start": "HOST=127.0.0.1 BODY_SIZE_LIMIT=8M node --env-file-if-exists=../../.env build",
+    "launch-agent": "node scripts/launch-agent.ts",
+    "eval": "node --env-file=../../.env evals/claude/run.ts",
+    "self-update": "node scripts/self-update.ts",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "svelte-kit sync && vitest run",
+    "test:screenshots": "playwright test",
+    "screenshots:update": "playwright test --update-snapshots=changed"
+  },
+  "devDependencies": {
+    "@anki-hebrew/anki": "workspace:*",
+    "@anki-hebrew/card": "workspace:*",
+    "@anki-hebrew/claude": "workspace:*",
+    "@anki-hebrew/dictionary": "workspace:*",
+    "@anki-hebrew/hebrew": "workspace:*",
+    "@anki-hebrew/tests": "workspace:*",
+    "@anthropic-ai/sdk": "catalog:",
+    "@playwright/test": "catalog:",
+    "@sveltejs/adapter-node": "catalog:",
+    "@sveltejs/kit": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@testing-library/svelte": "catalog:",
+    "@types/node": "catalog:",
+    "jsdom": "catalog:",
+    "svelte": "catalog:",
+    "svelte-check": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  }
+}

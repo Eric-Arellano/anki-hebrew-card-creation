@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!package-lock.json", "!src/lib/anki/note-type"]
+    "includes": ["**", "!pnpm-lock.yaml", "!packages/anki/src/note-type"]
   },
   "formatter": {
     "enabled": true,

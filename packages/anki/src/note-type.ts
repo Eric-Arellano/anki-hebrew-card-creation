@@ -1,0 +1,199 @@
+// The one deck and note type this tool makes cards for.
+//
+// Renaming a field in Anki requires updating this file, `tests/fixtures/anki/` and
+// `starter-deck/Hebrew.apkg`. Editing a card template or the Styling in Anki requires running
+// `pnpm snapshot-note-type`, which records them in `note-type/`, and then re-exporting the
+// starter deck.
+
+// Recall cards land in its `Hebrew::Production` subdeck through Deck Override on those card types
+// in Anki, so they get their own FSRS preset; the tool only ever names this parent deck.
+// *Rejected: the Hebrew name עברית, because Anki shows `עברית::Production` reversed.*
+export const DECK = 'Hebrew';
+export const NOTE_TYPE = 'Hebrew';
+export const TAGS: readonly string[] = [];
+
+export const PARTS_OF_SPEECH = [
+  'noun',
+  'verb',
+  'adjective',
+  'adverb',
+  'preposition',
+  'phrase',
+  'other',
+] as const;
+
+export type PartOfSpeech = (typeof PARTS_OF_SPEECH)[number];
+
+// The ones with no inputs of their own, beyond the word and its meanings.
+export type PlainPartOfSpeech = Extract<
+  PartOfSpeech,
+  'adverb' | 'preposition' | 'phrase' | 'other'
+>;
+
+// An adverb never changes form, so it has no unusual one to quiz.
+const PARTS_OF_SPEECH_WITH_VARIANTS = PARTS_OF_SPEECH.filter(
+  (partOfSpeech) => partOfSpeech !== 'adverb',
+);
+
+// The editor shows fields by what they are for, in this order, rather than in Anki's flat order.
+export const FIELD_GROUPS = ['Grammar', 'Hints and examples', 'Unusual variants', 'Notes'] as const;
+
+export type FieldGroup = (typeof FIELD_GROUPS)[number];
+
+// `shownFor` is the parts of speech for which the editor shows the field as a textarea. A shown
+// field needs a group to appear in, and a `label`, because Anki's names are terse.
+export type Field = { name: string } & (
+  | { shownFor: readonly [] }
+  | {
+      shownFor: readonly PartOfSpeech[];
+      group: FieldGroup;
+      label: string;
+    }
+);
+
+// A field shown for no part of speech is sent to Anki as composition fills it, which is blank
+// unless it comes from an input:
+// - `Word`, `Word pointed` and `Meanings` are written by the inputs, so a second place to edit
+//   them would only let the two drift apart.
+// - `Images` and `Audio` hold what the human attaches in the editor's Media section.
+// - `Part of speech` is the `PartOfSpeech` value, lowercase as the type spells it, so the app can
+//   tell what kind of word a note is without inferring it from `Gender` and `Binyan`.
+//   *Rejected: a `pos::` tag, because the app reads and drift-checks fields.*
+// - `Answer` is composed entirely, so the human can't drift from the form the
+//   Production card checks the typed answer against. That card's front says what to type, from
+//   the note type's Styling (`.answer-shape`) by part of speech and binyan, so changing what an
+//   answer holds means changing the Styling too. `Answer pointed` is it with niqqud, which the
+//   backs show, and is composed entirely too.
+// - A noun's `Gender`, a verb's `Binyan`, and the `Forms` and `Root` of nouns, verbs and adjectives
+//   are written entirely by their inputs. Wiktionary gives a root for about half of nouns and
+//   adjectives: the rest are loanwords, but also native words like כלב and ספר, so a blank `Root`
+//   says nothing about the word.
+export const FIELDS = {
+  word: { name: 'Word', shownFor: [] },
+  wordPointed: { name: 'Word pointed', shownFor: [] },
+  answer: { name: 'Answer', shownFor: [] },
+  answerPointed: { name: 'Answer pointed', shownFor: [] },
+  meanings: { name: 'Meanings', shownFor: [] },
+  productionContext: {
+    name: 'Production context',
+    shownFor: PARTS_OF_SPEECH,
+    group: 'Hints and examples',
+    label: 'Hint for remembering the Hebrew',
+  },
+  readingContext: {
+    name: 'Reading context',
+    shownFor: PARTS_OF_SPEECH,
+    group: 'Hints and examples',
+    label: 'Hint for reading the Hebrew',
+  },
+  images: { name: 'Images', shownFor: [] },
+  audio: { name: 'Audio', shownFor: [] },
+  partOfSpeech: { name: 'Part of speech', shownFor: [] },
+  gender: { name: 'Gender', shownFor: [] },
+  forms: {
+    name: 'Forms',
+    // A preposition's are typed by hand, only where the human wants them.
+    // *Rejected: a grid filled from Wiktionary's suffix tables, because the deck grows vocabulary
+    // while those endings are grammar learned elsewhere, and most prepositions have no table.*
+    shownFor: ['preposition', 'other'],
+    group: 'Grammar',
+    label: 'Other forms',
+  },
+  binyan: { name: 'Binyan', shownFor: [] },
+  root: { name: 'Root', shownFor: [] },
+  variant1Prompt: {
+    name: 'Variant 1 prompt',
+    shownFor: PARTS_OF_SPEECH_WITH_VARIANTS,
+    group: 'Unusual variants',
+    label: 'Variant 1: English prompt',
+  },
+  variant1Answer: {
+    name: 'Variant 1 answer',
+    shownFor: PARTS_OF_SPEECH_WITH_VARIANTS,
+    group: 'Unusual variants',
+    label: 'Variant 1: Hebrew answer, with niqqud',
+  },
+  variant2Prompt: {
+    name: 'Variant 2 prompt',
+    shownFor: PARTS_OF_SPEECH_WITH_VARIANTS,
+    group: 'Unusual variants',
+    label: 'Variant 2: English prompt',
+  },
+  variant2Answer: {
+    name: 'Variant 2 answer',
+    shownFor: PARTS_OF_SPEECH_WITH_VARIANTS,
+    group: 'Unusual variants',
+    label: 'Variant 2: Hebrew answer, with niqqud',
+  },
+  examples: {
+    name: 'Examples',
+    shownFor: PARTS_OF_SPEECH,
+    group: 'Hints and examples',
+    label: 'Examples',
+  },
+  notes: {
+    name: 'Notes',
+    shownFor: PARTS_OF_SPEECH,
+    group: 'Notes',
+    label: 'Notes',
+  },
+} as const satisfies Record<string, Field>;
+
+// Each variant prompt, which holds images after its text, and the answer that gates its card: the
+// template shows a variant only once its answer is filled, so a prompt may be only an image.
+export const VARIANT_ANSWERS = {
+  variant1Prompt: 'variant1Answer',
+  variant2Prompt: 'variant2Answer',
+} as const satisfies Partial<Record<FieldKey, FieldKey>>;
+
+export type VariantPrompt = keyof typeof VARIANT_ANSWERS;
+
+export function isVariantPrompt(key: FieldKey): key is VariantPrompt {
+  return Object.hasOwn(VARIANT_ANSWERS, key);
+}
+
+export type FieldKey = keyof typeof FIELDS;
+
+/** Field values keyed by `FIELDS` key; a field left out is blank. */
+export type FieldValues = Partial<Record<FieldKey, string>>;
+
+const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
+
+export const FIELD_NAMES: readonly string[] = FIELD_KEYS.map((key) => FIELDS[key].name);
+
+/** Every field, keyed by its Anki name as `addNote` takes it, blank where `valueFor` has none. */
+export function toAnkiFields(
+  valueFor: (key: FieldKey) => string | undefined,
+): Record<string, string> {
+  return Object.fromEntries(FIELD_KEYS.map((key) => [FIELDS[key].name, valueFor(key) ?? '']));
+}
+
+/** `fields`, keyed by Anki name as `notesInfo` gives them, undoing `toAnkiFields`. */
+export function fromAnkiFields(fields: Readonly<Record<string, string>>): FieldValues {
+  return Object.fromEntries(
+    FIELD_KEYS.flatMap((key) => {
+      const { name } = FIELDS[key];
+      return Object.hasOwn(fields, name) ? [[key, fields[name]]] : [];
+    }),
+  );
+}
+
+type ShownFieldGroup = { group: FieldGroup; fields: FieldKey[] };
+
+/** The fields the editor shows for `partOfSpeech`, by group, each in `liveFieldNames`' order. */
+export function shownFieldGroups(
+  liveFieldNames: readonly string[],
+  partOfSpeech: PartOfSpeech,
+): ShownFieldGroup[] {
+  const keyByName = new Map<string, FieldKey>(FIELD_KEYS.map((key) => [FIELDS[key].name, key]));
+  const shown = liveFieldNames.flatMap((name): [FieldKey, FieldGroup][] => {
+    const key = keyByName.get(name);
+    if (key === undefined) return [];
+    const field: Field = FIELDS[key];
+    return 'group' in field && field.shownFor.includes(partOfSpeech) ? [[key, field.group]] : [];
+  });
+  return FIELD_GROUPS.map((group) => ({
+    group,
+    fields: shown.filter(([, fieldGroup]) => fieldGroup === group).map(([key]) => key),
+  })).filter(({ fields }) => fields.length > 0);
+}

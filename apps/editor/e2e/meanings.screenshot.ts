@@ -1,0 +1,106 @@
+import { expect, type Page } from '@playwright/test';
+import {
+  choosePartOfSpeech,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
+  sectionTitled,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
+} from './lib/editor.ts';
+import { expectScreenshots } from './lib/screenshots.ts';
+import { test } from './lib/test.ts';
+
+test('several-meanings', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await typeEnglishMeaning(page, 'book');
+  await meanings(page).getByRole('button', { name: '+ Another meaning' }).click();
+  await typeEnglishMeaning(page, 'a writing', 1);
+  await expectScreenshots(meanings(page), 'several-meanings');
+});
+
+test('verb', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'חיכה');
+  await pickWiktionaryEntry(page, /^to wait/);
+  await expect(meanings(page).getByText('Wiktionary lists')).toBeVisible();
+  await expectScreenshots(meanings(page), 'verb');
+});
+
+test('preposition-help', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'חיכה');
+  await pickWiktionaryEntry(page, /^to wait/);
+  await meanings(page).getByText('Which preposition?').click();
+  await expectScreenshots(meanings(page), 'preposition-help');
+});
+
+test('changes-to-a-note', async ({ page }) => {
+  // The starter deck holds ללכת, with four meanings.
+  await openNoteFromDeck(page, 'ללכת');
+  await typeEnglishMeaning(page, 'to walk');
+  await meanings(page).getByRole('button', { name: 'Remove English meaning 4' }).click();
+  await expect(meanings(page).getByText('Was “to walk, go”')).toBeVisible();
+  await expectScreenshots(meanings(page), 'changes-to-a-note');
+});
+
+test.describe('with Claude off', () => {
+  test.use({ claude: 'off' });
+
+  test('verb-without-claude', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'חיכה');
+    await pickWiktionaryEntry(page, /^to wait/);
+    await expect(meanings(page).getByText('Wiktionary lists')).toBeVisible();
+    await expectScreenshots(meanings(page), 'verb-without-claude');
+  });
+});
+
+test.describe('with Claude splitting the meanings of לשמור', () => {
+  test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
+
+  test('claude-meanings', async ({ page }) => {
+    await askAboutLishmor(page);
+    await expectScreenshots(meanings(page), 'claude-meanings');
+  });
+
+  test('claude-meanings-used', async ({ page }) => {
+    await askAboutLishmor(page);
+    await meanings(page).getByRole('button', { name: 'Use these' }).click();
+    await expect(meanings(page).getByText('Claude’s meanings are now in Meanings')).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-meanings-used');
+  });
+
+  test('claude-meanings-outdated', async ({ page }) => {
+    await askAboutLishmor(page);
+    await typeEnglishMeaning(page, 'to keep');
+    await expect(meanings(page).getByText('You changed the meanings since Claude')).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-meanings-outdated');
+  });
+});
+
+test.describe('with Anthropic refusing the API key', () => {
+  test.use({ anki: { scenario: 'claude-key-refused' } });
+
+  test('claude-meanings-failed', async ({ page }) => {
+    await typeLishmor(page);
+    await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
+    await expect(meanings(page).getByText("Couldn't get meanings")).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-meanings-failed');
+  });
+});
+
+// Asked as the recorded reply was: לִשְׁמֹר, with the line “to keep, guard”.
+async function typeLishmor(page: Page) {
+  await typeWordIntoNewCard(page, 'לשמור');
+  await choosePartOfSpeech(page, 'Verb');
+  await page.getByLabel('Infinitive, with niqqud').fill('לִשְׁמֹר');
+  await typeEnglishMeaning(page, 'to keep, guard');
+}
+
+async function askAboutLishmor(page: Page) {
+  await typeLishmor(page);
+  await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
+  await expect(page.getByRole('region', { name: 'Claude’s meanings' })).toBeVisible();
+}
+
+function meanings(page: Page) {
+  return sectionTitled(page, 'Meanings');
+}

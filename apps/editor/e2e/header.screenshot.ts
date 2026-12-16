@@ -1,0 +1,81 @@
+import { expect, type Page } from '@playwright/test';
+import {
+  attachImages,
+  editorHeader,
+  openEditor,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
+  saveBar,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
+} from './lib/editor.ts';
+import { expectScreenshots } from './lib/screenshots.ts';
+import { test } from './lib/test.ts';
+
+test.describe('with Anki closed', () => {
+  test.use({ anki: 'closed' });
+
+  test('anki-unreachable', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expectScreenshots(editorHeader(page), 'anki-unreachable');
+  });
+});
+
+test.describe('with the Hebrew deck renamed in Anki', () => {
+  test.use({ anki: { scenario: 'renamed-deck' } });
+
+  test('anki-has-no-hebrew-deck', async ({ page }) => {
+    await expectAnkiProblem(page, 'anki-has-no-hebrew-deck');
+  });
+});
+
+test.describe('with the Hebrew note type renamed in Anki', () => {
+  test.use({ anki: { scenario: 'renamed-note-type' } });
+
+  test('anki-has-no-hebrew-note-type', async ({ page }) => {
+    await expectAnkiProblem(page, 'anki-has-no-hebrew-note-type');
+  });
+});
+
+test.describe('with a field of the Hebrew note type renamed in Anki', () => {
+  test.use({ anki: { scenario: 'renamed-field' } });
+
+  test('anki-fields-disagree', async ({ page }) => {
+    await expectAnkiProblem(page, 'anki-fields-disagree');
+  });
+});
+
+test.describe('with Claude off', () => {
+  test.use({ claude: 'off' });
+
+  test('without-claude', async ({ page }) => {
+    await openEditor(page);
+    await expectScreenshots(editorHeader(page), 'without-claude');
+  });
+});
+
+test.describe('with the Anthropic account at its spend limit', () => {
+  test.use({ anki: { scenario: 'claude-spend-limit' } });
+
+  test('claude-spend-limit', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await pickWiktionaryEntry(page, 'book');
+    await typeEnglishMeaning(page, 'book');
+    await attachImages(page, 'Images', 'cat2-1024x676.jpg');
+    await saveBar(page).getByRole('button', { name: 'Check only' }).click();
+    await expect(editorHeader(page).getByText('reached its spend limit')).toBeVisible();
+    await expectScreenshots(editorHeader(page), 'claude-spend-limit');
+  });
+});
+
+test('editing', async ({ page }) => {
+  await openNoteFromDeck(page, 'כלב');
+  await expectScreenshots(editorHeader(page), 'editing');
+});
+
+async function expectAnkiProblem(page: Page, name: string) {
+  await openEditor(page);
+  await expect(editorHeader(page).getByRole('alert')).toBeVisible();
+  await expectScreenshots(editorHeader(page), name);
+}
