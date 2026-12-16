@@ -96,7 +96,7 @@ describe('CardEditor', () => {
       await fireEvent.click(saveButton());
       const changed = [...document.querySelectorAll('dt')].map((term) => term.parentElement);
       expect(changed.map((change) => change?.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-        'Images Before: Image: image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg After: (blank)',
+        'Images Before: Image: dog-on-a-beach.jpg After: (blank)',
       ]);
     });
 

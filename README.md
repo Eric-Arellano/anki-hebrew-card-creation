@@ -86,7 +86,7 @@ deletes it. The terminal shows how to start over from a scenario without restart
 sandbox, Claude answers with replies recorded from real calls, which a scenario such as
 `claude-suggest-sefer` queues, so nothing bills your key, even with one in `.env`.
 `SANDBOX_CLAUDE=off pnpm sandbox` shows the editor as it is without a key. Its pictures are
-stand-ins we may publish, and every recording is the same tone.
+from Wikimedia Commons, and every recording is the same tone.
 
 ### Screenshot tests
 
@@ -103,6 +103,9 @@ pnpm screenshots:update    # rewrite the images that changed, after a change you
 The first run pulls Playwright's browser image, a couple of gigabytes, and leaves its container
 running for the next. Writing an image needs [oxipng](https://github.com/oxipng/oxipng) too, which
 compresses it (`brew install oxipng`).
+
+`pnpm showcase` rewrites the pictures in `.github/about/` that ABOUT.md shows, from the same
+sandbox. Nothing compares them, so run it when they would mislead.
 
 ### Keep it running (macOS)
 

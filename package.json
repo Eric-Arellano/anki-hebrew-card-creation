@@ -24,7 +24,8 @@
     "format": "biome check --write .",
     "test": "pnpm --recursive test",
     "test:screenshots": "pnpm --filter @anki-hebrew/editor run test:screenshots",
-    "screenshots:update": "pnpm --filter @anki-hebrew/editor run screenshots:update"
+    "screenshots:update": "pnpm --filter @anki-hebrew/editor run screenshots:update",
+    "showcase": "pnpm --filter @anki-hebrew/editor run showcase"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:"

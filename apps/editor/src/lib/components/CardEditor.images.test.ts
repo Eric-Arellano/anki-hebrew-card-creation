@@ -237,7 +237,7 @@ describe('CardEditor', () => {
 
   describe('opening a note whose Images names one file twice', () => {
     // Anki's own editor can leave one pasted image twice in a field.
-    const stored = 'image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg';
+    const stored = 'dog-on-a-beach.jpg';
     const twice = kelevNote({ Images: `<img src="${stored}"><img src="${stored}">` });
 
     function sources() {

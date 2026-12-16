@@ -39,8 +39,8 @@ describe('CardEditor', () => {
       await renderConnectedEditor({}, kelevNote());
       const sources = screen.getAllByRole('img').map((image) => image.getAttribute('src'));
       expect(sources.map((source) => decodeURIComponent(source ?? ''))).toEqual([
-        '/api/anki/media/image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg',
-        '/api/anki/media/shutterstock_628340135-cute-siberian-husky-puppy-with-flowers-on-a-pink-background-background-1.jpg',
+        '/api/anki/media/dog-on-a-beach.jpg',
+        '/api/anki/media/white-puppy.jpg',
       ]);
       expect(decodeURIComponent(document.querySelector('audio')?.getAttribute('src') ?? '')).toBe(
         '/api/anki/media/pronunciation_he_כלב.mp3',

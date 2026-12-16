@@ -18,6 +18,8 @@ const run = promisify(execFile);
 // client to a server of another version, so bump them together. The digest is the image's
 // linux/arm64 manifest, which an Apple Silicon Mac and CI's arm runner run natively. An x86
 // machine emulates it, slowly, rather than rasterizing differently.
+// **Open:** Dependabot bumps `@playwright/test` but not this digest, so its PR fails to connect.
+// Either Dependabot ignores the package, or a check fails when the two versions disagree.
 const PLAYWRIGHT_VERSION = '1.66.0';
 const IMAGE = `mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble@sha256:c1fb3770019231be1c20b1c336c79af0ab611759a45e30923f9cbaeb50d73d1c`;
 const CONTAINER = `anki-hebrew-screenshots-${PLAYWRIGHT_VERSION}`;

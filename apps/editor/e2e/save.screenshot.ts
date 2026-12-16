@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import {
   attachImages,
-  choosePartOfSpeech,
   openNoteFromDeck,
   pickWiktionaryEntry,
+  plantKelevFaults,
   saveBar,
   typeEnglishMeaning,
   typeWordIntoNewCard,
@@ -44,7 +44,7 @@ test('duplicate', async ({ page }) => {
   await typeWordIntoNewCard(page, 'כלב');
   await pickWiktionaryEntry(page, /^dog \(the species/);
   await typeEnglishMeaning(page, 'dog');
-  await attachImages(page, 'Images', 'image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg');
+  await attachImages(page, 'Images', 'dog-on-a-beach.jpg');
   await saveBar(page).getByRole('button', { name: 'Add without check' }).click();
   await saveBar(page).getByRole('button', { name: 'Add to deck' }).click();
   await expect(saveBar(page).getByRole('button', { name: 'Add anyway' })).toBeVisible();
@@ -105,21 +105,21 @@ test.describe('with Claude finding faults in כלב', () => {
   test.use({ anki: { scenario: 'claude-check-kelev' } });
 
   test('claude-findings', async ({ page }) => {
-    await checkKelev(page);
+    await plantKelevFaults(page);
     await saveBar(page).getByRole('button', { name: 'Check only' }).click();
     await expect(saveBar(page).getByText('Claude found these.')).toBeVisible();
     await expectScreenshots(saveBar(page), 'claude-findings');
   });
 
   test('review-changes-with-claude-findings', async ({ page }) => {
-    await checkKelev(page);
+    await plantKelevFaults(page);
     await saveBar(page).getByRole('button', { name: 'Check and save' }).click();
     await expect(saveBar(page).getByText('Claude found these.')).toBeVisible();
     await expectScreenshots(saveBar(page), 'review-changes-with-claude-findings');
   });
 
   test('claude-check-outdated', async ({ page }) => {
-    await checkKelev(page);
+    await plantKelevFaults(page);
     await saveBar(page).getByRole('button', { name: 'Check and save' }).click();
     await expect(saveBar(page).getByText('Claude found these.')).toBeVisible();
     await typeEnglishMeaning(page, 'dog, hound');
@@ -168,26 +168,13 @@ async function finishSefer(page: Page) {
   await typeWordIntoNewCard(page, 'ספר');
   await pickWiktionaryEntry(page, 'book');
   await typeEnglishMeaning(page, 'book');
-  await attachImages(page, 'Images', 'cat2-1024x676.jpg');
+  await attachImages(page, 'Images', 'tabby-cat.jpg');
   await expect(saveBar(page).getByText('Still needed')).toHaveCount(0);
 }
 
-// The starter deck's כלב, which has no picture, so nothing is still needed.
+// The starter deck's כלב, which has a picture, so nothing is still needed.
 async function openKelev(page: Page) {
   await openNoteFromDeck(page, 'כלב');
-  await page.getByText('No image for this word').click();
-}
-
-// The fixture's כלב, with the faults the recorded check found planted in it, as they were when it
-// was recorded. Claude's findings show only for a field that holds text. The fixture predates the
-// part of speech, which a check needs.
-async function checkKelev(page: Page) {
-  await openNoteFromDeck(page, 'כלב');
-  await choosePartOfSpeech(page, 'Noun');
-  await page.getByLabel('Hint for remembering the Hebrew').fill('a כלב, the animal that barks');
-  await page.getByLabel('Example 1 in Hebrew').fill('הכלב שלי גדולה ונחמדה.');
-  await page.getByLabel('Example 1 in English').fill('My dog is big and nice.');
-  await page.getByRole('textbox', { name: 'Notes', exact: true }).fill('כלב is feminine.');
 }
 
 async function saveMeaning(page: Page, meaning: string) {

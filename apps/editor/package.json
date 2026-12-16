@@ -20,7 +20,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "test": "svelte-kit sync && vitest run",
     "test:screenshots": "playwright test",
-    "screenshots:update": "playwright test --update-snapshots=changed"
+    "screenshots:update": "playwright test --update-snapshots=changed",
+    "showcase": "playwright test --config playwright.showcase.config.ts"
   },
   "devDependencies": {
     "@anki-hebrew/anki": "workspace:*",

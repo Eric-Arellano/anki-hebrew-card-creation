@@ -149,7 +149,7 @@ describe('noteFields', () => {
             edits: {},
             shownFields: [],
             media: media({
-              images: [{ kind: 'stored', filename: 'Synagogue_Plzen_087.JPG' }],
+              images: [{ kind: 'stored', filename: 'synagogue.JPG' }],
               audio: {
                 word: { kind: 'stored', filename: 'pronunciation_he_בית_כנסת.mp3' },
                 verbPast: undefined,
@@ -158,7 +158,7 @@ describe('noteFields', () => {
           }),
         ).toEqual({
           ...blankFields,
-          Images: '<div><img src="Synagogue_Plzen_087.JPG"></div>',
+          Images: '<div><img src="synagogue.JPG"></div>',
           Audio: '[sound:pronunciation_he_בית_כנסת.mp3]',
         });
       });
@@ -229,7 +229,7 @@ describe('attachmentsToStore', () => {
   });
 
   test('leaves out what Anki already holds', () => {
-    const held = { kind: 'stored', filename: 'cat2-1024x676.jpg' } as const;
+    const held = { kind: 'stored', filename: 'tabby-cat.jpg' } as const;
     expect(
       attachmentsToStore(
         {

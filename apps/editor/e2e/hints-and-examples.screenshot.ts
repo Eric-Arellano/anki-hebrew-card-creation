@@ -43,7 +43,7 @@ test('changes-to-a-note', async ({ page }) => {
 
 test('variant-images-without-an-answer', async ({ page }) => {
   await startSefer(page);
-  await attachImages(page, 'Images for Variant 1: English prompt', 'cat2-1024x676.jpg');
+  await attachImages(page, 'Images for Variant 1: English prompt', 'tabby-cat.jpg');
   await expect(page.getByText('No card shows these images until')).toBeVisible();
   await expectScreenshots(
     sectionTitled(page, 'Unusual variants'),

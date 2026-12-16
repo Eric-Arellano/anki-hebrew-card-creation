@@ -3,6 +3,8 @@ Styling of `pnpm snapshot-note-type`, so the deck learners import matches the sn
 fields and presets stay as the deck holds them."""
 
 import argparse
+import re
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -11,6 +13,7 @@ from anki.models import NotetypeDict
 
 from hebrew_editor.sandbox.collection import (
     DECK,
+    MEDIA_FIXTURES,
     NOTE_TYPE,
     REPO_ROOT,
     STARTER_DECK,
@@ -18,6 +21,7 @@ from hebrew_editor.sandbox.collection import (
 )
 
 SNAPSHOT = REPO_ROOT / "packages" / "anki" / "src" / "note-type"
+IMAGE_SOURCE = re.compile(r'<img[^>]*\bsrc="([^"]+)"')
 
 
 def snapshot_part(file: str) -> str:
@@ -56,24 +60,45 @@ def rebuild(package: Path, out: Path) -> None:
             if deck_id is None:
                 raise ValueError(f"{package.name} has no deck {DECK}")
             apply_snapshot(collection)
+            copy_pictures(collection)
             # A card the new templates made goes where its Deck Override sends it, but the import
             # left each override naming a deck of the exporting collection, so Anki falls back to
             # Default. Only Listening gains cards that way, and its override is `Hebrew`.
             collection.set_deck(
                 collection.find_cards(f'"note:{NOTE_TYPE}" -"deck:{DECK}"'), deck_id
             )
-            # As File > Export would write it with presets on, scheduling and media off, and
+            # As File > Export would write it with presets and media on, scheduling off, and
             # "Support older Anki versions" on. The Deck Override stays as the import left it,
             # since no import keeps it.
             collection.export_anki_package(
                 out_path=str(out),
                 options=ExportAnkiPackageOptions(
-                    with_scheduling=False, with_deck_configs=True, with_media=False, legacy=True
+                    with_scheduling=False, with_deck_configs=True, with_media=True, legacy=True
                 ),
                 limit=DeckIdLimit(deck_id),
             )
         finally:
             collection.close()
+
+
+def copy_pictures(collection: Collection) -> None:
+    """Put each picture a note names into the media folder, from `tests/fixtures/media/`."""
+    # From the fixtures rather than the package's own media, so the deck can only ship a picture
+    # whose license that folder's README records. A recording would be a learner's to choose, and
+    # every card reads its word aloud without one, so the samples hold none.
+    media_folder = Path(collection.media.dir())
+    for note_id in collection.find_notes(""):
+        note = collection.get_note(note_id)
+        if any("[sound:" in value for value in note.values()):
+            raise ValueError(f"{note['Word']} holds a recording, which the starter deck leaves out")
+        for filename in IMAGE_SOURCE.findall(" ".join(note.values())):
+            fixture = MEDIA_FIXTURES / filename
+            if not fixture.is_file():
+                raise ValueError(
+                    f"{note['Word']} names {filename}, which tests/fixtures/media/ lacks"
+                )
+            # Copied rather than passed to `write_data`, as `starter_collection` explains.
+            shutil.copyfile(fixture, media_folder / filename)
 
 
 def _note_type(collection: Collection) -> NotetypeDict:

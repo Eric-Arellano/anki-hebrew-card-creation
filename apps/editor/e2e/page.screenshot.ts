@@ -26,7 +26,7 @@ test.describe('with Claude suggesting for סֵפֶר', () => {
     await typeEnglishMeaning(page, 'book');
     await page.getByRole('button', { name: 'Suggest with Claude' }).click();
     await expect(page.getByText('Suggested').first()).toBeVisible();
-    await attachImages(page, 'Images', 'cat2-1024x676.jpg');
+    await attachImages(page, 'Images', 'tabby-cat.jpg');
     const audio = sectionTitled(page, 'Media').getByRole('group', { name: 'Audio' });
     await audio.locator('input[type=file]').setInputFiles(fixtureMediaPath('tone.mp3'));
     await expect

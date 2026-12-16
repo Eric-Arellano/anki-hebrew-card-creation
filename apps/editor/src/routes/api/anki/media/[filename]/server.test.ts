@@ -12,7 +12,7 @@ function ankiHolding(data: string | false) {
 describe('_readMedia', () => {
   test('answers with the bytes, as a file no other site may load or run', async () => {
     const { anki, calls } = ankiHolding(btoa(BYTES));
-    const response = await _readMedia(anki, 'cat2-1024x676.jpg');
+    const response = await _readMedia(anki, 'tabby-cat.jpg');
     expect(await response.text()).toBe(BYTES);
     expect(Object.fromEntries(response.headers)).toEqual({
       'cache-control': 'no-store',
@@ -21,13 +21,11 @@ describe('_readMedia', () => {
       'cross-origin-resource-policy': 'same-origin',
       'x-content-type-options': 'nosniff',
     });
-    expect(calls).toEqual([
-      { action: 'retrieveMediaFile', params: { filename: 'cat2-1024x676.jpg' } },
-    ]);
+    expect(calls).toEqual([{ action: 'retrieveMediaFile', params: { filename: 'tabby-cat.jpg' } }]);
   });
 
   test.each([
-    ['Synagogue_Plzen_087.JPG', 'image/jpeg'],
+    ['synagogue.JPG', 'image/jpeg'],
     ['a.jpeg', 'image/jpeg'],
     ['a.png', 'image/png'],
     ['a.webp', 'image/webp'],

@@ -1,10 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import {
-  choosePartOfSpeech,
   openNoteFromDeck,
   pickWiktionaryEntry,
   sectionTitled,
   typeEnglishMeaning,
+  typeLishmor,
   typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
@@ -86,14 +86,6 @@ test.describe('with Anthropic refusing the API key', () => {
     await expectScreenshots(meanings(page), 'claude-meanings-failed');
   });
 });
-
-// Asked as the recorded reply was: לִשְׁמֹר, with the line “to keep, guard”.
-async function typeLishmor(page: Page) {
-  await typeWordIntoNewCard(page, 'לשמור');
-  await choosePartOfSpeech(page, 'Verb');
-  await page.getByLabel('Infinitive, with niqqud').fill('לִשְׁמֹר');
-  await typeEnglishMeaning(page, 'to keep, guard');
-}
 
 async function askAboutLishmor(page: Page) {
   await typeLishmor(page);

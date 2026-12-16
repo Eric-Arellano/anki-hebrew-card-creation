@@ -7,37 +7,27 @@ import { realField } from './testing/real-notes.ts';
 describe('changedFields', () => {
   describe('for a field that reads the same', () => {
     test.each([
-      [
-        'a bare image with an alt',
-        realField('כלב', 'Images'),
-        ['image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg'],
-      ],
+      ['a bare image with an alt', realField('כלב', 'Images'), ['dog-on-a-beach.jpg']],
       [
         'an image in a div',
         realField('בית', 'Images'),
         ['paste-997ad7d7a4d8a304cb811c9453e72c85a2fe5437.jpg'],
       ],
-      ['an alt holding an entity', realField('דג', 'Images'), ['Porcupine-fish-Diodon-hystox.jpg']],
+      ['an alt holding an entity', realField('דג', 'Images'), ['clownfish.jpg']],
       [
         'two images on two lines',
         realField('דרך', 'Images'),
-        ['winding-dirt-road-italy-unsplash.jpg', 'ff_49_istock-492601952_1000.jpg'],
+        ['dirt-road.jpg', 'fork-in-the-road.jpg'],
       ],
       [
         'two images side by side, one with no alt',
         realField('ילד', 'Images'),
-        [
-          'illustration-cartoon-of-a-cute-boy-standing-and-smiling-in-colorful-and-casual-clothes-vector.jpg',
-          'paste-7d99cd0a8447a41edf80eab9f3c4951a7034b6c8.jpg',
-        ],
+        ['boy-by-a-stream.jpg', 'paste-7d99cd0a8447a41edf80eab9f3c4951a7034b6c8.jpg'],
       ],
       [
         'two images in their own divs',
         realField('כרטיס', 'Images'),
-        [
-          'paste-2bdfe949b5c694fba9870569e3b56e8095bea0fa.jpg',
-          'movie-theater-ticket-isolated-white-background-vector-movie-popcornfestival-ticket_1137439-318.jpg',
-        ],
+        ['paste-2bdfe949b5c694fba9870569e3b56e8095bea0fa.jpg', 'theatre-ticket.jpg'],
       ],
       [
         'an image in nested divs',
@@ -55,9 +45,7 @@ describe('changedFields', () => {
 
     test('leaves out a variant prompt with its image after blank lines', () => {
       const held = realField('כלב', 'Variant 1 prompt');
-      const next = `female dog${imagesToAnkiFieldHtml([
-        'shutterstock_628340135-cute-siberian-husky-puppy-with-flowers-on-a-pink-background-background-1.jpg',
-      ])}`;
+      const next = `female dog${imagesToAnkiFieldHtml(['white-puppy.jpg'])}`;
       expect(changedFields({ 'Variant 1 prompt': held }, { 'Variant 1 prompt': next })).toEqual({});
     });
 
