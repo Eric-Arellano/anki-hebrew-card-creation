@@ -147,7 +147,9 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 
   {#if images.length > 0}
     <ul class="flex flex-wrap gap-2">
-      {#each images as image, index (image.filename)}
+      <!-- Keyed by identity, not filename: Anki's own editor can leave one image twice in a field,
+           and a loaded note keeps it, so the next save changes nothing the human didn't. -->
+      {#each images as image, index (image)}
         <li class="relative">
           <img
             class="h-24 rounded-md border border-neutral-700"

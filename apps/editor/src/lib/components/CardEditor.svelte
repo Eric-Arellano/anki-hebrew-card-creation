@@ -167,8 +167,11 @@ const prepositions = $derived(
 const deckWords = $derived([draft.inputs.word, ...(picked ? [picked.candidate.title] : [])]);
 const meanings = $derived(filledMeanings(draft.inputs.meanings).map(({ english }) => english));
 const sameMeaningQuery = $derived(JSON.stringify([meanings, deckWords]));
+// `meanings` is a new array whenever any meaning changes, its preposition included, so the search
+// reads only these two synchronously, which change only when the search would.
+const hasMeaning = $derived(meanings.length > 0);
 const sameMeaningSearch = $derived(
-  meanings.length === 0
+  !hasMeaning
     ? undefined
     : afterTypingPauses(
         sameMeaningQuery,
