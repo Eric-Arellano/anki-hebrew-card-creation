@@ -29,18 +29,22 @@ export async function expectScreenshots(target: Page | Locator, name: string): P
     // same, as long as the config gives screenshots no template of their own.
     const file = test.info().snapshotPath(...path);
     const before = await modified(file);
-    if ('page' in target) {
-      await expect.soft(target).toHaveScreenshot(path);
-    } else {
-      // A window as tall as the page, rather than a full-page capture, which leaves the sticky
-      // save bar where the window's bottom edge was, over the middle of the page.
-      const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      await page.setViewportSize({
-        width: viewport.width,
-        height: Math.max(height, viewport.height),
-      });
-      await expect.soft(page).toHaveScreenshot(path);
-    }
+    // A window as tall as the page, so the sticky save bar rests at the page's end. In a shorter
+    // one it covers whatever section sits at the window's bottom edge, and a full-page capture
+    // leaves it where that edge was, over the middle of the page.
+    // Rounded up from the page's exact height, which `scrollHeight` rounds to the nearest pixel:
+    // a window a fraction shorter still scrolls by that fraction, and text drawn a fraction of a
+    // pixel lower rasterizes differently.
+    const height = await page.evaluate(() =>
+      Math.ceil(document.documentElement.getBoundingClientRect().height),
+    );
+    await page.setViewportSize({
+      width: viewport.width,
+      height: Math.max(height, viewport.height),
+    });
+    // From the top, wherever the spec last scrolled to.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.soft(target).toHaveScreenshot(path);
     if ((await modified(file)) !== before) await compress(file);
   }
   // So nothing after the capture runs at another size unawares.
