@@ -38,20 +38,9 @@ that failed before its fix.
   `packages/hebrew/src/` changes, but every past change to those functions also bumped
   `INDEX_SCHEMA_VERSION`, which lives in `packages/dictionary`, and nothing beside the key
   functions says to bump it.
-- `ClaudeStatus.svelte` and `ConnectionStatus.svelte` are the header's two components, but they
-  sit beside `CardEditor`. AGENTS.md keeps only a section of one component there.
 
 ## Decisions
 
-- **The header gets a folder**, `components/header/`, as AGENTS.md's rule asks. It also lines the
-  folders up with `screenshot-tests.md`'s spec for each section.
-- **`CardEditor` keeps the draft and the session state.** The header, Meanings and Media become
-  section components of their own. Decided on 2026-12-14.
-  - The Word section stays. Its pick feeds Meanings, Grammar and Hints, so as a component it would
-    mostly pass props through.
-  - Grammar and the field-group sections already render through `GrammarInputs` and `FieldGroup`.
-  - It lands before `meanings-from-wiktionary.md`, whose definitions list goes in the Meanings
-    section.
 - **Dependabot updates the Python project too, except `anki`.** Until now it covered only npm and
   GitHub Actions, so pytest, ruff and ty never moved. `anki` stays pinned by hand, because
   `pyproject.toml` pins it to the Anki version I run. Decided on 2026-12-14.
@@ -68,22 +57,7 @@ that failed before its fix.
   - **More tests across the board.** Coverage is broad, and each gap this pass found gets its test
     with its fix.
 
-## PR 1: `CardEditor`'s sections as components
-
-- `CardEditor.svelte` keeps the draft, the picked entry, the lookups and the save wiring. It lays
-  out the sections in order.
-- `header/Header.svelte`: the title, Start a new word, and the statuses.
-  `ClaudeStatus.svelte` and `ConnectionStatus.svelte` move into `header/` beside it.
-- `meanings/MeaningsSection.svelte`: `PrepositionHelp`, `MeaningsInput` and `ClaudeVerbMeanings`.
-  It takes the bindable meanings, the held ones, the prepositions, the verb-meanings request
-  while Claude is ready, and `onclaudeoff`.
-- `media/MediaSection.svelte`: Images with its search links and No image, and `AudioInputs`. It
-  takes the bindable media, the held media, the meanings, and the word's and the past's
-  spellings.
-- Each section component renders its own `Section`, title included.
-- The tests don't change. No test imports these components; all of them drive `CardEditor`.
-
-## PR 2: What the moves left behind
+## PR 1: What the moves left behind
 
 A reviewer reads every change here as moved, or said more exactly, except the Dependabot entry.
 
@@ -108,9 +82,7 @@ A reviewer reads every change here as moved, or said more exactly, except the De
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`, and run `svelte-autofixer` on each
   Svelte file touched until it reports nothing.
-- PR 1: the `CardEditor.*.test.ts` files pass unchanged. In `pnpm sandbox`, the header, Meanings
-  and Media look and behave as before, at desktop and phone widths.
-- PR 2: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
+- PR 1: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
   nothing. After merging, the repo's Dependabot page lists `/apps/addon` under uv.
 - Before each commit, read `git status` and the diff for secrets, absolute home paths and anything
   from `data/`.
