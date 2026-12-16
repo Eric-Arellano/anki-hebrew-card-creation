@@ -73,12 +73,16 @@ add-on, give it to my partner, then to a classmate.
   - adding no restrictions on reusing it.
 
   The MIT code shipped beside it is aggregated with it, not adapted from it, so it stays MIT.
-- **kaikki.org's postprocessed Hebrew file is going away.** Its page marks it "DEPRECATED, will be
-  removed in the near future", and still doesn't name the "other sources" it merges. The raw
-  Wiktextract extract on [kaikki.org/dictionary/rawdata.html](https://kaikki.org/dictionary/rawdata.html)
-  is Wiktionary alone. It comes for all languages together, 2.9 GB gzipped, so it is streamed and
-  filtered to `lang_code` `he`, never unpacked. `packages/dictionary/src/source.ts` tracks the
-  parser's side of the move.
+- **kaikki.org's postprocessed Hebrew file is deprecated, but may never go.** Its page marks it
+  "DEPRECATED, will be removed in the near future", and still doesn't name the "other sources" it
+  merges. It was deprecated in May 2025
+  ([wiktextract#1178](https://github.com/tatuylonen/wiktextract/issues/1178)), and users there
+  keep asking to keep it. Its maintainers call the raw extract "the more complete of the
+  datasets", and the postprocessed file the same data with "irrelevant added bits", re-sorted
+  for the website, and some of it "will lose information". The raw extract, on
+  [kaikki.org/dictionary/rawdata.html](https://kaikki.org/dictionary/rawdata.html), comes for all
+  languages together, 2.9 GB gzipped, so it is streamed and filtered to `lang_code` `he`, never
+  unpacked. `packages/dictionary/src/source.ts` tracks the parser's side of a move.
 - **The index is 15 MB** (`data/hebrew.sqlite`), and 4 MB gzipped, far under AnkiWeb's limit.
 - **A spike in Anki 26.9.5 on this Mac found no blocker in either place the editor might run**,
   a browser tab or Anki's webview. Its results are under "The spike". It also found:
@@ -205,16 +209,13 @@ add-on, give it to my partner, then to a classmate.
   replace it. Once my real Anki runs the add-on from my checkout, PR 11 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
-- **The shipped index is built from the raw Wiktextract extract**, not kaikki.org's postprocessed
-  file. That file is deprecated, and what it merges in can't be credited, since kaikki.org doesn't
-  name it. The raw extract is Wiktionary alone, so the index's license file has one source to
-  credit.
-- **Releases are built on my Mac.** AnkiWeb takes an upload only through its web page, so a
-  release ends at my browser anyway, and the dictionary is already in my `data/`. A script builds
-  the `.ankiaddon`, and I upload it to GitHub Releases and AnkiWeb by hand. CI doesn't fetch the
-  dictionary.
-- *Rejected: building releases in CI, because the upload to AnkiWeb stays manual, and CI would
-  have to fetch the 2.9 GB raw extract for each release.*
+- **CI builds releases, and the index is built once per dictionary refresh.** A refresh is rare
+  and manual: a CI workflow downloads the dictionary once, builds `hebrew.sqlite`, and attaches
+  it to a GitHub Release named for the dump date. A tag then makes CI build the editor, fetch that
+  4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft, and
+  upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
+- *Rejected: downloading the raw extract for each release, because 2.9 GB a release is a poor way
+  to treat kaikki.org.*
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
   `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
@@ -326,7 +327,11 @@ add-on, give it to my partner, then to a classmate.
 
 - The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
   reads `data/hebrew.sqlite`; PR 10 bundles it.
-- Listing and reading Forvo downloads.
+- Listing and reading Forvo downloads. The listing runs off the main thread, through
+  `mw.taskman.run_in_background`, since it needs no collection, and macOS's first-read prompt
+  blocks whichever thread reads. A refused read is the listing's `unreadable` state, whose message
+  names Anki under System Settings → Privacy & Security → Files & Folders, and says the learner can
+  drop the mp3 onto the editor instead.
 
 ## PR 9: Claude in the add-on
 
@@ -343,11 +348,11 @@ add-on, give it to my partner, then to a classmate.
 
 ## PR 10: Packaging, licensing and the first AnkiWeb release
 
-- First, `pnpm build-index` reads the raw Wiktextract extract, as under Decisions.
+- The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
   deck, a license file for the index, a `manifest.json` and no `__pycache__`. The license file
-  names CC BY-SA 4.0, credits Wiktionary with a link, and gives the Wiktextract extract and its
-  dump date as the source.
+  names CC BY-SA 4.0, credits Wiktionary with a link, and gives the kaikki.org file it was built
+  from and its dump date as the source.
 - The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
 - Try the file with my partner from GitHub Releases, then list it on AnkiWeb. A release for a
@@ -413,16 +418,17 @@ In Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140), before choosing the webview:
   - An image or an mp3 dropped from the Finder arrives as a `File`, but only with the view's
     `allow_drops` set. Anki's webview discards drops by default, and `load_url` turns
     `allow_drops` off again on every load, so the editor's window sets it after each load.
-  - Anki read `~/Downloads` with no prompt, likely because my Anki already had access. A learner's
-    Mac may still ask, and a learner who clicks Don't Allow needs the editor to say what to do.
+  - With Anki's Downloads permission reset (`tccutil reset SystemPolicyDownloadsFolder
+    net.ankiweb.anki`), Anki's first read of `~/Downloads` made macOS ask. Anki froze, showing the
+    spinning wheel, while the question was up, because the read ran on the main thread. Don't Allow
+    made the read fail with `PermissionError`, `EPERM`.
 
 ## Open
 
-- **Open:** what macOS does the first time an Anki without access reads `~/Downloads`. A learner
-  who clicks Don't Allow can still drop the mp3 onto the editor, and the Forvo listing already has
-  an `unreadable` state, whose message would name Anki rather than the terminal. Still to learn:
-  whether macOS asks at all, and whether Anki freezes while it asks. If it freezes, PR 8 lists
-  Downloads off the main thread, which needs no collection.
+- **Open:** which source the index is built from. The raw extract and the postprocessed file are
+  to be compared on the same dump: the entries each has, and the index each builds. If the raw
+  extract loses nothing the index uses, it wins, since it has one source to credit and isn't
+  deprecated.
 - **Open:** Windows and Linux. The add-on is Python and Qt, so it should run on both, but I can
   only test on a Mac, and a classmate may well have Windows. What to check there:
   - where Downloads is, asked of Qt (`QStandardPaths`) rather than assumed to be `~/Downloads`;
