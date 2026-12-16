@@ -25,7 +25,6 @@ import {
 } from '@anki-hebrew/card/draft.ts';
 import { examplesWithoutWord } from '@anki-hebrew/card/checks/examples.ts';
 import { examplesToAnkiFieldHtml } from '@anki-hebrew/card/examples.ts';
-import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
 import { draftFromNote, type NoteDraft } from '@anki-hebrew/card/from-note.ts';
 import { wordUsage } from '@anki-hebrew/card/parts-of-speech/forms.ts';
 import { attachmentsToStore, noteFields } from '@anki-hebrew/card/to-note.ts';
@@ -50,20 +49,14 @@ import { GROUP_HELP } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
-import ClaudeStatus from './ClaudeStatus.svelte';
-import ConnectionStatus from './ConnectionStatus.svelte';
 import FieldGroup from './fields/FieldGroup.svelte';
 import SuggestButton from './fields/SuggestButton.svelte';
 import GrammarInputs from './grammar/GrammarInputs.svelte';
-import AudioInputs from './media/AudioInputs.svelte';
-import ImagesInput from './media/ImagesInput.svelte';
-import ClaudeVerbMeanings from './meanings/ClaudeVerbMeanings.svelte';
-import MeaningsInput from './meanings/MeaningsInput.svelte';
-import PrepositionHelp from './meanings/PrepositionHelp.svelte';
+import Header from './header/Header.svelte';
+import MediaSection from './media/MediaSection.svelte';
+import MeaningsSection from './meanings/MeaningsSection.svelte';
 import PartOfSpeechInput from './PartOfSpeechInput.svelte';
 import SaveBar from './save/SaveBar.svelte';
-import ChangedFrom from './ui/ChangedFrom.svelte';
-import Checkbox from './ui/Checkbox.svelte';
 import LinkChip from './ui/LinkChip.svelte';
 import Section from './ui/Section.svelte';
 import TextInput from './ui/TextInput.svelte';
@@ -259,18 +252,7 @@ onMount(checkAnki);
 
 <!-- No bottom padding, so the sticky save bar comes to rest on the window's edge. -->
 <main class="mx-auto max-w-240 space-y-6 px-4 pt-4">
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <div class="flex flex-wrap items-center gap-4">
-      {#if editedWord === undefined}
-        <h1>New word</h1>
-      {:else}
-        <h1>Editing <bdi lang="he">{editedWord}</bdi></h1>
-        <button type="button" onclick={onnextcard}>Start a new word</button>
-      {/if}
-    </div>
-    <ClaudeStatus access={claude} />
-    <ConnectionStatus status={ankiStatus} problem={ankiProblem} onrecheck={checkAnki} />
-  </header>
+  <Header {editedWord} {claude} {ankiStatus} {ankiProblem} onrecheck={checkAnki} {onnextcard} />
 
   <!-- The word comes first, because it is all the lookups need, and picking a dictionary entry
        chooses the part of speech, which decides what the meanings and grammar below ask for. -->
@@ -314,30 +296,22 @@ onMount(checkAnki);
     />
   </Section>
 
-  <Section title="Meanings">
-    {#if prepositions !== undefined}
-      <PrepositionHelp suggested={prepositions.suggested} />
-    {/if}
-    <MeaningsInput
-      bind:meanings={draft.inputs.meanings}
-      held={marked?.inputs.meanings}
-      {prepositions}
-    />
-    {#if prepositions !== undefined && claudeReady}
-      <ClaudeVerbMeanings
-        request={verbMeaningsRequest(
+  <MeaningsSection
+    bind:meanings={draft.inputs.meanings}
+    held={marked?.inputs.meanings}
+    {prepositions}
+    verbMeanings={prepositions !== undefined && claudeReady
+      ? verbMeaningsRequest(
           {
             word: draft.inputs.word,
             pointed: draft.inputs.wordPointed,
             meanings: draft.inputs.meanings,
           },
           picked?.candidate,
-        )}
-        onuse={(used) => (draft.inputs.meanings = used)}
-        {onclaudeoff}
-      />
-    {/if}
-  </Section>
+        )
+      : undefined}
+    {onclaudeoff}
+  />
 
   <Section title="Grammar">
     {#snippet actions()}
@@ -361,53 +335,15 @@ onMount(checkAnki);
     {/if}
   </Section>
 
-  <Section title="Media">
-    <div class="space-y-2">
-      <ChangedFrom
-        label="Images"
-        change={attachmentsChange(marked?.media.images, draft.media.images, 'image')}
-        quoted={false}
-        onrestore={() => (draft.media.images = [...baseline.media.images])}
-      >
-        <ImagesInput
-          label="Images"
-          required={draft.media.images.length === 0 && !draft.media.noImage}
-          bind:images={draft.media.images}
-        >
-          <!-- A card usually has one image per meaning, so each meaning gets its own search. -->
-          {#snippet links()}
-            {#each meanings.length === 0 ? [''] : meanings as meaning, index (index)}
-              <LinkChip
-                label={meaning || LINKS['images-en'].label}
-                url={buildLinkUrl(LINKS['images-en'], meaning)}
-                blankInput="meaning"
-              />
-            {/each}
-            <LinkChip
-              label={draft.inputs.word.trim() || LINKS['images-he'].label}
-              url={buildLinkUrl(LINKS['images-he'], draft.inputs.word)}
-              blankInput={INPUT_NAMES.word}
-              lang="he"
-            />
-          {/snippet}
-          <!-- The human's say that this word has no image worth finding. -->
-          {#if draft.media.images.length === 0}
-            <span class="ml-auto text-sm text-neutral-400">
-              <Checkbox label="No image for this word" bind:checked={draft.media.noImage} />
-            </span>
-          {/if}
-        </ImagesInput>
-      </ChangedFrom>
-      <AudioInputs
-        bind:audio={draft.media.audio}
-        held={marked?.media.audio}
-        word={{ unpointed: draft.inputs.word, pointed: draft.inputs.wordPointed }}
-        verbPast={withVerbPast
-          ? { unpointed: draft.inputs.verb.unpointedPast, pointed: draft.inputs.verb.past }
-          : undefined}
-      />
-    </div>
-  </Section>
+  <MediaSection
+    bind:media={draft.media}
+    held={marked?.media}
+    {meanings}
+    word={{ unpointed: draft.inputs.word, pointed: draft.inputs.wordPointed }}
+    verbPast={withVerbPast
+      ? { unpointed: draft.inputs.verb.unpointedPast, pointed: draft.inputs.verb.past }
+      : undefined}
+  />
 
   {#snippet fieldGroup(fields: readonly FieldKey[], partOfSpeech: PartOfSpeech)}
     <FieldGroup
