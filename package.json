@@ -10,20 +10,20 @@
     "pnpm": ">=12.29.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @anki-hebrew/editor dev",
-    "sandbox": "pnpm --filter @anki-hebrew/editor sandbox",
-    "build": "pnpm --filter @anki-hebrew/editor build",
-    "start": "pnpm --filter @anki-hebrew/editor start",
-    "build-index": "pnpm --filter @anki-hebrew/dictionary build-index",
-    "launch-agent": "pnpm --filter @anki-hebrew/editor launch-agent",
-    "eval": "pnpm --filter @anki-hebrew/editor eval",
-    "self-update": "pnpm --filter @anki-hebrew/editor self-update",
+    "dev": "pnpm --filter @anki-hebrew/editor run dev",
+    "sandbox": "pnpm --filter @anki-hebrew/editor run sandbox",
+    "build": "pnpm --filter @anki-hebrew/editor run build",
+    "start": "pnpm --filter @anki-hebrew/editor run start",
+    "build-index": "pnpm --filter @anki-hebrew/dictionary run build-index",
+    "launch-agent": "pnpm --filter @anki-hebrew/editor run launch-agent",
+    "eval": "pnpm --filter @anki-hebrew/editor run eval",
+    "self-update": "pnpm --filter @anki-hebrew/editor run self-update",
     "check": "pnpm --recursive check",
     "lint": "biome ci --error-on-warnings .",
     "format": "biome check --write .",
     "test": "pnpm --recursive test",
-    "test:screenshots": "pnpm --filter @anki-hebrew/editor test:screenshots",
-    "screenshots:update": "pnpm --filter @anki-hebrew/editor screenshots:update"
+    "test:screenshots": "pnpm --filter @anki-hebrew/editor run test:screenshots",
+    "screenshots:update": "pnpm --filter @anki-hebrew/editor run screenshots:update"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:"
