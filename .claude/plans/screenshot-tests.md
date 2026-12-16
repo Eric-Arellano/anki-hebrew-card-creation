@@ -11,8 +11,9 @@ Images committed beside the specs make a visual change part of the diff, give an
 to check its design work against, and fail CI when an image wasn't regenerated. The gate is in
 place: `pnpm test:screenshots` runs the specs in `apps/editor/e2e/` against the sandbox Anki
 (`apps/addon/src/hebrew_editor/sandbox/`), and CI's Screenshots job runs it on every PR. It covers
-every state of the editor the sandbox reaches, a spec per section, with Claude on and off. What is
-left is the cards Anki renders and the showcase.
+every state of the editor the sandbox reaches, a spec per section, with Claude on and off, and
+each card of the starter deck's samples and of אמא as Anki renders it. What is left is the
+showcase.
 
 ## Decisions
 
@@ -72,23 +73,27 @@ left is the cards Anki renders and the showcase.
 - *Rejected: `--opt max` over the whole folder at teardown, as foodservice-insights does, because
   on these images `max` took three times as long as `--opt 4` to save nothing more.*
 - *Rejected: Git LFS, for its bandwidth quotas and the setup it adds to every CI checkout.*
+- **Cards are rendered by Anki, then finished as its reviewer finishes them.** The sandbox's
+  `/sandbox/card` (`apps/addon/src/hebrew_editor/sandbox/cards.py`) takes a card's text from
+  Anki's renderer, then fills in what only the reviewer adds: the type-answer box, the comparison
+  from Anki's `compare_answer`, and the play buttons. A template or Styling change in the starter
+  deck changes the images. Cards are shot in light mode, at mobile width alone.
+  *Rejected: desktop width for cards, because the Styling has no breakpoint, so a wide card is
+  the narrow one with more room.*
+  *Rejected: leaving the type-answer box and play buttons out, because the Production card's
+  comparison and the Listening card are what a template change most often breaks.*
+- **The starter deck's samples hold no recording**, so their cards show no play button and Anki
+  makes them no Listening card. אמא, from the `two-examples` scenario, stands in for both, and
+  its Production back compares a typed slip in agreement.
 - **`pnpm test` stays vitest.** `pnpm test:screenshots` needs Docker and the sandbox, so it is
   its own script, and `pnpm screenshots:update` rewrites only the images that changed.
 
-## PR 1: Cards, rendered by Anki
-
-- The sandbox renders each card type of the sample notes with Anki's own renderer, the card's
-  question and answer with the note type's CSS, and a spec captures the front and back at both
-  widths, since cards are studied on a phone. That replaces the imitation in `refresh-showcase`'s
-  `render-cards.mjs`, and a template change in the starter deck changes the images.
-- **Open:** the comparison for `{{type:Answer}}` and the play buttons come from Anki's reviewer,
-  not its renderer. Either the sandbox fills them in as the reviewer does, or the shots leave them
-  out.
-
-## PR 2: The showcase from the sandbox
+## PR 1: The showcase from the sandbox
 
 - `refresh-showcase` takes its editor and card images in the sandbox, so it no longer needs a
-  notes export, a GUI profile or my Anki quit. Its Claude shots replay recorded replies; recording
+  notes export, a GUI profile or my Anki quit. Its card images come from `/sandbox/card`, which
+  retires the imitation in `render-cards.mjs`. They need ספר and עיר, which the sandbox doesn't
+  hold yet, and the showcase's front-and-back pairing. Its Claude shots replay recorded replies; recording
   them for the showcase's words costs one call each, asked for first.
 - The showcase's images stay in `.github/about/`, apart from the gate's. They are crops chosen to
   explain, not to guard.

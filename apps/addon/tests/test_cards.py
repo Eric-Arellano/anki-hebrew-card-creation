@@ -1,0 +1,76 @@
+import pytest
+from anki.collection import Collection
+from anki.notes import NoteId
+
+from hebrew_editor.sandbox.cards import PLAY_BUTTON, card_page
+from hebrew_editor.sandbox.server import load_scenario
+
+# The starter deck's כלב, whose Answer is כלב טוב.
+KELEV_ID = NoteId(1751686072898)
+
+
+def test_card_page_styles_the_card_as_the_reviewer_does(collection: Collection) -> None:
+    page = card_page(collection, "כלב", "Reading", "front")
+
+    assert '<body class="card card1">' in page
+    assert '<div class="he hw" dir="rtl" lang="he">כלב</div>' in page
+    note_type = collection.models.by_name("Hebrew")
+    assert note_type is not None
+    assert note_type["css"] in page
+
+
+def test_card_page_gives_the_front_a_box_to_type_into(collection: Collection) -> None:
+    page = card_page(collection, "כלב", "Production", "front")
+
+    assert "<input type=text id=typeans style=\"font-family: 'Arial'; font-size: 20px;\">" in page
+    assert "[[type:" not in page
+
+
+def test_card_page_compares_what_was_typed_on_the_back(collection: Collection) -> None:
+    page = card_page(collection, "כלב", "Production", "back", typed="כלב טובה")
+
+    assert (
+        "<code id=typeans><span class=typeGood>כלב טוב</span><span class=typeBad>ה</span><br>"
+        "<span id=typearrow>&darr;</span><br><span class=typeGood>כלב טוב</span></code>"
+    ) in page
+
+
+def test_card_page_drops_the_box_when_the_answer_is_empty(collection: Collection) -> None:
+    note = collection.get_note(KELEV_ID)
+    note["Answer"] = ""
+    collection.update_note(note)
+
+    assert "id=typeans" not in card_page(collection, "כלב", "Production", "front")
+
+
+def test_card_page_turns_a_recording_into_a_play_button(collection: Collection) -> None:
+    load_scenario(collection, "two-examples")
+
+    page = card_page(collection, "אמא", "Listening", "front")
+
+    assert PLAY_BUTTON in page
+    assert "[anki:play" not in page
+
+
+def test_card_page_points_pictures_at_the_media_route(collection: Collection) -> None:
+    load_scenario(collection, "two-examples")
+
+    page = card_page(collection, "אמא", "Production", "front")
+
+    assert '<base href="/sandbox/media/">' in page
+    assert 'src="paste-73a276540e531d93cb30fa37ffb987806073d30a.jpg"' in page
+
+
+def test_card_page_refuses_a_card_anki_never_made(collection: Collection) -> None:
+    with pytest.raises(ValueError, match="כלב has no Listening card"):
+        card_page(collection, "כלב", "Listening", "front")
+
+
+def test_card_page_refuses_a_word_that_is_not_one_note(collection: Collection) -> None:
+    load_scenario(collection, "two-examples")
+    note = collection.get_note(KELEV_ID)
+    note["Word"] = "אמא"
+    collection.update_note(note)
+
+    with pytest.raises(ValueError, match="the collection has 2 notes of אמא, not one"):
+        card_page(collection, "אמא", "Reading", "front")
