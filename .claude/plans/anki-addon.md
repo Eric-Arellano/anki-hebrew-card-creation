@@ -41,7 +41,27 @@ add-on, give it to my partner, then to a classmate.
   no `__pycache__`) at [ankiweb.net/shared/addons](https://ankiweb.net/shared/addons). An update
   deletes the add-on's folder and keeps only its config and `user_files/`
   ([docs](https://docs.ankiweb.net/addons/addon-folders.md)). A `.ankiaddon` from anywhere else,
-  such as GitHub Releases, installs by double-clicking it, but it has no listing to update from.
+  such as GitHub Releases, installs by double-clicking it if it holds a `manifest.json` with
+  `package` and `name` ([docs](https://docs.ankiweb.net/addons/sharing)), but it has no listing to
+  update from.
+- **AnkiWeb's rules for add-ons** ([terms](https://ankiweb.net/account/terms), read 2026-12-15):
+  - An add-on must be licensed under AGPL3 or a compatible license, or it is taken to be AGPL3.
+    MIT is compatible. The terms give Anki's AGPL as the reason ("as add-ons extend the computer
+    version"), so they cover the code, and the CC BY-SA index rides beside it as an aggregate.
+  - Uploads go through the web page only. The terms permit no third-party API access, and Anki's
+    staff have told authors that scripting the private upload endpoint breaks them.
+  - An upload is limited to about 150 MB, compressed
+    ([dae, 2024](https://forums.ankiweb.net/t/how-to-upload-big-addons-to-ankiweb/53471)).
+  - A new AnkiWeb account waits an unpublished time before it may upload an add-on
+    ([2025](https://forums.ankiweb.net/t/can-i-skip-the-add-on-new-account-waitlist/67912)), so
+    the first upload is worth trying well before a release is due.
+- **How an update reaches a learner** (`aqt/main.py`'s `maybe_check_for_addon_updates` and
+  `aqt/addons.py`, in Anki 26.9.5). When a profile loads, Anki asks AnkiWeb for updates if a day
+  has passed since it last asked or Anki itself was updated. It lists the updates in a dialog for
+  the learner to accept, and asks them to restart Anki to finish. A learner can turn the check off
+  in Preferences, or untick one add-on in that dialog, which Anki remembers. So an update usually
+  arrives the first time a learner opens Anki a day after it is uploaded, and takes effect after
+  the next restart.
 - **The dictionary's license.** Wiktionary's text is dual-licensed under CC BY-SA 4.0 and GFDL
   ([Wiktionary:Copyrights](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)). kaikki.org
   states no license of its own. For academic use it asks for a citation of Ylonen's Wiktextract
@@ -53,7 +73,13 @@ add-on, give it to my partner, then to a classmate.
   - adding no restrictions on reusing it.
 
   The MIT code shipped beside it is aggregated with it, not adapted from it, so it stays MIT.
-- **The index is 18 MB** (`data/hebrew.sqlite`), before zipping.
+- **kaikki.org's postprocessed Hebrew file is going away.** Its page marks it "DEPRECATED, will be
+  removed in the near future", and still doesn't name the "other sources" it merges. The raw
+  Wiktextract extract on [kaikki.org/dictionary/rawdata.html](https://kaikki.org/dictionary/rawdata.html)
+  is Wiktionary alone. It comes for all languages together, 2.9 GB gzipped, so it is streamed and
+  filtered to `lang_code` `he`, never unpacked. `packages/dictionary/src/source.ts` tracks the
+  parser's side of the move.
+- **The index is 15 MB** (`data/hebrew.sqlite`), and 4 MB gzipped, far under AnkiWeb's limit.
 - **A spike in Anki 26.9.5 on this Mac found no blocker in either place the editor might run**,
   a browser tab or Anki's webview. Its results are under "The spike". It also found:
   - Anki's Python ships `sqlite3`, so the add-on can query the index.
@@ -179,6 +205,16 @@ add-on, give it to my partner, then to a classmate.
   replace it. Once my real Anki runs the add-on from my checkout, PR 11 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
+- **The shipped index is built from the raw Wiktextract extract**, not kaikki.org's postprocessed
+  file. That file is deprecated, and what it merges in can't be credited, since kaikki.org doesn't
+  name it. The raw extract is Wiktionary alone, so the index's license file has one source to
+  credit.
+- **Releases are built on my Mac.** AnkiWeb takes an upload only through its web page, so a
+  release ends at my browser anyway, and the dictionary is already in my `data/`. A script builds
+  the `.ankiaddon`, and I upload it to GitHub Releases and AnkiWeb by hand. CI doesn't fetch the
+  dictionary.
+- *Rejected: building releases in CI, because the upload to AnkiWeb stays manual, and CI would
+  have to fetch the 2.9 GB raw extract for each release.*
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
   `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
@@ -297,14 +333,23 @@ add-on, give it to my partner, then to a classmate.
 - The Claude pass-through, which adds the key from `user_files/claude-key`.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
+- A spent prepaid balance as a `ClaudeAccess` variant too, like a reached spend limit. It is a 400
+  `invalid_request_error` whose message starts "Your credit balance is too low to access the
+  Anthropic API". A real body, request id included, is in the error log of
+  [anthropics/claude-code#114296](https://github.com/anthropics/claude-code/issues/114296), from
+  2026-12-05, to copy as a fixture. The same message has also come back for a funded key sent
+  certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
+  test should pin the headers this app sends.
 
 ## PR 10: Packaging, licensing and the first AnkiWeb release
 
+- First, `pnpm build-index` reads the raw Wiktextract extract, as under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
-  deck, a license file for the index and no `__pycache__`. The license file names CC BY-SA 4.0,
-  credits Wiktionary with a link, and gives the kaikki.org extract and its dump date as the source.
+  deck, a license file for the index, a `manifest.json` and no `__pycache__`. The license file
+  names CC BY-SA 4.0, credits Wiktionary with a link, and gives the Wiktextract extract and its
+  dump date as the source.
+- The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
-- Settle the kaikki.org and AnkiWeb questions under Open before uploading.
 - Try the file with my partner from GitHub Releases, then list it on AnkiWeb. A release for a
   classmate waits for "Set up Anki for me" in `anki-setup-and-template-sync.md` and the guide in
   `learner-onboarding.md`.
@@ -373,19 +418,15 @@ In Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140), before choosing the webview:
 
 ## Open
 
-- **Open:** a captured body for a spent prepaid balance, from an organization with no credit,
-  which would let the editor recognize it too. Until then it shows Anthropic's own message, and
-  Claude stays on (`packages/claude/src/client.ts`).
-- **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
-  reports disagree.
-- **Open:** what macOS does the first time an Anki without access reads `~/Downloads`, on a
-  fresh macOS user account.
-- **Open:** AnkiWeb's terms of service and size limit for add-ons. The terms page renders with
-  JavaScript and couldn't be read.
-- **Open:** kaikki.org's postprocessed file says it merges "additional data from other sources",
-  without naming them. Either find out what they are, or build the index from the raw Wiktextract
-  data.
-- **Open:** where releases are built. Under today's rules CI can't fetch the dictionary, so
-  releases may have to be built on my Mac.
-- **Open:** Windows and Linux. The add-on should run on both if it is pure Python, but I can only
-  test on a Mac. A classmate may well have Windows.
+- **Open:** what macOS does the first time an Anki without access reads `~/Downloads`. A learner
+  who clicks Don't Allow can still drop the mp3 onto the editor, and the Forvo listing already has
+  an `unreadable` state, whose message would name Anki rather than the terminal. Still to learn:
+  whether macOS asks at all, and whether Anki freezes while it asks. If it freezes, PR 8 lists
+  Downloads off the main thread, which needs no collection.
+- **Open:** Windows and Linux. The add-on is Python and Qt, so it should run on both, but I can
+  only test on a Mac, and a classmate may well have Windows. What to check there:
+  - where Downloads is, asked of Qt (`QStandardPaths`) rather than assumed to be `~/Downloads`;
+  - whether Anki's webview lists a Hebrew voice;
+  - Ctrl in place of ⌘ for the window's shortcuts;
+  - that `0600` on `user_files/claude-key` means nothing on Windows, where the user's own folder is
+    what keeps other accounts out.
