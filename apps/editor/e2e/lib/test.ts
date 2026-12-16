@@ -54,7 +54,7 @@ export const test = base.extend<
 
   sandboxEditor: [
     async ({ sandbox }, use) => {
-      const editor = await startEditor(sandbox.url, sandbox.forvoDownloads);
+      const editor = await startEditor(sandbox.url, sandbox.forvoDownloads, 'on');
       try {
         await use(editor);
       } finally {
@@ -89,7 +89,7 @@ export const test = base.extend<
 async function startEditor(
   sandboxUrl: string,
   forvoDownloads: string,
-  claude: Claude = 'on',
+  claude: Claude,
 ): Promise<Editor> {
   const child = spawn(process.execPath, [fromSetup('SCREENSHOTS_EDITOR')], {
     env: {

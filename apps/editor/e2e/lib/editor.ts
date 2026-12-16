@@ -23,7 +23,7 @@ export async function openEditor(page: Page): Promise<void> {
 /** Types `word` into a new card, once the deck has been searched for it. */
 export async function typeWord(page: Page, word: string): Promise<void> {
   await openEditor(page);
-  await page.getByLabel('word, without niqqud').fill(word);
+  await page.getByLabel('Hebrew word, without niqqud', { exact: true }).fill(word);
   await expectDeckSearched(page);
   await expectLookedUp(page);
 }
