@@ -1,0 +1,103 @@
+import { expect, type Page } from '@playwright/test';
+import {
+  attachImages,
+  choosePartOfSpeech,
+  openNote,
+  pickEntry,
+  section,
+  typeMeaning,
+  typeWord,
+} from './lib/editor.ts';
+import { expectScreenshots } from './lib/screenshots.ts';
+import { test } from './lib/test.ts';
+
+test('suggest-waits-for-a-meaning', async ({ page }) => {
+  await typeWord(page, 'ספר');
+  await pickEntry(page, 'book');
+  await expect(hints(page).getByText('Type the word and a meaning first.')).toBeVisible();
+  await expectScreenshots(hints(page), 'suggest-waits-for-a-meaning');
+});
+
+test('example-help', async ({ page }) => {
+  await startSefer(page);
+  await hints(page).getByText('For example').first().click();
+  await expectScreenshots(hints(page), 'example-help');
+});
+
+test('example-without-the-word', async ({ page }) => {
+  await startSefer(page);
+  await hints(page).getByLabel('Example 1 in Hebrew').fill('קראתי משהו טוב');
+  await hints(page).getByLabel('Example 1 in English').fill('I read something good');
+  await expect(hints(page).getByText("This example doesn't use any form of")).toBeVisible();
+  await expectScreenshots(hints(page), 'example-without-the-word');
+});
+
+test('changes-to-a-note', async ({ page }) => {
+  // The starter deck holds גדול, with a hint and examples.
+  await openNote(page, 'גדול');
+  await hints(page).getByLabel('Hint for remembering the Hebrew').fill('big in size');
+  await hints(page).getByRole('button', { name: 'Remove example 1' }).click();
+  await expect(hints(page).getByText('Removed:').first()).toBeVisible();
+  await expectScreenshots(hints(page), 'changes-to-a-note');
+});
+
+test('variant-images-without-an-answer', async ({ page }) => {
+  await startSefer(page);
+  await attachImages(page, 'Images for Variant 1: English prompt', 'cat2-1024x676.jpg');
+  await expect(page.getByText('No card shows these images until')).toBeVisible();
+  await expectScreenshots(section(page, 'Unusual variants'), 'variant-images-without-an-answer');
+});
+
+test.describe('with Claude off', () => {
+  test.use({ claude: 'off' });
+
+  test('without-claude', async ({ page }) => {
+    await startSefer(page);
+    await expectScreenshots(hints(page), 'without-claude');
+  });
+});
+
+test.describe('with Claude suggesting for סֵפֶר', () => {
+  test.use({ anki: { scenario: 'claude-suggest-sefer' } });
+
+  test('suggested', async ({ page }) => {
+    await startSefer(page);
+    await hints(page).getByRole('button', { name: 'Suggest with Claude' }).click();
+    await expect(hints(page).getByText('Suggested').first()).toBeVisible();
+    await expectScreenshots(hints(page), 'suggested');
+  });
+});
+
+test.describe('with מכונית and אוטו, two words for “car”', () => {
+  test.use({ anki: { scenario: 'same-meaning' } });
+
+  test('same-meaning-without-a-hint', async ({ page }) => {
+    await startCar(page);
+    await expectScreenshots(hints(page), 'same-meaning-without-a-hint');
+  });
+
+  test('same-meaning-with-a-hint', async ({ page }) => {
+    await startCar(page);
+    await hints(page).getByLabel('Hint for remembering the Hebrew').fill('the formal word');
+    await expect(hints(page).getByText('Make sure your hint tells it apart from:')).toBeVisible();
+    await expectScreenshots(hints(page), 'same-meaning-with-a-hint');
+  });
+});
+
+// As the recorded suggestions for סֵפֶר were asked for.
+async function startSefer(page: Page) {
+  await typeWord(page, 'ספר');
+  await pickEntry(page, 'book');
+  await typeMeaning(page, 'book');
+}
+
+async function startCar(page: Page) {
+  await typeWord(page, 'רכב');
+  await choosePartOfSpeech(page, 'Noun');
+  await typeMeaning(page, 'car');
+  await expect(hints(page).getByText('Your deck has other words for this English')).toBeVisible();
+}
+
+function hints(page: Page) {
+  return section(page, 'Hints and examples');
+}

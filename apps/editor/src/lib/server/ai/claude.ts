@@ -9,15 +9,19 @@ import {
   type ClaudeAccess,
   type ClaudeMessages,
 } from '@anki-hebrew/claude/client.ts';
-import { ANTHROPIC_API_KEY, SANDBOX_URL } from '$app/env/private';
+import { ANTHROPIC_API_KEY, SANDBOX_CLAUDE, SANDBOX_URL } from '$app/env/private';
 
 // Under the sandbox, Claude's requests go to the sandbox, which replays recorded replies. The real
 // key is never read there, so nothing done in the sandbox can bill it, even with the key in `.env`.
 // The placeholder must stay a string: the SDK reads `ANTHROPIC_API_KEY` itself when given no key.
+// `SANDBOX_CLAUDE=off` leaves the key out instead, as most learners run the editor.
 const CLAUDE =
   SANDBOX_URL === undefined
     ? { apiKey: ANTHROPIC_API_KEY, baseURL: undefined }
-    : { apiKey: 'sandbox-placeholder-key', baseURL: SANDBOX_URL };
+    : {
+        apiKey: SANDBOX_CLAUDE === 'off' ? undefined : 'sandbox-placeholder-key',
+        baseURL: SANDBOX_URL,
+      };
 
 export function claudeAccess(): ClaudeAccess {
   return accessWith(CLAUDE.apiKey);

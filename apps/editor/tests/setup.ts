@@ -6,6 +6,7 @@ vi.mock('$app/env/private', () => ({
   FORVO_DOWNLOADS: '/nonexistent/forvo-downloads',
   DICTIONARY_DIR: '/nonexistent/dictionary',
   SANDBOX_URL: undefined,
+  SANDBOX_CLAUDE: 'on',
 }));
 
 // No test reaches the network. A test that needs `fetch` stubs its own over this one, and
