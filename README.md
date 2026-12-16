@@ -104,6 +104,9 @@ The first run pulls Playwright's browser image, a couple of gigabytes, and leave
 running for the next. Writing an image needs [oxipng](https://github.com/oxipng/oxipng) too, which
 compresses it (`brew install oxipng`).
 
+`pnpm showcase` rewrites the pictures in `.github/about/` that ABOUT.md shows, from the same
+sandbox. Nothing compares them, so run it when they would mislead.
+
 ### Keep it running (macOS)
 
 To have the built app start at login and come back if it crashes, without a terminal open, install

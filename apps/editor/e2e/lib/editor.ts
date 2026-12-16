@@ -94,3 +94,23 @@ export async function attachImages(page: Page, label: string, ...filenames: stri
     await expect(image).toHaveJSProperty('complete', true);
   }
 }
+
+// The fixture's כלב, with the faults the recorded check found planted in it, as they were when it
+// was recorded. Claude's findings show only for a field that holds text. The fixture predates the
+// part of speech, which a check needs.
+export async function plantKelevFaults(page: Page): Promise<void> {
+  await openNoteFromDeck(page, 'כלב');
+  await choosePartOfSpeech(page, 'Noun');
+  await page.getByLabel('Hint for remembering the Hebrew').fill('a כלב, the animal that barks');
+  await page.getByLabel('Example 1 in Hebrew').fill('הכלב שלי גדולה ונחמדה.');
+  await page.getByLabel('Example 1 in English').fill('My dog is big and nice.');
+  await page.getByRole('textbox', { name: 'Notes', exact: true }).fill('כלב is feminine.');
+}
+
+// Asked as the recorded reply was: לִשְׁמֹר, with the line “to keep, guard”.
+export async function typeLishmor(page: Page): Promise<void> {
+  await typeWordIntoNewCard(page, 'לשמור');
+  await choosePartOfSpeech(page, 'Verb');
+  await page.getByLabel('Infinitive, with niqqud').fill('לִשְׁמֹר');
+  await typeEnglishMeaning(page, 'to keep, guard');
+}

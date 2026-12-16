@@ -29,20 +29,20 @@ iPhone, download the Enhanced Carmit voice in Accessibility settings for a more 
 **Reading**: the Hebrew as you'd meet it in a book or on a sign, without niqqud. You recall what
 it means.
 
-![A Reading card. The front shows כלב alone. The back adds "dog", a photo of a dog, the pointed
-כֶּלֶב and כלב טוב in blue for masculine, its other forms, and a play button for the recording.](.github/about/card-reading.png)
+![A Reading card. The front shows כלב alone. The back adds "dog", a photo of a dog, כֶּלֶב טוֹב
+with niqqud in blue for masculine, its other forms, and a play button that reads it aloud.](.github/about/card-reading.png)
 
 **Production**: the English, and you type the Hebrew. Anki marks what you typed against the
 answer.
 
 ![A Production card for כלב. The front shows "dog", a photo and the prompt "type the noun + the
 form of טוב that agrees with it" over a text box. The back shows כלב טוב typed correctly, then
-כֶּלֶב in blue, its other forms and a play button.](.github/about/card-production-noun.png)
+כֶּלֶב טוֹב in blue, its other forms and a play button.](.github/about/card-production-noun.png)
 
 **Listening**: only the word, read aloud. You recall what it means.
 
 ![A Listening card for גדול. The front is a play button alone. The back shows its two meanings,
-two pictures, the pointed גָּדוֹל, its forms, root and two example sentences.](.github/about/card-listening.png)
+the pointed גָּדוֹל, its forms, root and two example sentences.](.github/about/card-listening.png)
 
 **Unusual variants**: your own cards for forms that don't follow the rules, such as an irregular plural.
 
@@ -60,9 +60,9 @@ Everyday Hebrew is printed without niqqud, the vowel points, so the Reading card
 However, without niqqud, one spelling can be many words. ספר is a book (סֵפֶר), a barber (סַפָּר),
 "he counted" (סָפַר), a border (סְפָר) and more:
 
-![The editor after typing ספר, asking "Start from Wiktionary: which word is it?" with eleven
-choices, among them סֵפֶר, book; סַפָּר, barber; סָפַר, to count; סְפָר, border; and סוֹפֵר,
-writer.](.github/about/editor-lookup.png)
+![The editor after typing ספר, asking "Which ספר do you mean? Pick one to start from
+Wiktionary." with four choices: סֵפֶר, book; סַפָּר, barber; סָפַר, to count; and סְפָר,
+border.](.github/about/editor-lookup.png)
 
 So when the bare letters could be more than one word, the Reading card's front adds a short Hebrew
 phrase that settles it, without translating: קראתי ספר, "I read a ___", can only be a book.
@@ -100,8 +100,8 @@ niqqud, the present and future, pa'al and the root, and four example sentences.]
 
 The editor fills a verb's forms, binyan and root from Wiktionary:
 
-![The grammar section for לעזוב, filled in: לַעֲזֹב, its past עָזַב with and without niqqud, its
-present and future, the binyan pa'al and the root ע־ז־ב.](.github/about/editor-verb-grammar.png)
+![The grammar section for חיכה, "to wait", filled in: the infinitive לְחַכּוֹת, its past חִכָּה
+with and without niqqud, its present and future, the binyan pi'el and the root ח־כ־ה.](.github/about/editor-verb-grammar.png)
 
 ### Words with the same meaning
 
@@ -109,10 +109,9 @@ When two of your words share an English meaning, a Production card could take ei
 the card carries a hint that tells them apart, without giving the word away. The editor notices
 the overlap for you and names the other word.
 
-![The editor's hints section for the verb לעזוב. The recall hint reads "to leave a place, job or
-person behind (or let go of something), not just to go out or to leave an object somewhere", and
-below it: "Make sure your hint tells it apart from: לָלֶכֶת also means depart, and has no hint
-yet."](.github/about/editor-same-meaning-hint.png)
+![The editor's hints section for רכב, a new word meaning "car". The recall hint reads "the
+formal word", and below it: "Make sure your hint tells it apart from:" מְכוֹנִית and אוֹטוֹ, which
+also mean "car" and have no hint yet.](.github/about/editor-same-meaning-hint.png)
 
 ## The editor
 
@@ -140,7 +139,7 @@ To use a person's voice instead of the computer's, download a recording from
 [Forvo](https://forvo.com/) and come back to the tab, and the editor attaches it. Downloading from
 Forvo needs a paid account; any MP3 works too.
 
-![The media section: a pasted picture of two people walking, and two recordings attached from
+![The media section: a picture of two people walking, and two recordings attached from
 Downloads, pronunciation_he_ללכת.mp3 and, as the past, pronunciation_he_הלך.mp3.](.github/about/editor-media.png)
 
 **Editing a note already in Anki**, with each change marked and a list of what will change
@@ -157,21 +156,21 @@ offers the following, each for about a cent and only when you click:
 
 - **A verb's meanings, each with its preposition** and an example, for you to check before using.
 
-  ![Claude's suggested meanings for לעזוב: "to leave, abandon, quit" and "to let go of, leave
-  alone", each with the preposition אֶת and a Hebrew example, with Use these and Dismiss
-  buttons.](.github/about/editor-verb-meanings.png)
+  ![Claude's meanings for לשמור, split from the line "to keep, guard": "to keep" with the
+  preposition אֶת and "to guard, look after" with עַל, each with a Hebrew example, and Use these and
+  Dismiss buttons.](.github/about/editor-verb-meanings.png)
 
 - **Hints and example sentences**, drafted where they're blank.
 - **A check before each save**, which you can save past.
 
-  ![The save bar after a check: "Claude found these. Fix what you agree with: Examples: The
-  English says she found her job, but עזבה את העבודה means she left her job. Try: היא עזבה את
-  העבודה. — She left her job."](.github/about/editor-claude-check.png)
+  ![The save bar after a check of כלב: "Claude found these. Fix what you agree with:" The recall
+  hint gives away the answer, the example's adjectives are feminine though כלב is masculine, and
+  the note calls כלב feminine. Each finding has a fix to try.](.github/about/editor-claude-check.png)
 
 ## Try it
 
 [`starter-deck/Hebrew.apkg`](starter-deck/Hebrew.apkg) holds the note type, its decks and three
-sample words, so you can see the cards in your own Anki. The [README](README.md) covers running the
+sample words with pictures, so you can see the cards in your own Anki. The [README](README.md) covers running the
 editor, which takes Node.js and a few minutes in a terminal.
 
 The dictionary is [Wiktionary](https://en.wiktionary.org/)'s, by way of

@@ -3,8 +3,8 @@ from pathlib import Path
 from anki.collection import Collection
 from anki.decks import DeckId
 
-from hebrew_editor.sandbox.collection import STARTER_DECK, import_package
-from hebrew_editor.sandbox.starter_deck import rebuild, snapshot_part
+from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, STARTER_DECK, import_package
+from hebrew_editor.sandbox.starter_deck import IMAGE_SOURCE, rebuild, snapshot_part
 
 
 def imported(folder: Path, package: Path) -> Collection:
@@ -40,14 +40,29 @@ def test_starter_deck_holds_its_decks_with_their_presets(collection: Collection)
     } == {"Hebrew": "Default", "Hebrew::Production": "Hebrew Production"}
 
 
-def test_starter_deck_holds_the_samples_without_media(collection: Collection) -> None:
+# Imported alone, since the sandbox's collection holds every picture fixture whatever the deck
+# brings.
+def test_starter_deck_holds_the_samples_with_pictures_and_no_recordings(tmp_path: Path) -> None:
+    collection = imported(tmp_path, STARTER_DECK)
     notes = [collection.get_note(note_id) for note_id in collection.find_notes("")]
+    media_folder = Path(collection.media.dir())
 
-    assert sorted(note["Word"] for note in notes) == ["גדול", "כלב", "ללכת"]
+    assert {note["Word"]: IMAGE_SOURCE.findall(" ".join(note.values())) for note in notes} == {
+        "כלב": [
+            "image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg",
+            "shutterstock_628340135-cute-siberian-husky-puppy-with-flowers-on-a-pink-background-background-1.jpg",
+        ],
+        "גדול": [],
+        "ללכת": ["man-and-woman-are-talking-while-walking-to-somewhere-illustration-vector.jpg"],
+    }
     for note in notes:
+        for filename in IMAGE_SOURCE.findall(" ".join(note.values())):
+            assert (media_folder / filename).read_bytes() == (
+                MEDIA_FIXTURES / filename
+            ).read_bytes()
         for value in note.values():
-            assert "<img" not in value
             assert "[sound:" not in value
+    collection.close()
 
 
 def test_starter_deck_gives_each_sample_a_listening_card_in_hebrew(

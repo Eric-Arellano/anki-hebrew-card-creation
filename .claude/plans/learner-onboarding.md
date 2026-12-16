@@ -82,8 +82,8 @@ errors and status are left, below.
 - **Anki's own manual covers Anki** (reviewing, the four answer buttons, syncing), and we link to
   it. Our pages say only what is particular to this deck.
 - **One action per numbered step, with a screenshot wherever the learner must find something on
-  screen.** The screenshots come from `refresh-showcase`'s throwaway profile, so they are
-  recaptured with the others.
+  screen.** The editor's screenshots come from `pnpm showcase`, so they are recaptured with the
+  others. Anki's own screens are outside the sandbox, so they are taken by hand.
 - **The editor notices a missing Hebrew keyboard**, so Get started doesn't ask for one before the
   learner knows why. When the word box has Latin letters and no Hebrew ones (`hasLatinLetters`,
   `hasHebrewLetters` in `packages/hebrew/src/letters.ts`), the editor says that the box takes Hebrew and links
@@ -106,7 +106,8 @@ errors and status are left, below.
 - *Rejected: a cookie or `localStorage` flag, because it lives in one browser, not with the
   learner. A power user would see the tutorial again after clearing data or switching between a tab
   and Anki's webview, and the flag could stick on or off.*
-- **The samples are recognized by their note IDs**, which `refresh-showcase` lists. An import keeps
+- **The samples are recognized by their note IDs**, which `tests/scenarios/typed-in-anki.json`
+  lists. An import keeps
   them: the sandbox finds the starter deck's notes by the IDs in their fixtures, and a sandbox
   collection that already had a `Hebrew` deck kept them too.
 - **Anyone can ask for the prompt again** through a small "How this works" link in the header. It
@@ -151,7 +152,7 @@ errors and status are left, below.
 - `ABOUT.md`'s line on the Enhanced voice and Studying link to it, rather than restating the
   steps.
 - **Open:** the screenshots are of System Settings and the iPhone's Settings, which
-  `refresh-showcase`'s Anki profile can't capture. Take them by hand.
+  the sandbox can't show. Take them by hand.
 - **Open:** whether Windows and Android have a better Hebrew voice to point to.
 
 ## PR 3: The editor notices a missing Hebrew keyboard
@@ -193,7 +194,7 @@ errors and status are left, below.
 - "Get started" in `ABOUT.md`: install Anki, install the add-on by its code, and open the editor
   from the Tools menu, which takes it from there. A link at the top of `ABOUT.md` jumps to it.
 - The AnkiWeb listing is a short pitch and a link to `ABOUT.md`, not a second copy of the steps.
-- `refresh-showcase` captures the new screenshots. "Try it", which points at the README, goes.
+- `pnpm showcase` captures the editor's new screenshots. "Try it", which points at the README, goes.
 
 ## PR 7: The Claude page
 

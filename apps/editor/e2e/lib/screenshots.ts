@@ -30,32 +30,37 @@ export async function expectScreenshots(
   const spec = basename(test.info().file, '.screenshot.ts');
   for (const label of widths) {
     const viewport = WIDTHS[label];
-    await page.setViewportSize(viewport);
     const path = label === 'desktop' ? [spec, `${name}.png`] : [spec, label, `${name}.png`];
     // Without `kind: 'screenshot'`, whose form flattens the folders into the name. The path is the
     // same, as long as the config gives screenshots no template of their own.
     const file = test.info().snapshotPath(...path);
     const before = await modified(file);
-    // A window as tall as the page, so the sticky save bar rests at the page's end. In a shorter
-    // one it covers whatever section sits at the window's bottom edge, and a full-page capture
-    // leaves it where that edge was, over the middle of the page.
-    // Rounded up from the page's exact height, which `scrollHeight` rounds to the nearest pixel:
-    // a window a fraction shorter still scrolls by that fraction, and text drawn a fraction of a
-    // pixel lower rasterizes differently.
-    const height = await page.evaluate(() =>
-      Math.ceil(document.documentElement.getBoundingClientRect().height),
-    );
-    await page.setViewportSize({
-      width: viewport.width,
-      height: Math.max(height, viewport.height),
-    });
-    // From the top, wherever the spec last scrolled to.
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await fitWindowToPage(page, viewport);
     await expect.soft(target).toHaveScreenshot(path);
     if ((await modified(file)) !== before) await compress(file);
   }
   // So nothing after the capture runs at another size unawares.
   await page.setViewportSize(WIDTHS.desktop);
+}
+
+/** Makes the window as tall as the page, at least `viewport`, and scrolls it to the top. */
+export async function fitWindowToPage(
+  page: Page,
+  viewport: { width: number; height: number },
+): Promise<void> {
+  // So the sticky save bar rests at the page's end. In a shorter window it covers whatever section
+  // sits at the window's bottom edge, and a full-page capture leaves it where that edge was, over
+  // the middle of the page.
+  await page.setViewportSize(viewport);
+  // Rounded up from the page's exact height, which `scrollHeight` rounds to the nearest pixel: a
+  // window a fraction shorter still scrolls by that fraction, and text drawn a fraction of a pixel
+  // lower rasterizes differently.
+  const height = await page.evaluate(() =>
+    Math.ceil(document.documentElement.getBoundingClientRect().height),
+  );
+  await page.setViewportSize({ width: viewport.width, height: Math.max(height, viewport.height) });
+  // From the top, wherever the spec last scrolled to.
+  await page.evaluate(() => window.scrollTo(0, 0));
 }
 
 async function modified(file: string): Promise<number | undefined> {
@@ -67,7 +72,7 @@ async function modified(file: string): Promise<number | undefined> {
  * Only what a run wrote, in the worker that wrote it, so a run that writes nothing pays nothing.
  * `--opt 4`, since on these images `max` took three times as long to save no more. Written beside
  * the image and renamed over it, so a concurrent run never reads half an image. */
-async function compress(file: string): Promise<void> {
+export async function compress(file: string): Promise<void> {
   const compressed = `${file}.${process.pid}.tmp`;
   try {
     await run('oxipng', ['--quiet', '--opt', '4', '--strip', 'safe', '--out', compressed, file]);
