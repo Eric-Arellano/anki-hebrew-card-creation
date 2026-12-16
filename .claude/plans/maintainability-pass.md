@@ -14,17 +14,9 @@ The structure held up:
 - No export is dead.
 - The tests cover the editor broadly.
 
-So this pass adds tests only where a bug shows the suite missed something. Three editor bugs
-are already fixed that way, each with a test that failed before its fix.
-
-### Bug found
-
-- **`pnpm run self-update` never retries a run that failed after pulling.**
-  `scripts/self-update.ts` compares `HEAD` with `@{upstream}`. If the install, build or reindex
-  fails, for example on a 4 AM network blip, `HEAD` is already at upstream. The next day's run
-  says "Up to date.", and the app stays on its old build until another commit lands. That later
-  run diffs only the new commits, so a reindex the failed commits needed is skipped for good, and
-  lookups then fail with "Run pnpm build-index", which a learner can't act on.
+So this pass adds tests only where a bug shows the suite missed something. Three editor bugs,
+and a self-update that never retried a failed run, are already fixed that way, each with a test
+that failed before its fix.
 
 ### Drift the moves left
 
@@ -42,21 +34,15 @@ are already fixed that way, each with a test that failed before its fix.
   and needs the real API only for a word without a recording.
 - `learner-onboarding.md` names `hebrew/letters.ts`, now `packages/hebrew/src/letters.ts`.
 - The index stores keys that `packages/hebrew/src/normalize.ts` builds (`toLookupKey`,
-  `toDefectiveKey`) and roots that `formatRoot` writes. `needsIndexRebuild` watches only
-  `packages/dictionary/`. Every past change to those functions bumped `INDEX_SCHEMA_VERSION`, but
-  that constant now lives in another package, and nothing beside the key functions says to bump
-  it.
+  `toDefectiveKey`) and roots that `formatRoot` writes. `needsIndexRebuild` now reindexes when
+  `packages/hebrew/src/` changes, but every past change to those functions also bumped
+  `INDEX_SCHEMA_VERSION`, which lives in `packages/dictionary`, and nothing beside the key
+  functions says to bump it.
 - `ClaudeStatus.svelte` and `ConnectionStatus.svelte` are the header's two components, but they
   sit beside `CardEditor`. AGENTS.md keeps only a section of one component there.
 
 ## Decisions
 
-- **Self-update compares upstream with the commit the running build came from**, not with `HEAD`.
-  That commit is recorded in `build/` only once a run finishes, restart included. A failed run
-  then runs again the next day, and the changed files are diffed from that commit, so no reindex
-  is skipped. With no record, as on the first run after this lands, it builds and reindexes.
-- **`needsIndexRebuild` watches `packages/hebrew/src/` too**, since its functions shape the
-  index's keys and roots. A reindex takes a few seconds, and that package rarely changes.
 - **The header gets a folder**, `components/header/`, as AGENTS.md's rule asks. It also lines the
   folders up with `screenshot-tests.md`'s spec for each section.
 - **The card's Claude modules get a folder, `packages/card/src/ai/`.** It is named like the
@@ -85,24 +71,7 @@ are already fixed that way, each with a test that failed before its fix.
   - **More tests across the board.** Coverage is broad, and each gap this pass found gets its test
     with its fix.
 
-## PR 1: Self-update retries a failed run
-
-- A pure function in `apps/editor/src/lib/server/self-update.ts` decides what to do, from the
-  recorded commit, `HEAD` and upstream:
-  - nothing, when the recorded commit is upstream;
-  - otherwise, whether to pull (only when `HEAD` is behind), and which range to diff for
-    `needsIndexRebuild`;
-  - a full reindex when there is no record, or the recorded commit isn't in git's history, as
-    after a rewritten upstream.
-- `scripts/self-update.ts` follows that decision. As its last step, after the restart succeeds, it
-  writes `HEAD` into `build/`. A run that fails before the swap leaves the old build and its
-  record. A run that fails after the swap leaves a build with no record, which the next run
-  rebuilds.
-- `needsIndexRebuild` also matches `packages/hebrew/src/`.
-- README's "Keep it running" says a failed update runs again the next day.
-- Tests: the decision function's cases, and `needsIndexRebuild` for a change in `packages/hebrew`.
-
-## PR 2: The card's Claude modules in a folder of their own
+## PR 1: The card's Claude modules in a folder of their own
 
 A pure move: a reviewer reads every change as moved or renamed.
 
@@ -115,7 +84,7 @@ A pure move: a reviewer reads every change as moved or renamed.
 - After the move, `git grep` for `claude-requests`, `verb-meaning-suggestions` and
   `card/suggestions` finds nothing.
 
-## PR 3: `CardEditor`'s sections as components
+## PR 2: `CardEditor`'s sections as components
 
 - `CardEditor.svelte` keeps the draft, the picked entry, the lookups and the save wiring. It lays
   out the sections in order.
@@ -130,7 +99,7 @@ A pure move: a reviewer reads every change as moved or renamed.
 - Each section component renders its own `Section`, title included.
 - The tests don't change. No test imports these components; all of them drive `CardEditor`.
 
-## PR 4: What the moves left behind
+## PR 3: What the moves left behind
 
 A reviewer reads every change here as moved, or said more exactly, except the Dependabot entry.
 
@@ -155,14 +124,11 @@ A reviewer reads every change here as moved, or said more exactly, except the De
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`, and run `svelte-autofixer` on each
   Svelte file touched until it reports nothing.
-- PR 1: in a scratch clone with `data/` linked in and no launch agent installed, run
-  `pnpm run self-update` twice. The first run fails at Restarting, since nothing is installed. The
-  second run builds again rather than printing "Up to date."
-- PR 2: the tests pass with no change beyond their imports, and `pnpm build` bundles the moved
+- PR 1: the tests pass with no change beyond their imports, and `pnpm build` bundles the moved
   modules.
-- PR 3: the `CardEditor.*.test.ts` files pass unchanged. In `pnpm sandbox`, the header, Meanings
+- PR 2: the `CardEditor.*.test.ts` files pass unchanged. In `pnpm sandbox`, the header, Meanings
   and Media look and behave as before, at desktop and phone widths.
-- PR 4: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
+- PR 3: `git grep` for `ppnpm`, `apps/editor/src/lib/note-type.ts` and `` `addon/src`` finds
   nothing. After merging, the repo's Dependabot page lists `/apps/addon` under uv.
 - Before each commit, read `git status` and the diff for secrets, absolute home paths and anything
   from `data/`.
