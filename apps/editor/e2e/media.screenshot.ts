@@ -14,7 +14,7 @@ import { test } from './lib/test.ts';
 
 test('images', async ({ page }) => {
   await startSefer(page);
-  await attachImages(page, 'Images', 'cat2-1024x676.jpg', 'winding-dirt-road-italy-unsplash.jpg');
+  await attachImages(page, 'Images', 'tabby-cat.jpg', 'dirt-road.jpg');
   await expectScreenshots(media(page), 'images');
 });
 

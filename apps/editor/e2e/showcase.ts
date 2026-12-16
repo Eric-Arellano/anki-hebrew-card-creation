@@ -94,11 +94,7 @@ test.describe('with recordings of ללכת and הלך in Downloads', () => {
     await choosePartOfSpeech(page, 'Verb');
     await page.getByLabel('Past for “he”, without niqqud').fill('הלך');
     const media = sectionTitled(page, 'Media');
-    await attachImages(
-      page,
-      'Images',
-      'man-and-woman-are-talking-while-walking-to-somewhere-illustration-vector.jpg',
-    );
+    await attachImages(page, 'Images', 'two-people-walking.jpg');
     await expect(media.getByText('from Downloads')).toHaveCount(2);
     await captureSection(media, 'editor-media');
   });

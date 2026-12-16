@@ -44,7 +44,7 @@ test('duplicate', async ({ page }) => {
   await typeWordIntoNewCard(page, 'כלב');
   await pickWiktionaryEntry(page, /^dog \(the species/);
   await typeEnglishMeaning(page, 'dog');
-  await attachImages(page, 'Images', 'image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg');
+  await attachImages(page, 'Images', 'dog-on-a-beach.jpg');
   await saveBar(page).getByRole('button', { name: 'Add without check' }).click();
   await saveBar(page).getByRole('button', { name: 'Add to deck' }).click();
   await expect(saveBar(page).getByRole('button', { name: 'Add anyway' })).toBeVisible();
@@ -168,7 +168,7 @@ async function finishSefer(page: Page) {
   await typeWordIntoNewCard(page, 'ספר');
   await pickWiktionaryEntry(page, 'book');
   await typeEnglishMeaning(page, 'book');
-  await attachImages(page, 'Images', 'cat2-1024x676.jpg');
+  await attachImages(page, 'Images', 'tabby-cat.jpg');
   await expect(saveBar(page).getByText('Still needed')).toHaveCount(0);
 }
 

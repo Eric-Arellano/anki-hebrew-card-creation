@@ -28,8 +28,8 @@ const resetBody = scenario ? `{"scenario": "${scenario}"}` : '{}';
 console.log(`
 Sandbox Anki at ${sandboxUrl}, holding ${scenario ? `scenario ${scenario}` : 'the starter deck alone'}.
   It is a throwaway collection. Your own Anki is untouched and may stay open.
-  The dictionary is the test fixture's, a few dozen words. Pictures and recordings are
-  stand-ins, and each recording is a tone. Forvo downloads are read from this folder, which
+  The dictionary is the test fixture's, a few dozen words. Its pictures are from
+  Wikimedia Commons, and each recording is a tone. Forvo downloads are read from this folder, which
   the scenario fills:
   ${forvoDownloads}
   Claude answers with the replies the scenario queues, recorded from real calls, so nothing

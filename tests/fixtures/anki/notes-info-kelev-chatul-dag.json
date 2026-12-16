@@ -29,7 +29,7 @@
         "order": 5
       },
       "Images": {
-        "value": "<img alt=\"500 Male Dog Names with Meaning for 2025 | Spot Pet Insurance\" src=\"image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg\">",
+        "value": "<img alt=\"a dog on a beach\" src=\"dog-on-a-beach.jpg\">",
         "order": 6
       },
       "Audio": {
@@ -57,7 +57,7 @@
         "order": 12
       },
       "Variant 1 prompt": {
-        "value": "female dog<br><br><div><img alt=\"Top Girl Dog Names | Unique Ideas for Your Female Puppy Dog\" src=\"shutterstock_628340135-cute-siberian-husky-puppy-with-flowers-on-a-pink-background-background-1.jpg\"><br></div>",
+        "value": "female dog<br><br><div><img alt=\"a white puppy\" src=\"white-puppy.jpg\"><br></div>",
         "order": 13
       },
       "Variant 1 answer": {
@@ -115,7 +115,7 @@
         "order": 5
       },
       "Images": {
-        "value": "<img alt=\"Feline therapy: Study suggests cats could fill an assistive niche | WSU Insider | Washington State University\" src=\"cat2-1024x676.jpg\">",
+        "value": "<img alt=\"a cat's face\" src=\"tabby-cat.jpg\">",
         "order": 6
       },
       "Audio": {
@@ -201,7 +201,7 @@
         "order": 5
       },
       "Images": {
-        "value": "<img alt=\"Fish | Definition, Species, Classification, &amp; Facts | Britannica\" src=\"Porcupine-fish-Diodon-hystox.jpg\">",
+        "value": "<img alt=\"an orange &amp; white clownfish\" src=\"clownfish.jpg\">",
         "order": 6
       },
       "Audio": {

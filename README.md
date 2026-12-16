@@ -86,7 +86,7 @@ deletes it. The terminal shows how to start over from a scenario without restart
 sandbox, Claude answers with replies recorded from real calls, which a scenario such as
 `claude-suggest-sefer` queues, so nothing bills your key, even with one in `.env`.
 `SANDBOX_CLAUDE=off pnpm sandbox` shows the editor as it is without a key. Its pictures are
-stand-ins we may publish, and every recording is the same tone.
+from Wikimedia Commons, and every recording is the same tone.
 
 ### Screenshot tests
 

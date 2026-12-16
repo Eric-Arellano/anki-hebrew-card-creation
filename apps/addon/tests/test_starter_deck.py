@@ -49,11 +49,11 @@ def test_starter_deck_holds_the_samples_with_pictures_and_no_recordings(tmp_path
 
     assert {note["Word"]: IMAGE_SOURCE.findall(" ".join(note.values())) for note in notes} == {
         "כלב": [
-            "image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg",
-            "shutterstock_628340135-cute-siberian-husky-puppy-with-flowers-on-a-pink-background-background-1.jpg",
+            "dog-on-a-beach.jpg",
+            "white-puppy.jpg",
         ],
         "גדול": [],
-        "ללכת": ["man-and-woman-are-talking-while-walking-to-somewhere-illustration-vector.jpg"],
+        "ללכת": ["two-people-walking.jpg"],
     }
     for note in notes:
         for filename in IMAGE_SOURCE.findall(" ".join(note.values())):

@@ -98,14 +98,10 @@ describe('draftFromNote', () => {
         },
         examples: emptyCardDraft().examples,
         media: {
-          images: [stored('image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg')],
+          images: [stored('dog-on-a-beach.jpg')],
           noImage: false,
           promptImages: {
-            variant1Prompt: [
-              stored(
-                'shutterstock_628340135-cute-siberian-husky-puppy-with-flowers-on-a-pink-background-background-1.jpg',
-              ),
-            ],
+            variant1Prompt: [stored('white-puppy.jpg')],
             variant2Prompt: [],
           },
           audio: { word: stored('pronunciation_he_כלב.mp3'), verbPast: undefined },

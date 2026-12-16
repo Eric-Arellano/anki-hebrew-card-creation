@@ -62,7 +62,7 @@ test.describe('with the Anthropic account at its spend limit', () => {
     await typeWordIntoNewCard(page, 'ספר');
     await pickWiktionaryEntry(page, 'book');
     await typeEnglishMeaning(page, 'book');
-    await attachImages(page, 'Images', 'cat2-1024x676.jpg');
+    await attachImages(page, 'Images', 'tabby-cat.jpg');
     await saveBar(page).getByRole('button', { name: 'Check only' }).click();
     await expect(editorHeader(page).getByText('reached its spend limit')).toBeVisible();
     await expectScreenshots(editorHeader(page), 'claude-spend-limit');

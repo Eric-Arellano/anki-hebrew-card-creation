@@ -14,8 +14,8 @@ from hebrew_editor.ankiconnect import NoteInfo
 REPO_ROOT = Path(__file__).resolve().parents[5]
 STARTER_DECK = REPO_ROOT / "starter-deck" / "Hebrew.apkg"
 ANKI_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "anki"
-# A picture for each a fixture note names, under that name, and a tone for every recording. They
-# stand in for mine, which aren't ours to publish: its README says where each comes from.
+# A picture for each a fixture note names, under that name, and a tone for every recording. Its
+# README says where each picture comes from.
 MEDIA_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "media"
 TONE = MEDIA_FIXTURES / "tone.mp3"
 SOUND_TAG = re.compile(r"\[sound:([^\]]+)\]")
@@ -36,8 +36,8 @@ def starter_collection(folder: Path) -> Collection:
     import_package(collection, STARTER_DECK)
     # All of them, whatever the scenario seeds: a file no note names changes nothing on screen.
     # Copied rather than passed to `write_data`, which lowercases the name. A note names
-    # `Porcupine-fish-Diodon-hystox.jpg` as my Mac's case-insensitive folder kept it, and on Linux
-    # the lowercased file would leave that note's image broken.
+    # `synagogue.JPG`, as a Mac's case-insensitive folder keeps a name, and on Linux the lowercased
+    # file would leave that note's image broken.
     media_folder = Path(collection.media.dir())
     for path in picture_fixtures():
         shutil.copyfile(path, media_folder / path.name)

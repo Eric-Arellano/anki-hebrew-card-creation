@@ -35,41 +35,27 @@ describe('imagesToAnkiFieldHtml', () => {
 describe('splitImages', () => {
   describe('in the wrappers the deck holds', () => {
     test.each([
-      [
-        'a bare image with an alt',
-        realField('כלב', 'Images'),
-        ['image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg'],
-      ],
+      ['a bare image with an alt', realField('כלב', 'Images'), ['dog-on-a-beach.jpg']],
       [
         'an image in a div',
         realField('בית', 'Images'),
         ['paste-997ad7d7a4d8a304cb811c9453e72c85a2fe5437.jpg'],
       ],
-      [
-        'an image with an uppercase extension',
-        realField('בית כנסת', 'Images'),
-        ['Synagogue_Plzen_087.JPG'],
-      ],
+      ['an image with an uppercase extension', realField('בית כנסת', 'Images'), ['synagogue.JPG']],
       [
         'two images on two lines',
         realField('דרך', 'Images'),
-        ['winding-dirt-road-italy-unsplash.jpg', 'ff_49_istock-492601952_1000.jpg'],
+        ['dirt-road.jpg', 'fork-in-the-road.jpg'],
       ],
       [
         'two images side by side, one with no alt',
         realField('ילד', 'Images'),
-        [
-          'illustration-cartoon-of-a-cute-boy-standing-and-smiling-in-colorful-and-casual-clothes-vector.jpg',
-          'paste-7d99cd0a8447a41edf80eab9f3c4951a7034b6c8.jpg',
-        ],
+        ['boy-by-a-stream.jpg', 'paste-7d99cd0a8447a41edf80eab9f3c4951a7034b6c8.jpg'],
       ],
       [
         'two images in their own divs',
         realField('כרטיס', 'Images'),
-        [
-          'paste-2bdfe949b5c694fba9870569e3b56e8095bea0fa.jpg',
-          'movie-theater-ticket-isolated-white-background-vector-movie-popcornfestival-ticket_1137439-318.jpg',
-        ],
+        ['paste-2bdfe949b5c694fba9870569e3b56e8095bea0fa.jpg', 'theatre-ticket.jpg'],
       ],
       [
         'an image in nested divs',
@@ -86,9 +72,7 @@ describe('splitImages', () => {
     test('keeps a variant prompt’s text, without the blank lines before its image', () => {
       expect(splitImages(realField('כלב', 'Variant 1 prompt'))).toEqual({
         text: 'female dog',
-        images: [
-          'shutterstock_628340135-cute-siberian-husky-puppy-with-flowers-on-a-pink-background-background-1.jpg',
-        ],
+        images: ['white-puppy.jpg'],
       });
     });
 
@@ -167,8 +151,8 @@ describe('ankiFieldAsLines', () => {
 
   test('names each image by its file, after the text', () => {
     expect(ankiFieldAsLines(realField('דרך', 'Images'))).toEqual([
-      'Image: winding-dirt-road-italy-unsplash.jpg',
-      'Image: ff_49_istock-492601952_1000.jpg',
+      'Image: dirt-road.jpg',
+      'Image: fork-in-the-road.jpg',
     ]);
   });
 
