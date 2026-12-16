@@ -15,18 +15,21 @@ type Card = {
 };
 
 // The starter deck's three samples, each with every card Anki makes for it. They hold no
-// recording, so Anki makes them no Listening card.
+// recording, so their cards read the word aloud instead.
 const STARTER_DECK: Record<string, Card> = {
   'kelev-reading': { word: 'כלב', cardType: 'Reading' },
   'kelev-production': { word: 'כלב', cardType: 'Production', typed: 'כלב טוב' },
+  'kelev-listening': { word: 'כלב', cardType: 'Listening' },
   'kelev-variant-1': { word: 'כלב', cardType: 'Variant 1' },
   'gadol-reading': { word: 'גדול', cardType: 'Reading' },
   'gadol-production': { word: 'גדול', cardType: 'Production', typed: 'גדול' },
+  'gadol-listening': { word: 'גדול', cardType: 'Listening' },
   'lalechet-reading': { word: 'ללכת', cardType: 'Reading' },
   'lalechet-production': { word: 'ללכת', cardType: 'Production', typed: 'ללכת הלך' },
+  'lalechet-listening': { word: 'ללכת', cardType: 'Listening' },
 };
 
-// אמא holds a recording, so it has a Listening card and play buttons, and pictures.
+// אמא holds a recording, which its cards play, and pictures.
 const IMA: Record<string, Card> = {
   'ima-reading': { word: 'אמא', cardType: 'Reading' },
   // A slip in agreement, so the back shows what the comparison marks wrong and missing.

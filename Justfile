@@ -36,3 +36,7 @@ test *args:
 # Run the sandbox Anki, optionally at a scenario from tests/scenarios/, as in `just sandbox bayit`.
 sandbox *args:
     uv run sandbox {{ args }}
+
+# Rewrite starter-deck/Hebrew.apkg with the templates and Styling `pnpm snapshot-note-type` recorded.
+rebuild-starter-deck:
+    uv run rebuild-starter-deck

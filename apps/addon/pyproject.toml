@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 sandbox = "hebrew_editor.sandbox.__main__:main"
+rebuild-starter-deck = "hebrew_editor.sandbox.starter_deck:main"
 
 [dependency-groups]
 dev = [

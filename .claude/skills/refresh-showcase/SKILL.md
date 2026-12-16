@@ -1,11 +1,11 @@
 ---
 name: refresh-showcase
-description: Recapture the screenshots in `.github/about/` that ABOUT.md and the README show, and re-export `starter-deck/Hebrew.apkg`, from a throwaway Anki profile
+description: Recapture the screenshots in `.github/about/` that ABOUT.md and the README show, from a throwaway Anki profile
 ---
 
 The images in `.github/about/` go stale silently when the editor or the card templates change.
-They are illustrative, so refresh them when they would mislead, not on every change. This skill
-also covers re-exporting the starter deck, which shares the demo profile.
+They are illustrative, so refresh them when they would mislead, not on every change. The starter
+deck isn't exported here: `just rebuild-starter-deck` rebuilds it from the snapshot.
 
 Everything is captured from a throwaway Anki profile, so no other card of the human's appears.
 Steps marked **(human)** are theirs; wait for each. Work in your scratchpad, called `$S` below.
@@ -13,7 +13,7 @@ Steps marked **(human)** are theirs; wait for each. Work in your scratchpad, cal
 ## Ask first
 
 - **Claude calls cost money.** The shots below take four (about $0.04). Ask before the first.
-- **Save changes, even in the demo profile.** Ask before clicking it.
+- **Add without check, even in the demo profile.** Ask before clicking it.
 - **The human's real Anki must be quit** while the demo runs: both want port 8765.
 
 ## 1. The sample notes
@@ -68,13 +68,12 @@ The first Check only on that note found nothing, which shows little, hence the p
 ## 4. The card images
 
 Two cards need words the human's deck doesn't hold. Add them in the editor, with "No image for
-this word" and Add without check (asking first, as for Save changes):
+this word" and Add without check (asking first):
 - ספר, choosing "book", meaning `book`, reading hint `קראתי ספר`;
 - עיר, choosing "city", meaning `city`.
 
-Render the cards before step 6 clears their media. Fetch `modelTemplates` and `modelStyling` for
-`Hebrew` and `notesInfo` for all five notes into `templates.json`, `styling.json` and
-`notes.json` in one folder, and each image the notes name with `retrieveMediaFile` into
+Render the cards. Fetch `modelTemplates` and `modelStyling` for `Hebrew` and `notesInfo` for all
+five notes into `templates.json`, `styling.json` and `notes.json` in one folder, and each image the notes name with `retrieveMediaFile` into
 `.playwright-mcp/media/`. Then:
 
 ```sh
@@ -91,17 +90,3 @@ ffmpeg -i <shot>.png [-vf crop=w:h:x:y] -compression_level 100 -pred mixed .gith
 ```
 
 Then reread each image's alt text in `ABOUT.md` and the README against what it now shows.
-
-## 6. The starter deck
-
-In the editor, open each sample note, remove every image (the Variant 1 prompt's too) and every
-recording, tick "No image for this word", and Save without check. Confirm with `notesInfo` that no
-field holds `<img` or `[sound:`.
-
-**(human)**
-1. In Browse, delete the ספר and עיר notes: the starter deck holds only the three sample notes.
-2. Tools › Empty Cards, which deletes the Listening cards the cleared audio left blank.
-3. File › Export: Anki Deck Package, the `Hebrew` deck, scheduling off, media off, deck presets on,
-   "Support older Anki versions" on. Save as `starter-deck/Hebrew.apkg`.
-
-Then import it into a second fresh profile and follow the README's Try it steps there.

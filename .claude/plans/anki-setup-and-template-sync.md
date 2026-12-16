@@ -17,8 +17,8 @@ on them:
   `.answer-shape`;
 - Production grades `{{type:Answer}}` against what the app composes.
 
-The starter deck has already drifted: my templates read a word aloud when it has no recording
-(`text-to-speech-fallback.md`), and `starter-deck/Hebrew.apkg`'s templates have no `{{tts}}` tag.
+The starter deck drifted that way once: my templates came to read a word aloud when it has no
+recording (`text-to-speech-fallback.md`) long before `starter-deck/Hebrew.apkg` did.
 
 The editor already blocks saving when Anki's fields and `note-type.ts` disagree
 (`ankiStatusProblem` in `apps/editor/src/lib/api/anki.ts`, from `server/anki/status.ts`). That is the
@@ -28,9 +28,9 @@ difference corrupts no note, but it makes cards ask or show the wrong thing.
 So the app should set Anki up and keep the templates current. It must never overwrite a change
 someone made on purpose, and never ask for a confirmation that isn't needed.
 
-The add-on in `anki-addon.md` replaces AnkiConnect with in-process calls. So what only reads my
-Anki or the repo lands now: the starter deck rebuilt from the snapshot. What the editor shows
-or writes is built once, in the add-on.
+The add-on in `anki-addon.md` replaces AnkiConnect with in-process calls. What only reads my
+Anki or the repo has landed: the snapshot, and the starter deck rebuilt from it. What the editor
+shows or writes is built once, in the add-on.
 
 ### What was established
 
@@ -86,15 +86,21 @@ or writes is built once, in the add-on.
   - *customized*: it matches none, so someone changed it on purpose.
 - **The comparison is exact**, after normalizing line endings. Anything looser would need rules
   about which differences matter.
-- **The starter deck is rebuilt from the snapshot in the sandbox, never exported by hand.** A
-  script imports `starter-deck/Hebrew.apkg` into a sandbox collection, replaces the note type's
-  templates and Styling with the snapshot's, and exports it with Anki's own package export:
-  presets on, scheduling and media off. The notes, fields and presets stay as the deck holds them.
+- **The starter deck is rebuilt from the snapshot in the sandbox, never exported by hand.**
+  `just rebuild-starter-deck` (`apps/addon/src/hebrew_editor/sandbox/starter_deck.py`) imports
+  `starter-deck/Hebrew.apkg` into a sandbox collection, replaces the note type's templates and
+  Styling with the snapshot's, and exports it with Anki's own package export: presets on,
+  scheduling and media off. The notes, fields and presets stay as the deck holds them. It refuses
+  when the card types differ from the snapshot's, since adding one is done by hand.
   Re-exporting then needs no GUI profile, no quitting my Anki and no human at each step.
+- **A card the new templates make goes to `Hebrew`.** The import leaves each Deck Override naming
+  the exporting collection's decks, so Anki files a newly made card in Default; the rebuild moves
+  it. Only Listening gains cards that way. Set up still has to fix the overrides themselves.
   *Rejected: re-exporting from `refresh-showcase`'s demo profile, because it is a mechanical copy
   of the snapshot that needs a GUI, my Anki quit and a human at each step.*
-- **The starter deck is checked against the snapshot in `just test`.** A pytest imports it as the
-  sandbox does (`starter_collection` in `apps/addon/src/hebrew_editor/sandbox/collection.py`).
+- **The starter deck is checked against the snapshot in `just test`.** `tests/test_starter_deck.py`
+  imports it as the sandbox does (`starter_collection` in
+  `apps/addon/src/hebrew_editor/sandbox/collection.py`).
   That closes the loop:
   - I edit a template in Anki;
   - I run the snapshot, then the rebuild;
@@ -131,30 +137,7 @@ or writes is built once, in the add-on.
 - **With FSRS off, Set up says how to turn it on rather than turning it on**, because it changes
   scheduling for every deck in the learner's collection, not just Hebrew.
 
-## PR 1: Rebuild the starter deck from the snapshot
-
-- The rebuild from Decisions: a script in the add-on's Python project, beside the sandbox, and a
-  `just` recipe for it.
-- The rebuilt deck is the first with the `{{tts}}` templates. Its three samples have no recording,
-  so each gains the Listening card the silent templates left out.
-- The pytest from Decisions, in `apps/addon/tests/`, asserts:
-  - the `Hebrew` note type's templates and Styling equal the snapshot;
-  - the deck tree is `Hebrew` and `Hebrew::Production`;
-  - the deck holds the three sample notes, and no field names a picture or a recording.
-
-  The fields need no assertion of their own. The editor refuses to save when they drift from
-  `note-type.ts`, and the screenshot gate runs the editor against the sandbox, which starts from
-  this deck.
-- `refresh-showcase` drops its export step and points at the script.
-- `note-type.ts`'s header says to re-export the starter deck after a template edit or a field
-  rename; it names the rebuild instead.
-- The rebuilt deck changes the card screenshots, which the sandbox renders from it: the play
-  buttons the `{{tts}}` tags add, and the samples' new Listening cards. Run
-  `pnpm screenshots:update` and look at each card image it rewrote.
-- The rebuild leaves the Deck Override as the import left it. No export can carry it, so Set up
-  fixes it.
-
-## PR 2: Update templates with one click, in the add-on
+## PR 1: Update templates with one click, in the add-on
 
 - Needs "Adding and saving from the add-on" in `anki-addon.md`, which ships the snapshot and
   `versions.json`.
@@ -172,14 +155,14 @@ or writes is built once, in the add-on.
 - Tests for each state's classification, a component test for the notice, and the request's
   contract cases.
 
-## PR 3: Choose for a customized template
+## PR 2: Choose for a customized template
 
 - A customized part shows in the notice as a diff against the snapshot, with "Keep mine" and "Use
   the new version". The update request replaces a customized part only when it says to.
 - **Open:** whether "Keep mine" is remembered. If not, someone who customized their Styling on
   purpose sees the notice on every visit. Wait and see before remembering it.
 
-## PR 4: Set up Anki with one button, in the add-on
+## PR 3: Set up Anki with one button, in the add-on
 
 - When the status has no `Hebrew` note type, the editor offers "Set up Anki for me". It lists
   what will be created, then the add-on imports its bundled starter deck with
@@ -198,8 +181,6 @@ or writes is built once, in the add-on.
 
 - `pnpm lint && pnpm check && pnpm test` for each PR, and `just lint && just check && just test`
   for those that touch the add-on. A screenshot of each state of the notice and of Set up.
-- After "Rebuild the starter deck from the snapshot", a fresh profile that imports the starter
-  deck reads each sample's word aloud on each card type, and each sample has a Listening card.
 - In the add-on's dev data folder:
   1. A fresh collection offers Set up, and afterwards cards land in the right decks with the
      presets, and a note added afterwards puts its Production card in `Hebrew::Production`.
@@ -210,5 +191,5 @@ or writes is built once, in the add-on.
 
 ## Relation to `anki-addon.md`
 
-PR 1 lands now, in any order with that plan's PRs. PRs 2–4 land after its "Adding and saving
-from the add-on", and its first release to a classmate waits for PR 4.
+Every PR here lands after its "Adding and saving from the add-on", and its first release to a
+classmate waits for "Set up Anki with one button, in the add-on".

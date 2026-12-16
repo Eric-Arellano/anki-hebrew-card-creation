@@ -82,9 +82,9 @@ showcase.
   the narrow one with more room.*
   *Rejected: leaving the type-answer box and play buttons out, because the Production card's
   comparison and the Listening card are what a template change most often breaks.*
-- **The starter deck's samples hold no recording**, so their cards show no play button and Anki
-  makes them no Listening card. אמא, from the `two-examples` scenario, stands in for both, and
-  its Production back compares a typed slip in agreement.
+- **The starter deck's samples hold no recording**, so their cards read the word aloud instead.
+  אמא, from the `two-examples` scenario, stands in for a recording and pictures, and its
+  Production back compares a typed slip in agreement.
 - **`pnpm test` stays vitest.** `pnpm test:screenshots` needs Docker and the sandbox, so it is
   its own script, and `pnpm screenshots:update` rewrites only the images that changed.
 
@@ -104,8 +104,6 @@ showcase.
   `tests/fixtures/media/`, now that the repo holds pictures it may publish. A card needs no
   picture, but I lean towards it. It needs no recordings, since a card reads a word without one
   aloud (`text-to-speech-fallback.md`).
-- **Open:** whether the sandbox can export the starter deck too, with Anki's own package export,
-  which would take the GUI out of the skill entirely.
 
 ## Verification
 
