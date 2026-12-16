@@ -19,6 +19,8 @@ from hebrew_editor.sandbox.claude import NOTHING_QUEUED, ClaudeReply, read_reply
 from hebrew_editor.sandbox.collection import (
     REPO_ROOT,
     TONE,
+    Renames,
+    rename,
     seed_notes,
     starter_collection,
 )
@@ -26,8 +28,9 @@ from hebrew_editor.sandbox.collection import (
 # A scenario is `tests/scenarios/<name>.json`. Its `notes` lists `notesInfo` fixtures in
 # `tests/fixtures/anki/`, whose notes join the starter deck's. Its `claude` lists the replies from
 # `tests/fixtures/claude/` that Claude's requests get, in order. Its `forvo` names the recordings
-# the Forvo folder holds, each the tone in `tests/fixtures/media/`. Its `description` says what
-# state it reaches.
+# the Forvo folder holds, each the tone in `tests/fixtures/media/`. Its `rename` renames decks, note
+# types and the fields of the `Hebrew` note type, each `{"old": "new"}` under `decks`, `noteTypes`
+# or `fields`, as a learner may in Anki. Its `description` says what state it reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
 # The allowlist. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
@@ -151,16 +154,34 @@ def load_scenario(collection: Collection, name: str) -> Scenario:
     scenario = json.loads(path.read_text())
     if not isinstance(scenario, dict):
         raise ValueError(f"scenario {name} is not a JSON object")
-    unknown_keys = scenario.keys() - {"description", "notes", "claude", "forvo"}
+    unknown_keys = scenario.keys() - {"description", "notes", "claude", "forvo", "rename"}
     if unknown_keys:
         raise ValueError(f"scenario {name} has unknown keys {sorted(unknown_keys)}")
     loaded = Scenario(
         claude_replies=[read_reply(entry) for entry in scenario.get("claude", [])],
         forvo_downloads=[_forvo_download(filename) for filename in scenario.get("forvo", [])],
     )
+    renames = _renames(scenario.get("rename", {}))
     for fixture in scenario.get("notes", []):
         seed_notes(collection, fixture)
+    # After seeding, since a fixture names the deck and note type as the starter deck has them.
+    rename(collection, renames)
     return loaded
+
+
+def _renames(entry: object) -> Renames:
+    if not isinstance(entry, dict) or not entry.keys() <= {"decks", "noteTypes", "fields"}:
+        raise ValueError(f"a rename holds only decks, noteTypes and fields, not {entry!r}")
+    for names in entry.values():
+        if not isinstance(names, dict) or not all(
+            isinstance(name, str) for pair in names.items() for name in pair
+        ):
+            raise ValueError(f'a rename is {{"old name": "new name"}}, not {names!r}')
+    return Renames(
+        decks=entry.get("decks", {}),
+        note_types=entry.get("noteTypes", {}),
+        fields=entry.get("fields", {}),
+    )
 
 
 def _forvo_download(filename: object) -> str:

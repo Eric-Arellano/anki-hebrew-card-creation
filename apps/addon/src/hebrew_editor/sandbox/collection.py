@@ -1,6 +1,7 @@
 import json
 import re
 import shutil
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from anki.collection import Collection, ImportAnkiPackageOptions, ImportAnkiPackageRequest
@@ -21,6 +22,8 @@ SOUND_TAG = re.compile(r"\[sound:([^\]]+)\]")
 # The deck the editor adds to, `DECK` in `packages/anki/src/note-type.ts`. A card still goes where
 # its template's deck override sends it.
 DECK = "Hebrew"
+# The note type the editor adds with, `NOTE_TYPE` in the same file.
+NOTE_TYPE = "Hebrew"
 
 
 def starter_collection(folder: Path) -> Collection:
@@ -95,3 +98,38 @@ def _seed_note(collection: Collection, fixture: str, saved: NoteInfo) -> NoteId:
         raise ValueError(f"the collection has no deck {DECK}")
     collection.add_note(note, deck_id)
     return note.id
+
+
+@dataclass(frozen=True)
+class Renames:
+    """Each old name to its new one: of decks, of note types, and of the fields of `NOTE_TYPE`."""
+
+    decks: dict[str, str] = field(default_factory=dict)
+    note_types: dict[str, str] = field(default_factory=dict)
+    fields: dict[str, str] = field(default_factory=dict)
+
+
+def rename(collection: Collection, renames: Renames) -> None:
+    """Rename what a learner may rename in Anki, which the editor then can't find."""
+    # Fields first, while the note type still has the name they are looked up by.
+    if renames.fields:
+        note_type = collection.models.by_name(NOTE_TYPE)
+        if note_type is None:
+            raise ValueError(f"the collection has no note type {NOTE_TYPE}")
+        by_name = collection.models.field_map(note_type)
+        for old, new in renames.fields.items():
+            if old not in by_name:
+                raise ValueError(f"{NOTE_TYPE} has no field {old}")
+            collection.models.rename_field(note_type, by_name[old][1], new)
+        collection.models.update_dict(note_type)
+    for old, new in renames.note_types.items():
+        note_type = collection.models.by_name(old)
+        if note_type is None:
+            raise ValueError(f"the collection has no note type {old}")
+        note_type["name"] = new
+        collection.models.update_dict(note_type)
+    for old, new in renames.decks.items():
+        deck_id = collection.decks.id_for_name(old)
+        if deck_id is None:
+            raise ValueError(f"the collection has no deck {old}")
+        collection.decks.rename(deck_id, new)

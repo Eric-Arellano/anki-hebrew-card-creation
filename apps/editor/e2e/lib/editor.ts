@@ -14,9 +14,12 @@ export function saveBar(page: Page): Locator {
   return page.getByRole('region', { name: 'Save', exact: true });
 }
 
+// Once the header says whether Anki is ready to save to.
 export async function openEditor(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.getByTitle('Connected to Anki')).toBeVisible();
+  await expect(
+    page.getByTitle('Connected to Anki').or(editorHeader(page).getByRole('alert')),
+  ).toBeVisible();
 }
 
 export async function typeWordIntoNewCard(page: Page, word: string): Promise<void> {

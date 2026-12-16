@@ -88,6 +88,26 @@ test.describe('with notes from before the part of speech was a field', () => {
   });
 });
 
+test.describe('with the dictionary never indexed', () => {
+  test.use({ dictionary: 'not indexed' });
+
+  test('dictionary-not-indexed', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await expect(wordSection(page).getByRole('alert')).toBeVisible();
+    await expectScreenshots(wordSection(page), 'dictionary-not-indexed');
+  });
+});
+
+test.describe('with the dictionary changed since it was indexed', () => {
+  test.use({ dictionary: 'changed since indexed' });
+
+  test('dictionary-changed-since-indexed', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await expect(page.getByText('The dictionary file changed after it was indexed.')).toBeVisible();
+    await expectScreenshots(wordSection(page), 'dictionary-changed-since-indexed');
+  });
+});
+
 function wordSection(page: Page) {
   return sectionTitled(page, 'Word');
 }

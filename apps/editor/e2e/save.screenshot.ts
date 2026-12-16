@@ -130,14 +130,36 @@ test.describe('with Claude finding faults in כלב', () => {
   });
 });
 
-test.describe('with the Anthropic account at its spend limit', () => {
-  test.use({ anki: { scenario: 'claude-spend-limit' } });
+test.describe('with Anthropic refusing the API key', () => {
+  test.use({ anki: { scenario: 'claude-key-refused' } });
 
   test('claude-check-failed', async ({ page }) => {
     await finishSefer(page);
     await saveBar(page).getByRole('button', { name: 'Check and add' }).click();
     await expect(saveBar(page).getByText("Claude couldn't check this word")).toBeVisible();
     await expectScreenshots(saveBar(page), 'claude-check-failed');
+  });
+});
+
+test.describe('with the Anthropic account at its spend limit', () => {
+  test.use({ anki: { scenario: 'claude-spend-limit' } });
+
+  test('claude-check-spend-limit', async ({ page }) => {
+    await finishSefer(page);
+    await saveBar(page).getByRole('button', { name: 'Check and add' }).click();
+    await expect(saveBar(page).getByText("Claude couldn't check this word")).toBeVisible();
+    await expectScreenshots(saveBar(page), 'claude-check-spend-limit');
+  });
+});
+
+test.describe('with the Hebrew note type renamed in Anki', () => {
+  test.use({ anki: { scenario: 'renamed-note-type' } });
+
+  // The header says why, once, and the buttons carry it as their title.
+  test('blocked-by-anki', async ({ page }) => {
+    await finishSefer(page);
+    await expect(saveBar(page).getByRole('button', { name: 'Check and add' })).toBeDisabled();
+    await expectScreenshots(saveBar(page), 'blocked-by-anki');
   });
 });
 
