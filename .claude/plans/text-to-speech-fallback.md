@@ -7,8 +7,13 @@ reads a field aloud with the device's own voices through a `{{tts}}` tag in a ca
 the niqqud tells the voice exactly how to say the word. Learners will share the deck, so this has
 to work on whatever device each of them reviews on, not only on my Mac.
 
-My own templates already speak (below). What's left is saying so, in the editor and `ABOUT.md`,
-and getting the templates to new learners.
+My own templates already speak (below), and the editor's Audio hint and `ABOUT.md` say so. What's
+left is letting the learner hear the voice in the editor before deciding whether to attach a
+recording.
+
+Getting the speaking templates to new learners is the starter deck's rebuild in
+`anki-setup-and-template-sync.md`. Until then, a learner who imports `starter-deck/Hebrew.apkg`
+gets templates with no `{{tts}}` tag, and `ABOUT.md` overstates what their cards do.
 
 ### What was established
 
@@ -60,14 +65,7 @@ and getting the templates to new learners.
 - *Rejected: generating an MP3 with `say` in the app, because only a Mac has `say`, and learners
   may be on Windows.*
 
-## PR 1: Lead with the computer voice
-
-- The Audio box's hint in `AudioInputs.svelte` says a recording is optional.
-- `ABOUT.md` says the cards read the word aloud, with a recording optional, and Listening is the
-  word read aloud.
-- `learner-onboarding.md` gives Studying a step for a better Hebrew voice.
-
-## PR 2: Preview the computer voice in the editor
+## PR 1: Preview the computer voice in the editor
 
 - While the Audio box is empty and the word has niqqud, a Listen button beside the hint says
   `Word pointed` with the browser's `speechSynthesis`, so the learner hears what Anki will say
@@ -80,22 +78,16 @@ and getting the templates to new learners.
 - **Open:** where the pure function lives. `media/` is about attachments, so maybe a file of its
   own beside the top-level `apps/editor/src/lib/*.ts`.
 - **Open:** whether the variants' answers get a Listen button too.
-
-## PR 3: Re-export the starter deck with the new templates
-
-- Run `refresh-showcase` for the export alone. Its sample notes all have recordings, so no
-  screenshot changes.
-- Until then, a learner who imports the starter deck gets the old, silent templates, and ABOUT.md
-  overstates what their cards do.
-- Deferred because the export needs the demo profile and my Anki quit.
+- If the add-on opens the editor in Anki's own window, whether that window lists the Mac's voices
+  is for the spike in `anki-addon.md`. With none, there is no button, as in any browser without
+  one.
 
 ## Verification
 
-- `pnpm lint && pnpm check && pnpm test` for PRs 1 and 2.
-- After PR 2, the Listen button speaks in Chrome and Safari on my Mac, and is absent with no local
-  Hebrew voice.
-- After PR 3, a fresh profile that imports the starter deck reads a word without a recording aloud
-  on each card type, and a note without one gets a Listening card.
+- `pnpm lint && pnpm check && pnpm test`, and a screenshot of the Listen button. The screenshot
+  stubs the browser's voice list, since the gate's Linux browser has no Hebrew voice.
+- The Listen button speaks in Chrome and Safari on my Mac, and is absent with no local Hebrew
+  voice.
 
 ## Steps for me in Anki
 
@@ -103,7 +95,8 @@ and getting the templates to new learners.
 
 ## Later
 
-- A page with screenshots for getting the Enhanced voice is PR 6 of `learner-onboarding.md`.
+- A page with screenshots for getting the Enhanced voice is "A better Hebrew voice" in
+  `learner-onboarding.md`.
 
 ## Open
 

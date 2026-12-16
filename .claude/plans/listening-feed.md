@@ -98,8 +98,8 @@ reason is under Decisions.
   - `feed.xml`, whose enclosures point at the release assets;
   - one transcript page per episode.
 
-  My future docs site is built by the same workflow at `/`. The two share the one Pages site by
-  path, so they never overlap.
+  The feed keeps to `/listening/`, so the site's root stays free for the docs, which the same
+  workflow would build (`learner-onboarding.md`).
 - **Google Chirp 3 HD reads the dialogues.** It is called by plain `fetch` to its REST API with
   `GOOGLE_TTS_API_KEY`, so there is no SDK.
   - Each line is synthesized alone, as LINEAR16, with its speaker's voice.
@@ -140,7 +140,8 @@ reason is under Decisions.
   - known words: `"note:Hebrew" -is:new`;
   - this fortnight's words, the source of the 3–5 target words: `introduced:14`.
 
-  The last snapshot is cached in `data/listening/`, so a run with Anki closed uses it and says so.
+  It reads through AnkiConnect, which my own Anki keeps beside the add-on (`anki-addon.md`). The
+  last snapshot is cached in `data/listening/`, so a run with Anki closed uses it and says so.
   *Rejected: committing `vocab.json`, because nothing runs where Anki isn't, and it would churn
   every PR.*
 - **Recent episodes come from `episodes/` itself.** The last 25 summaries go into the generator's
@@ -160,7 +161,8 @@ reason is under Decisions.
   `pnpm listening` subcommands, since the root's scripts are otherwise allowed. AGENTS.md's hard
   rules gain the listening tool's hosts: `api.anthropic.com`, Google's Text-to-Speech API, and
   GitHub through `gh`. Each is reached only from `apps/listening/src/io/` and only when I run a
-  command.
+  command. Each command's `ask` rule and host land in the PR that adds the command: PR 2 for
+  `new`, PR 5 for `render` and PR 6 for `upload`.
 - **Textbook mode is dropped.** Typing in dialogues is too much work, and the textbook's text
   couldn't go in a public repo anyway.
 
@@ -169,7 +171,7 @@ reason is under Decisions.
 - `packages/hebrew/src/prefixes.ts`: a word's candidate splits into a clitic prefix and a stem, tested
   with real words, including ones where the prefix letters belong to the stem (מכונית, שולחן).
 - `src/coverage.ts`: words → candidate lemmas → known, unknown or unresolved, given a lemma
-  lookup and my known lemmas. The lookup is `lookUp` from `@anki-hebrew/dictionary`.
+  lookup and my known lemmas. The lookup is `@anki-hebrew/dictionary`'s, on the local index.
 - `src/io/vocab.ts`: the two deck searches through `createAnkiClient` and `searchByNoteType`
   from `@anki-hebrew/anki`, plus the cached snapshot.
 - `pnpm listening coverage <file>` prints the known share and the unknown words for any
@@ -295,11 +297,8 @@ If Chirp fails at Hebrew, try Azure, though it has only one voice per gender.
   asset host. If not, audio moves to R2 and the feed stays on Pages.
 - **Open:** whether Pocket Casts keeps right-to-left markup in show notes. If not, the transcript
   page carries the Hebrew.
-- **Open:** whether "known" should mean any card past new, or only the Listening card.
+- **Open:** whether "known" should mean any card past new, or only the Listening card. I reset
+  the deck to new on 2026-12-06, so for a while `-is:new` counts far fewer words than I know.
 - **Open:** whether Nakdan points a line better with the line before it as context.
 - **Open:** how often prefix stripping counts an unknown word as known, by a stem that happens
   to be a known word. Check on real dialogues in PR 1.
-- **Open:** how `src/io/vocab.ts` reads my deck once `anki-addon.md`'s PR 8 retires AnkiConnect.
-  My own Anki will run the released add-on. So either I keep AnkiConnect installed beside it, or
-  the tool calls the add-on's allowlisted read request. The read request works only if the editor
-  runs in a browser tab; see "Choosing where the editor runs".
