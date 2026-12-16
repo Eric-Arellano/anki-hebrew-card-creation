@@ -84,9 +84,6 @@ or writes is built once, in the add-on.
   - *current*: it matches today's snapshot;
   - *behind*: it matches an older one, so nobody edited it and updating is safe;
   - *customized*: it matches none, so someone changed it on purpose.
-
-  Each part's first version is what today's `starter-deck/Hebrew.apkg` ships, so a learner who
-  imported it reads as behind.
 - **The comparison is exact**, after normalizing line endings. Anything looser would need rules
   about which differences matter.
 - **The starter deck is rebuilt from the snapshot in the sandbox, never exported by hand.** A
