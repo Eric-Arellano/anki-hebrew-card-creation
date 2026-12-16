@@ -17,14 +17,21 @@ type Anki =
 // Off, the editor runs as it does without a Claude key, as most learners run it.
 type Claude = 'on' | 'off';
 
+// The fixture dictionary in `tests/fixtures/kaikki/`, as `pnpm build-index` leaves it, or as a
+// learner has it who downloaded it again since, or who never ran `pnpm build-index`.
+export type Dictionary = 'indexed' | 'changed since indexed' | 'not indexed';
+
+type EditorOptions = { anki: string; claude: Claude; dictionary: Dictionary };
+
 type Editor = { url: string; process: ChildProcess };
 
 export const test = base.extend<
-  { anki: Anki; claude: Claude },
+  { anki: Anki; claude: Claude; dictionary: Dictionary },
   { sandbox: SandboxAnki; sandboxEditor: Editor }
 >({
   anki: ['starter deck', { option: true }],
   claude: ['on', { option: true }],
+  dictionary: ['indexed', { option: true }],
 
   connectOptions: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructuring.
@@ -54,7 +61,11 @@ export const test = base.extend<
 
   sandboxEditor: [
     async ({ sandbox }, use) => {
-      const editor = await startEditor(sandbox.url, sandbox.forvoDownloads, 'on');
+      const editor = await startEditor(sandbox.forvoDownloads, {
+        anki: sandbox.url,
+        claude: 'on',
+        dictionary: 'indexed',
+      });
       try {
         await use(editor);
       } finally {
@@ -65,18 +76,21 @@ export const test = base.extend<
   ],
 
   // The editor the page opens at `/`, with the Anki behind it set up for this test.
-  baseURL: async ({ anki, claude, sandbox, sandboxEditor }, use) => {
+  baseURL: async ({ anki, claude, dictionary, sandbox, sandboxEditor }, use) => {
     if (anki !== 'closed') {
       await reset(sandbox.url, anki === 'starter deck' ? undefined : anki.scenario);
     }
-    if (anki !== 'closed' && claude === 'on') {
+    if (anki !== 'closed' && claude === 'on' && dictionary === 'indexed') {
       await use(sandboxEditor.url);
       return;
     }
-    // A port nothing listens on, and the same on every run, since the editor's message names it.
-    // Never Anki's own, 8765, where it would reach the human's real Anki.
-    const ankiUrl = anki === 'closed' ? 'http://127.0.0.1:1' : sandbox.url;
-    const editor = await startEditor(ankiUrl, sandbox.forvoDownloads, claude);
+    const editor = await startEditor(sandbox.forvoDownloads, {
+      // A port nothing listens on, and the same on every run, since the editor's message names
+      // it. Never Anki's own, 8765, where it would reach the human's real Anki.
+      anki: anki === 'closed' ? 'http://127.0.0.1:1' : sandbox.url,
+      claude,
+      dictionary,
+    });
     try {
       await use(editor.url);
     } finally {
@@ -87,18 +101,20 @@ export const test = base.extend<
 
 /** The built editor, as `pnpm start` runs it, on a port of its own. */
 async function startEditor(
-  sandboxUrl: string,
   forvoDownloads: string,
-  claude: Claude,
+  { anki, claude, dictionary }: EditorOptions,
 ): Promise<Editor> {
+  const dictionaries: Record<Dictionary, string> = JSON.parse(
+    fromSetup('SCREENSHOTS_DICTIONARIES'),
+  );
   const child = spawn(process.execPath, [fromSetup('SCREENSHOTS_EDITOR')], {
     env: {
       ...process.env,
       HOST: '127.0.0.1',
       PORT: '0',
       BODY_SIZE_LIMIT: '8M',
-      SANDBOX_URL: sandboxUrl,
-      DICTIONARY_DIR: fromSetup('SCREENSHOTS_DICTIONARY'),
+      SANDBOX_URL: anki,
+      DICTIONARY_DIR: dictionaries[dictionary],
       FORVO_DOWNLOADS: forvoDownloads,
       SANDBOX_CLAUDE: claude,
     },

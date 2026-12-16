@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   attachImages,
   editorHeader,
@@ -19,6 +19,30 @@ test.describe('with Anki closed', () => {
     await page.goto('/');
     await expect(page.getByRole('alert')).toBeVisible();
     await expectScreenshots(editorHeader(page), 'anki-unreachable');
+  });
+});
+
+test.describe('with the Hebrew deck renamed in Anki', () => {
+  test.use({ anki: { scenario: 'renamed-deck' } });
+
+  test('anki-has-no-hebrew-deck', async ({ page }) => {
+    await expectAnkiProblem(page, 'anki-has-no-hebrew-deck');
+  });
+});
+
+test.describe('with the Hebrew note type renamed in Anki', () => {
+  test.use({ anki: { scenario: 'renamed-note-type' } });
+
+  test('anki-has-no-hebrew-note-type', async ({ page }) => {
+    await expectAnkiProblem(page, 'anki-has-no-hebrew-note-type');
+  });
+});
+
+test.describe('with a field of the Hebrew note type renamed in Anki', () => {
+  test.use({ anki: { scenario: 'renamed-field' } });
+
+  test('anki-fields-disagree', async ({ page }) => {
+    await expectAnkiProblem(page, 'anki-fields-disagree');
   });
 });
 
@@ -49,3 +73,9 @@ test('editing', async ({ page }) => {
   await openNoteFromDeck(page, 'כלב');
   await expectScreenshots(editorHeader(page), 'editing');
 });
+
+async function expectAnkiProblem(page: Page, name: string) {
+  await openEditor(page);
+  await expect(editorHeader(page).getByRole('alert')).toBeVisible();
+  await expectScreenshots(editorHeader(page), name);
+}

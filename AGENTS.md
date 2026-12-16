@@ -184,7 +184,8 @@ Our worry is not too few docs; it is docs that quietly stop being true.
   dependency, or a leaf module with its own exhaustive tests. Test the integration point
   instead: does *this* code call it correctly and handle the edges it exposes.
 - **Fixtures are real data**: Anki notes as AnkiConnect returned them, and JSONL lines copied
-  from the dictionary. Never invent one.
+  from the dictionary. Never invent one. A state that needs what a learner typed or renamed in
+  Anki is a sandbox scenario's `edit` or `rename` of a real note, not a made-up fixture.
 - Prefer `toEqual` over `toMatchObject`: a full equality check catches an unexpected field a
   partial match would silently let through. Fall back to a partial match only when the full
   value is noisy or irrelevant to what the test is checking.

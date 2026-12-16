@@ -76,6 +76,17 @@ test.describe('with Claude splitting the meanings of לשמור', () => {
   });
 });
 
+test.describe('with Anthropic refusing the API key', () => {
+  test.use({ anki: { scenario: 'claude-key-refused' } });
+
+  test('claude-meanings-failed', async ({ page }) => {
+    await typeLishmor(page);
+    await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
+    await expect(meanings(page).getByText("Couldn't get meanings")).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-meanings-failed');
+  });
+});
+
 // Asked as the recorded reply was: לִשְׁמֹר, with the line “to keep, guard”.
 async function typeLishmor(page: Page) {
   await typeWordIntoNewCard(page, 'לשמור');

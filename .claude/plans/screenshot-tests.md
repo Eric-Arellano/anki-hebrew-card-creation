@@ -47,8 +47,11 @@ left is the cards Anki renders and the showcase.
   page, so the sticky save bar rests at the bottom rather than over the section at the window's
   edge. `expectScreenshots` in `e2e/lib/screenshots.ts` takes either.
 - **A spec reaches its state as I would**: it names the Anki it starts from with
-  `test.use({ anki: { scenario } })`, or `'closed'`, and the editor with `claude: 'off'` when it is
-  the one most learners run, without a key. Then it types and clicks through `e2e/lib/editor.ts`,
+  `test.use({ anki: { scenario } })`, or `'closed'`, the editor with `claude: 'off'` when it is
+  the one most learners run, without a key, and with `dictionary` when the index is missing or
+  older than its dictionary. What a learner does to their own Anki is a scenario that edits or
+  renames as they might, on the starter deck's real notes: the fixtures stay real, and only the
+  learner's typing is made up. Then it types and clicks through `e2e/lib/editor.ts`,
   whose steps wait for the deck search and Wiktionary's lookup to answer. Either blanks a line while
   it waits, and a shot taken then catches a page of another height. A new step that starts a search
   waits for it too.
@@ -58,7 +61,7 @@ left is the cards Anki renders and the showcase.
   *Rejected: a shot of the sandbox's reply when no reply is queued, because Claude never says it.*
 - **Each Playwright worker has its own sandbox Anki and built editor**, so specs run in parallel,
   and concurrent runs, in one worktree or several, share nothing but the container
-  (`e2e/lib/test.ts`). The suite of 68 states runs in about 30 seconds warm.
+  (`e2e/lib/test.ts`). The suite of 80 states runs in about 30 seconds warm.
 - *Rejected: one shared sandbox with specs run one at a time, because concurrent sessions and
   worktrees have to run the suite at once.*
 - **One theme.** The editor is dark only (`apps/editor/src/routes/layout.css`).
@@ -107,16 +110,6 @@ left is the cards Anki renders and the showcase.
 
 ## Follow-ups
 
-States no spec reaches yet, because the sandbox can't:
-- Anki's setup problems: no `Hebrew` deck, no note type, fields that disagree with `note-type.ts`.
-  The sandbox would need a scenario that breaks its collection. `anki-addon.md` changes which of
-  these exist, so they may wait for it.
-- A value a note holds that no chip offers ("Anki has … here"). No fixture note has one: read one
-  from my Anki with `notesInfo` and list it in the fixtures README.
-- A Claude failure that leaves Claude on, such as "Couldn't get meanings". Both recorded errors are
-  spend limits, which turn Claude off.
-- A lookup that fails, and an index older than its dictionary.
-
 What the shots show is wrong, for the UI PR that follows:
 - Removing a row of examples or meanings marks the rows below it as changed, and names the last
   row as the one removed (`hints-and-examples/changes-to-a-note`).
@@ -128,3 +121,10 @@ What the shots show is wrong, for the UI PR that follows:
   beside the Wiktionary link (`word/mobile/editing-without-part-of-speech`), and the header's Anki
   dot drops to a line of its own under the spend-limit message.
 - Past its tier's cap, the account can't raise the limit the header tells the learner to raise.
+- Anki's setup problems and the dictionary's speak to a developer: a file path, `pnpm build-index`
+  and `ANTHROPIC_API_KEY`, none with a next step a classmate can take (`header/anki-*`,
+  `word/dictionary-*`, `meanings/claude-meanings-failed`).
+- With Anki's setup broken, a finished card's save bar disables Check and add without saying why,
+  and keeps Check only (`save/blocked-by-anki`).
+- A Binyan Anki holds that no option offers says "isn't one of these" under a dropdown, which
+  shows none of them until opened (`grammar/unoffered-binyan`).

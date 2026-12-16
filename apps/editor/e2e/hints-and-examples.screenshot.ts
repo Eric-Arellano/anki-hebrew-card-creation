@@ -71,6 +71,17 @@ test.describe('with Claude suggesting for סֵפֶר', () => {
   });
 });
 
+test.describe('with Anthropic refusing the API key', () => {
+  test.use({ anki: { scenario: 'claude-key-refused' } });
+
+  test('suggest-failed', async ({ page }) => {
+    await startSefer(page);
+    await hints(page).getByRole('button', { name: 'Suggest with Claude' }).click();
+    await expect(hints(page).getByText("Couldn't get suggestions")).toBeVisible();
+    await expectScreenshots(hints(page), 'suggest-failed');
+  });
+});
+
 test.describe('with מכונית and אוטו, two words for “car”', () => {
   test.use({ anki: { scenario: 'same-meaning' } });
 

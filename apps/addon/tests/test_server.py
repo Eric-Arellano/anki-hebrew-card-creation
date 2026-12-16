@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from anki.collection import Collection
+from anki.notes import NoteId
 
 from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES, NOTHING_QUEUED
 from hebrew_editor.sandbox.collection import REPO_ROOT, TONE, seed_notes
@@ -92,12 +93,27 @@ def test_answer_refuses_another_version_of_ankiconnect(collection: Collection) -
 def test_load_scenario_loads_each_scenario_in_the_repo(
     collection: Collection, scenario: str
 ) -> None:
-    notes_before = len(collection.find_notes(""))
+    before = collection_contents(collection)
 
     loaded = load_scenario(collection, scenario)
 
-    seeded = len(collection.find_notes("")) > notes_before
-    assert seeded or loaded.claude_replies or loaded.forvo_downloads
+    changed = collection_contents(collection) != before
+    assert changed or loaded.claude_replies or loaded.forvo_downloads
+
+
+# What a scenario's notes, edits and renames change.
+def collection_contents(collection: Collection) -> object:
+    return (
+        sorted(
+            (note_id, collection.get_note(note_id).values())
+            for note_id in collection.find_notes("")
+        ),
+        sorted(deck.name for deck in collection.decks.all_names_and_ids()),
+        sorted(
+            (note_type["name"], [field["name"] for field in note_type["flds"]])
+            for note_type in collection.models.all()
+        ),
+    )
 
 
 @pytest.mark.parametrize(
@@ -116,6 +132,138 @@ def test_load_scenario_refuses_a_claude_reply_of_another_shape(
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match="a Claude reply"):
+        load_scenario(collection, "odd")
+
+
+KELEV = 1751686072898
+
+
+def test_load_scenario_edits_a_note_then_renames_its_field(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "edited.json").write_text(
+        json.dumps(
+            {
+                "edit": [{"id": KELEV, "fields": {"Gender": "masculine", "Notes": "barks"}}],
+                "rename": {"fields": {"Notes": "Comments"}},
+            }
+        )
+    )
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    load_scenario(collection, "edited")
+
+    note = collection.get_note(NoteId(KELEV))
+    assert (note["Gender"], note["Comments"], note["Word"]) == ("masculine", "barks", "כלב")
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        {"fields": {"Gender": "f"}},
+        {"id": str(KELEV), "fields": {"Gender": "f"}},
+        {"id": KELEV, "fields": ["Gender", "f"]},
+        {"id": KELEV, "fields": {"Gender": 1}},
+    ],
+)
+def test_load_scenario_refuses_an_edit_of_another_shape(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, edit: object
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match="an edit"):
+        load_scenario(collection, "odd")
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        ({"id": 1, "fields": {"Gender": "f"}}, "no note 1"),
+        ({"id": KELEV, "fields": {"Sex": "f"}}, r"no field \['Sex'\]"),
+    ],
+)
+def test_load_scenario_refuses_to_edit_what_the_collection_lacks(
+    collection: Collection,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    edit: object,
+    message: str,
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match=message):
+        load_scenario(collection, "odd")
+
+
+@pytest.mark.parametrize(
+    "rename",
+    [
+        ["decks"],
+        {"cards": {"Hebrew": "Ivrit"}},
+        {"decks": ["Hebrew", "Ivrit"]},
+        {"decks": {"Hebrew": 5}},
+    ],
+)
+def test_load_scenario_refuses_a_rename_of_another_shape(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rename: object
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"rename": rename}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match="a rename"):
+        load_scenario(collection, "odd")
+
+
+def test_load_scenario_renames_after_seeding_the_notes(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "renamed.json").write_text(
+        json.dumps(
+            {
+                "notes": ["notes-info-bayit.json"],
+                "rename": {
+                    "decks": {"Hebrew": "Ivrit"},
+                    "noteTypes": {"Hebrew": "Ivrit"},
+                    "fields": {"Notes": "Comments"},
+                },
+            }
+        )
+    )
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    load_scenario(collection, "renamed")
+
+    assert len(collection.find_notes('"note:Ivrit" "Word:*בית*"')) == 5
+    assert collection.decks.id_for_name("Ivrit") is not None
+    assert collection.decks.id_for_name("Hebrew") is None
+    note_type = collection.models.by_name("Ivrit")
+    assert note_type is not None
+    field_names = [field["name"] for field in note_type["flds"]]
+    assert "Comments" in field_names
+    assert "Notes" not in field_names
+
+
+@pytest.mark.parametrize(
+    ("rename", "message"),
+    [
+        ({"decks": {"Ivrit": "Hebrew class"}}, "no deck Ivrit"),
+        ({"noteTypes": {"Ivrit": "Hebrew vocabulary"}}, "no note type Ivrit"),
+        ({"fields": {"Comments": "Notes"}}, "Hebrew has no field Comments"),
+    ],
+)
+def test_load_scenario_refuses_to_rename_what_the_collection_lacks(
+    collection: Collection,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    rename: object,
+    message: str,
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"rename": rename}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match=message):
         load_scenario(collection, "odd")
 
 
