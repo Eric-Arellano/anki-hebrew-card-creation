@@ -57,28 +57,17 @@ add-on, give it to my partner, then to a classmate.
 
 ## Decisions
 
-- **Claude is optional.** A learner without a key can do everything except ask Claude. Reaching
-  a spend limit is a state the editor explains, not an error string.
+- **Claude is optional, and Claude being off is a state, not an error.** A learner without a key
+  can do everything except ask Claude. Why Claude is off is a `ClaudeAccess` variant
+  (`packages/claude/src/client.ts`), which `ClaudeStatus.svelte` says once in the header; the
+  comments there and in `apps/editor/src/lib/api/ai.ts` carry how a reached spend limit becomes
+  one. A refused key is one more variant, reached the same way, and its branch in
+  `ClaudeStatus.svelte` names where the key is set.
 - **Until the add-on, the key stays `ANTHROPIC_API_KEY` in `.env`.** Whoever installs the app
   already edits `.env` and the launch agent from a terminal, so a screen for the key would save
   nothing.
 - *Rejected: a key settings screen in the editor before the add-on, because setup already needs a
   terminal, and the screen would be one more route that writes a secret.*
-- **When Claude is off, the editor hides what would ask it and says why once, in the header**
-  (`ClaudeStatus.svelte`), rather than disabling each button with its own reason. The save bar
-  then offers only "Add without check". Whether Claude is on is a `ClaudeAccess` union
-  (`packages/claude/src/client.ts`): the server's `claudeAccess()` reports it through the page's load, and
-  `+page.svelte` holds it above the per-card `{#key}`, so a state the browser learns, such as a
-  reached spend limit, lasts until the page reloads. A new reason Claude is off is a new variant
-  there and a new branch in `ClaudeStatus.svelte`, which is also where the key setting is reached.
-- **A Claude route answers a reason Claude is off with its own status** (`SPEND_LIMIT_STATUS`, a
-  402, in `apps/editor/src/lib/api/ai.ts`), and `accessAfterFailure` turns that into the new access. The
-  server raises it as a `SpendLimitError` (`packages/claude/src/client.ts`) for the tier's and a contract's
-  spend caps, which carry error codes, and for a limit the account set, which is a 400 told apart
-  only by the message prefix Anthropic documents for it. A refused key will need the same path.
-- **A spent prepaid balance still shows Anthropic's own message**, and Claude stays on. It is a
-  400 with no error code, and its wording isn't documented, so recognizing it would mean
-  guessing.
 - **Build the add-on, without waiting for demand.** It is what lets a classmate use the app, and
   building it is cheap. The upkeep is what costs: Anki releases, and platforms I can't test.
   GitHub Releases keeps that small until strangers are involved.
@@ -86,8 +75,8 @@ add-on, give it to my partner, then to a classmate.
   want an add-on can't try today's setup, so a weak response would mean nothing.*
 - **PRs 1–5 land in a row.** Each moves logic out of the server and adds a pass-through the Node
   server doesn't need, so a half-finished move leaves seams with no reason to exist. They start
-  after `screenshot-tests.md`'s PR 1, so its screenshots show that each move changed nothing on
-  screen.
+  once the screenshot gate covers every state ("Every state" in `screenshot-tests.md`), so its
+  images show that each move changed nothing on screen.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
   to build, and a browser engine gives it Hebrew text input, pasting and dropping files for free.
   Whether that page runs in a browser tab or in Anki's own webview is open; see "Choosing where
@@ -123,6 +112,11 @@ add-on, give it to my partner, then to a classmate.
   the collection directly rather than going through AnkiConnect, no `deleteNotes` exists for
   anything to reach. That is a tighter guarantee than today's. A learner no longer installs
   AnkiConnect.
+- **My own Anki keeps AnkiConnect beside the add-on.** The add-on replaces it for learners, not
+  for the tools that read my collection from a terminal: `curl` when Claude Code reviews my
+  scheduling, `pnpm snapshot-note-type` (`anki-setup-and-template-sync.md`) and the listening
+  feed (`listening-feed.md`). So `packages/anki/src/client.ts` and `.claude/hooks/anki-guard.sh`
+  stay, for reads alone, once the editor no longer writes through AnkiConnect.
 - **The key never reaches the page.** The prompts and parsing move to the browser, but the
   request goes to a local pass-through that forwards only `POST /v1/messages` to
   `api.anthropic.com` and adds the `x-api-key` header itself. The page's SDK holds a placeholder
@@ -169,9 +163,9 @@ add-on, give it to my partner, then to a classmate.
   `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
 - **When the add-on lands, rewrite these hard rules in `AGENTS.md`:**
-  - the allowlist's home, now the add-on's contract (with `packages/anki/src/client.ts` and
-    `.claude/hooks/anki-guard.sh` until the Node server goes), including the setup and template
-    writes from `anki-setup-and-template-sync.md`;
+  - the allowlist's home: the add-on's contract for the editor, including the setup and template
+    writes from `anki-setup-and-template-sync.md`, and `packages/anki/src/client.ts` and
+    `.claude/hooks/anki-guard.sh`, reads only, for my own AnkiConnect;
   - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
     `user_files/claude-key`;
   - that Claude is reached only through `packages/claude/`, now from the pass-through, plus the
@@ -205,14 +199,18 @@ add-on, give it to my partner, then to a classmate.
 ## PR 2: The Anki reads in the browser
 
 - Move what the `existing` and `same-meaning` routes do, and the reads of a note and of its
-  media, into `packages/anki/src/`, calling the pass-through. Delete the routes they leave empty.
+  media, into the browser, calling the pass-through. They import `hebrew` and `card`, which
+  `packages/anki` may not, so they go in a directory under `apps/editor/src/lib/` that
+  `AGENTS.md` § Where code goes then names. Delete the routes they leave empty.
 - The add and save routes stay as they are, with their checks. The add-on will mirror them.
 
 ## PR 3: Dictionary lookups through a query by key
 
 - The server keeps only the SQL: one route that returns entry rows for a set of keys. That is the
-  shape the add-on will answer with Python's `sqlite3`. The rest of `packages/dictionary/src/lookup.ts`
-  moves to the browser, and `/api/lookup` goes.
+  shape the add-on will answer with Python's `sqlite3`. The rest of
+  `packages/dictionary/src/lookup.ts` takes those rows rather than the database, so it runs in the
+  browser, and `/api/lookup` goes. The listening feed's coverage, which runs in Node, gets its
+  rows from the same SQL.
 - `pnpm build-index` stays a Node script.
 
 ## PR 4: Claude from the browser through a pass-through
@@ -220,9 +218,10 @@ add-on, give it to my partner, then to a classmate.
 - A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
   `ANTHROPIC_API_KEY` as `x-api-key`, and keeps `request-guard.ts`. It is the only code that
   reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `packages/claude/`.
-- Move the rest of `server/ai/` into `apps/editor/src/lib/`. The SDK client gets the pass-through as its
-  `baseURL`, a placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any
-  browser. `homographs.ts` reads the dictionary through PR 3's query.
+- Move the rest of `server/ai/` into a browser-side `apps/editor/src/lib/ai/`, and name it in
+  `AGENTS.md` § Where code goes. The SDK client gets the pass-through as its `baseURL`, a
+  placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any browser.
+  `homographs.ts` reads the dictionary through PR 3's query.
 - Add a CSP: `connect-src 'self'`.
 - Point `apps/editor/evals/claude/` at the moved modules.
 - Under `SANDBOX_URL`, the pass-through forwards to the sandbox's recorded
@@ -235,33 +234,46 @@ add-on, give it to my partner, then to a classmate.
 - The Node backend shrinks to a small script that serves the build and the contract from PRs 1–4.
   `vite dev` forwards `/api` to it.
 
-## PR 6: The add-on
+## PR 6: The add-on opens the editor
 
 Needs the choice from "Choosing where the editor runs".
 
 - A Python package with a Tools menu item that opens the editor, in the default browser or in an
-  Anki window. In the add-on:
-  - serve the static build: from a `ThreadingHTTPServer` on `127.0.0.1` for a browser tab, or
-    through Anki's web exports for its webview;
-  - run the allowlisted reads on Anki's main thread;
-  - answer the add and save requests with the same checks as the Node routes: our note type, only
-    known fields, and the `mod` check before a save;
-  - query the bundled index with `sqlite3`;
-  - list and read Forvo downloads;
-  - forward the Claude pass-through with the key from `user_files/claude-key`;
-  - for a browser tab, port `request-guard.ts`.
-- The generated `note-type.json` and its staleness test, and the shared cases in
-  `tests/contract/`, run by vitest against the Node routes and by pytest against the add-on.
-- The "Claude key…" menu item and its dialog, with the key check, and the refused-key state in
-  the editor.
+  Anki window. The add-on serves the static build, from a `ThreadingHTTPServer` on `127.0.0.1`
+  for a browser tab or through Anki's web exports for its webview, and runs the allowlisted reads
+  on Anki's main thread.
+- For a browser tab, port `request-guard.ts`, since any site the learner visits can send requests
+  to that port.
 - The Python project, its tooling, and the handlers that work on a collection already exist, from
   the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
-  the sandbox switches from speaking AnkiConnect to serving this contract over HTTP. That is how
-  `vite dev` reaches a backend in either place the editor might run.
+  the sandbox serves this contract over HTTP too. That is how `vite dev` reaches a backend in
+  either place the editor might run. The sandbox keeps speaking AnkiConnect until PR 11, since
+  the Node server's add and save routes, and the screenshot gate through them, still do.
 - Document the dev setup: the separate data folder, the symlink, and how `vite dev` reaches the
   add-on.
+- Until PRs 7–9, the editor the add-on opens reads Anki but can't add, save, look a word up in
+  Wiktionary or ask Claude. Nobody uses the add-on before its release, so that is fine.
 
-## PR 7: Packaging, licensing and the first AnkiWeb release
+## PR 7: Adding and saving from the add-on
+
+- The add and save requests, with the same checks as the Node routes: our note type, only known
+  fields, and the `mod` check before a save.
+- The generated `note-type.json` and its staleness test, and the shared cases in
+  `tests/contract/`, run by vitest against the Node routes and by pytest against the add-on.
+
+## PR 8: Wiktionary and Forvo in the add-on
+
+- The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
+  reads `data/hebrew.sqlite`; PR 10 bundles it.
+- Listing and reading Forvo downloads.
+
+## PR 9: Claude in the add-on
+
+- The Claude pass-through, which adds the key from `user_files/claude-key`.
+- The "Claude key…" menu item and its dialog, with the key check.
+- The refused-key state in the editor, as under Decisions.
+
+## PR 10: Packaging, licensing and the first AnkiWeb release
 
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
   deck, a license file for the index and no `__pycache__`. The license file names CC BY-SA 4.0,
@@ -273,21 +285,20 @@ Needs the choice from "Choosing where the editor runs".
   `learner-onboarding.md`.
 - Rewrite the README for developers only: learners start from `ABOUT.md`.
 
-## PR 8: Retire the Node server
+## PR 11: Retire the Node server
 
 - After a few weeks on the add-on, delete the launch agent, `self-update` and the Node backend.
   Keep `build-index` and the evals. The contract cases stay, run by pytest only. The sandbox's
-  AnkiConnect layer goes too.
-- Rewrite the `AGENTS.md` rules listed under Decisions. Changing the anki-guard hook in
-  `.claude/settings.json` belongs in this PR.
+  AnkiConnect layer goes too, and `packages/anki/src/client.ts` keeps only the read actions, for
+  my own AnkiConnect.
+- Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
+  `curl` still reaches my AnkiConnect.
 
 ## Verification
 
-Before the add-on, on my partner's laptop:
-
-1. With the organization at a spend limit, a Claude click explains it once in the header and
-   links to the spend limits, and adding still works.
-2. Push a change and confirm the scheduled update installs it.
+- `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
+  `just lint && just check && just test` from PR 6. The screenshots show that PRs 1–5 change
+  nothing on screen.
 
 After the add-on, on a fresh macOS user account:
 
@@ -321,13 +332,16 @@ Decide before PR 6, with a throwaway spike in the dev data folder.
     which the sandbox can be.
 
 The spike checks, in the webview: typing Hebrew, pasting and dropping an image and an audio file,
-opening a link in the default browser, and a Claude request through the SDK's `fetch` option.
+opening a link in the default browser, a Claude request through the SDK's `fetch` option, and
+whether `speechSynthesis` lists the Mac's Hebrew voices, for the Listen button in
+`text-to-speech-fallback.md`.
 
 ## Open
 
 - **Open:** where the editor runs; see "Choosing where the editor runs".
 - **Open:** a captured body for a spent prepaid balance, from an organization with no credit,
-  which would let the editor recognize it too.
+  which would let the editor recognize it too. Until then it shows Anthropic's own message, and
+  Claude stays on (`packages/claude/src/client.ts`).
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
 - **Open:** whether the dev Anki and my real Anki can run at the same time. This is about the GUI

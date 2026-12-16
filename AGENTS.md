@@ -65,7 +65,8 @@ Write a plan in the one shape `/plan-advance` edits by heading: `# Title`, `## C
 `## Decisions`, then a top-level `## PR N: <title>` for each PR in landing order, each able to land
 alone, then `## Verification`. Anything else, such as steps for me to do or follow-ups, gets its
 own `##` section after the PRs. One feature per file: a plan that would hold several becomes
-several plans.
+several plans. Name another plan's PR by its title, never its number, since `/plan-advance`
+renumbers what's left.
 
 ## Verifying a change
 
@@ -210,7 +211,10 @@ follows these rules.
 - **Name what a pronoun points at.** A message is read alone, so "it", "this" and "that" open
   no message and never stand for something only the screen shows. Name the word, the field or
   the button instead: "Wiktionary has no entry for כלב", not "Wiktionary doesn't have it".
-- **Give each thing one name**, the same everywhere, and name a control by its exact label.
+- **Give each thing one name**, the same everywhere, and name a control by its exact label. A
+  word is what the learner makes, even a phrase, and a card is what Anki quizzes them on. "Note"
+  never appears, since a newcomer doesn't know a note makes several cards, and calling the note a
+  card would mislead a power user. The dictionary is Wiktionary, the name on its link.
 - **Say what happened, then what to do.** A message that leaves the learner stuck names the next
   step. An error the learner can do nothing about is the app's bug. It says so, and offers Copy
   details for them to paste to whoever pointed them at the app.
@@ -222,7 +226,7 @@ follows these rules.
 - **Guidance is a one-line summary, with the rest folded under it**, for everyone, every time.
   `PrepositionHelp.svelte`'s `<details>` is the pattern. The summary is enough on its own to fill
   the field, and the fold doesn't repeat it. A field whose label already says enough gets no
-  summary.
+  summary. Only guidance folds: every section shows on every card.
 - **Claude being off is an offer, not a fault**: one quiet line in the header, saying what Claude
   would do for a card and roughly what it costs.
 

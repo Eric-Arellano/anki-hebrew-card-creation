@@ -67,14 +67,13 @@ both can't tell which to use, and most classmates won't have Claude at all.
 - In `apps/editor/evals/claude/cases.ts`, turn each `blank` case into one whose lines are definitions added
   from the list, as written.
 - Update ABOUT.md's Claude section and the README line that describes the feature. Also update
-  the `editor-verb-meanings` row in `.claude/skills/refresh-showcase/SKILL.md`, and the button's
-  name in `editor-messages-and-help.md`.
+  the `editor-verb-meanings` row in `.claude/skills/refresh-showcase/SKILL.md`.
 
 ## Verification
 
-- `pnpm lint && pnpm check && pnpm test` for each PR.
-- In the running app, without clicking Add to deck: pick לקחת and add, mark and remove
-  definitions. Pick a one-definition entry such as יפה (adjective) and see it fill, then Undo.
-  Edit a note that already has meanings and see the ✓ marks.
+- `pnpm lint && pnpm check && pnpm test` for each PR, with a screenshot of each state it adds.
+- In `pnpm sandbox`: pick לקחת and add, mark and remove definitions. Pick a one-definition entry
+  such as יפה (adjective) and see it fill, then Undo. Open a sample word that already has meanings
+  and see the ✓ marks.
 - PR 3: `pnpm eval verb-meanings`, which bills the API key, so only after asking.
 - After PR 3, recapture the showcase with `/refresh-showcase`.
