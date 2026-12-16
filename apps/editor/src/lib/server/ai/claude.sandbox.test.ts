@@ -12,6 +12,7 @@ const REAL_KEY = 'sk-ant-real-key';
 vi.mock('$app/env/private', () => ({
   ANTHROPIC_API_KEY: 'sk-ant-real-key',
   SANDBOX_URL: 'http://127.0.0.1:53211',
+  SANDBOX_CLAUDE: 'on',
 }));
 
 afterEach(() => {
