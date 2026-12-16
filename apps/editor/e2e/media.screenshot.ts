@@ -2,12 +2,12 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import {
   attachImages,
   choosePartOfSpeech,
-  fixtureMedia,
-  openNote,
-  pickEntry,
-  section,
-  typeMeaning,
-  typeWord,
+  fixtureMediaPath,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
+  sectionTitled,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
 import { test } from './lib/test.ts';
@@ -26,7 +26,7 @@ test('no-image', async ({ page }) => {
 
 test('several-readings', async ({ page }) => {
   // Without niqqud, ספר is read as a book, a barber, counting and a border.
-  await typeWord(page, 'ספר');
+  await typeWordIntoNewCard(page, 'ספר');
   await expect(media(page).getByText('Check which one a recording says')).toBeVisible();
   await expectScreenshots(media(page), 'several-readings');
 });
@@ -42,7 +42,7 @@ test('recording', async ({ page }) => {
   await media(page)
     .getByRole('group', { name: 'Audio' })
     .locator('input[type=file]')
-    .setInputFiles(fixtureMedia('tone.mp3'));
+    .setInputFiles(fixtureMediaPath('tone.mp3'));
   await expectLoaded(media(page).getByRole('group', { name: 'Audio' }).locator('audio'));
   await expectScreenshots(media(page), 'recording');
 });
@@ -62,7 +62,7 @@ test.describe('with a אמא note holding a picture and a recording', () => {
   test.use({ anki: { scenario: 'two-examples' } });
 
   test('changes-to-a-note', async ({ page }) => {
-    await openNote(page, 'אמא');
+    await openNoteFromDeck(page, 'אמא');
     await media(page).getByRole('button', { name: 'Remove image 1' }).click();
     await media(page).getByRole('button', { name: 'Remove audio' }).click();
     await expect(media(page).getByText('Cleared. Was').first()).toBeVisible();
@@ -74,7 +74,7 @@ test.describe('with recordings of ללכת and הלך in Downloads', () => {
   test.use({ anki: { scenario: 'forvo-lalechet' } });
 
   test('found-in-downloads', async ({ page }) => {
-    await typeWord(page, 'ללכת');
+    await typeWordIntoNewCard(page, 'ללכת');
     await choosePartOfSpeech(page, 'Verb');
     await page.getByLabel('Past for “he”, without niqqud').fill('הלך');
     await expect(media(page).getByText('from Downloads')).toHaveCount(2);
@@ -84,9 +84,9 @@ test.describe('with recordings of ללכת and הלך in Downloads', () => {
 });
 
 async function startSefer(page: Page) {
-  await typeWord(page, 'ספר');
-  await pickEntry(page, 'book');
-  await typeMeaning(page, 'book');
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await typeEnglishMeaning(page, 'book');
 }
 
 // Its controls show the recording's length once they have read it.
@@ -97,5 +97,5 @@ async function expectLoaded(audio: Locator) {
 }
 
 function media(page: Page) {
-  return section(page, 'Media');
+  return sectionTitled(page, 'Media');
 }

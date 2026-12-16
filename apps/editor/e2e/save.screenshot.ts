@@ -2,19 +2,19 @@ import { expect, type Page } from '@playwright/test';
 import {
   attachImages,
   choosePartOfSpeech,
-  openNote,
-  pickEntry,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
   saveBar,
-  typeMeaning,
-  typeWord,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
 import { test } from './lib/test.ts';
 
 test('still-needed', async ({ page }) => {
-  await typeWord(page, 'ספר');
-  await pickEntry(page, 'book');
-  await typeMeaning(page, 'book');
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await typeEnglishMeaning(page, 'book');
   await expect(saveBar(page).getByText('Still needed: image')).toBeVisible();
   await expectScreenshots(saveBar(page), 'still-needed');
 });
@@ -41,9 +41,9 @@ test('added', async ({ page }) => {
 
 test('duplicate', async ({ page }) => {
   // The starter deck holds כלב already.
-  await typeWord(page, 'כלב');
-  await pickEntry(page, /^dog \(the species/);
-  await typeMeaning(page, 'dog');
+  await typeWordIntoNewCard(page, 'כלב');
+  await pickWiktionaryEntry(page, /^dog \(the species/);
+  await typeEnglishMeaning(page, 'dog');
   await attachImages(page, 'Images', 'image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg');
   await saveBar(page).getByRole('button', { name: 'Add without check' }).click();
   await saveBar(page).getByRole('button', { name: 'Add to deck' }).click();
@@ -59,14 +59,14 @@ test('no-changes', async ({ page }) => {
 
 test('will-change', async ({ page }) => {
   await openKelev(page);
-  await typeMeaning(page, 'dog, hound');
+  await typeEnglishMeaning(page, 'dog, hound');
   await expect(saveBar(page).getByText('Will change: Meanings')).toBeVisible();
   await expectScreenshots(saveBar(page), 'will-change');
 });
 
 test('review-changes', async ({ page }) => {
   await openKelev(page);
-  await typeMeaning(page, 'dog, hound');
+  await typeEnglishMeaning(page, 'dog, hound');
   await saveBar(page).getByRole('button', { name: 'Save without check' }).click();
   await expect(saveBar(page).getByText('Saving changes these fields in Anki:')).toBeVisible();
   await expectScreenshots(saveBar(page), 'review-changes');
@@ -74,7 +74,7 @@ test('review-changes', async ({ page }) => {
 
 test('saved', async ({ page }) => {
   await openKelev(page);
-  await typeMeaning(page, 'dog, hound');
+  await typeEnglishMeaning(page, 'dog, hound');
   await saveBar(page).getByRole('button', { name: 'Save without check' }).click();
   await saveBar(page).getByRole('button', { name: 'Save changes' }).click();
   await expect(saveBar(page).getByText('Saved to Anki.')).toBeVisible();
@@ -122,7 +122,7 @@ test.describe('with Claude finding faults in כלב', () => {
     await checkKelev(page);
     await saveBar(page).getByRole('button', { name: 'Check and save' }).click();
     await expect(saveBar(page).getByText('Claude found these.')).toBeVisible();
-    await typeMeaning(page, 'dog, hound');
+    await typeEnglishMeaning(page, 'dog, hound');
     await expect(
       saveBar(page).getByText('You changed this word after Claude checked it.'),
     ).toBeVisible();
@@ -143,16 +143,16 @@ test.describe('with the Anthropic account at its spend limit', () => {
 
 /** A new card for סֵפֶר with every starred input filled. */
 async function finishSefer(page: Page) {
-  await typeWord(page, 'ספר');
-  await pickEntry(page, 'book');
-  await typeMeaning(page, 'book');
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await typeEnglishMeaning(page, 'book');
   await attachImages(page, 'Images', 'cat2-1024x676.jpg');
   await expect(saveBar(page).getByText('Still needed')).toHaveCount(0);
 }
 
 // The starter deck's כלב, which has no picture, so nothing is still needed.
 async function openKelev(page: Page) {
-  await openNote(page, 'כלב');
+  await openNoteFromDeck(page, 'כלב');
   await page.getByText('No image for this word').click();
 }
 
@@ -160,7 +160,7 @@ async function openKelev(page: Page) {
 // was recorded. Claude's findings show only for a field that holds text. The fixture predates the
 // part of speech, which a check needs.
 async function checkKelev(page: Page) {
-  await openNote(page, 'כלב');
+  await openNoteFromDeck(page, 'כלב');
   await choosePartOfSpeech(page, 'Noun');
   await page.getByLabel('Hint for remembering the Hebrew').fill('a כלב, the animal that barks');
   await page.getByLabel('Example 1 in Hebrew').fill('הכלב שלי גדולה ונחמדה.');
@@ -169,7 +169,7 @@ async function checkKelev(page: Page) {
 }
 
 async function saveMeaning(page: Page, meaning: string) {
-  await typeMeaning(page, meaning);
+  await typeEnglishMeaning(page, meaning);
   await saveBar(page).getByRole('button', { name: 'Save without check' }).click();
   await saveBar(page).getByRole('button', { name: 'Save changes' }).click();
 }

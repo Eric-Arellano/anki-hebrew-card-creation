@@ -2,18 +2,18 @@ import { expect, type Page } from '@playwright/test';
 import {
   attachImages,
   choosePartOfSpeech,
-  openNote,
-  pickEntry,
-  section,
-  typeMeaning,
-  typeWord,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
+  sectionTitled,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
 import { test } from './lib/test.ts';
 
 test('suggest-waits-for-a-meaning', async ({ page }) => {
-  await typeWord(page, 'ספר');
-  await pickEntry(page, 'book');
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
   await expect(hints(page).getByText('Type the word and a meaning first.')).toBeVisible();
   await expectScreenshots(hints(page), 'suggest-waits-for-a-meaning');
 });
@@ -34,7 +34,7 @@ test('example-without-the-word', async ({ page }) => {
 
 test('changes-to-a-note', async ({ page }) => {
   // The starter deck holds גדול, with a hint and examples.
-  await openNote(page, 'גדול');
+  await openNoteFromDeck(page, 'גדול');
   await hints(page).getByLabel('Hint for remembering the Hebrew').fill('big in size');
   await hints(page).getByRole('button', { name: 'Remove example 1' }).click();
   await expect(hints(page).getByText('Removed:').first()).toBeVisible();
@@ -45,7 +45,10 @@ test('variant-images-without-an-answer', async ({ page }) => {
   await startSefer(page);
   await attachImages(page, 'Images for Variant 1: English prompt', 'cat2-1024x676.jpg');
   await expect(page.getByText('No card shows these images until')).toBeVisible();
-  await expectScreenshots(section(page, 'Unusual variants'), 'variant-images-without-an-answer');
+  await expectScreenshots(
+    sectionTitled(page, 'Unusual variants'),
+    'variant-images-without-an-answer',
+  );
 });
 
 test.describe('with Claude off', () => {
@@ -86,18 +89,18 @@ test.describe('with מכונית and אוטו, two words for “car”', () => {
 
 // As the recorded suggestions for סֵפֶר were asked for.
 async function startSefer(page: Page) {
-  await typeWord(page, 'ספר');
-  await pickEntry(page, 'book');
-  await typeMeaning(page, 'book');
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await typeEnglishMeaning(page, 'book');
 }
 
 async function startCar(page: Page) {
-  await typeWord(page, 'רכב');
+  await typeWordIntoNewCard(page, 'רכב');
   await choosePartOfSpeech(page, 'Noun');
-  await typeMeaning(page, 'car');
+  await typeEnglishMeaning(page, 'car');
   await expect(hints(page).getByText('Your deck has other words for this English')).toBeVisible();
 }
 
 function hints(page: Page) {
-  return section(page, 'Hints and examples');
+  return sectionTitled(page, 'Hints and examples');
 }

@@ -1,51 +1,51 @@
 import { expect, type Page } from '@playwright/test';
 import {
   choosePartOfSpeech,
-  openNote,
-  pickEntry,
-  section,
-  typeMeaning,
-  typeWord,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
+  sectionTitled,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
 import { test } from './lib/test.ts';
 
 test('dictionary-choices', async ({ page }) => {
-  await typeWord(page, 'ספר');
+  await typeWordIntoNewCard(page, 'ספר');
   await expect(page.getByText('Pick one to start from Wiktionary.')).toBeVisible();
   await expect(page.getByText('Not in the deck yet.')).toBeVisible();
   await expectScreenshots(wordSection(page), 'dictionary-choices');
 });
 
 test('possible-match', async ({ page }) => {
-  await typeWord(page, 'חיתולה');
+  await typeWordIntoNewCard(page, 'חיתולה');
   await expect(page.getByText('Did you mean one of these?')).toBeVisible();
   await expectScreenshots(wordSection(page), 'possible-match');
 });
 
 test('no-entry', async ({ page }) => {
-  await typeWord(page, 'קרינג׳י');
+  await typeWordIntoNewCard(page, 'קרינג׳י');
   await expect(page.getByText('Wiktionary has no entry for')).toBeVisible();
   await expectScreenshots(wordSection(page), 'no-entry');
 });
 
 test('entry-picked', async ({ page }) => {
-  await typeWord(page, 'ספר');
-  await pickEntry(page, 'book');
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
   await expectScreenshots(wordSection(page), 'entry-picked');
 });
 
 test('already-in-deck', async ({ page }) => {
   // The starter deck holds כלב.
-  await typeWord(page, 'כלב');
+  await typeWordIntoNewCard(page, 'כלב');
   await expect(page.getByText('Already in your deck: edit it instead?')).toBeVisible();
   await expect(page.getByText('Pick one to start from Wiktionary.')).toBeVisible();
   await expectScreenshots(wordSection(page), 'already-in-deck');
 });
 
 test('replace-what-you-typed', async ({ page }) => {
-  await typeWord(page, 'כלב');
-  await typeMeaning(page, 'dog');
+  await typeWordIntoNewCard(page, 'כלב');
+  await typeEnglishMeaning(page, 'dog');
   await wordSection(page).getByRole('button').filter({ hasText: 'Edit' }).click();
   await expect(page.getByText("replaces what you've typed here")).toBeVisible();
   await expectScreenshots(wordSection(page), 'replace-what-you-typed');
@@ -53,7 +53,7 @@ test('replace-what-you-typed', async ({ page }) => {
 
 test('same-root', async ({ page }) => {
   // The starter deck holds ללכת, whose root is ה־ל־ך.
-  await typeWord(page, 'הליכה');
+  await typeWordIntoNewCard(page, 'הליכה');
   await choosePartOfSpeech(page, 'Noun');
   await page.getByLabel('Root, like').fill('הלך');
   await expect(page.getByText('Same root')).toBeVisible();
@@ -64,14 +64,14 @@ test.describe('with notes whose word holds בית', () => {
   test.use({ anki: { scenario: 'bayit' } });
 
   test('related-words', async ({ page }) => {
-    await typeWord(page, 'בית');
+    await typeWordIntoNewCard(page, 'בית');
     await expect(page.getByText('Related words')).toBeVisible();
     await expectScreenshots(wordSection(page), 'related-words');
   });
 });
 
 test('editing', async ({ page }) => {
-  await openNote(page, 'כלב');
+  await openNoteFromDeck(page, 'כלב');
   await expect(page.getByText(/^Fill blanks from Wiktionary/)).toBeVisible();
   await expectScreenshots(wordSection(page), 'editing');
 });
@@ -80,7 +80,7 @@ test.describe('with notes from before the part of speech was a field', () => {
   test.use({ anki: { scenario: 'claude-check-kelev' } });
 
   test('editing-without-part-of-speech', async ({ page }) => {
-    await openNote(page, 'כלב');
+    await openNoteFromDeck(page, 'כלב');
     await expect(
       page.getByText('Picking an entry keeps everything already filled in.'),
     ).toBeVisible();
@@ -89,5 +89,5 @@ test.describe('with notes from before the part of speech was a field', () => {
 });
 
 function wordSection(page: Page) {
-  return section(page, 'Word');
+  return sectionTitled(page, 'Word');
 }
