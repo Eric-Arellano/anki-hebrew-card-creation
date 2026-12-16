@@ -49,8 +49,9 @@ left is the cards Anki renders and the showcase.
 - **A spec reaches its state as I would**: it names the Anki it starts from with
   `test.use({ anki: { scenario } })`, or `'closed'`, the editor with `claude: 'off'` when it is
   the one most learners run, without a key, and with `dictionary` when the index is missing or
-  older than its dictionary. A learner's own setup problems are scenarios that rename what they
-  might in Anki. Then it types and clicks through `e2e/lib/editor.ts`,
+  older than its dictionary. What a learner does to their own Anki is a scenario that edits or
+  renames as they might, on the starter deck's real notes: the fixtures stay real, and only the
+  learner's typing is made up. Then it types and clicks through `e2e/lib/editor.ts`,
   whose steps wait for the deck search and Wiktionary's lookup to answer. Either blanks a line while
   it waits, and a shot taken then catches a page of another height. A new step that starts a search
   waits for it too.
@@ -60,7 +61,7 @@ left is the cards Anki renders and the showcase.
   *Rejected: a shot of the sandbox's reply when no reply is queued, because Claude never says it.*
 - **Each Playwright worker has its own sandbox Anki and built editor**, so specs run in parallel,
   and concurrent runs, in one worktree or several, share nothing but the container
-  (`e2e/lib/test.ts`). The suite of 77 states runs in about 30 seconds warm.
+  (`e2e/lib/test.ts`). The suite of 80 states runs in about 30 seconds warm.
 - *Rejected: one shared sandbox with specs run one at a time, because concurrent sessions and
   worktrees have to run the suite at once.*
 - **One theme.** The editor is dark only (`apps/editor/src/routes/layout.css`).
@@ -109,12 +110,6 @@ left is the cards Anki renders and the showcase.
 
 ## Follow-ups
 
-A state no spec reaches yet: a value a note holds that no chip offers ("Anki has … here"). No
-note in my Anki has one: on 2026-12-15, every Part of speech, Gender and Binyan of its 115 notes
-was a chip's value or blank. **Open:** whether to drop the state, or to give a note in my Anki an
-old-style value such as Gender `masculine`, read it with `notesInfo` and list it in the fixtures
-README.
-
 What the shots show is wrong, for the UI PR that follows:
 - Removing a row of examples or meanings marks the rows below it as changed, and names the last
   row as the one removed (`hints-and-examples/changes-to-a-note`).
@@ -131,3 +126,5 @@ What the shots show is wrong, for the UI PR that follows:
   `word/dictionary-*`, `meanings/claude-meanings-failed`).
 - With Anki's setup broken, a finished card's save bar disables Check and add without saying why,
   and keeps Check only (`save/blocked-by-anki`).
+- A Binyan Anki holds that no option offers says "isn't one of these" under a dropdown, which
+  shows none of them until opened (`grammar/unoffered-binyan`).

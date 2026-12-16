@@ -89,6 +89,28 @@ test('wiktionary-has-choices', async ({ page }) => {
   await expectScreenshots(grammar(page), 'wiktionary-has-choices');
 });
 
+test.describe('with values typed in Anki that no chip offers', () => {
+  test.use({ anki: { scenario: 'typed-in-anki' } });
+
+  test('unoffered-part-of-speech', async ({ page }) => {
+    await openNoteFromDeck(page, 'גדול');
+    await expect(page.getByText('Anki has “adj” here')).toBeVisible();
+    await expectScreenshots(sectionTitled(page, 'Part of speech'), 'unoffered-part-of-speech');
+  });
+
+  test('unoffered-gender', async ({ page }) => {
+    await openNoteFromDeck(page, 'כלב');
+    await expect(grammar(page).getByText('Anki has “masculine” here')).toBeVisible();
+    await expectScreenshots(grammar(page), 'unoffered-gender');
+  });
+
+  test('unoffered-binyan', async ({ page }) => {
+    await openNoteFromDeck(page, 'ללכת');
+    await expect(grammar(page).getByText('Anki has “פעל” here')).toBeVisible();
+    await expectScreenshots(grammar(page), 'unoffered-binyan');
+  });
+});
+
 function grammar(page: Page) {
   return sectionTitled(page, 'Grammar');
 }

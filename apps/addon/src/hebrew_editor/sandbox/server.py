@@ -13,13 +13,16 @@ from typing import cast
 from urllib.parse import urlsplit
 
 from anki.collection import Collection
+from anki.notes import NoteId
 
 from hebrew_editor import ankiconnect
 from hebrew_editor.sandbox.claude import NOTHING_QUEUED, ClaudeReply, read_reply
 from hebrew_editor.sandbox.collection import (
     REPO_ROOT,
     TONE,
+    NoteEdit,
     Renames,
+    edit_notes,
     rename,
     seed_notes,
     starter_collection,
@@ -28,9 +31,12 @@ from hebrew_editor.sandbox.collection import (
 # A scenario is `tests/scenarios/<name>.json`. Its `notes` lists `notesInfo` fixtures in
 # `tests/fixtures/anki/`, whose notes join the starter deck's. Its `claude` lists the replies from
 # `tests/fixtures/claude/` that Claude's requests get, in order. Its `forvo` names the recordings
-# the Forvo folder holds, each the tone in `tests/fixtures/media/`. Its `rename` renames decks, note
-# types and the fields of the `Hebrew` note type, each `{"old": "new"}` under `decks`, `noteTypes`
-# or `fields`, as a learner may in Anki. Its `description` says what state it reaches.
+# the Forvo folder holds, each the tone in `tests/fixtures/media/`. Its `edit` types into notes'
+# fields, each `{"id": ..., "fields": {...}}` as `updateNoteFields` takes it, and its `rename`
+# renames decks, note types and the fields of the `Hebrew` note type, each `{"old": "new"}` under
+# `decks`, `noteTypes` or `fields`. Both do what a learner may in Anki, to real notes, so a state
+# that needs a learner's own typing is reached without a fixture no Anki returned. Its
+# `description` says what state it reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
 # The allowlist. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
@@ -154,19 +160,33 @@ def load_scenario(collection: Collection, name: str) -> Scenario:
     scenario = json.loads(path.read_text())
     if not isinstance(scenario, dict):
         raise ValueError(f"scenario {name} is not a JSON object")
-    unknown_keys = scenario.keys() - {"description", "notes", "claude", "forvo", "rename"}
+    unknown_keys = scenario.keys() - {"description", "notes", "claude", "forvo", "edit", "rename"}
     if unknown_keys:
         raise ValueError(f"scenario {name} has unknown keys {sorted(unknown_keys)}")
     loaded = Scenario(
         claude_replies=[read_reply(entry) for entry in scenario.get("claude", [])],
         forvo_downloads=[_forvo_download(filename) for filename in scenario.get("forvo", [])],
     )
+    edits = [_note_edit(entry) for entry in scenario.get("edit", [])]
     renames = _renames(scenario.get("rename", {}))
     for fixture in scenario.get("notes", []):
         seed_notes(collection, fixture)
-    # After seeding, since a fixture names the deck and note type as the starter deck has them.
+    # After seeding, so an edit can change a fixture's note. Renames come last, since fixtures and
+    # edits name the deck, the note type and its fields as the starter deck has them.
+    edit_notes(collection, edits)
     rename(collection, renames)
     return loaded
+
+
+def _note_edit(entry: object) -> NoteEdit:
+    if not isinstance(entry, dict) or entry.keys() != {"id", "fields"}:
+        raise ValueError(f'an edit is {{"id": ..., "fields": ...}}, not {entry!r}')
+    note_id, fields = entry["id"], entry["fields"]
+    if not isinstance(note_id, int) or not isinstance(fields, dict):
+        raise ValueError(f"an edit's id is a number and its fields an object, not {entry!r}")
+    if not all(isinstance(text, str) for pair in fields.items() for text in pair):
+        raise ValueError(f"an edit's fields are each a name and its text, not {fields!r}")
+    return NoteEdit(NoteId(note_id), fields)
 
 
 def _renames(entry: object) -> Renames:

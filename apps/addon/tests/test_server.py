@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from anki.collection import Collection
+from anki.notes import NoteId
 
 from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES, NOTHING_QUEUED
 from hebrew_editor.sandbox.collection import REPO_ROOT, TONE, seed_notes
@@ -100,10 +101,13 @@ def test_load_scenario_loads_each_scenario_in_the_repo(
     assert changed or loaded.claude_replies or loaded.forvo_downloads
 
 
-# What a scenario's notes and renames change.
+# What a scenario's notes, edits and renames change.
 def collection_contents(collection: Collection) -> object:
     return (
-        len(collection.find_notes("")),
+        sorted(
+            (note_id, collection.get_note(note_id).values())
+            for note_id in collection.find_notes("")
+        ),
         sorted(deck.name for deck in collection.decks.all_names_and_ids()),
         sorted(
             (note_type["name"], [field["name"] for field in note_type["flds"]])
@@ -128,6 +132,68 @@ def test_load_scenario_refuses_a_claude_reply_of_another_shape(
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match="a Claude reply"):
+        load_scenario(collection, "odd")
+
+
+KELEV = 1751686072898
+
+
+def test_load_scenario_edits_a_note_then_renames_its_field(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "edited.json").write_text(
+        json.dumps(
+            {
+                "edit": [{"id": KELEV, "fields": {"Gender": "masculine", "Notes": "barks"}}],
+                "rename": {"fields": {"Notes": "Comments"}},
+            }
+        )
+    )
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    load_scenario(collection, "edited")
+
+    note = collection.get_note(NoteId(KELEV))
+    assert (note["Gender"], note["Comments"], note["Word"]) == ("masculine", "barks", "כלב")
+
+
+@pytest.mark.parametrize(
+    "edit",
+    [
+        {"fields": {"Gender": "f"}},
+        {"id": str(KELEV), "fields": {"Gender": "f"}},
+        {"id": KELEV, "fields": ["Gender", "f"]},
+        {"id": KELEV, "fields": {"Gender": 1}},
+    ],
+)
+def test_load_scenario_refuses_an_edit_of_another_shape(
+    collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, edit: object
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match="an edit"):
+        load_scenario(collection, "odd")
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        ({"id": 1, "fields": {"Gender": "f"}}, "no note 1"),
+        ({"id": KELEV, "fields": {"Sex": "f"}}, r"no field \['Sex'\]"),
+    ],
+)
+def test_load_scenario_refuses_to_edit_what_the_collection_lacks(
+    collection: Collection,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    edit: object,
+    message: str,
+) -> None:
+    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}))
+    monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
+
+    with pytest.raises(ValueError, match=message):
         load_scenario(collection, "odd")
 
 

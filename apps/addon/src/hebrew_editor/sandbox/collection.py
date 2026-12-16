@@ -101,6 +101,29 @@ def _seed_note(collection: Collection, fixture: str, saved: NoteInfo) -> NoteId:
 
 
 @dataclass(frozen=True)
+class NoteEdit:
+    """What a learner typed into a note's fields in Anki, as `updateNoteFields` takes it."""
+
+    id: NoteId
+    fields: dict[str, str]
+
+
+def edit_notes(collection: Collection, edits: list[NoteEdit]) -> None:
+    """Write each edit's fields into its note, as a learner may in Anki's own editor."""
+    for edit in edits:
+        try:
+            note = collection.get_note(edit.id)
+        except NotFoundError:
+            raise ValueError(f"the collection has no note {edit.id}") from None
+        unknown_fields = edit.fields.keys() - set(note.keys())
+        if unknown_fields:
+            raise ValueError(f"note {edit.id} has no field {sorted(unknown_fields)}")
+        for name, value in edit.fields.items():
+            note[name] = value
+        collection.update_note(note)
+
+
+@dataclass(frozen=True)
 class Renames:
     """Each old name to its new one: of decks, of note types, and of the fields of `NOTE_TYPE`."""
 
