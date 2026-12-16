@@ -15,6 +15,7 @@
     "build": "pnpm --filter @anki-hebrew/editor run build",
     "start": "pnpm --filter @anki-hebrew/editor run start",
     "build-index": "pnpm --filter @anki-hebrew/dictionary run build-index",
+    "snapshot-note-type": "pnpm --filter @anki-hebrew/anki run snapshot-note-type",
     "launch-agent": "pnpm --filter @anki-hebrew/editor run launch-agent",
     "eval": "pnpm --filter @anki-hebrew/editor run eval",
     "self-update": "pnpm --filter @anki-hebrew/editor run self-update",

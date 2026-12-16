@@ -5,5 +5,5 @@
     // The client calls AnkiConnect with `fetch`.
     "types": ["node"]
   },
-  "include": ["src", "tests", "vitest.config.ts"]
+  "include": ["src", "scripts", "tests", "vitest.config.ts"]
 }

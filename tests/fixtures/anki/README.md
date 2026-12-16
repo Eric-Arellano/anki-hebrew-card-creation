@@ -10,3 +10,5 @@ Replies from my own AnkiConnect, saved as it returned them (the `result` of each
 - `notes-info-lalechet.json`: `notesInfo` for ללכת, saved by the app with a preposition for each
   meaning, לְ־ and מִ־ for two and None for two, before `Answer pointed` was filled.
 - `model-field-names-hebrew.json`: `modelFieldNames` for the `Hebrew` note type.
+- `model-templates-hebrew.json`: `modelTemplates` for the `Hebrew` note type.
+- `model-styling-hebrew.json`: `modelStyling` for the `Hebrew` note type.

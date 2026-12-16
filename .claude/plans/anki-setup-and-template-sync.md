@@ -29,8 +29,8 @@ So the app should set Anki up and keep the templates current. It must never over
 someone made on purpose, and never ask for a confirmation that isn't needed.
 
 The add-on in `anki-addon.md` replaces AnkiConnect with in-process calls. So what only reads my
-Anki or the repo lands now: the snapshot, and the starter deck rebuilt from it. What the editor
-shows or writes is built once, in the add-on.
+Anki or the repo lands now: the starter deck rebuilt from the snapshot. What the editor shows
+or writes is built once, in the add-on.
 
 ### What was established
 
@@ -72,11 +72,12 @@ shows or writes is built once, in the add-on.
 - **Anki is where templates are edited; the repo is where they're recorded.** Editing in Anki
   keeps its live preview. `pnpm snapshot-note-type` reads the templates and styling with
   `modelTemplates` and `modelStyling`, both allowlisted reads, and writes them into the repo to
-  commit.
+  commit. It lives in `packages/anki/scripts/`, since it touches nothing of the editor's.
 - **The snapshot is plain files, one per side**, in `packages/anki/src/note-type/`:
   `Reading.front.html`, `Reading.back.html`, …, and `styling.css`. That way diffs read like code.
-  They are byte-exact copies of what Anki stores, so Biome must not format them: exclude the
-  folder in `biome.json`.
+  They are byte-exact copies of what Anki stores, so Biome must not format them: `biome.json`
+  excludes the folder. The folder's `README.md`, which the snapshot leaves alone, holds the
+  templates' own decisions, since a byte-exact copy has no room for a comment of ours.
 - **Every released version of each part is remembered.** The snapshot also appends each part's
   SHA-256 to `packages/anki/src/note-type/versions.json`. Comparing Anki's live copy, part by part
   (each card side, and the CSS), gives one of three states:
@@ -130,23 +131,7 @@ shows or writes is built once, in the add-on.
 - **With FSRS off, Set up says how to turn it on rather than turning it on**, because it changes
   scheduling for every deck in the learner's collection, not just Hebrew.
 
-## PR 1: Snapshot the templates and styling into the repo
-
-- `apps/editor/scripts/snapshot-note-type.ts` and a package script for it. It uses `packages/anki/src/client.ts`,
-  which imports only `zod`, so Node runs it without Vite. It writes `packages/anki/src/note-type/` and
-  appends to `versions.json`. It deletes files for card types that no longer exist.
-- Commit the first snapshot. Exclude the folder in `biome.json`.
-- A `README.md` in that folder, which the snapshot leaves alone, holds the templates' own
-  decisions, such as why each card type speaks `Word pointed` and names the Enhanced Carmit
-  (`text-to-speech-fallback.md`). The templates are byte-exact copies of Anki's, so they have no
-  room for a comment of ours.
-- Extend `note-type.ts`'s header: a template edit means running the snapshot and then the starter
-  deck's rebuild, and a field rename means changing the starter deck too.
-- Test the pure part (reply → files and hashes) with a real `modelTemplates` reply saved in
-  `tests/fixtures/anki/`, listed in that folder's README.
-- A first attempt, from before the monorepo, is on the `snapshot-note-type` branch.
-
-## PR 2: Rebuild the starter deck from the snapshot
+## PR 1: Rebuild the starter deck from the snapshot
 
 - The rebuild from Decisions: a script in the add-on's Python project, beside the sandbox, and a
   `just` recipe for it.
@@ -161,10 +146,15 @@ shows or writes is built once, in the add-on.
   `note-type.ts`, and the screenshot gate runs the editor against the sandbox, which starts from
   this deck.
 - `refresh-showcase` drops its export step and points at the script.
+- `note-type.ts`'s header says to re-export the starter deck after a template edit or a field
+  rename; it names the rebuild instead.
+- The rebuilt deck changes the card screenshots, which the sandbox renders from it: the play
+  buttons the `{{tts}}` tags add, and the samples' new Listening cards. Run
+  `pnpm screenshots:update` and look at each card image it rewrote.
 - The rebuild leaves the Deck Override as the import left it. No export can carry it, so Set up
   fixes it.
 
-## PR 3: Update templates with one click, in the add-on
+## PR 2: Update templates with one click, in the add-on
 
 - Needs "Adding and saving from the add-on" in `anki-addon.md`, which ships the snapshot and
   `versions.json`.
@@ -173,7 +163,8 @@ shows or writes is built once, in the add-on.
   card type missing from either side is its own state. The classification is a pure function in
   `packages/anki/src/`.
 - A non-blocking notice beside the connection status, shown only while some part is behind. It
-  says what changed, and offers Update. A customized part shows nothing until PR 4.
+  says what changed, and offers Update. A customized part shows nothing until
+  "Choose for a customized template".
 - An add-on request that updates only the parts it names, through `col.models`. It re-reads the
   note type first, hashes each part against `versions.json`, and refuses any part that isn't
   behind. That way a stale page can't overwrite an edit made meanwhile, like the `mod` check on a
@@ -181,14 +172,14 @@ shows or writes is built once, in the add-on.
 - Tests for each state's classification, a component test for the notice, and the request's
   contract cases.
 
-## PR 4: Choose for a customized template
+## PR 3: Choose for a customized template
 
 - A customized part shows in the notice as a diff against the snapshot, with "Keep mine" and "Use
   the new version". The update request replaces a customized part only when it says to.
 - **Open:** whether "Keep mine" is remembered. If not, someone who customized their Styling on
   purpose sees the notice on every visit. Wait and see before remembering it.
 
-## PR 5: Set up Anki with one button, in the add-on
+## PR 4: Set up Anki with one button, in the add-on
 
 - When the status has no `Hebrew` note type, the editor offers "Set up Anki for me". It lists
   what will be created, then the add-on imports its bundled starter deck with
@@ -207,9 +198,8 @@ shows or writes is built once, in the add-on.
 
 - `pnpm lint && pnpm check && pnpm test` for each PR, and `just lint && just check && just test`
   for those that touch the add-on. A screenshot of each state of the notice and of Set up.
-- `pnpm snapshot-note-type` against my Anki writes no diff on a second run.
-- After PR 2, a fresh profile that imports the starter deck reads each sample's word aloud on
-  each card type, and each sample has a Listening card.
+- After "Rebuild the starter deck from the snapshot", a fresh profile that imports the starter
+  deck reads each sample's word aloud on each card type, and each sample has a Listening card.
 - In the add-on's dev data folder:
   1. A fresh collection offers Set up, and afterwards cards land in the right decks with the
      presets, and a note added afterwards puts its Production card in `Hebrew::Production`.
@@ -220,5 +210,5 @@ shows or writes is built once, in the add-on.
 
 ## Relation to `anki-addon.md`
 
-PRs 1–2 land now, in any order with that plan's PRs. PRs 3–5 land after its "Adding and saving
-from the add-on", and its first release to a classmate waits for PR 5.
+PR 1 lands now, in any order with that plan's PRs. PRs 2–4 land after its "Adding and saving
+from the add-on", and its first release to a classmate waits for PR 4.

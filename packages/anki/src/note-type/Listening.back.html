@@ -1,0 +1,22 @@
+{{FrontSide}}
+
+<hr id="answer">
+
+{{#Meanings}}<div class="defs">{{Meanings}}</div>{{/Meanings}}
+{{Images}}
+
+{{#Answer pointed}}
+<div class="he pointed g-{{text:Gender}} pos-{{text:Part of speech}}" dir="rtl" lang="he">{{Answer pointed}}</div>
+<div class="he chunk g-{{text:Gender}} pos-{{text:Part of speech}}" dir="rtl" lang="he">{{Answer}}</div>
+{{/Answer pointed}}
+{{^Answer pointed}}
+<div class="he pointed g-{{text:Gender}}" dir="rtl" lang="he">{{Word pointed}}</div>
+<div class="he chunk g-{{text:Gender}} pos-{{text:Part of speech}}" dir="rtl" lang="he">{{Answer}}</div>
+{{/Answer pointed}}
+{{#Forms}}<div class="forms">{{Forms}}</div>{{/Forms}}
+{{#Binyan}}<div class="meta">{{Binyan}}{{#Root}} · <span dir="rtl" lang="he">{{Root}}</span>{{/Root}}</div>{{/Binyan}}
+{{^Binyan}}{{#Root}}<div class="meta">root: <span dir="rtl" lang="he">{{Root}}</span></div>{{/Root}}{{/Binyan}}
+
+{{#Reading context}}<div class="context">{{Reading context}}</div>{{/Reading context}}
+{{#Examples}}<div class="examples">{{Examples}}</div>{{/Examples}}
+{{#Notes}}<div class="notes">Note: {{Notes}}</div>{{/Notes}}

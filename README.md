@@ -33,7 +33,8 @@ cards before setting up the editor. Set up Anki once:
    an unrelated deck Anki makes in every collection. Then click Save.
 
 The editor is built for this note type, which `packages/anki/src/note-type.ts` describes. To
-adapt it, edit that file.
+adapt it, edit that file. After you edit a card template or the Styling in Anki, run
+`pnpm snapshot-note-type` to record them in the repo.
 
 ## Requirements
 
