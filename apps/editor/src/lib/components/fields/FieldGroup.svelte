@@ -1,11 +1,11 @@
 <script lang="ts">
 import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
-import type { Suggestions } from '@anki-hebrew/card/claude-requests.ts';
+import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import type { SameMeaningNote } from '#lib/api/anki.ts';
 import { attachmentsChange, type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
 import type { CardDraft } from '@anki-hebrew/card/draft.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
-import { isUnreadSuggestion } from '@anki-hebrew/card/suggestions.ts';
+import { isUnreadSuggestion } from '@anki-hebrew/card/ai/suggest.ts';
 import { fieldDisplay } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import type { Attachment } from '@anki-hebrew/card/attachments.ts';

@@ -5,7 +5,7 @@
 // false alarm.
 
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
-import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import {
   type Meaning,
   meaningsToAnkiFieldHtml,

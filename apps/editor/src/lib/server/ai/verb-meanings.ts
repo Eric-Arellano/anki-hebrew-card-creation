@@ -10,7 +10,7 @@ import type {
   SuggestedVerbMeaning,
   VerbMeaningSuggestions,
   VerbMeaningsRequest,
-} from '@anki-hebrew/card/claude-requests.ts';
+} from '@anki-hebrew/card/ai/requests.ts';
 import { type Meaning, PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
 import {
   askForStructured,

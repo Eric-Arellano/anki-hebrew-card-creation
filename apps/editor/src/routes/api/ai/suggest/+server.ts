@@ -1,7 +1,7 @@
 import { PARTS_OF_SPEECH } from '@anki-hebrew/anki/note-type.ts';
-import type { SuggestRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { SuggestRequest } from '@anki-hebrew/card/ai/requests.ts';
+import { suggestRequestBlocker } from '@anki-hebrew/card/ai/suggest.ts';
 import { PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
-import { suggestRequestBlocker } from '@anki-hebrew/card/suggestions.ts';
 import type { ClaudeMessages } from '@anki-hebrew/claude/client.ts';
 import { type DictionaryPaths, dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
 import { error } from '@sveltejs/kit';

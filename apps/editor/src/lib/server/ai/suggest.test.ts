@@ -1,4 +1,4 @@
-import type { SuggestRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { SuggestRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import suggestSefer from '@anki-hebrew/tests/fixtures/claude/suggest-sefer.json' with {
   type: 'json',

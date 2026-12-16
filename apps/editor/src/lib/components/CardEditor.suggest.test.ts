@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { Suggestions } from '@anki-hebrew/card/claude-requests.ts';
+import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';

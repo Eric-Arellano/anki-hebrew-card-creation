@@ -1,6 +1,6 @@
-import type { VerbMeaningsRequest } from '@anki-hebrew/card/claude-requests.ts';
+import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
+import { verbMeaningsBlocker } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import { PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
-import { verbMeaningsBlocker } from '@anki-hebrew/card/verb-meaning-suggestions.ts';
 import type { ClaudeMessages } from '@anki-hebrew/claude/client.ts';
 import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { error } from '@sveltejs/kit';
