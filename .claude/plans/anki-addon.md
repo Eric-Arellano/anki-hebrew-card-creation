@@ -365,10 +365,13 @@ The spike, in Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140):
 - **A browser tab's server works.** A `ThreadingHTTPServer` thread hands each read to the main
   thread through `mw.taskman.run_on_main` and waits on a future. A taken port fails with
   `EADDRINUSE`.
-- **Not yet checked; they need a person.** Synthetic drag events never reached the page, so
-  dropping from the Finder needs a real drag. Whether macOS lets Anki read `~/Downloads` shows
-  only when Anki is opened from the Finder, since macOS then asks on Anki's behalf. A learner who
-  clicks Don't Allow needs the editor to say what to do.
+- **By hand, in Anki opened from the Finder:**
+  - Clicking a link opens it in the default browser.
+  - An image or an mp3 dropped from the Finder arrives as a `File`, but only with the view's
+    `allow_drops` set. Anki's webview discards drops by default, and `load_url` turns
+    `allow_drops` off again on every load, so the editor's window sets it after each load.
+  - Anki read `~/Downloads` with no prompt, likely because my Anki already had access. A learner's
+    Mac may still ask, and a learner who clicks Don't Allow needs the editor to say what to do.
 
 ## Open
 
@@ -378,8 +381,8 @@ The spike, in Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140):
   Claude stays on (`packages/claude/src/client.ts`).
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
-- **Open:** whether dropping files from the Finder works in Anki's webview, and what macOS does
-  when Anki first reads `~/Downloads`. See the spike's results.
+- **Open:** what macOS does the first time an Anki without access reads `~/Downloads`, on a
+  fresh macOS user account.
 - **Open:** for a browser tab, which port the add-on listens on, and what happens when that port
   is taken.
 - **Open:** AnkiWeb's terms of service and size limit for add-ons. The terms page renders with
