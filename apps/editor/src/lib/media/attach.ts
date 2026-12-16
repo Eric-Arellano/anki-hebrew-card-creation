@@ -55,8 +55,6 @@ export function imageFieldAt(element: EventTarget | null): string | undefined {
   return element.closest<HTMLElement>('[data-image-field]')?.dataset.imageField;
 }
 
-/** The form a recording says: the word, or a verb's past. */
-
 /**
  * The recording a paste or drop at `element` goes to: the `data-recorded-form` of the box holding
  * it, or `undefined` outside every box.

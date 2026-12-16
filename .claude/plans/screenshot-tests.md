@@ -24,6 +24,9 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
   connection (`exposeNetwork`), so it asks for 127.0.0.1, the only Host the editor accepts. One
   container, named for its Playwright version, serves every run on the machine from any worktree
   (`apps/editor/e2e/setup/browser-container.ts`).
+- **Open:** Dependabot bumps `@playwright/test` but not the container's digest, which is pinned to
+  that version, so its PR fails to connect. Either Dependabot ignores the package, or a check fails
+  when the two versions disagree.
 - *Rejected: `host.docker.internal`, because the editor refuses that Host.*
 - *Rejected: comparing in the host browser, because macOS and Linux render text differently, so
   CI could never match an image made on my Mac.*
