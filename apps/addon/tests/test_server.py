@@ -9,13 +9,14 @@ import urllib.error
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from anki.collection import Collection
 from anki.notes import NoteId
 
 from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES, NOTHING_QUEUED
-from hebrew_editor.sandbox.collection import REPO_ROOT, TONE, seed_notes
+from hebrew_editor.sandbox.collection import REPO_ROOT, TONE, picture_fixtures, seed_notes
 from hebrew_editor.sandbox.server import (
     ACTIONS,
     SCENARIOS,
@@ -418,6 +419,55 @@ def test_server_refuses_a_reset_to_a_scenario_that_is_not_a_name(sandbox_url: st
         400,
         {"error": "scenario must be a name, or null for the starter deck alone"},
     )
+
+
+def get(url: str) -> tuple[int, str, bytes]:
+    try:
+        with urllib.request.urlopen(url) as response:
+            return response.status, response.headers["Content-Type"], response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers["Content-Type"], error.read()
+
+
+def test_server_shows_a_card(sandbox_url: str) -> None:
+    status, content_type, page = get(
+        sandbox_url + f"/sandbox/card?word={quote('כלב')}&card=Production&side=back&typed=x"
+    )
+
+    assert (status, content_type) == (200, "text/html; charset=utf-8")
+    assert b"id=typeans" in page
+
+
+@pytest.mark.parametrize(
+    ("query", "error"),
+    [
+        (f"word={quote('כלב')}&card=Reading&side=top", "side is front or back"),
+        (f"word={quote('כלב')}&card=Listening&side=front", "כלב has no Listening card"),
+        (
+            f"word={quote('חתול')}&card=Reading&side=front",
+            "the collection has 0 notes of חתול, not one",
+        ),
+    ],
+)
+def test_server_refuses_a_card_it_cannot_show(sandbox_url: str, query: str, error: str) -> None:
+    status, _, reply = get(f"{sandbox_url}/sandbox/card?{query}")
+
+    assert (status, json.loads(reply)) == (400, {"error": error})
+
+
+def test_server_serves_a_picture_a_card_names(sandbox_url: str) -> None:
+    picture = picture_fixtures()[0]
+
+    status, content_type, body = get(f"{sandbox_url}/sandbox/media/{quote(picture.name)}")
+
+    assert (status, content_type, body) == (200, "image/jpeg", picture.read_bytes())
+
+
+@pytest.mark.parametrize("name", ["missing.jpg", "..%2Fcollection.anki2"])
+def test_server_serves_nothing_outside_the_media_folder(sandbox_url: str, name: str) -> None:
+    status, _, _ = get(f"{sandbox_url}/sandbox/media/{name}")
+
+    assert status == 404
 
 
 def test_main_removes_the_collection_when_stopped(tmp_path: Path) -> None:

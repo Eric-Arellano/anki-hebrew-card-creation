@@ -1,5 +1,6 @@
 import inspect
 import json
+import mimetypes
 import re
 import shutil
 from collections import deque
@@ -10,12 +11,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import cast
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from anki.collection import Collection
 from anki.notes import NoteId
 
 from hebrew_editor import ankiconnect
+from hebrew_editor.sandbox.cards import MEDIA_PATH, card_page
 from hebrew_editor.sandbox.claude import NOTHING_QUEUED, ClaudeReply, read_reply
 from hebrew_editor.sandbox.collection import (
     REPO_ROOT,
@@ -213,8 +215,8 @@ def _forvo_download(filename: object) -> str:
 # Not `ThreadingHTTPServer`: one request at a time, because a collection is not safe to share
 # between threads.
 class SandboxServer(HTTPServer):
-    """AnkiConnect's protocol at `/`, Claude's replies at `/v1/messages`, and a reset to a scenario
-    at `/sandbox/reset`."""
+    """AnkiConnect's protocol at `/`, Claude's replies at `/v1/messages`, a reset to a scenario at
+    `/sandbox/reset`, and a card as the reviewer shows it at `/sandbox/card`."""
 
     def __init__(self, sandbox: Sandbox, port: int = 0) -> None:
         super().__init__(("127.0.0.1", port), _Handler)
@@ -248,6 +250,43 @@ class _Handler(BaseHTTPRequestHandler):
             case _:
                 self._reply(HTTPStatus.NOT_FOUND, {"error": f"no route {self.path}"})
 
+    def do_GET(self) -> None:
+        url = urlsplit(self.path)
+        if url.path == "/sandbox/card":
+            self._card(parse_qs(url.query))
+        elif url.path.startswith(MEDIA_PATH):
+            self._media(unquote(url.path.removeprefix(MEDIA_PATH)))
+        else:
+            self._reply(HTTPStatus.NOT_FOUND, {"error": f"no route {self.path}"})
+
+    # `?word=<word>&card=<card type>&side=front|back`, and `typed=` for what the learner typed.
+    def _card(self, query: dict[str, list[str]]) -> None:
+        try:
+            word, card_type, side = (query.get(key, [""])[0] for key in ("word", "card", "side"))
+            if side != "front" and side != "back":
+                raise ValueError("side is front or back")
+            page = card_page(
+                self._sandbox.collection,
+                word,
+                card_type,
+                side,
+                query.get("typed", [""])[0],
+            )
+        except ValueError as error:
+            self._reply(HTTPStatus.BAD_REQUEST, {"error": str(error)})
+            return
+        self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
+
+    def _media(self, filename: str) -> None:
+        folder = Path(self._sandbox.collection.media.dir())
+        # A name alone, so a request never reads outside the media folder.
+        path = folder / filename
+        if Path(filename).name != filename or not path.is_file():
+            self._reply(HTTPStatus.NOT_FOUND, {"error": f"no media file {filename}"})
+            return
+        content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        self._send(HTTPStatus.OK, path.read_bytes(), content_type)
+
     def _reset(self, body: bytes) -> None:
         try:
             request = json.loads(body or b"{}")
@@ -266,9 +305,11 @@ class _Handler(BaseHTTPRequestHandler):
     def _reply(self, status: HTTPStatus, body: dict[str, object]) -> None:
         self._send(status, json.dumps(body).encode())
 
-    def _send(self, status: HTTPStatus, body: bytes) -> None:
+    def _send(
+        self, status: HTTPStatus, body: bytes, content_type: str = "application/json"
+    ) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
         # The SDK retries a 429 or a 5xx, which here would only take the next reply in the queue.
         self.send_header("x-should-retry", "false")
