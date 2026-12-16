@@ -77,8 +77,9 @@ showcase.
   `/sandbox/card` (`apps/addon/src/hebrew_editor/sandbox/cards.py`) takes a card's text from
   Anki's renderer, then fills in what only the reviewer adds: the type-answer box, the comparison
   from Anki's `compare_answer`, and the play buttons. A template or Styling change in the starter
-  deck changes the images. Cards are shot in light mode, at both widths, since they are studied
-  on a phone.
+  deck changes the images. Cards are shot in light mode, at mobile width alone.
+  *Rejected: desktop width for cards, because the Styling has no breakpoint, so a wide card is
+  the narrow one with more room.*
   *Rejected: leaving the type-answer box and play buttons out, because the Production card's
   comparison and the Listening card are what a template change most often breaks.*
 - **The starter deck's samples hold no recording**, so their cards show no play button and Anki

@@ -13,16 +13,23 @@ export const WIDTHS = {
   mobile: { width: 390, height: 844 },
 } as const;
 
-/** Compares `target` with its committed image at each width, as
+type Width = keyof typeof WIDTHS;
+
+/** Compares `target` with its committed image at each of `widths`, as
  * `__screenshots__/<spec>/<name>.png` and `__screenshots__/<spec>/mobile/<name>.png`.
  *
  * Capture a section rather than the page wherever a state concerns one: a page's image changes
  * whenever anything above the state grows, and then every image in a PR changes with it. */
-export async function expectScreenshots(target: Page | Locator, name: string): Promise<void> {
+export async function expectScreenshots(
+  target: Page | Locator,
+  name: string,
+  widths: readonly Width[] = ['desktop', 'mobile'],
+): Promise<void> {
   // A locator has `page()`, and a page has not.
   const page = 'page' in target ? target.page() : target;
   const spec = basename(test.info().file, '.screenshot.ts');
-  for (const [label, viewport] of Object.entries(WIDTHS)) {
+  for (const label of widths) {
+    const viewport = WIDTHS[label];
     await page.setViewportSize(viewport);
     const path = label === 'desktop' ? [spec, `${name}.png`] : [spec, label, `${name}.png`];
     // Without `kind: 'screenshot'`, whose form flattens the folders into the name. The path is the

@@ -1,6 +1,7 @@
-// The cards Anki makes from the note type, rendered by Anki itself through the sandbox, each side at
-// both widths, since cards are studied on a phone too. A change to the starter deck's templates or
-// Styling changes these images.
+// The cards Anki makes from the note type, rendered by Anki itself through the sandbox. A change to
+// the starter deck's templates or Styling changes these images. Mobile width only: the Styling has
+// no breakpoint, so a wider card is the same card with more room, and narrow is where a line wraps
+// and a picture shrinks.
 import type { Page } from '@playwright/test';
 import { expectScreenshots } from './lib/screenshots.ts';
 import { test } from './lib/test.ts';
@@ -63,6 +64,6 @@ async function expectCard(page: Page, sandboxUrl: string, name: string, card: Ca
     await page.waitForFunction(() =>
       Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0),
     );
-    await expectScreenshots(page, `${name}-${side}`);
+    await expectScreenshots(page, `${name}-${side}`, ['mobile']);
   }
 }
