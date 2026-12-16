@@ -54,6 +54,12 @@ add-on, give it to my partner, then to a classmate.
 
   The MIT code shipped beside it is aggregated with it, not adapted from it, so it stays MIT.
 - **The index is 18 MB** (`data/hebrew.sqlite`), before zipping.
+- **A spike in Anki 26.9.5 on this Mac found no blocker in either place the editor might run.**
+  Its results are under "Choosing where the editor runs". It also found:
+  - Anki's Python ships `sqlite3`, so the add-on can query the index.
+  - A second Anki runs beside my real one with `ANKI_SINGLE_INSTANCE_KEY` set and `-b` on its own
+    data folder. Without the key, Anki hands the launch to the copy already running. A new data
+    folder stops at a language dialog until its `prefs21.db` exists.
 
 ## Decisions
 
@@ -154,8 +160,15 @@ add-on, give it to my partner, then to a classmate.
   it into the dialog, then revokes the old one. A key Anthropic refuses, revoked or mistyped, is a
   `ClaudeAccess` variant like a reached spend limit: the editor says the key was refused, names the menu
   item, and keeps Claude off until the page reloads.
-- **Development uses its own Anki data folder** (`anki -b <folder>`), with the add-on symlinked
-  into that folder's `addons21/`. My real Anki runs the released add-on, like any learner's.
+- **My real Anki runs the add-on from my checkout, so a change reaches my deck without a
+  release.** A script builds the editor and symlinks the repo's add-on into my real Anki's
+  `addons21/`. After an editor change I rebuild and reopen the editor; after a Python change I
+  restart Anki, which loads add-on code only at startup. The AnkiWeb copy isn't installed beside
+  it, since Anki would load both. Releases are tried on a fresh macOS user account instead.
+- **Work on the add-on's Anki side uses its own data folder** (`anki -b <folder>`), so a bug
+  there never reaches my collection.
+- **One way to run the app.** The Node server serves the same contract only until the add-on can
+  replace it. Once my real Anki runs the add-on from my checkout, PR 11 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
@@ -248,10 +261,10 @@ Needs the choice from "Choosing where the editor runs".
   the sandbox serves this contract over HTTP too. That is how `vite dev` reaches a backend in
   either place the editor might run. The sandbox keeps speaking AnkiConnect until PR 11, since
   the Node server's add and save routes, and the screenshot gate through them, still do.
-- Document the dev setup: the separate data folder, the symlink, and how `vite dev` reaches the
-  add-on.
+- The script that installs my checkout's add-on into my real Anki, and the dev setup: the
+  separate data folder and how `vite dev` reaches the add-on.
 - Until PRs 7–9, the editor the add-on opens reads Anki but can't add, save, look a word up in
-  Wiktionary or ask Claude. Nobody uses the add-on before its release, so that is fine.
+  Wiktionary or ask Claude. My real Anki keeps the Node server until then, so that is fine.
 
 ## PR 7: Adding and saving from the add-on
 
@@ -286,7 +299,8 @@ Needs the choice from "Choosing where the editor runs".
 
 ## PR 11: Retire the Node server
 
-- After a few weeks on the add-on, delete the launch agent, `self-update` and the Node backend.
+- Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
+  the Node backend.
   Keep `build-index` and the evals. The contract cases stay, run by pytest only. The sandbox's
   AnkiConnect layer goes too, and `packages/anki/src/client.ts` keeps only the read actions, for
   my own AnkiConnect.
@@ -313,12 +327,13 @@ After the add-on, on a fresh macOS user account:
 ## Choosing where the editor runs
 
 Both options serve the same page and the same contract, so PRs 1–5 don't depend on the choice.
-Decide before PR 6, with a throwaway spike in the dev data folder.
+Decide before PR 6. The spike below found both workable, so the choice is about upkeep.
 
 - **A browser tab.** The Tools menu item opens the default browser at a `ThreadingHTTPServer` on
   `127.0.0.1`.
   - Gains: the editor is an ordinary tab, beside the dictionary and Forvo links it builds, and
-    `vite dev` talks to the add-on the way it talks to the Node server today.
+    `vite dev` talks to the add-on the way it talks to the Node server today. The page has one
+    transport, HTTP, so the tests and the sandbox use the same one learners do.
   - Costs: a port to choose, and to handle when it's taken; `request-guard.ts` ported exactly,
     since any site the learner visits can send requests to that port; and Anki can be closed while
     the tab stays open, which the editor has to explain.
@@ -326,14 +341,34 @@ Decide before PR 6, with a throwaway spike in the dev data folder.
   Anki's web exports, and the page calls Python through Anki's page-to-Python bridge.
   - Gains: no port and nothing another site can reach, so no request guard; the window closes
     with Anki; and a learner never has two apps to keep track of.
-  - Costs: the editor lives in an Anki window; links it builds must open in the default browser;
-    and `vite dev` in a browser needs a stand-in that carries the bridge's requests over HTTP,
-    which the sandbox can be.
+  - Costs: the editor lives in an Anki window. The page has two transports: the bridge inside
+    Anki, and HTTP to the sandbox in tests and in a browser. So no test covers the one learners
+    use.
 
-The spike checks, in the webview: typing Hebrew, pasting and dropping an image and an audio file,
-opening a link in the default browser, a Claude request through the SDK's `fetch` option, and
-whether `speechSynthesis` lists the Mac's Hebrew voices, for the Listen button in
-`text-to-speech-fallback.md`.
+The spike, in Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140):
+- **The editor runs in Anki's webview.** It runs both served through Anki's web exports and loaded
+  from `vite dev` against the sandbox. The `vite dev` page gets the bridge too, with hot reload,
+  so `vite dev` can reach the add-on in my real Anki in either option.
+- **Anki's page refuses any top-level URL but its own pages**, including `/_addons/`, and opens
+  the URL in the default browser instead. Showing the editor takes a subclass of `AnkiWebPage`
+  that lets its own URL through: one more internal that an Anki release can break. The same rule
+  already sends the editor's links to the default browser, whether `target=_blank` or not.
+- **The checks pass in the webview.**
+  - `speechSynthesis` lists the Mac's Hebrew voices (Carmit), for the Listen button in
+    `text-to-speech-fallback.md`.
+  - Typed Hebrew with niqqud arrives NFC.
+  - A pasted image arrives as a `File`, and so does an mp3 copied in the Finder.
+  - The bridge carries 1 MB in about 20 ms. Fetch-shaped requests answered later from a thread,
+    as a Claude call would be, resolve concurrently.
+  - Anki's `evalWithCallback` waits for a message only Anki's own pages send. Qt's `runJavaScript`
+    works.
+- **A browser tab's server works.** A `ThreadingHTTPServer` thread hands each read to the main
+  thread through `mw.taskman.run_on_main` and waits on a future. A taken port fails with
+  `EADDRINUSE`.
+- **Not yet checked; they need a person.** Synthetic drag events never reached the page, so
+  dropping from the Finder needs a real drag. Whether macOS lets Anki read `~/Downloads` shows
+  only when Anki is opened from the Finder, since macOS then asks on Anki's behalf. A learner who
+  clicks Don't Allow needs the editor to say what to do.
 
 ## Open
 
@@ -343,8 +378,8 @@ whether `speechSynthesis` lists the Mac's Hebrew voices, for the Listen button i
   Claude stays on (`packages/claude/src/client.ts`).
 - **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
   reports disagree.
-- **Open:** whether the dev Anki and my real Anki can run at the same time. This is about the GUI
-  dev profile only: the sandbox opens no window, so it runs beside my real Anki.
+- **Open:** whether dropping files from the Finder works in Anki's webview, and what macOS does
+  when Anki first reads `~/Downloads`. See the spike's results.
 - **Open:** for a browser tab, which port the add-on listens on, and what happens when that port
   is taken.
 - **Open:** AnkiWeb's terms of service and size limit for add-ons. The terms page renders with
