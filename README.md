@@ -119,7 +119,8 @@ Bookmark `http://127.0.0.1:3000`. Anki desktop must be open to add cards. The lo
 The agent also checks for new code daily at 4 AM, or on wake if the Mac was asleep, and does
 nothing when there is none. To update right away, run `pnpm run self-update`. It pulls, reinstalls,
 rebuilds, reindexes the dictionary when the indexing code changed, and restarts the app. It stops,
-leaving the running app untouched, if git or the build fails or you have local edits. Run
+leaving the running app untouched, if git or the build fails or you have local edits. An update
+that stops runs again the next day. Run
 `pnpm launch-agent install` again once to turn on the daily check.
 
 After you rebuild or edit `.env`, run `pnpm launch-agent restart`. To stop it for good, run
