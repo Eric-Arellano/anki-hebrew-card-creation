@@ -145,7 +145,7 @@ function use() {
         <span class="text-red-400">Couldn't get meanings: {status.message}</span>
       {:else if status.kind === 'notice'}
         {status.message}
-      {:else if !offersChanges}
+      {:else if status.kind === 'proposed' && !offersChanges}
         Claude would keep the meanings and prepositions as they are, with a note.
       {/if}
     </p>

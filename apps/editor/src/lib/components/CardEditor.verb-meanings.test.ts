@@ -287,6 +287,18 @@ describe('CardEditor', () => {
       });
     });
 
+    describe('before Claude is asked', () => {
+      test('says nothing under the button, and nothing again after Dismiss', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
+        await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
+        expect(status()).toBe('');
+
+        await clickSuggest();
+        await fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+        expect(status()).toBe('');
+      });
+    });
+
     describe('before there is a verb', () => {
       test('is disabled, saying why', async () => {
         await renderConnectedEditor();

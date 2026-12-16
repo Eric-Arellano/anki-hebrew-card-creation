@@ -147,7 +147,7 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 
   {#if images.length > 0}
     <ul class="flex flex-wrap gap-2">
-      {#each images as image, index (image.filename)}
+      {#each images as image, index (image)}
         <li class="relative">
           <img
             class="h-24 rounded-md border border-neutral-700"

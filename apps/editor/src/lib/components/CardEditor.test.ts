@@ -222,6 +222,22 @@ describe('CardEditor', () => {
         expect(screen.queryByText(/also means/)).toBeNull();
       });
 
+      describe('when a verb meaning’s preposition is chosen', () => {
+        test('keeps the notice, without searching again', async () => {
+          const requests = await renderConnectedEditor({ sameMeaning: [mechonit] });
+          await fillInputs({ word: 'אוטו', pointed: 'אוֹטוֹ', gloss: 'car' });
+          await choosePartOfSpeech('Verb');
+          await screen.findByText(/also means/);
+
+          await choosePreposition('car', 'אֶת');
+          expect(screen.getByText(/also means/)).toBeTruthy();
+          await new Promise((resolve) => setTimeout(resolve, 400));
+          expect(
+            requests.filter((request) => request.path.startsWith('/api/anki/same-meaning')),
+          ).toHaveLength(1);
+        });
+      });
+
       test('leaves out the note being edited', async () => {
         const oto = loadedNote('אוטו');
         const otoFound = { ...mechonit, noteId: oto.noteId, word: 'אוטו', wordPointed: 'אוֹטוֹ' };

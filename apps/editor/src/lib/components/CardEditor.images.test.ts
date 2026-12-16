@@ -10,6 +10,7 @@ import {
   claudeAnswered,
   fillDag,
   input,
+  kelevNote,
   mediaRequests,
   noteField,
   renderConnectedEditor,
@@ -231,6 +232,26 @@ describe('CardEditor', () => {
       await skipImage();
       expect(await addToDeck(requests)).toMatchObject({ fields: { Images: '' } });
       expect(mediaRequests(requests)).toEqual([]);
+    });
+  });
+
+  describe('opening a note whose Images names one file twice', () => {
+    // Anki's own editor can leave one pasted image twice in a field.
+    const stored = 'image-48258e0538aecfb7c668bfea2657cf398428fd72.jpg';
+    const twice = kelevNote({ Images: `<img src="${stored}"><img src="${stored}">` });
+
+    function sources() {
+      return within(imagesWidget('Images'))
+        .getAllByRole('img')
+        .map((image) => image.getAttribute('src'));
+    }
+
+    test('shows both, and removing one leaves the other', async () => {
+      await renderConnectedEditor({}, twice);
+      expect(sources()).toEqual([`/api/anki/media/${stored}`, `/api/anki/media/${stored}`]);
+
+      await fireEvent.click(screen.getByRole('button', { name: 'Remove image 2' }));
+      expect(sources()).toEqual([`/api/anki/media/${stored}`]);
     });
   });
 
