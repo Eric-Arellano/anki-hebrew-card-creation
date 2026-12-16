@@ -1,0 +1,101 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import {
+  attachImages,
+  choosePartOfSpeech,
+  fixtureMediaPath,
+  openNoteFromDeck,
+  pickWiktionaryEntry,
+  sectionTitled,
+  typeEnglishMeaning,
+  typeWordIntoNewCard,
+} from './lib/editor.ts';
+import { expectScreenshots } from './lib/screenshots.ts';
+import { test } from './lib/test.ts';
+
+test('images', async ({ page }) => {
+  await startSefer(page);
+  await attachImages(page, 'Images', 'cat2-1024x676.jpg', 'winding-dirt-road-italy-unsplash.jpg');
+  await expectScreenshots(media(page), 'images');
+});
+
+test('no-image', async ({ page }) => {
+  await startSefer(page);
+  await media(page).getByText('No image for this word').click();
+  await expectScreenshots(media(page), 'no-image');
+});
+
+test('several-readings', async ({ page }) => {
+  // Without niqqud, ספר is read as a book, a barber, counting and a border.
+  await typeWordIntoNewCard(page, 'ספר');
+  await expect(media(page).getByText('Check which one a recording says')).toBeVisible();
+  await expectScreenshots(media(page), 'several-readings');
+});
+
+test('several-readings-one-picked', async ({ page }) => {
+  await startSefer(page);
+  await expect(media(page).getByText('Check that a recording says')).toBeVisible();
+  await expectScreenshots(media(page), 'several-readings-one-picked');
+});
+
+test('recording', async ({ page }) => {
+  await startSefer(page);
+  await media(page)
+    .getByRole('group', { name: 'Audio' })
+    .locator('input[type=file]')
+    .setInputFiles(fixtureMediaPath('tone.mp3'));
+  await expectLoaded(media(page).getByRole('group', { name: 'Audio' }).locator('audio'));
+  await expectScreenshots(media(page), 'recording');
+});
+
+test('recording-refused', async ({ page }) => {
+  await startSefer(page);
+  // Only its name and type matter: the editor refuses any audio but MP3 before reading it.
+  await media(page)
+    .getByRole('group', { name: 'Audio' })
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'sefer.wav', mimeType: 'audio/wav', buffer: Buffer.from('') });
+  await expect(media(page).getByText('only MP3 audio is stored')).toBeVisible();
+  await expectScreenshots(media(page), 'recording-refused');
+});
+
+test.describe('with a אמא note holding a picture and a recording', () => {
+  test.use({ anki: { scenario: 'two-examples' } });
+
+  test('changes-to-a-note', async ({ page }) => {
+    await openNoteFromDeck(page, 'אמא');
+    await media(page).getByRole('button', { name: 'Remove image 1' }).click();
+    await media(page).getByRole('button', { name: 'Remove audio' }).click();
+    await expect(media(page).getByText('Cleared. Was').first()).toBeVisible();
+    await expectScreenshots(media(page), 'changes-to-a-note');
+  });
+});
+
+test.describe('with recordings of ללכת and הלך in Downloads', () => {
+  test.use({ anki: { scenario: 'forvo-lalechet' } });
+
+  test('found-in-downloads', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ללכת');
+    await choosePartOfSpeech(page, 'Verb');
+    await page.getByLabel('Past for “he”, without niqqud').fill('הלך');
+    await expect(media(page).getByText('from Downloads')).toHaveCount(2);
+    for (const audio of await media(page).locator('audio').all()) await expectLoaded(audio);
+    await expectScreenshots(media(page), 'found-in-downloads');
+  });
+});
+
+async function startSefer(page: Page) {
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await typeEnglishMeaning(page, 'book');
+}
+
+// Its controls show the recording's length once they have read it.
+async function expectLoaded(audio: Locator) {
+  await expect
+    .poll(() => audio.evaluate((element: HTMLAudioElement) => element.readyState))
+    .toBeGreaterThan(0);
+}
+
+function media(page: Page) {
+  return sectionTitled(page, 'Media');
+}

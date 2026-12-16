@@ -10,8 +10,9 @@ hand. A PR that changes how a state looks shows nothing of it in its diff.
 Images committed beside the specs make a visual change part of the diff, give an agent a picture
 to check its design work against, and fail CI when an image wasn't regenerated. The gate is in
 place: `pnpm test:screenshots` runs the specs in `apps/editor/e2e/` against the sandbox Anki
-(`apps/addon/src/hebrew_editor/sandbox/`), and CI's Screenshots job runs it on every PR. So far it
-covers the empty editor, a lookup's choices, a word already in the deck, and Anki unreachable.
+(`apps/addon/src/hebrew_editor/sandbox/`), and CI's Screenshots job runs it on every PR. It covers
+every state of the editor the sandbox reaches, a spec per section, with Claude on and off. What is
+left is the cards Anki renders and the showcase.
 
 ## Decisions
 
@@ -42,13 +43,22 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
 - **A state's shot is the section it concerns, and a few are the whole page.** A full-page shot
   changes whenever anything above the state grows, so with every state full-page, a PR would
   change every image and the diff would stop pointing at what changed. The whole page is captured
-  empty and with a finished card, in a window as tall as the page, so the sticky save bar rests at
-  the bottom. `expectScreenshots` in `e2e/lib/screenshots.ts` takes either.
+  empty and with a finished card. Every shot, of a section too, is taken in a window as tall as the
+  page, so the sticky save bar rests at the bottom rather than over the section at the window's
+  edge. `expectScreenshots` in `e2e/lib/screenshots.ts` takes either.
 - **A spec reaches its state as I would**: it names the Anki it starts from with
-  `test.use({ anki: { scenario } })`, or `'closed'`, then types and clicks.
+  `test.use({ anki: { scenario } })`, or `'closed'`, and the editor with `claude: 'off'` when it is
+  the one most learners run, without a key. Then it types and clicks through `e2e/lib/editor.ts`,
+  whose steps wait for the deck search and Wiktionary's lookup to answer. Either blanks a line while
+  it waits, and a shot taken then catches a page of another height. A new step that starts a search
+  waits for it too.
+- **A state is reached only with real replies.** Claude's states start from a `claude-*` scenario,
+  asked as the reply was recorded, faults planted and all, since the check reports a finding only
+  on a field that holds text.
+  *Rejected: a shot of the sandbox's reply when no reply is queued, because Claude never says it.*
 - **Each Playwright worker has its own sandbox Anki and built editor**, so specs run in parallel,
   and concurrent runs, in one worktree or several, share nothing but the container
-  (`e2e/lib/test.ts`). The suite of four states runs in about 4 seconds warm.
+  (`e2e/lib/test.ts`). The suite of 68 states runs in about 30 seconds warm.
 - *Rejected: one shared sandbox with specs run one at a time, because concurrent sessions and
   worktrees have to run the suite at once.*
 - **One theme.** The editor is dark only (`apps/editor/src/routes/layout.css`).
@@ -62,21 +72,7 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
 - **`pnpm test` stays vitest.** `pnpm test:screenshots` needs Docker and the sandbox, so it is
   its own script, and `pnpm screenshots:update` rewrites only the images that changed.
 
-## PR 1: Every state
-
-- The states with Claude start from a `claude-*` scenario, which queues the recorded reply
-  (`tests/scenarios/`).
-- The whole page with a finished card.
-- A spec per section of the editor, `e2e/<section>.screenshot.ts` as `word` and `header` already
-  are, grouped as `apps/editor/src/lib/components/` is: the word, grammar,
-  meanings, hints and examples, media, saving, and the header's statuses. The audit fixes under
-  each PR of `editor-messages-and-help.md` name the states whose messages change, so each of those
-  gets a screenshot.
-- A state no fixture note reaches gets one, read from my Anki with `notesInfo` and listed in the
-  fixtures README.
-- `anki-addon.md`'s PRs 1–5 start after this one.
-
-## PR 2: Cards, rendered by Anki
+## PR 1: Cards, rendered by Anki
 
 - The sandbox renders each card type of the sample notes with Anki's own renderer, the card's
   question and answer with the note type's CSS, and a spec captures the front and back at both
@@ -86,7 +82,7 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
   not its renderer. Either the sandbox fills them in as the reviewer does, or the shots leave them
   out.
 
-## PR 3: The showcase from the sandbox
+## PR 2: The showcase from the sandbox
 
 - `refresh-showcase` takes its editor and card images in the sandbox, so it no longer needs a
   notes export, a GUI profile or my Anki quit. Its Claude shots replay recorded replies; recording
@@ -95,8 +91,7 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
   explain, not to guard.
 - Its pictures become the sandbox's, from `tests/fixtures/media/`. Today `ABOUT.md` and the README
   show my own, which came from Google Images and aren't ours to publish. So this PR is wanted
-  soon, and need not wait for PR 1 where the showcase's states don't depend on it. The stand-ins
-  have to look good there too, since the showcase shows off the real app.
+  soon. The stand-ins have to look good there too, since the showcase shows off the real app.
 - **Open:** whether the starter deck should ship pictures for its three notes, from
   `tests/fixtures/media/`, now that the repo holds pictures it may publish. A card needs no
   picture, but I lean towards it. It needs no recordings, since a card reads a word without one
@@ -109,3 +104,27 @@ covers the empty editor, a lookup's choices, a word already in the deck, and Ank
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR.
 - `pnpm test:screenshots --repeat-each=10` passes, so each new state renders the same every time.
 - A PR whose images weren't updated fails in CI.
+
+## Follow-ups
+
+States no spec reaches yet, because the sandbox can't:
+- Anki's setup problems: no `Hebrew` deck, no note type, fields that disagree with `note-type.ts`.
+  The sandbox would need a scenario that breaks its collection. `anki-addon.md` changes which of
+  these exist, so they may wait for it.
+- A value a note holds that no chip offers ("Anki has … here"). No fixture note has one: read one
+  from my Anki with `notesInfo` and list it in the fixtures README.
+- A Claude failure that leaves Claude on, such as "Couldn't get meanings". Both recorded errors are
+  spend limits, which turn Claude off.
+- A lookup that fails, and an index older than its dictionary.
+
+What the shots show is wrong, for the UI PR that follows:
+- Removing a row of examples or meanings marks the rows below it as changed, and names the last
+  row as the one removed (`hints-and-examples/changes-to-a-note`).
+- An English line that starts or ends in Hebrew runs right to left, punctuation and all: a note in
+  the save review, and Claude's rewrites (`save/review-changes-with-claude-findings`).
+- A deck note's meanings jumble their prepositions out of order (`word/same-root`).
+- Claude's findings name a field by Anki's name, "Production context", not the editor's label.
+- On mobile, editing a note without a part of speech squeezes Wiktionary's entries into a column
+  beside the Wiktionary link (`word/mobile/editing-without-part-of-speech`), and the header's Anki
+  dot drops to a line of its own under the spend-limit message.
+- Past its tier's cap, the account can't raise the limit the header tells the learner to raise.
