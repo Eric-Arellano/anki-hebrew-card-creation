@@ -26,7 +26,7 @@ describe('needsIndexRebuild', () => {
   });
 
   test('is false for anything else, and for no change', () => {
-    expect(needsIndexRebuild(['apps/editor/src/lib/card/fill.ts', 'package.json'])).toBe(false);
+    expect(needsIndexRebuild(['apps/editor/src/lib/links.ts', 'package.json'])).toBe(false);
     expect(needsIndexRebuild([])).toBe(false);
   });
 });

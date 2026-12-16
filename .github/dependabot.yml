@@ -26,3 +26,17 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 10
+
+  - package-ecosystem: "uv"
+    directory: "/apps/addon"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    # `anki` is pinned by hand to the version I run: see `apps/addon/pyproject.toml`.
+    ignore:
+      - dependency-name: "anki"
+    groups:
+      dev-dependencies:
+        update-types:
+          - "minor"
+          - "patch"

@@ -56,6 +56,8 @@ export function hasUnwrittenYod(text: string): boolean {
   return UNWRITTEN_YOD.test(text.normalize('NFC'));
 }
 
+// The dictionary index stores this key and `toDefectiveKey`'s, so a change to either that changes
+// any key means bumping `INDEX_SCHEMA_VERSION` in `packages/dictionary/src/build.ts`.
 /** The key the dictionary index files `text` under: `שְׁנַת־` and `שנת` share one. */
 export function toLookupKey(text: string): string {
   return (

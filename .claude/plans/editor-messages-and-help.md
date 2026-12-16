@@ -65,8 +65,8 @@ passives, stacked clauses and subject-less fragments.
   happened and what to do, and Copy details on those that are the app's bug. Component tests
   cover each state's message.
 - The audit's fixes:
-  - `ankiStatusProblem`'s drift message names `apps/editor/src/lib/note-type.ts`. "Anki has no deck named
-    Hebrew" says no next step. Set up from `anki-setup-and-template-sync.md` is likely that step.
+  - `ankiStatusProblem`'s drift message names `packages/anki/src/note-type.ts`. "Anki has no deck
+    named Hebrew" says no next step. Set up from `anki-setup-and-template-sync.md` is likely that step.
   - AnkiConnect's own failures ("AnkiConnect answered 500 to addNote", "unexpected reply") and
     `http.ts`'s "The server answered 500" are the app's bugs, so they get Copy details.
   - The Downloads errors name a folder path, `FORVO_DOWNLOADS` and macOS settings. The stale index
@@ -84,10 +84,10 @@ passives, stacked clauses and subject-less fragments.
 
 The audit's inventory and walkthrough above ran against my real Anki, read-only, before the
 sandbox landed. Two parts are left:
-- **A card with Claude.** It needs the real API, so it costs money: ask first. Run it in
-  `refresh-showcase`'s demo profile, since the sandbox never calls Claude. It covers Claude's
-  notices, which were rewritten from the code alone: the tooltips on the Suggest buttons, and the
-  verb meanings' "Use these takes only the checked meanings."
+- **A card with Claude.** It covers Claude's notices, which were rewritten from the code alone:
+  the tooltips on the Suggest buttons, and the verb meanings' "Use these takes only the checked
+  meanings." Run it in the sandbox, whose `claude-*` scenarios replay recorded replies, so it costs
+  nothing. Only a word without a recording needs the real API, which costs money: ask first.
 - **The walkthrough again, in the sandbox**, before my partner's session. At each step, ask whether a newcomer would know what to do next from what is on screen
   without opening anything.
 

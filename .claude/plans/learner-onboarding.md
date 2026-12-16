@@ -63,7 +63,7 @@ editor's messages read in general is `AGENTS.md` § What the editor says, and
   recaptured with the others.
 - **The editor notices a missing Hebrew keyboard**, so Get started doesn't ask for one before the
   learner knows why. When the word box has Latin letters and no Hebrew ones (`hasLatinLetters`,
-  `hasHebrewLetters` in `hebrew/letters.ts`), the editor says that the box takes Hebrew and links
+  `hasHebrewLetters` in `packages/hebrew/src/letters.ts`), the editor says that the box takes Hebrew and links
   to the Mac and Windows instructions for adding a Hebrew keyboard. Studying covers the phone's
   keyboard, since that is where Production is typed.
 - **Most reviewing happens on the phone.** Studying says to install AnkiMobile (paid, iPhone) or

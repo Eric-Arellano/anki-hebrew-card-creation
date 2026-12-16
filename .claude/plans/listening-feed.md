@@ -245,7 +245,7 @@ reason is under Decisions.
 
 ## Verification
 
-- `pnpm lint && pnpm check && ppnpm test` for every PR; `just lint` too from PR 4.
+- `pnpm lint && pnpm check && pnpm test` for every PR; `just lint` too from PR 4.
 - PR 1: `coverage` on an example sentence from my deck scores 100%. On a paragraph of real
   Hebrew, its unknown words are words I don't know.
 - PRs 2–3: one real run (asked for first) gives a dialogue I can follow at my level, with the
