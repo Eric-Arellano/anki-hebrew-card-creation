@@ -80,8 +80,8 @@ def _card(collection: Collection, word: str, card_type: str) -> Card:
     for card in notes[0].cards():
         if card.template()["name"] == card_type:
             return card
-    # Anki makes no card of a type whose front would be empty, such as Listening without a
-    # recording.
+    # Anki makes no card of a type whose front would be empty, such as a variant the note leaves
+    # blank.
     raise ValueError(f"{word} has no {card_type} card")
 
 

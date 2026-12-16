@@ -33,13 +33,7 @@ def starter_collection(folder: Path) -> Collection:
     # ones, so a card added afterwards lands in Default. A learner who imports the deck gets the
     # same.
     collection = Collection(str(folder / "collection.anki2"))
-    collection.import_anki_package(
-        ImportAnkiPackageRequest(
-            package_path=str(STARTER_DECK),
-            # With their presets, as when a learner imports the deck.
-            options=ImportAnkiPackageOptions(with_deck_configs=True),
-        )
-    )
+    import_package(collection, STARTER_DECK)
     # All of them, whatever the scenario seeds: a file no note names changes nothing on screen.
     # Copied rather than passed to `write_data`, which lowercases the name. A note names
     # `Porcupine-fish-Diodon-hystox.jpg` as my Mac's case-insensitive folder kept it, and on Linux
@@ -48,6 +42,16 @@ def starter_collection(folder: Path) -> Collection:
     for path in picture_fixtures():
         shutil.copyfile(path, media_folder / path.name)
     return collection
+
+
+def import_package(collection: Collection, package: Path) -> None:
+    collection.import_anki_package(
+        ImportAnkiPackageRequest(
+            package_path=str(package),
+            # With their presets, as when a learner imports the deck.
+            options=ImportAnkiPackageOptions(with_deck_configs=True),
+        )
+    )
 
 
 def picture_fixtures() -> list[Path]:

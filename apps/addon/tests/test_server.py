@@ -442,7 +442,7 @@ def test_server_shows_a_card(sandbox_url: str) -> None:
     ("query", "error"),
     [
         (f"word={quote('כלב')}&card=Reading&side=top", "side is front or back"),
-        (f"word={quote('כלב')}&card=Listening&side=front", "כלב has no Listening card"),
+        (f"word={quote('גדול')}&card=Variant%201&side=front", "גדול has no Variant 1 card"),
         (
             f"word={quote('חתול')}&card=Reading&side=front",
             "the collection has 0 notes of חתול, not one",
