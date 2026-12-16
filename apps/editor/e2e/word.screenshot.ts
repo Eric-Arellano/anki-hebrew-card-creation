@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { section, typeWord } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
 import { test } from './lib/test.ts';
 
@@ -17,11 +18,6 @@ test('already-in-deck', async ({ page }) => {
   await expectScreenshots(wordSection(page), 'already-in-deck');
 });
 
-async function typeWord(page: Page, word: string) {
-  await page.goto('/');
-  await page.getByLabel('Word, without niqqud').fill(word);
-}
-
 function wordSection(page: Page) {
-  return page.getByRole('region', { name: 'Word', exact: true });
+  return section(page, 'Word');
 }
