@@ -1,9 +1,10 @@
 <script lang="ts">
 import { untrack } from 'svelte';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
-import { errorMessage } from '#lib/api/http.ts';
+import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
 import { buildLinkUrl, LINKS, wiktionaryPage } from '#lib/links.ts';
+import CopyDetails from '../ui/CopyDetails.svelte';
 import LinkChip from '../ui/LinkChip.svelte';
 
 let {
@@ -29,6 +30,9 @@ let {
   onpick: (candidate: DictionaryCandidate) => void;
   onunpick: () => void;
 } = $props();
+
+const STALE_INDEX_DETAILS =
+  'The dictionary file changed after it was indexed. Run pnpm build-index to look words up in the new one.';
 
 // Kept across a pick, so Undo and choose another shows the entries again.
 let open = $state(untrack(() => startsOpen));
@@ -109,10 +113,14 @@ function summary({ match, candidates }: DictionaryLookup): string {
       {#if result === undefined}
         {@render lookingUp()}
       {:else}
+        <!-- Quiet, since lookups still work, from the older copy. -->
         {#if result.staleIndex}
-          <p class="mb-2 text-sm text-amber-300">
-            The dictionary file changed after it was indexed. Run <code>pnpm build-index</code>
-            to look words up in the new one.
+          <p class="hint mb-2 flex flex-wrap items-center gap-2">
+            <span>
+              This app's copy of Wiktionary is out of date. Send the details to whoever set up the
+              app for you.
+            </span>
+            <CopyDetails details={STALE_INDEX_DETAILS} />
           </p>
         {/if}
         {#if result.candidates.length === 0}
@@ -155,8 +163,12 @@ function summary({ match, candidates }: DictionaryLookup): string {
         {/if}
       {/if}
     {:catch error}
+      {@const details = errorDetails(error)}
       <p class="flex flex-wrap items-center gap-2">
         <span role="alert" class="text-red-400">{errorMessage(error)}</span>
+        {#if details !== undefined}
+          <CopyDetails {details} />
+        {/if}
         {@render wiktionaryChip(undefined)}
       </p>
     {/await}

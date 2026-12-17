@@ -5,7 +5,7 @@ import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { accessAfterFailure, type CheckRequest, fetchNoteCheck } from '#lib/api/ai.ts';
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
-import { errorMessage, RouteError } from '#lib/api/http.ts';
+import { errorDetails, errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
 import { fieldKeyNamed, fromAnkiFields, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
@@ -42,8 +42,8 @@ let {
   // Without Claude, every add and save skips the check, so the bar offers only that.
   claudeReady: boolean;
   onclaudeoff?: (access: ClaudeAccess) => void;
-  // Why Anki can't take the note yet. The header already shows it, so here it is only a tooltip.
-  ankiBlocker: string | undefined;
+  // Why Anki can't take the note yet. The header says what the problem is, so the bar points there.
+  ankiBlocker: 'checking' | 'problem' | undefined;
   // Which inputs are still blank, spelled out in the bar.
   inputsBlocker: string | undefined;
   partOfSpeech: PartOfSpeech | undefined;
@@ -92,7 +92,10 @@ async function askClaude(request: CheckRequest) {
     if (!controller.signal.aborted) claude = { asked, checking: { kind: 'checked', findings } };
   } catch (error) {
     if (!controller.signal.aborted) {
-      claude = { asked, checking: { kind: 'failed', message: errorMessage(error) } };
+      claude = {
+        asked,
+        checking: { kind: 'failed', message: errorMessage(error), details: errorDetails(error) },
+      };
       const off = accessAfterFailure(error);
       if (off !== undefined) onclaudeoff?.(off);
     }
@@ -115,8 +118,13 @@ const changes = $derived(
 
 const NOTHING_CHANGED = 'No changes to save.';
 
+const ANKI_BLOCKERS = {
+  checking: 'Checking Anki…',
+  problem: "Anki can't take this word until you fix the problem at the top of the page.",
+} as const;
+
 const blocker = $derived(
-  ankiBlocker ??
+  (ankiBlocker && ANKI_BLOCKERS[ankiBlocker]) ??
     inputsBlocker ??
     (heldNote !== undefined && Object.keys(changes).length === 0 ? NOTHING_CHANGED : undefined),
 );
@@ -421,6 +429,8 @@ function focusUnlessOutdated(element: HTMLElement) {
       <button type="button" onclick={loadAgain}>Load again</button>
     {:else if saving.kind === 'failed'}
       <p role="alert" class="text-red-400">{saving.message}</p>
+    {:else if ankiBlocker === 'problem'}
+      <p class="text-neutral-400">{ANKI_BLOCKERS.problem}</p>
     {:else if inputsBlocker !== undefined}
       <p class="text-neutral-400">{inputsBlocker}</p>
     {:else if blocker === NOTHING_CHANGED}

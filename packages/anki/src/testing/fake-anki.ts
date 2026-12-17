@@ -5,7 +5,7 @@ import {
   type AnkiClient,
   AnkiError,
   type NoteInfo,
-  unreachableMessage,
+  UNREACHABLE_MESSAGE,
 } from '../client.ts';
 
 type FakeActionHandlers = {
@@ -36,7 +36,7 @@ export function ankiWithNotes(notes: NoteInfo[]) {
   });
 }
 
-export const closedAnkiMessage = unreachableMessage('http://127.0.0.1:8765');
+export const closedAnkiMessage = UNREACHABLE_MESSAGE;
 
 /** An AnkiConnect that fails every action the way `createAnkiClient` does when Anki is closed. */
 export const closedAnki: AnkiClient = async () => {

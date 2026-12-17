@@ -103,7 +103,7 @@ test.describe('with the dictionary changed since it was indexed', () => {
 
   test('dictionary-changed-since-indexed', async ({ page }) => {
     await typeWordIntoNewCard(page, 'ספר');
-    await expect(page.getByText('The dictionary file changed after it was indexed.')).toBeVisible();
+    await expect(page.getByText("This app's copy of Wiktionary is out of date.")).toBeVisible();
     await expectScreenshots(wordSection(page), 'dictionary-changed-since-indexed');
   });
 });

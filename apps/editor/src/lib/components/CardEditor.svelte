@@ -400,7 +400,7 @@ onMount(checkAnki);
     onloadagain={loadAgain}
     {claudeReady}
     {onclaudeoff}
-    ankiBlocker={ankiStatus === undefined ? 'Checking Anki…' : ankiProblem}
+    ankiBlocker={ankiStatus === undefined ? 'checking' : ankiProblem && 'problem'}
     inputsBlocker={stillNeededMessage}
     partOfSpeech={draft.inputs.partOfSpeech}
   />

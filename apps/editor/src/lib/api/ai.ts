@@ -16,9 +16,8 @@ export const SPEND_LIMIT_STATUS = 402;
 
 /** Claude's access once a Claude route failed with `error`, or `undefined` when it is unchanged. */
 export function accessAfterFailure(error: unknown): ClaudeAccess | undefined {
-  return error instanceof RouteError && error.status === SPEND_LIMIT_STATUS
-    ? { kind: 'spendLimit' }
-    : undefined;
+  const limit = error instanceof RouteError ? error.body.spendLimit : undefined;
+  return limit === undefined ? undefined : { kind: 'spendLimit', limit };
 }
 
 export function fetchSuggestions(request: SuggestRequest): Promise<Suggestions> {

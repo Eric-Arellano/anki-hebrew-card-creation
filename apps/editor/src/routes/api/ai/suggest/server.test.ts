@@ -105,14 +105,16 @@ describe('_suggest', () => {
   });
 
   describe('without an index', () => {
-    test('answers 503 with how to build one', async () => {
+    test('answers 503, with how to build one in its details', async () => {
       const messages = fakeClaude(suggestSefer);
       await expect(
         _suggest({ ...index, index: `${index.index}.missing` }, suggestRequest(sefer), messages),
       ).rejects.toSatisfy(
         (error) =>
           isHttpError(error, 503) &&
-          error.body.message === "There's no dictionary index yet. Run pnpm build-index.",
+          error.body.message ===
+            "This app can't look words up in Wiktionary yet. Send the details to whoever set up the app for you." &&
+          error.body.details === "There's no dictionary index yet. Run pnpm build-index.",
       );
       expect(messages.create).not.toHaveBeenCalled();
     });

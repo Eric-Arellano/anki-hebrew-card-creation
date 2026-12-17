@@ -6,11 +6,12 @@ import {
   type Suggestions,
 } from '@anki-hebrew/card/ai/requests.ts';
 import { accessAfterFailure, fetchSuggestions } from '#lib/api/ai.ts';
-import { errorMessage } from '#lib/api/http.ts';
+import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import { filledBlanks } from '@anki-hebrew/card/ai/suggest.ts';
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeButton from '../ui/ClaudeButton.svelte';
+import CopyDetails from '../ui/CopyDetails.svelte';
 
 let {
   request,
@@ -39,7 +40,7 @@ type Asking =
   | { kind: 'idle' }
   | { kind: 'asking' }
   | { kind: 'answered'; message: string }
-  | { kind: 'failed'; message: string };
+  | { kind: 'failed'; message: string; details: string | undefined };
 
 let asking: Asking = $state.raw({ kind: 'idle' });
 
@@ -70,7 +71,7 @@ async function ask() {
         ? { kind: 'answered', message: 'Claude had nothing to add to the blank fields.' }
         : { kind: 'idle' };
   } catch (error) {
-    asking = { kind: 'failed', message: errorMessage(error) };
+    asking = { kind: 'failed', message: errorMessage(error), details: errorDetails(error) };
     const off = accessAfterFailure(error);
     if (off !== undefined) onclaudeoff?.(off);
   }
@@ -93,7 +94,10 @@ async function ask() {
     {:else if asking.kind === 'asking'}
       Asking Claude…
     {:else if asking.kind === 'failed'}
-      <span class="text-red-400">Couldn't get suggestions: {asking.message}</span>
+      <span class="text-red-400">Claude couldn't suggest hints and examples. {asking.message}</span>
+      {#if asking.details !== undefined}
+        <CopyDetails details={asking.details} />
+      {/if}
     {:else if asking.kind === 'answered'}
       {asking.message}
     {/if}

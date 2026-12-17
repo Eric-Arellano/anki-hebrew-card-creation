@@ -94,7 +94,7 @@ test.describe('with Anthropic refusing the API key', () => {
   test('suggest-failed', async ({ page }) => {
     await startSefer(page);
     await hints(page).getByRole('button', { name: 'Suggest with Claude' }).click();
-    await expect(hints(page).getByText("Couldn't get suggestions")).toBeVisible();
+    await expect(hints(page).getByText("Claude couldn't suggest hints and examples")).toBeVisible();
     await expectScreenshots(hints(page), 'suggest-failed');
   });
 });

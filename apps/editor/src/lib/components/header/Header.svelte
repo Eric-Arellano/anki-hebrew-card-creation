@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import type { AnkiStatus } from '#lib/api/anki.ts';
+import type { AnkiProblem, AnkiStatus } from '#lib/api/anki.ts';
 import ClaudeStatus from './ClaudeStatus.svelte';
 import ConnectionStatus from './ConnectionStatus.svelte';
 
@@ -17,7 +17,7 @@ let {
   claude: ClaudeAccess;
   // `undefined` while Anki is being checked.
   ankiStatus: AnkiStatus | undefined;
-  ankiProblem: string | undefined;
+  ankiProblem: AnkiProblem | undefined;
   onrecheck: () => void;
   onnextcard?: () => void;
 } = $props();

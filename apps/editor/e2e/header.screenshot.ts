@@ -69,6 +69,20 @@ test.describe('with the Anthropic account at its spend limit', () => {
   });
 });
 
+test.describe('with the Anthropic account past its tier’s monthly cap', () => {
+  test.use({ anki: { scenario: 'claude-spend-cap' } });
+
+  test('claude-spend-cap', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await pickWiktionaryEntry(page, 'book');
+    await typeEnglishMeaning(page, 'book');
+    await attachImages(page, 'Images', 'tabby-cat.jpg');
+    await saveBar(page).getByRole('button', { name: 'Check only' }).click();
+    await expect(editorHeader(page).getByText('Claude is back next month')).toBeVisible();
+    await expectScreenshots(editorHeader(page), 'claude-spend-cap');
+  });
+});
+
 test('editing', async ({ page }) => {
   await openNoteFromDeck(page, 'כלב');
   await expectScreenshots(editorHeader(page), 'editing');

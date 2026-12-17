@@ -4,11 +4,12 @@ import type { Finding } from '#lib/api/ai.ts';
 export type Checking =
   | { kind: 'checking' }
   | { kind: 'checked'; findings: Finding[] }
-  | { kind: 'failed'; message: string };
+  | { kind: 'failed'; message: string; details: string | undefined };
 </script>
 
 <script lang="ts">
 import { FIELDS } from '@anki-hebrew/anki/note-type.ts';
+import CopyDetails from '../ui/CopyDetails.svelte';
 import FieldLine from '../ui/FieldLine.svelte';
 
 let {
@@ -39,7 +40,12 @@ let {
       Claude is checking this word…
     </p>
   {:else if checking.kind === 'failed'}
-    <p class="text-red-400">Claude couldn't check this word: {checking.message}</p>
+    <p>
+      <span class="text-red-400">Claude couldn't check this word. {checking.message}</span>
+      {#if checking.details !== undefined}
+        <CopyDetails details={checking.details} />
+      {/if}
+    </p>
   {:else if checking.findings.length === 0}
     <p class="text-neutral-400">Claude found no problems.</p>
   {:else}

@@ -124,10 +124,6 @@ describe('askForStructured', () => {
 
   describe('when the API fails', () => {
     test.each([
-      [
-        apiError(401, 'invalid x-api-key'),
-        'Anthropic refused the API key. Check ANTHROPIC_API_KEY.',
-      ],
       [apiError(429, 'rate_limit_error'), 'Claude is rate limited. Try again in a minute.'],
       [apiError(529, 'Overloaded'), 'Claude is overloaded or down. Try again shortly.'],
       [
@@ -145,11 +141,25 @@ describe('askForStructured', () => {
       );
     });
 
+    test('rejects a refused key, with details for whoever set up the app', async () => {
+      const rejection = askForStructured(
+        request,
+        failingClaude(apiError(401, 'invalid x-api-key')),
+      );
+      await expect(rejection).rejects.toThrow(
+        'Anthropic refused the key this app uses for Claude. Send the details to whoever set up the app for you.',
+      );
+      await expect(rejection).rejects.toHaveProperty(
+        'details',
+        expect.stringContaining('ANTHROPIC_API_KEY'),
+      );
+    });
+
     // Through the SDK itself, which picks the error's class from its status and code.
     test.each([
-      ['a limit the account set', 400, spendLimitReached],
-      ['its tier’s monthly cap', 429, spendCapReached],
-    ])('rejects reaching %s as a spend limit', async (_, status, body) => {
+      ['a limit the account set', 400, spendLimitReached, 'own'],
+      ['its tier’s monthly cap', 429, spendCapReached, 'tier'],
+    ])('rejects reaching %s as a spend limit', async (_, status, body, limit) => {
       const anthropicAnswering = new Anthropic({
         apiKey: 'test',
         maxRetries: 0,
@@ -157,10 +167,8 @@ describe('askForStructured', () => {
       }).beta.messages;
 
       const rejection = askForStructured(request, anthropicAnswering);
-      await expect(rejection).rejects.toThrow(
-        new SpendLimitError('Claude reached the Anthropic account’s spend limit.'),
-      );
       await expect(rejection).rejects.toBeInstanceOf(SpendLimitError);
+      await expect(rejection).rejects.toHaveProperty('limit', limit);
     });
 
     test('lets an error from outside the SDK through', async () => {

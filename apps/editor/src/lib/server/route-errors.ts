@@ -31,18 +31,26 @@ export async function withAiErrorsAsHttpErrors<T>(call: () => Promise<T>): Promi
   try {
     return await call();
   } catch (cause) {
-    if (cause instanceof SpendLimitError) error(SPEND_LIMIT_STATUS, cause.message);
-    if (cause instanceof AiError) error(502, cause.message);
+    if (cause instanceof SpendLimitError) {
+      error(SPEND_LIMIT_STATUS, { message: cause.message, spendLimit: cause.limit });
+    }
+    if (cause instanceof AiError) error(502, { message: cause.message, details: cause.details });
     throw cause;
   }
 }
 
-/** What `call` returns, or a 503 saying how to build the index when there's no usable one. */
+/** What `call` returns, or a 503 when there's no usable index, with how to build one in details. */
 export function withDictionaryAs503<T>(call: () => T): T {
   try {
     return call();
   } catch (cause) {
-    if (cause instanceof DictionaryUnavailableError) error(503, cause.message);
+    if (cause instanceof DictionaryUnavailableError) {
+      error(503, {
+        message:
+          "This app can't look words up in Wiktionary yet. Send the details to whoever set up the app for you.",
+        details: cause.message,
+      });
+    }
     throw cause;
   }
 }

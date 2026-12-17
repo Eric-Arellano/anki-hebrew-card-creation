@@ -99,7 +99,7 @@ test.describe('with Anthropic refusing the API key', () => {
   test('claude-meanings-failed', async ({ page }) => {
     await typeLishmor(page);
     await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
-    await expect(meanings(page).getByText("Couldn't get meanings")).toBeVisible();
+    await expect(meanings(page).getByText("Claude couldn't suggest meanings")).toBeVisible();
     await expectScreenshots(meanings(page), 'claude-meanings-failed');
   });
 });
