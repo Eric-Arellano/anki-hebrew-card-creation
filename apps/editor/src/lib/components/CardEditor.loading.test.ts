@@ -16,8 +16,8 @@ import {
 const kelev = loadedNote('כלב');
 
 // Its value sits in a `<bdi>` of its own.
-function unofferedText(value: string) {
-  const text = `Anki has “${value}” here, which isn't one of these. Choose one.`;
+function unofferedText(value: string, instead = "which isn't one of these. Choose one.") {
+  const text = `Anki has “${value}” here, ${instead}`;
   return (_: string, element: Element | null) =>
     element?.tagName === 'P' && element.textContent?.trim() === text;
 }
@@ -111,7 +111,14 @@ describe('CardEditor', () => {
       await renderConnectedEditor({}, kelevNote({ 'Part of speech': 'verb', Binyan: 'nitpael' }));
       expect(
         screen.getByRole('combobox', { name: 'Binyan' }).getAttribute('aria-describedby'),
-      ).toBe(screen.getByText(unofferedText('nitpael')).id);
+      ).toBe(
+        screen.getByText(
+          unofferedText(
+            'nitpael',
+            "which isn't in the Binyan list. Choose a binyan from the list.",
+          ),
+        ).id,
+      );
     });
   });
 });

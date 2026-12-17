@@ -146,8 +146,8 @@ Downloads, pronunciation_he_ללכת.mp3 and, as the past, pronunciation_he_הל
 before you save.
 
 ![Editing גדול: the recall hint has been reworded, with the old text shown beneath it and a
-Restore link, and the reading hint is marked Added. The save bar says "Will change: Production
-context, Reading context".](.github/about/editor-edit-diff.png)
+Restore link, and the reading hint is marked Added. The save bar says "Will change: Hint for
+remembering the Hebrew, Hint for reading the Hebrew".](.github/about/editor-edit-diff.png)
 
 ### Claude, if you want it
 

@@ -2,7 +2,13 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { FIELD_NAMES, fieldKeyNamed, shownFieldGroups, toAnkiFields } from './note-type.ts';
+import {
+  FIELD_NAMES,
+  fieldKeyNamed,
+  fieldLabelNamed,
+  shownFieldGroups,
+  toAnkiFields,
+} from './note-type.ts';
 
 const hints = {
   group: 'Hints and examples',
@@ -24,6 +30,16 @@ describe('fieldKeyNamed', () => {
 
   test('finds none for a field note-type.ts does not name', () => {
     expect(fieldKeyNamed('Mnemonic')).toBeUndefined();
+  });
+});
+
+describe('fieldLabelNamed', () => {
+  test("gives the editor's name for a field by its Anki name", () => {
+    expect(fieldLabelNamed('Production context')).toBe('Hint for remembering the Hebrew');
+  });
+
+  test('keeps the Anki name of a field note-type.ts does not name', () => {
+    expect(fieldLabelNamed('Mnemonic')).toBe('Mnemonic');
   });
 });
 
