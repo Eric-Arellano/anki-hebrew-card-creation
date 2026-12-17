@@ -161,6 +161,26 @@ const FIELD_KEYS = Object.keys(FIELDS) as FieldKey[];
 
 export const FIELD_NAMES: readonly string[] = FIELD_KEYS.map((key) => FIELDS[key].name);
 
+const KEY_BY_NAME = new Map<string, FieldKey>(FIELD_KEYS.map((key) => [FIELDS[key].name, key]));
+
+/** The key of the field Anki names `name`, or `undefined` for a field not in `FIELDS`. */
+export function fieldKeyNamed(name: string): FieldKey | undefined {
+  return KEY_BY_NAME.get(name);
+}
+
+// The fields that hold English, which reads left to right even when a line starts with a Hebrew
+// word, as a note on כלב might. The rest hold Hebrew, or an example's Hebrew and its English.
+export const ENGLISH_FIELDS: ReadonlySet<FieldKey> = new Set([
+  'meanings',
+  'productionContext',
+  'partOfSpeech',
+  'gender',
+  'binyan',
+  'variant1Prompt',
+  'variant2Prompt',
+  'notes',
+]);
+
 /** Every field, keyed by its Anki name as `addNote` takes it, blank where `valueFor` has none. */
 export function toAnkiFields(
   valueFor: (key: FieldKey) => string | undefined,
@@ -185,9 +205,8 @@ export function shownFieldGroups(
   liveFieldNames: readonly string[],
   partOfSpeech: PartOfSpeech,
 ): ShownFieldGroup[] {
-  const keyByName = new Map<string, FieldKey>(FIELD_KEYS.map((key) => [FIELDS[key].name, key]));
   const shown = liveFieldNames.flatMap((name): [FieldKey, FieldGroup][] => {
-    const key = keyByName.get(name);
+    const key = fieldKeyNamed(name);
     if (key === undefined) return [];
     const field: Field = FIELDS[key];
     return 'group' in field && field.shownFor.includes(partOfSpeech) ? [[key, field.group]] : [];

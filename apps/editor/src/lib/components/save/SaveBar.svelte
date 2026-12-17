@@ -7,8 +7,9 @@ import { accessAfterFailure, type CheckRequest, fetchNoteCheck } from '#lib/api/
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
 import { errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
-import { fromAnkiFields, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import { fieldKeyNamed, fromAnkiFields, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
+import FieldLine from '../ui/FieldLine.svelte';
 import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';
 
 let {
@@ -269,7 +270,7 @@ function focusUnlessOutdated(element: HTMLElement) {
 <svelte:window {onkeydown} />
 
 <!-- As the card shows it, unless only the markup changed, which the text alone wouldn't show. -->
-{#snippet fieldValue(html: string, other: string)}
+{#snippet fieldValue(name: string, html: string, other: string)}
   {@const lines = ankiFieldAsLines(html)}
   {#if html === ''}
     <span class="text-neutral-400">(blank)</span>
@@ -277,7 +278,7 @@ function focusUnlessOutdated(element: HTMLElement) {
     <code dir="auto" class="break-all whitespace-pre-wrap">{html}</code>
   {:else}
     {#each lines as line, index (index)}
-      <span dir="auto" class="block break-words">{line}</span>
+      <FieldLine field={fieldKeyNamed(name)} {line} class="block break-words" />
     {/each}
   {/if}
 {/snippet}
@@ -302,11 +303,11 @@ function focusUnlessOutdated(element: HTMLElement) {
             <dt class="font-medium">{name}</dt>
             <dd class="rounded bg-red-950/40 px-2 py-1">
               <span class="text-neutral-400">Before:</span>
-              {@render fieldValue(heldNote.fields[name] ?? '', after)}
+              {@render fieldValue(name, heldNote.fields[name] ?? '', after)}
             </dd>
             <dd class="mt-1 rounded bg-green-950/40 px-2 py-1">
               <span class="text-neutral-400">After:</span>
-              {@render fieldValue(after, heldNote.fields[name] ?? '')}
+              {@render fieldValue(name, after, heldNote.fields[name] ?? '')}
             </dd>
           </div>
         {/each}

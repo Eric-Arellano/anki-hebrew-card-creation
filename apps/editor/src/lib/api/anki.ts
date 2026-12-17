@@ -26,7 +26,8 @@ export type ExistingNote = {
   word: string;
   wordPointed: string;
   partOfSpeech: string;
-  meanings: string;
+  // Line by line, as the card shows them.
+  meanings: string[];
 };
 
 // Each note in one list only, the first that fits: its word, then its root, then containing the word.

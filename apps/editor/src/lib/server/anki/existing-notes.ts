@@ -1,4 +1,5 @@
 import type { AnkiClient, NoteInfo } from '@anki-hebrew/anki/client.ts';
+import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
 import { FIELDS, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import {
   searchByFieldContainingKey,
@@ -8,7 +9,7 @@ import {
 } from '@anki-hebrew/anki/search.ts';
 import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { ExistingNotes } from '#lib/api/anki.ts';
-import { fieldText } from '#lib/server/anki/notes.ts';
+import { fieldHtml, fieldText } from '#lib/server/anki/notes.ts';
 
 const NONE: ExistingNotes = { exactMatches: [], sameRootMatches: [], relatedMatches: [] };
 
@@ -22,7 +23,7 @@ function partition(
     word: fieldText(note, FIELDS.word),
     wordPointed: fieldText(note, FIELDS.wordPointed),
     partOfSpeech: fieldText(note, FIELDS.partOfSpeech),
-    meanings: fieldText(note, FIELDS.meanings),
+    meanings: ankiFieldAsLines(fieldHtml(note, FIELDS.meanings)),
   }));
   const exactMatches = existingNotes.filter((note) =>
     comparisonKeys.includes(toComparisonKey(note.word)),

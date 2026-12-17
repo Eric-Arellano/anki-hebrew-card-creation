@@ -10,6 +10,7 @@ import { fieldDisplay } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import type { Attachment } from '@anki-hebrew/card/attachments.ts';
 import {
+  ENGLISH_FIELDS,
   type FieldKey,
   type FieldValues,
   isVariantPrompt,
@@ -114,8 +115,7 @@ function lacksAnswer(prompt: VariantPrompt) {
             withoutWord={examplesWithoutWord}
           />
         {:else}
-          <!-- `dir="auto"`: some fields hold Hebrew and some English. The value is Anki HTML,
-               except that a new line becomes `<br>` on save. -->
+          <!-- The value is Anki HTML, except that a new line becomes `<br>` on save. -->
           <ChangedFrom
             {label}
             change={textChange(held && (held.edits[field] ?? ''), edits[field] ?? '')}
@@ -123,7 +123,7 @@ function lacksAnswer(prompt: VariantPrompt) {
           >
             <textarea
               id="field-{field}"
-              dir="auto"
+              dir={ENGLISH_FIELDS.has(field) ? 'ltr' : 'auto'}
               rows="2"
               class="w-full font-hebrew text-xl"
               aria-describedby={describedBy}
