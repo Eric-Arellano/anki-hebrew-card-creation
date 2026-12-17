@@ -37,7 +37,7 @@ test('changes-to-a-note', async ({ page }) => {
   // The starter deck holds ללכת, with four meanings.
   await openNoteFromDeck(page, 'ללכת');
   await typeEnglishMeaning(page, 'to walk');
-  await meanings(page).getByRole('button', { name: 'Remove English meaning 4' }).click();
+  await meanings(page).getByRole('button', { name: 'Remove English meaning 2' }).click();
   await expect(meanings(page).getByText('Was “to walk, go”')).toBeVisible();
   await expectScreenshots(meanings(page), 'changes-to-a-note');
 });

@@ -39,32 +39,57 @@ export function listChange(
   return same ? undefined : { kind: 'changed', was: describe(held) };
 }
 
-/**
- * Each row Anki holds past the end of `now`, with its index there, leaving out blank ones. A row
- * still in `now` is marked where it is, field by field, against the row at its index.
- */
-export function removedRows<T>(
-  held: readonly T[] | undefined,
-  now: readonly unknown[],
-  isBlank: (row: T) => boolean,
-): { index: number; row: T }[] {
-  return (held ?? [])
-    .map((row, index) => ({ index, row }))
-    .slice(now.length)
-    .filter(({ row }) => !isBlank(row));
-}
+export type RowPairing<T> = {
+  // For each row of `now`, the held row it is marked against, or `undefined` for a row Anki lacks.
+  was: readonly (T | undefined)[];
+  // Each held row no row of `now` pairs with, leaving out blank ones. `at` is where in `now` Restore
+  // puts it back: after the rows paired with the held rows before it.
+  removed: readonly { index: number; row: T; at: number }[];
+};
 
 /**
- * `now` with the held rows past its end put back, up to and including the one at `index`, so that
- * one lands back at its own index. `copy` keeps an edit to a restored row off the held one.
+ * Pairs each row of `now` with a held row that holds the same `fields`, so removing or moving one
+ * row leaves the others unmarked. The rows left over pair in order, as a row edited in place.
  */
-export function restoredThrough<T>(
+export function pairRows<T>(
+  held: readonly T[],
   now: readonly T[],
-  held: readonly T[] | undefined,
-  index: number,
-  copy: (row: T) => T = (row) => row,
-): T[] {
-  return [...now, ...(held ?? []).slice(now.length, index + 1).map(copy)];
+  fields: (row: T) => readonly string[],
+  isBlank: (row: T) => boolean,
+): RowPairing<T> {
+  const matched = sameRows(held, now, fields);
+  const unmatchedHeld = held.map((_, index) => index).filter((index) => !matched.includes(index));
+  const unmatchedNow = matched.flatMap((index, i) => (index === undefined ? [i] : []));
+  const paired = matched.map((index, i) => index ?? unmatchedHeld[unmatchedNow.indexOf(i)]);
+  return {
+    was: paired.map((index) => (index === undefined ? undefined : held[index])),
+    removed: held
+      .map((row, index) => ({
+        index,
+        row,
+        at: paired.findLastIndex((other) => other !== undefined && other < index) + 1,
+      }))
+      .filter(({ index, row }) => !paired.includes(index) && !isBlank(row)),
+  };
+}
+
+/** For each row of `now`, the first held row not yet taken that holds the same `fields`. */
+function sameRows<T>(
+  held: readonly T[],
+  now: readonly T[],
+  fields: (row: T) => readonly string[],
+): (number | undefined)[] {
+  function isSame(a: T, b: T) {
+    const other = fields(b);
+    return fields(a).every((field, index) => isSamePointedText(field, other[index] ?? ''));
+  }
+  const taken = new Set<number>();
+  return now.map((row) => {
+    const index = held.findIndex((heldRow, i) => !taken.has(i) && isSame(heldRow, row));
+    if (index === -1) return undefined;
+    taken.add(index);
+    return index;
+  });
 }
 
 // The last row is cleared rather than removed, so there is always one to type in.

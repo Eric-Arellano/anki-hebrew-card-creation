@@ -1,11 +1,5 @@
 <script lang="ts">
-import {
-  type Held,
-  removedRows,
-  restoredThrough,
-  textChange,
-  withoutRow,
-} from '@anki-hebrew/card/changed-from.ts';
+import { type Held, pairRows, textChange, withoutRow } from '@anki-hebrew/card/changed-from.ts';
 import { blankExample, type Example, isBlankExample } from '@anki-hebrew/card/examples.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
@@ -29,9 +23,13 @@ let {
   withoutWord: readonly number[];
 } = $props();
 
+const pairing = $derived(
+  held && pairRows(held, examples, (row) => [row.hebrew, row.english], isBlankExample),
+);
+
 // A copy, since a restored row's inputs write into it.
-function restoreThrough(index: number) {
-  examples = restoredThrough(examples, held, index, (example) => ({ ...example }));
+function restore(row: Example, at: number) {
+  examples = examples.toSpliced(at, 0, { ...row });
 }
 </script>
 
@@ -51,8 +49,8 @@ function restoreThrough(index: number) {
           <ChangedFrom
             label="Example {number} in Hebrew"
             lang="he"
-            change={textChange(held && (held[index]?.hebrew ?? ''), example.hebrew)}
-            onrestore={() => (example.hebrew = held?.[index]?.hebrew ?? '')}
+            change={textChange(pairing && (pairing.was[index]?.hebrew ?? ''), example.hebrew)}
+            onrestore={() => (example.hebrew = pairing?.was[index]?.hebrew ?? '')}
           >
             <input
               class="font-hebrew text-xl"
@@ -69,8 +67,8 @@ function restoreThrough(index: number) {
           <ChangedFrom
             label="Example {number} in English"
             lang="en"
-            change={textChange(held && (held[index]?.english ?? ''), example.english)}
-            onrestore={() => (example.english = held?.[index]?.english ?? '')}
+            change={textChange(pairing && (pairing.was[index]?.english ?? ''), example.english)}
+            onrestore={() => (example.english = pairing?.was[index]?.english ?? '')}
           >
             <input
               class="text-base sm:text-xl"
@@ -98,8 +96,8 @@ function restoreThrough(index: number) {
       {/if}
     </div>
   {/each}
-  {#each removedRows(held, examples, isBlankExample) as { index, row } (index)}
-    <RemovedRow label="example {index + 1}" onrestore={() => restoreThrough(index)}>
+  {#each pairing?.removed ?? [] as { index, row, at } (index)}
+    <RemovedRow label="example {index + 1}" onrestore={() => restore(row, at)}>
       <bdi lang="he">{row.hebrew}</bdi>
       — <bdi lang="en">{row.english}</bdi>
     </RemovedRow>
