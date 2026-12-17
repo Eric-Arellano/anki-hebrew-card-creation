@@ -41,7 +41,27 @@ add-on, give it to my partner, then to a classmate.
   no `__pycache__`) at [ankiweb.net/shared/addons](https://ankiweb.net/shared/addons). An update
   deletes the add-on's folder and keeps only its config and `user_files/`
   ([docs](https://docs.ankiweb.net/addons/addon-folders.md)). A `.ankiaddon` from anywhere else,
-  such as GitHub Releases, installs by double-clicking it, but it has no listing to update from.
+  such as GitHub Releases, installs by double-clicking it if it holds a `manifest.json` with
+  `package` and `name` ([docs](https://docs.ankiweb.net/addons/sharing)), but it has no listing to
+  update from.
+- **AnkiWeb's rules for add-ons** ([terms](https://ankiweb.net/account/terms), read 2026-12-15):
+  - An add-on must be licensed under AGPL3 or a compatible license, or it is taken to be AGPL3.
+    MIT is compatible. The terms give Anki's AGPL as the reason ("as add-ons extend the computer
+    version"), so they cover the code, and the CC BY-SA index rides beside it as an aggregate.
+  - Uploads go through the web page only. The terms permit no third-party API access, and Anki's
+    staff have told authors that scripting the private upload endpoint breaks them.
+  - An upload is limited to about 150 MB, compressed
+    ([dae, 2024](https://forums.ankiweb.net/t/how-to-upload-big-addons-to-ankiweb/53471)).
+  - A new AnkiWeb account waits an unpublished time before it may upload an add-on
+    ([2025](https://forums.ankiweb.net/t/can-i-skip-the-add-on-new-account-waitlist/67912)), so
+    the first upload is worth trying well before a release is due.
+- **How an update reaches a learner** (`aqt/main.py`'s `maybe_check_for_addon_updates` and
+  `aqt/addons.py`, in Anki 26.9.5). When a profile loads, Anki asks AnkiWeb for updates if a day
+  has passed since it last asked or Anki itself was updated. It lists the updates in a dialog for
+  the learner to accept, and asks them to restart Anki to finish. A learner can turn the check off
+  in Preferences, or untick one add-on in that dialog, which Anki remembers. So an update usually
+  arrives the first time a learner opens Anki a day after it is uploaded, and takes effect after
+  the next restart.
 - **The dictionary's license.** Wiktionary's text is dual-licensed under CC BY-SA 4.0 and GFDL
   ([Wiktionary:Copyrights](https://en.wiktionary.org/wiki/Wiktionary:Copyrights)). kaikki.org
   states no license of its own. For academic use it asks for a citation of Ylonen's Wiktextract
@@ -53,7 +73,26 @@ add-on, give it to my partner, then to a classmate.
   - adding no restrictions on reusing it.
 
   The MIT code shipped beside it is aggregated with it, not adapted from it, so it stays MIT.
-- **The index is 18 MB** (`data/hebrew.sqlite`), before zipping.
+- **kaikki.org's postprocessed Hebrew file is deprecated, but may never go.** Its page marks it
+  "DEPRECATED, will be removed in the near future". That was in May 2025
+  ([wiktextract#1178](https://github.com/tatuylonen/wiktextract/issues/1178)), and users there
+  keep asking to keep it. The alternative is the raw extract on
+  [kaikki.org/dictionary/rawdata.html](https://kaikki.org/dictionary/rawdata.html), for all
+  languages together: 2.9 GB gzipped, filtered to `lang_code` `he` as it streams.
+- **The two files hold the same Hebrew entries, and build the same index but for roots.** Compared
+  on the 2026-10-01 dump, each has the same 18,182 entries, and the indexes built from them have
+  the same keys. The difference is root categories that Wiktionary puts on a whole page:
+  - kaikki.org assigns each to one entry on the page, by a scored guess (`"source": "w+disamb"`,
+    4,403 of the file's 7,217 root categories);
+  - the raw extract copies it onto every entry on the page, so פִּיצָה, "pizza", gets פ־צ־ה from
+    the verb beside it. 50 entries without a `he-rootbox` gain a root that way, many of them wrong;
+  - using a page's root only when all its entries share one etymology loses 90 roots that
+    kaikki.org gets right, such as שָׁלוֹם's ש־ל־ם, and gains 2.
+
+  Every field the index reads is in the raw extract, so kaikki.org's unnamed "other sources" don't
+  reach the index; its own part is only where a page's root category lands. The parser's side of
+  a move is in `packages/dictionary/src/source.ts`.
+- **The index is 15 MB** (`data/hebrew.sqlite`), and 4 MB gzipped, far under AnkiWeb's limit.
 - **A spike in Anki 26.9.5 on this Mac found no blocker in either place the editor might run**,
   a browser tab or Anki's webview. Its results are under "The spike". It also found:
   - Anki's Python ships `sqlite3`, so the add-on can query the index.
@@ -179,6 +218,29 @@ add-on, give it to my partner, then to a classmate.
   replace it. Once my real Anki runs the add-on from my checkout, PR 11 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
+- **CI tests the add-on on Windows, Linux and macOS**, so a change can't break a platform I
+  can't run. An agent here runs only the Mac's share, and CI runs the rest. Standard runners
+  cost nothing for a public repo. Anki publishes `aqt[qt]` on PyPI for all three, pinned to the
+  Qt and WebEngine its own build ships, so the tests run the add-on in Anki's real code:
+  - pytest for the handlers, the write checks and the contract cases;
+  - a headless smoke test, with Qt's `offscreen` platform: the editor's window loads the built
+    editor, the page calls Python over the bridge and gets an answer, and Downloads is found
+    where Qt says it is.
+
+  A person still checks what no runner has: a Hebrew voice, a Hebrew keyboard, dropping a file
+  from Explorer, and installing from AnkiWeb.
+- **CI builds releases, and the index is built once per dictionary refresh.** A refresh is rare
+  and manual: a CI workflow downloads the 57 MB dictionary, builds `hebrew.sqlite`, and attaches
+  it to a GitHub Release named for the dump date. A tag then makes CI build the editor, fetch that
+  4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft, and
+  upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
+- *Rejected: downloading the dictionary for each release, because a release would then change
+  whenever kaikki.org does, and the index asset names the dump it was built from.*
+- **The index stays built from kaikki.org's postprocessed file while it exists.** It gives 90
+  entries a right root that the raw extract can't, and the parser reads it as it is. If kaikki.org
+  removes it, the raw extract replaces it, at the cost of those roots, as `source.ts` says.
+- *Rejected: moving to the raw extract now, because it loses roots, and a CI refresh would
+  download 2.9 GB rather than 57 MB.*
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
   `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
@@ -266,6 +328,9 @@ add-on, give it to my partner, then to a classmate.
   - ⌘W and closing hide it rather than destroy it, and the menu item shows it again;
   - it closes with its profile.
 - The page's transport: the bridge when the page runs inside Anki, HTTP otherwise.
+- The CI matrix under Decisions, with `aqt[qt]` as a dev dependency, pinned to the `anki`
+  version beside it. That needs my approval, as any dependency does. If Anki's webview won't run
+  without a main window, the smoke test starts Anki on a throwaway profile instead.
 - The Python project, its tooling, and the handlers that work on a collection already exist, from
   the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
   the sandbox serves this contract over HTTP too, which is how `vite dev` in a browser reaches
@@ -290,21 +355,34 @@ add-on, give it to my partner, then to a classmate.
 
 - The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
   reads `data/hebrew.sqlite`; PR 10 bundles it.
-- Listing and reading Forvo downloads.
+- Listing and reading Forvo downloads. The listing runs off the main thread, through
+  `mw.taskman.run_in_background`, since it needs no collection, and macOS's first-read prompt
+  blocks whichever thread reads. A refused read is the listing's `unreadable` state, whose message
+  names Anki under System Settings → Privacy & Security → Files & Folders, and says the learner can
+  drop the mp3 onto the editor instead.
 
 ## PR 9: Claude in the add-on
 
 - The Claude pass-through, which adds the key from `user_files/claude-key`.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
+- A spent prepaid balance as a `ClaudeAccess` variant too, like a reached spend limit. It is a 400
+  `invalid_request_error` whose message starts "Your credit balance is too low to access the
+  Anthropic API". A real body, request id included, is in the error log of
+  [anthropics/claude-code#114296](https://github.com/anthropics/claude-code/issues/114296), from
+  2026-12-05, to copy as a fixture. The same message has also come back for a funded key sent
+  certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
+  test should pin the headers this app sends.
 
 ## PR 10: Packaging, licensing and the first AnkiWeb release
 
+- The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
-  deck, a license file for the index and no `__pycache__`. The license file names CC BY-SA 4.0,
-  credits Wiktionary with a link, and gives the kaikki.org extract and its dump date as the source.
+  deck, a license file for the index, a `manifest.json` and no `__pycache__`. The license file
+  names CC BY-SA 4.0, credits Wiktionary with a link, and gives the kaikki.org file it was built
+  from and its dump date as the source.
+- The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
-- Settle the kaikki.org and AnkiWeb questions under Open before uploading.
 - Try the file with my partner from GitHub Releases, then list it on AnkiWeb. A release for a
   classmate waits for "Set up Anki for me" in `anki-setup-and-template-sync.md` and the guide in
   `learner-onboarding.md`.
@@ -323,8 +401,8 @@ add-on, give it to my partner, then to a classmate.
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
-  `just lint && just check && just test` from PR 6. The screenshots show that PRs 1–5 change
-  nothing on screen.
+  `just lint && just check && just test` from PR 6, which CI also runs on Windows and Linux. The
+  screenshots show that PRs 1–5 change nothing on screen.
 
 After the add-on, on a fresh macOS user account:
 
@@ -368,24 +446,18 @@ In Anki 26.9.5 (QtWebEngine 6.11.2, Chromium 140), before choosing the webview:
   - An image or an mp3 dropped from the Finder arrives as a `File`, but only with the view's
     `allow_drops` set. Anki's webview discards drops by default, and `load_url` turns
     `allow_drops` off again on every load, so the editor's window sets it after each load.
-  - Anki read `~/Downloads` with no prompt, likely because my Anki already had access. A learner's
-    Mac may still ask, and a learner who clicks Don't Allow needs the editor to say what to do.
+  - With Anki's Downloads permission reset (`tccutil reset SystemPolicyDownloadsFolder
+    net.ankiweb.anki`), Anki's first read of `~/Downloads` made macOS ask. Anki froze, showing the
+    spinning wheel, while the question was up, because the read ran on the main thread. Don't Allow
+    made the read fail with `PermissionError`, `EPERM`.
 
 ## Open
 
-- **Open:** a captured body for a spent prepaid balance, from an organization with no credit,
-  which would let the editor recognize it too. Until then it shows Anthropic's own message, and
-  Claude stays on (`packages/claude/src/client.ts`).
-- **Open:** how often Anki checks AnkiWeb for add-on updates. The docs don't say, and forum
-  reports disagree.
-- **Open:** what macOS does the first time an Anki without access reads `~/Downloads`, on a
-  fresh macOS user account.
-- **Open:** AnkiWeb's terms of service and size limit for add-ons. The terms page renders with
-  JavaScript and couldn't be read.
-- **Open:** kaikki.org's postprocessed file says it merges "additional data from other sources",
-  without naming them. Either find out what they are, or build the index from the raw Wiktextract
-  data.
-- **Open:** where releases are built. Under today's rules CI can't fetch the dictionary, so
-  releases may have to be built on my Mac.
-- **Open:** Windows and Linux. The add-on should run on both if it is pure Python, but I can only
-  test on a Mac. A classmate may well have Windows.
+- **Open:** who checks a release on Windows by hand, for what CI can't: whether Anki's webview
+  lists a Hebrew voice, typing with a Hebrew keyboard, and dropping a file from Explorer. A
+  classmate on Windows trying a GitHub Releases build would do. Known differences, which the
+  code handles and CI covers:
+  - Downloads is asked of Qt (`QStandardPaths`), not assumed to be `~/Downloads`;
+  - the window's shortcuts use Qt's standard keys, so ⌘ on a Mac is Ctrl elsewhere;
+  - `0600` on `user_files/claude-key` means nothing on Windows, where the user's own folder is
+    what keeps other accounts out.
