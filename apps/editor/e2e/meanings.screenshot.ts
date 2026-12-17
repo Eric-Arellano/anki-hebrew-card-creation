@@ -42,6 +42,23 @@ test('changes-to-a-note', async ({ page }) => {
   await expectScreenshots(meanings(page), 'changes-to-a-note');
 });
 
+test('edited-after-one-removed', async ({ page }) => {
+  await openNoteFromDeck(page, 'ללכת');
+  await meanings(page).getByRole('button', { name: 'Remove English meaning', exact: true }).click();
+  await typeEnglishMeaning(page, 'to happen');
+  await expect(meanings(page).getByText('Was “to happen, go on”')).toBeVisible();
+  await expectScreenshots(meanings(page), 'edited-after-one-removed');
+});
+
+test('moved-in-a-note', async ({ page }) => {
+  await openNoteFromDeck(page, 'ללכת');
+  await meanings(page).getByRole('button', { name: 'Move English meaning 2 up' }).click();
+  await expect(page.getByRole('textbox', { name: 'English meaning', exact: true })).toHaveValue(
+    'to happen, go on',
+  );
+  await expectScreenshots(meanings(page), 'moved-in-a-note');
+});
+
 test.describe('with Claude off', () => {
   test.use({ claude: 'off' });
 

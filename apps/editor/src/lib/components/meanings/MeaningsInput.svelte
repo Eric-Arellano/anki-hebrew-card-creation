@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import {
   type Held,
   pairRows,
@@ -28,8 +29,16 @@ function labelAt(index: number) {
   return index === 0 ? 'English meaning' : `English meaning ${index + 1}`;
 }
 
+// Each row's index when Anki's version was last loaded or saved, when the rows lined up with it.
+const began = $derived(held && untrack(() => new Map(meanings.map((row, index) => [row, index]))));
+
 const pairing = $derived(
-  held && pairRows(held, meanings, (row) => [row.english, row.preposition ?? ''], isBlankMeaning),
+  held &&
+    pairRows(held, meanings, {
+      fields: (row) => [row.english, row.preposition ?? ''],
+      isBlank: isBlankMeaning,
+      began: (row) => began?.get(row),
+    }),
 );
 
 // A copy, since a restored row's input writes into it.

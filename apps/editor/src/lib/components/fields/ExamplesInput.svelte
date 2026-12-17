@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import { type Held, pairRows, textChange, withoutRow } from '@anki-hebrew/card/changed-from.ts';
 import { blankExample, type Example, isBlankExample } from '@anki-hebrew/card/examples.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
@@ -23,8 +24,16 @@ let {
   withoutWord: readonly number[];
 } = $props();
 
+// Each row's index when Anki's version was last loaded or saved, when the rows lined up with it.
+const began = $derived(held && untrack(() => new Map(examples.map((row, index) => [row, index]))));
+
 const pairing = $derived(
-  held && pairRows(held, examples, (row) => [row.hebrew, row.english], isBlankExample),
+  held &&
+    pairRows(held, examples, {
+      fields: (row) => [row.hebrew, row.english],
+      isBlank: isBlankExample,
+      began: (row) => began?.get(row),
+    }),
 );
 
 // A copy, since a restored row's inputs write into it.

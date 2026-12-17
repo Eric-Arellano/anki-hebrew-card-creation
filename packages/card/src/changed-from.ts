@@ -47,18 +47,40 @@ export type RowPairing<T> = {
   removed: readonly { index: number; row: T; at: number }[];
 };
 
+type Pairing<T> = {
+  fields: (row: T) => readonly string[];
+  isBlank: (row: T) => boolean;
+  // The index of the held row `row` began as, where known: an edit changes a row's fields but not
+  // which row it is.
+  began?: (row: T) => number | undefined;
+};
+
 /**
- * Pairs each row of `now` with a held row that holds the same `fields`, so removing or moving one
- * row leaves the others unmarked. The rows left over pair in order, as a row edited in place.
+ * Pairs each row of `now` with the held row it began as, else with one that holds the same
+ * `fields`, as a restored row does, so removing or moving a row leaves the others unmarked. The
+ * rows left over pair in order, as a row edited in place.
  */
 export function pairRows<T>(
   held: readonly T[],
   now: readonly T[],
-  fields: (row: T) => readonly string[],
-  isBlank: (row: T) => boolean,
+  { fields, isBlank, began }: Pairing<T>,
 ): RowPairing<T> {
-  const matched = sameRows(held, now, fields);
-  const unmatchedHeld = held.map((_, index) => index).filter((index) => !matched.includes(index));
+  const taken = new Set<number>();
+  function take(index: number | undefined) {
+    if (index === undefined || index < 0 || index >= held.length || taken.has(index)) return;
+    taken.add(index);
+    return index;
+  }
+  function isSame(a: T, b: T) {
+    const other = fields(b);
+    return fields(a).every((field, index) => isSamePointedText(field, other[index] ?? ''));
+  }
+  const byOrigin = now.map((row) => take(began?.(row)));
+  const matched = now.map(
+    (row, i) =>
+      byOrigin[i] ?? take(held.findIndex((heldRow, h) => !taken.has(h) && isSame(heldRow, row))),
+  );
+  const unmatchedHeld = held.map((_, index) => index).filter((index) => !taken.has(index));
   const unmatchedNow = matched.flatMap((index, i) => (index === undefined ? [i] : []));
   const paired = matched.map((index, i) => index ?? unmatchedHeld[unmatchedNow.indexOf(i)]);
   return {
@@ -71,25 +93,6 @@ export function pairRows<T>(
       }))
       .filter(({ index, row }) => !paired.includes(index) && !isBlank(row)),
   };
-}
-
-/** For each row of `now`, the first held row not yet taken that holds the same `fields`. */
-function sameRows<T>(
-  held: readonly T[],
-  now: readonly T[],
-  fields: (row: T) => readonly string[],
-): (number | undefined)[] {
-  function isSame(a: T, b: T) {
-    const other = fields(b);
-    return fields(a).every((field, index) => isSamePointedText(field, other[index] ?? ''));
-  }
-  const taken = new Set<number>();
-  return now.map((row) => {
-    const index = held.findIndex((heldRow, i) => !taken.has(i) && isSame(heldRow, row));
-    if (index === -1) return undefined;
-    taken.add(index);
-    return index;
-  });
 }
 
 // The last row is cleared rather than removed, so there is always one to type in.

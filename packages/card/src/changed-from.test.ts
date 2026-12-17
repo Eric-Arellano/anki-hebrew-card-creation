@@ -76,13 +76,12 @@ describe('listChange', () => {
 });
 
 describe('pairRows', () => {
-  function pair(held: string[], now: string[]) {
-    return pairRows(
-      held,
-      now,
-      (row) => [row],
-      (row) => row.trim() === '',
-    );
+  function pair(held: string[], now: string[], began?: (row: string) => number | undefined) {
+    return pairRows(held, now, {
+      fields: (row) => [row],
+      isBlank: (row) => row.trim() === '',
+      began,
+    });
   }
 
   test('pairs each row with the held row at its index while nothing moved', () => {
@@ -130,6 +129,28 @@ describe('pairRows', () => {
     });
   });
 
+  describe('knowing which held row each row began as', () => {
+    test('pairs an edited row with it, past a removed one', () => {
+      // `hounds` began as `hound`, and `dog` above it was removed.
+      expect(pair(['dog', 'hound'], ['hounds'], () => 1)).toEqual({
+        was: ['hound'],
+        removed: [{ index: 0, row: 'dog', at: 0 }],
+      });
+    });
+
+    test('pairs a row it doesn’t know by what it holds', () => {
+      const began = new Map([['hounds', 1]]);
+      expect(pair(['dog', 'hound'], ['dog', 'hounds'], (row) => began.get(row))).toEqual({
+        was: ['dog', 'hound'],
+        removed: [],
+      });
+    });
+
+    test('ignores an index Anki holds no row at', () => {
+      expect(pair(['dog'], ['dog'], () => 5)).toEqual({ was: ['dog'], removed: [] });
+    });
+  });
+
   test('pairs a row past what Anki holds with nothing', () => {
     expect(pair(['dog'], ['dog', 'hound'])).toEqual({ was: ['dog', undefined], removed: [] });
   });
@@ -140,7 +161,7 @@ describe('pairRows', () => {
     }
     const dog = { hebrew: 'כלב', english: 'dog' };
     const hound = { hebrew: 'כלב', english: 'hound' };
-    expect(pairRows([dog, hound], [hound], fields, () => false)).toEqual({
+    expect(pairRows([dog, hound], [hound], { fields, isBlank: () => false })).toEqual({
       was: [hound],
       removed: [{ index: 0, row: dog, at: 0 }],
     });

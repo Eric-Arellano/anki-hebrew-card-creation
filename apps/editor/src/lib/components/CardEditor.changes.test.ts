@@ -160,6 +160,20 @@ describe('CardEditor', () => {
         expect(exampleRows()).toEqual(rows);
         expect(within(examples).queryByText(/^Removed:/)).toBeNull();
       });
+
+      test('keeps marking an edited row against the row it began as', async () => {
+        await renderConnectedEditor({}, loadedNote('אמא'));
+        const rows = exampleRows();
+        await fireEvent.click(screen.getByRole('button', { name: 'Remove example 1' }));
+        await typeInto(input('Example 1 in English'), 'Edited.');
+
+        expect(markerAfter(input('Example 1 in English'))).toBe(
+          `Was “${rows[1]?.english}” · Restore`,
+        );
+        expect(within(noteField('Examples')).getByText(/^Removed:/).textContent).toContain(
+          rows[0]?.english,
+        );
+      });
     });
 
     test('marks a removed image by how many there were, and restores it', async () => {
