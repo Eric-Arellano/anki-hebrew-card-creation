@@ -8,6 +8,7 @@ import {
 } from '#lib/api/anki.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
+import FieldLine from '../ui/FieldLine.svelte';
 
 let {
   words,
@@ -113,8 +114,12 @@ function focus(element: HTMLElement) {
               {/if}
               <span class="ms-auto text-sm font-medium text-blue-400">Edit</span>
             </span>
-            {#if note.meanings !== ''}
-              <span class="line-clamp-2 text-sm">{note.meanings}</span>
+            {#if note.meanings.length > 0}
+              <span class="line-clamp-2 text-sm">
+                {#each note.meanings as line, index (index)}
+                  <FieldLine field="meanings" {line} class="me-2" />
+                {/each}
+              </span>
             {/if}
           </button>
         </li>

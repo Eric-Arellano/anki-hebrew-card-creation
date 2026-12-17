@@ -9,6 +9,7 @@ export type Checking =
 
 <script lang="ts">
 import { FIELDS } from '@anki-hebrew/anki/note-type.ts';
+import FieldLine from '../ui/FieldLine.svelte';
 
 let {
   checking,
@@ -51,13 +52,7 @@ let {
           {#if rewrite !== undefined}
             <span class="block">
               <span class="text-neutral-400">Try:</span>
-              <!-- Each side of an example's ` — ` isolated, so its English stays after its Hebrew. -->
-              {#each rewrite.split(/ [-–—] /) as part, partIndex (partIndex)}
-                {#if partIndex > 0}
-                  {' — '}
-                {/if}
-                <bdi class="font-hebrew text-lg">{part}</bdi>
-              {/each}
+              <FieldLine {field} line={rewrite} class="font-hebrew text-lg" />
             </span>
           {/if}
         </li>

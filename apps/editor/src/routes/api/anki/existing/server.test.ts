@@ -23,7 +23,7 @@ describe('_findExisting', () => {
           word: 'דג',
           wordPointed: 'דָּג',
           partOfSpeech: '',
-          meanings: 'fish',
+          meanings: ['fish'],
         },
       ],
       sameRootMatches: [],

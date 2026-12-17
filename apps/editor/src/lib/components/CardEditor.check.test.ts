@@ -114,6 +114,19 @@ describe('CardEditor', () => {
       );
     });
 
+    test('shows a rewrite of an English field left to right, even when it starts in Hebrew', async () => {
+      const rewrite = 'דג is masculine.';
+      await renderWithClaude({
+        check: () =>
+          Response.json({
+            findings: [{ field: 'notes', problem: 'The gender is wrong.', rewrite }],
+          }),
+      });
+      await fillDagReady();
+      await fireEvent.click(screen.getByRole('button', { name: 'Check and add' }));
+      expect((await within(checkSection()).findByText(rewrite)).getAttribute('dir')).toBe('ltr');
+    });
+
     test('says so when Claude finds nothing', async () => {
       await renderWithClaude({ check: () => Response.json({ findings: [] }) });
       await fillDagReady();

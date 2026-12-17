@@ -2,7 +2,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { FIELD_NAMES, shownFieldGroups, toAnkiFields } from './note-type.ts';
+import { FIELD_NAMES, fieldKeyNamed, shownFieldGroups, toAnkiFields } from './note-type.ts';
 
 const hints = {
   group: 'Hints and examples',
@@ -16,6 +16,16 @@ const variantsAndNotes = [
   },
   notes,
 ];
+
+describe('fieldKeyNamed', () => {
+  test('finds the key of a field by its Anki name', () => {
+    expect(fieldKeyNamed('Production context')).toBe('productionContext');
+  });
+
+  test('finds none for a field note-type.ts does not name', () => {
+    expect(fieldKeyNamed('Mnemonic')).toBeUndefined();
+  });
+});
 
 describe('shownFieldGroups', () => {
   describe('for a noun', () => {
