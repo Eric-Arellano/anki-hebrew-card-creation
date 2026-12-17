@@ -2,8 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   attachmentsChange,
   listChange,
-  removedRows,
-  restoredThrough,
+  pairRows,
   textChange,
   withoutRow,
   withRowMoved,
@@ -76,49 +75,96 @@ describe('listChange', () => {
   });
 });
 
-describe('removedRows', () => {
-  function isBlank(row: string) {
-    return row.trim() === '';
+describe('pairRows', () => {
+  function pair(held: string[], now: string[], began?: (row: string) => number | undefined) {
+    return pairRows(held, now, {
+      fields: (row) => [row],
+      isBlank: (row) => row.trim() === '',
+      began,
+    });
   }
 
-  test('finds none without held rows', () => {
-    expect(removedRows(undefined, ['dog'], isBlank)).toEqual([]);
+  test('pairs each row with the held row at its index while nothing moved', () => {
+    expect(pair(['dog', 'hound'], ['dog', 'hound'])).toEqual({
+      was: ['dog', 'hound'],
+      removed: [],
+    });
   });
 
-  test('finds the held rows past the end, with their indexes, leaving out blanks', () => {
-    expect(removedRows(['dog', 'hound', '', 'cur'], ['dog'], isBlank)).toEqual([
-      { index: 1, row: 'hound' },
-      { index: 3, row: 'cur' },
-    ]);
+  test('pairs the same text however it is normalized', () => {
+    // שָׁ with its qamats and shin dot in either order, which NFC puts in one.
+    expect(pair(['שָׁ'], ['שָׁ'])).toEqual({ was: ['שָׁ'], removed: [] });
   });
 
-  test('finds none while every held row has a row at its index', () => {
-    expect(removedRows(['dog'], ['hound', 'cur'], isBlank)).toEqual([]);
-  });
-});
+  describe('once a row is removed', () => {
+    test('lists that row, and pairs the rest with what they hold', () => {
+      expect(pair(['dog', 'hound', 'cur'], ['hound', 'cur'])).toEqual({
+        was: ['hound', 'cur'],
+        removed: [{ index: 0, row: 'dog', at: 0 }],
+      });
+    });
 
-describe('restoredThrough', () => {
-  test('puts back the held rows up to and including the one at the index', () => {
-    expect(restoredThrough(['dog'], ['dog', 'hound', 'cur', 'mutt'], 2)).toEqual([
-      'dog',
-      'hound',
-      'cur',
-    ]);
-  });
+    test('puts it back after the row paired with the held row before it', () => {
+      expect(pair(['dog', 'hound', 'cur'], ['dog', 'cur']).removed).toEqual([
+        { index: 1, row: 'hound', at: 1 },
+      ]);
+    });
 
-  test('puts back what there is when the index lies past the end of what is held', () => {
-    expect(restoredThrough(['dog'], ['dog', 'hound'], 5)).toEqual(['dog', 'hound']);
-  });
-
-  test('puts back nothing without held rows', () => {
-    expect(restoredThrough(['dog'], undefined, 1)).toEqual(['dog']);
+    test('leaves out a blank one', () => {
+      expect(pair(['dog', ' '], ['dog']).removed).toEqual([]);
+    });
   });
 
-  test('puts back copies, so an edit to one leaves the held row alone', () => {
-    const held = [{ hebrew: 'כלב' }, { hebrew: 'כלבה' }];
-    const restored = restoredThrough([{ hebrew: '' }], held, 1, (row) => ({ ...row }));
-    expect(restored).toEqual([{ hebrew: '' }, { hebrew: 'כלבה' }]);
-    expect(restored[1]).not.toBe(held[1]);
+  test('pairs moved rows with what they hold', () => {
+    expect(pair(['dog', 'hound'], ['hound', 'dog'])).toEqual({
+      was: ['hound', 'dog'],
+      removed: [],
+    });
+  });
+
+  test('pairs an edited row with the held row left over, in order', () => {
+    expect(pair(['dog', 'hound', 'cur'], ['dog', 'hounds', 'cur'])).toEqual({
+      was: ['dog', 'hound', 'cur'],
+      removed: [],
+    });
+  });
+
+  describe('knowing which held row each row began as', () => {
+    test('pairs an edited row with it, past a removed one', () => {
+      // `hounds` began as `hound`, and `dog` above it was removed.
+      expect(pair(['dog', 'hound'], ['hounds'], () => 1)).toEqual({
+        was: ['hound'],
+        removed: [{ index: 0, row: 'dog', at: 0 }],
+      });
+    });
+
+    test('pairs a row it doesn’t know by what it holds', () => {
+      const began = new Map([['hounds', 1]]);
+      expect(pair(['dog', 'hound'], ['dog', 'hounds'], (row) => began.get(row))).toEqual({
+        was: ['dog', 'hound'],
+        removed: [],
+      });
+    });
+
+    test('ignores an index Anki holds no row at', () => {
+      expect(pair(['dog'], ['dog'], () => 5)).toEqual({ was: ['dog'], removed: [] });
+    });
+  });
+
+  test('pairs a row past what Anki holds with nothing', () => {
+    expect(pair(['dog'], ['dog', 'hound'])).toEqual({ was: ['dog', undefined], removed: [] });
+  });
+
+  test('compares every field of a row', () => {
+    function fields(row: { hebrew: string; english: string }) {
+      return [row.hebrew, row.english];
+    }
+    const dog = { hebrew: 'כלב', english: 'dog' };
+    const hound = { hebrew: 'כלב', english: 'hound' };
+    expect(pairRows([dog, hound], [hound], { fields, isBlank: () => false })).toEqual({
+      was: [hound],
+      removed: [{ index: 0, row: dog, at: 0 }],
+    });
   });
 });
 

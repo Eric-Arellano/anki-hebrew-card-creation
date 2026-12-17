@@ -1,8 +1,8 @@
 <script lang="ts">
+import { untrack } from 'svelte';
 import {
   type Held,
-  removedRows,
-  restoredThrough,
+  pairRows,
   textChange,
   withoutRow,
   withRowMoved,
@@ -29,9 +29,21 @@ function labelAt(index: number) {
   return index === 0 ? 'English meaning' : `English meaning ${index + 1}`;
 }
 
+// Each row's index when Anki's version was last loaded or saved, when the rows lined up with it.
+const began = $derived(held && untrack(() => new Map(meanings.map((row, index) => [row, index]))));
+
+const pairing = $derived(
+  held &&
+    pairRows(held, meanings, {
+      fields: (row) => [row.english, row.preposition ?? ''],
+      isBlank: isBlankMeaning,
+      began: (row) => began?.get(row),
+    }),
+);
+
 // A copy, since a restored row's input writes into it.
-function restoreThrough(index: number) {
-  meanings = restoredThrough(meanings, held, index, (meaning) => ({ ...meaning }));
+function restore(row: Meaning, at: number) {
+  meanings = meanings.toSpliced(at, 0, { ...row });
 }
 </script>
 
@@ -50,8 +62,8 @@ function restoreThrough(index: number) {
         <ChangedFrom
           {label}
           lang="en"
-          change={textChange(held && (held[index]?.english ?? ''), meaning.english)}
-          onrestore={() => (meaning.english = held?.[index]?.english ?? '')}
+          change={textChange(pairing && (pairing.was[index]?.english ?? ''), meaning.english)}
+          onrestore={() => (meaning.english = pairing?.was[index]?.english ?? '')}
         >
           <input
             class="w-full text-2xl"
@@ -65,7 +77,7 @@ function restoreThrough(index: number) {
       {#if prepositions !== undefined}
         <PrepositionSelect
           label="Preposition for {meaning.english.trim() || label}"
-          held={held && (held[index]?.preposition ?? '')}
+          held={pairing && (pairing.was[index]?.preposition ?? '')}
           suggested={prepositions.suggested}
           required={!isBlankMeaning(meaning)}
           bind:value={meaning.preposition}
@@ -102,8 +114,8 @@ function restoreThrough(index: number) {
       </button>
     </div>
   {/each}
-  {#each removedRows(held, meanings, isBlankMeaning) as { index, row } (index)}
-    <RemovedRow label={labelAt(index)} onrestore={() => restoreThrough(index)}>
+  {#each pairing?.removed ?? [] as { index, row, at } (index)}
+    <RemovedRow label={labelAt(index)} onrestore={() => restore(row, at)}>
       “<bdi lang="en">{row.english}</bdi>”
     </RemovedRow>
   {/each}

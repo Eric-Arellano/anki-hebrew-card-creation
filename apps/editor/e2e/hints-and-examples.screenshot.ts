@@ -41,6 +41,14 @@ test('changes-to-a-note', async ({ page }) => {
   await expectScreenshots(hints(page), 'changes-to-a-note');
 });
 
+test('example-edited-after-one-removed', async ({ page }) => {
+  await openNoteFromDeck(page, 'גדול');
+  await hints(page).getByRole('button', { name: 'Remove example 1' }).click();
+  await hints(page).getByLabel('Example 1 in English').fill('She is a great singer.');
+  await expect(hints(page).getByText('Was “She is a great [important] singer.”')).toBeVisible();
+  await expectScreenshots(hints(page), 'example-edited-after-one-removed');
+});
+
 test('variant-images-without-an-answer', async ({ page }) => {
   await startSefer(page);
   await attachImages(page, 'Images for Variant 1: English prompt', 'tabby-cat.jpg');

@@ -147,17 +147,32 @@ describe('CardEditor', () => {
       expect(markerAfter(input('Example 1 in English'))).toBe('Added');
     });
 
-    describe('once a row Anki holds is gone from the end', () => {
-      test('lists it as removed, and restores it at its place', async () => {
+    describe('once a row Anki holds is removed', () => {
+      test('lists that row as removed, leaves the rest unmarked, and restores it at its place', async () => {
         await renderConnectedEditor({}, loadedNote('אמא'));
         const rows = exampleRows();
-        await fireEvent.click(screen.getByRole('button', { name: 'Remove example 2' }));
+        await fireEvent.click(screen.getByRole('button', { name: 'Remove example 1' }));
 
         const examples = noteField('Examples');
-        expect(within(examples).getByText(/^Removed:/).textContent).toContain(rows[1]?.english);
-        await fireEvent.click(screen.getByRole('button', { name: 'Restore example 2' }));
+        expect(within(examples).getByText(/^Removed:/).textContent).toContain(rows[0]?.english);
+        expect(markerAfter(input('Example 1 in English'))).toBeUndefined();
+        await fireEvent.click(screen.getByRole('button', { name: 'Restore example 1' }));
         expect(exampleRows()).toEqual(rows);
         expect(within(examples).queryByText(/^Removed:/)).toBeNull();
+      });
+
+      test('keeps marking an edited row against the row it began as', async () => {
+        await renderConnectedEditor({}, loadedNote('אמא'));
+        const rows = exampleRows();
+        await fireEvent.click(screen.getByRole('button', { name: 'Remove example 1' }));
+        await typeInto(input('Example 1 in English'), 'Edited.');
+
+        expect(markerAfter(input('Example 1 in English'))).toBe(
+          `Was “${rows[1]?.english}” · Restore`,
+        );
+        expect(within(noteField('Examples')).getByText(/^Removed:/).textContent).toContain(
+          rows[0]?.english,
+        );
       });
     });
 
