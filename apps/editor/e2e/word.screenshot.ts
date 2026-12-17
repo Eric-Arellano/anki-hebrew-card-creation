@@ -3,6 +3,7 @@ import {
   choosePartOfSpeech,
   openNoteFromDeck,
   pickWiktionaryEntry,
+  refuseClipboard,
   sectionTitled,
   typeEnglishMeaning,
   typeWordIntoNewCard,
@@ -95,6 +96,14 @@ test.describe('with the dictionary never indexed', () => {
     await typeWordIntoNewCard(page, 'ספר');
     await expect(wordSection(page).getByRole('alert')).toBeVisible();
     await expectScreenshots(wordSection(page), 'dictionary-not-indexed');
+  });
+
+  test('dictionary-not-indexed-details-without-clipboard', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await refuseClipboard(page);
+    await wordSection(page).getByRole('button', { name: 'Copy details' }).click();
+    await expect(wordSection(page).getByText('Run pnpm build-index.')).toBeVisible();
+    await expectScreenshots(wordSection(page), 'dictionary-not-indexed-details-without-clipboard');
   });
 });
 

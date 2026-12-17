@@ -18,9 +18,13 @@ async function copy() {
 }
 </script>
 
-<!-- Shown instead when the clipboard is refused, so the details can still be selected and copied. -->
+<!-- Shown instead when the clipboard is refused, so the details can still be selected and copied.
+     On a line of their own, last in a flex row, so they never squeeze the message. -->
 {#if copying === 'refused'}
-  <code class="max-w-md basis-full text-sm break-all select-all">{details}</code>
+  <code
+    class="order-last block basis-full rounded bg-neutral-950/60 px-2 py-1 text-sm break-words select-all"
+    >{details}</code
+  >
 {:else}
   <!-- Its own color, since a hint around it would grey it out as if disabled. -->
   <button type="button" class="shrink-0 text-sm text-neutral-100" onclick={copy}>

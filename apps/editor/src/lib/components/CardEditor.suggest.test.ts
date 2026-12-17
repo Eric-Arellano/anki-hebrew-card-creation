@@ -197,6 +197,26 @@ describe('CardEditor', () => {
         expect(writeText).toHaveBeenCalledWith(details);
         expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
       });
+
+      test('shows the details to copy by hand when the clipboard refuses', async () => {
+        const details = 'Anthropic refused ANTHROPIC_API_KEY: 401 invalid x-api-key';
+        const writeText = vi.fn(async () => {
+          throw new Error('Refused');
+        });
+        vi.stubGlobal(
+          'navigator',
+          Object.create(navigator, { clipboard: { value: { writeText } } }),
+        );
+        await renderWithSuggestions({
+          suggest: () =>
+            Response.json({ message: 'Anthropic refused the key.', details }, { status: 502 }),
+        });
+        await fillSefer();
+        await clickSuggest();
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Copy details' }));
+        expect(await screen.findByText(details)).toBeTruthy();
+      });
     });
 
     describe('for a verb', () => {
