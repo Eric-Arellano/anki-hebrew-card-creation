@@ -24,6 +24,15 @@ test('example-help', async ({ page }) => {
   await expectScreenshots(hints(page), 'example-help');
 });
 
+// An English hint reads left to right even when it starts with a Hebrew word.
+test('english-hint-starting-in-hebrew', async ({ page }) => {
+  await startSefer(page);
+  await hints(page)
+    .getByLabel('Hint for remembering the Hebrew')
+    .fill('ספר you read, not a barber.');
+  await expectScreenshots(hints(page), 'english-hint-starting-in-hebrew');
+});
+
 test('example-without-the-word', async ({ page }) => {
   await startSefer(page);
   await hints(page).getByLabel('Example 1 in Hebrew').fill('קראתי משהו טוב');
