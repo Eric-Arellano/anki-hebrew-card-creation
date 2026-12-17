@@ -53,7 +53,7 @@ let {
     <ul class="space-y-2">
       {#each checking.findings as { field, problem, rewrite }, index (index)}
         <li>
-          <span class="font-medium">{FIELDS[field].name}:</span>
+          <span class="font-medium">{FIELDS[field].label}:</span>
           {problem}
           {#if rewrite !== undefined}
             <span class="block">

@@ -11,6 +11,7 @@ import {
   kelevEntry,
   kelevNote,
   noteField,
+  pressCmdEnter,
   renderConnectedEditor,
   typeExample,
   typeInto,
@@ -84,7 +85,22 @@ describe('CardEditor', () => {
     test('lists the fields a save would change', async () => {
       await renderConnectedEditor({}, kelevNote());
       await typeInto(input(PLURAL), 'כְּלָבוֹת');
-      expect(within(saveBar()).getByText('Will change: Forms')).toBeTruthy();
+      expect(within(saveBar()).getByText('Will change: Other forms')).toBeTruthy();
+    });
+
+    test('names each field the review changes as the editor does', async () => {
+      await renderConnectedEditor({}, kelevNote());
+      await typeInto(noteField('Hint for remembering the Hebrew'), 'the animal that barks');
+      await typeInto(input('Hebrew word, with niqqud'), 'כֶלֶב');
+      await pressCmdEnter();
+      const terms = within(saveBar())
+        .getAllByRole('term')
+        .map((term) => term.textContent);
+      expect(terms).toEqual([
+        'Word, with niqqud',
+        'Answer to type, with niqqud',
+        'Hint for remembering the Hebrew',
+      ]);
     });
 
     test('marks a changed chip by its label, and restores it', async () => {

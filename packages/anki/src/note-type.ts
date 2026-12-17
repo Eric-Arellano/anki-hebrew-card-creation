@@ -40,15 +40,12 @@ export const FIELD_GROUPS = ['Grammar', 'Hints and examples', 'Unusual variants'
 
 export type FieldGroup = (typeof FIELD_GROUPS)[number];
 
-// `shownFor` is the parts of speech for which the editor shows the field as a textarea. A shown
-// field needs a group to appear in, and a `label`, because Anki's names are terse.
-export type Field = { name: string } & (
+// `label` is the editor's name for the field, wherever it names one, because Anki's names are
+// terse. `shownFor` is the parts of speech for which the editor shows the field as a textarea. A shown
+// field needs a group to appear in.
+export type Field = { name: string; label: string } & (
   | { shownFor: readonly [] }
-  | {
-      shownFor: readonly PartOfSpeech[];
-      group: FieldGroup;
-      label: string;
-    }
+  | { shownFor: readonly PartOfSpeech[]; group: FieldGroup }
 );
 
 // A field shown for no part of speech is sent to Anki as composition fills it, which is blank
@@ -69,11 +66,15 @@ export type Field = { name: string } & (
 //   adjectives: the rest are loanwords, but also native words like כלב and ספר, so a blank `Root`
 //   says nothing about the word.
 export const FIELDS = {
-  word: { name: 'Word', shownFor: [] },
-  wordPointed: { name: 'Word pointed', shownFor: [] },
-  answer: { name: 'Answer', shownFor: [] },
-  answerPointed: { name: 'Answer pointed', shownFor: [] },
-  meanings: { name: 'Meanings', shownFor: [] },
+  word: { name: 'Word', label: 'Word, without niqqud', shownFor: [] },
+  wordPointed: { name: 'Word pointed', label: 'Word, with niqqud', shownFor: [] },
+  answer: { name: 'Answer', label: 'Answer to type, without niqqud', shownFor: [] },
+  answerPointed: {
+    name: 'Answer pointed',
+    label: 'Answer to type, with niqqud',
+    shownFor: [],
+  },
+  meanings: { name: 'Meanings', label: 'Meanings', shownFor: [] },
   productionContext: {
     name: 'Production context',
     shownFor: PARTS_OF_SPEECH,
@@ -86,10 +87,10 @@ export const FIELDS = {
     group: 'Hints and examples',
     label: 'Hint for reading the Hebrew',
   },
-  images: { name: 'Images', shownFor: [] },
-  audio: { name: 'Audio', shownFor: [] },
-  partOfSpeech: { name: 'Part of speech', shownFor: [] },
-  gender: { name: 'Gender', shownFor: [] },
+  images: { name: 'Images', label: 'Images', shownFor: [] },
+  audio: { name: 'Audio', label: 'Audio', shownFor: [] },
+  partOfSpeech: { name: 'Part of speech', label: 'Part of speech', shownFor: [] },
+  gender: { name: 'Gender', label: 'Gender', shownFor: [] },
   forms: {
     name: 'Forms',
     // A preposition's are typed by hand, only where the human wants them.
@@ -99,8 +100,8 @@ export const FIELDS = {
     group: 'Grammar',
     label: 'Other forms',
   },
-  binyan: { name: 'Binyan', shownFor: [] },
-  root: { name: 'Root', shownFor: [] },
+  binyan: { name: 'Binyan', label: 'Binyan', shownFor: [] },
+  root: { name: 'Root', label: 'Root', shownFor: [] },
   variant1Prompt: {
     name: 'Variant 1 prompt',
     shownFor: PARTS_OF_SPEECH_WITH_VARIANTS,
@@ -166,6 +167,12 @@ const KEY_BY_NAME = new Map<string, FieldKey>(FIELD_KEYS.map((key) => [FIELDS[ke
 /** The key of the field Anki names `name`, or `undefined` for a field not in `FIELDS`. */
 export function fieldKeyNamed(name: string): FieldKey | undefined {
   return KEY_BY_NAME.get(name);
+}
+
+/** The editor's name for the field Anki names `name`, or `name` itself for one not in `FIELDS`. */
+export function fieldLabelNamed(name: string): string {
+  const key = fieldKeyNamed(name);
+  return key === undefined ? name : FIELDS[key].label;
 }
 
 // The fields that hold English, which reads left to right even when a line starts with a Hebrew

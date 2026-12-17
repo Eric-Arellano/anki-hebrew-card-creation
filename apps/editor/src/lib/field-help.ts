@@ -5,7 +5,6 @@
 // answer away. An example goes in “curly quotes”, which `quotedParts` finds.
 import {
   FIELDS,
-  type Field,
   type FieldGroup,
   type FieldKey,
   type PartOfSpeech,
@@ -220,12 +219,10 @@ export function fieldDisplay(
   label: string;
   help?: Guidance;
 } {
-  const field: Field = FIELDS[key];
-  if (!('group' in field)) return { label: field.name };
   const helpByField: Partial<Record<FieldKey, FieldHelp>> = FIELD_HELP;
   const help = helpByField[key];
   return {
-    label: field.label,
+    label: FIELDS[key].label,
     help: help === undefined || isGuidance(help) ? help : help[partOfSpeech],
   };
 }

@@ -7,7 +7,12 @@ import { accessAfterFailure, type CheckRequest, fetchNoteCheck } from '#lib/api/
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
 import { errorDetails, errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
-import { fieldKeyNamed, fromAnkiFields, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import {
+  fieldKeyNamed,
+  fieldLabelNamed,
+  fromAnkiFields,
+  type PartOfSpeech,
+} from '@anki-hebrew/anki/note-type.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
 import FieldLine from '../ui/FieldLine.svelte';
 import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';
@@ -308,7 +313,7 @@ function focusUnlessOutdated(element: HTMLElement) {
       <dl class="max-h-[40vh] basis-full space-y-3 overflow-y-auto">
         {#each Object.entries(changes) as [name, after] (name)}
           <div>
-            <dt class="font-medium">{name}</dt>
+            <dt class="font-medium">{fieldLabelNamed(name)}</dt>
             <dd class="rounded bg-red-950/40 px-2 py-1">
               <span class="text-neutral-400">Before:</span>
               {@render fieldValue(name, heldNote.fields[name] ?? '', after)}
@@ -436,7 +441,9 @@ function focusUnlessOutdated(element: HTMLElement) {
     {:else if blocker === NOTHING_CHANGED}
       <p class="text-neutral-400">{NOTHING_CHANGED}</p>
     {:else if heldNote !== undefined && Object.keys(changes).length > 0}
-      <p class="text-neutral-400">Will change: {Object.keys(changes).join(', ')}</p>
+      <p class="text-neutral-400">
+        Will change: {Object.keys(changes).map(fieldLabelNamed).join(', ')}
+      </p>
     {/if}
   {/if}
 </section>

@@ -122,7 +122,7 @@ function setBinyan(value: Binyan | '') {
         />
       {/if}
       {#if shownUnofferedBinyan !== undefined}
-        <UnofferedValue id={binyanErrorId} value={shownUnofferedBinyan} />
+        <UnofferedValue id={binyanErrorId} value={shownUnofferedBinyan} list="Binyan" />
       {/if}
     </div>
     <RootInput choices={choices.root} held={heldRoot} bind:root />
