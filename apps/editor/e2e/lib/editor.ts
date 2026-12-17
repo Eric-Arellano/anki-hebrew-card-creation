@@ -114,3 +114,10 @@ export async function typeLishmor(page: Page): Promise<void> {
   await page.getByLabel('Infinitive, with niqqud').fill('לִשְׁמֹר');
   await typeEnglishMeaning(page, 'to keep, guard');
 }
+
+/** Makes the clipboard refuse a copy, as a webview may, so Copy details shows the details instead. */
+export async function refuseClipboard(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('Refused'));
+  });
+}

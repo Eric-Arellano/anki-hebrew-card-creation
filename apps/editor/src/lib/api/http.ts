@@ -4,24 +4,39 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** A route refused the request, with SvelteKit's message and the status it answered with. */
+/** What only whoever set up the app can act on, for Copy details, if `error` carries any. */
+export function errorDetails(error: unknown): string | undefined {
+  return error instanceof RouteError ? error.body.details : undefined;
+}
+
+// The body SvelteKit's `error()` answers with, as `App.Error` types it, whose status is the reply's.
+export type ErrorBody = Omit<App.Error, 'status'>;
+
+const errorBodySchema = z.object({
+  message: z.string(),
+  details: z.string().optional(),
+  spendLimit: z.enum(['own', 'tier', 'contract']).optional(),
+}) satisfies z.ZodType<ErrorBody>;
+
+/** A route refused the request, with what SvelteKit answered and the status. */
 export class RouteError extends Error {
   override name = 'RouteError';
   readonly status: number;
+  readonly body: ErrorBody;
 
-  constructor(message: string, status: number) {
-    super(message);
+  constructor(body: ErrorBody, status: number) {
+    super(body.message);
     this.status = status;
+    this.body = body;
   }
 }
 
-// The body SvelteKit's `error()` answers with.
-const errorBodySchema = z.object({ message: z.string() });
-
 async function failure(response: Response): Promise<RouteError> {
   const body = errorBodySchema.safeParse(await response.json().catch(() => undefined));
-  const message = body.success ? body.data.message : `The server answered ${response.status}`;
-  return new RouteError(message, response.status);
+  return new RouteError(
+    body.success ? body.data : { message: `The server answered ${response.status}` },
+    response.status,
+  );
 }
 
 export async function getJson<T>(path: string): Promise<T> {

@@ -2,7 +2,7 @@
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { accessAfterFailure, fetchVerbMeaningSuggestions } from '#lib/api/ai.ts';
-import { errorMessage } from '#lib/api/http.ts';
+import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { type Meaning, prepositionLabel } from '@anki-hebrew/card/meanings.ts';
 import {
   changesAnyMeaning,
@@ -14,6 +14,7 @@ import {
 } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import Checkbox from '../ui/Checkbox.svelte';
 import ClaudeButton from '../ui/ClaudeButton.svelte';
+import CopyDetails from '../ui/CopyDetails.svelte';
 
 let {
   request,
@@ -30,7 +31,7 @@ type Status =
   | { kind: 'idle' }
   | { kind: 'asking' }
   | { kind: 'notice'; message: string }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: string; details: string | undefined }
   | {
       kind: 'proposed';
       /** The request as sent, to tell when the inputs have moved on from it. */
@@ -94,7 +95,7 @@ async function ask() {
     skipped = [];
     status = { kind: 'proposed', askedJson, askedMeanings: sent.meanings, proposed };
   } catch (error) {
-    status = { kind: 'failed', message: errorMessage(error) };
+    status = { kind: 'failed', message: errorMessage(error), details: errorDetails(error) };
     const off = accessAfterFailure(error);
     if (off !== undefined) onclaudeoff?.(off);
   }
@@ -142,7 +143,10 @@ function use() {
       {:else if status.kind === 'asking'}
         Asking Claude…
       {:else if status.kind === 'failed'}
-        <span class="text-red-400">Couldn't get meanings: {status.message}</span>
+        <span class="text-red-400">Claude couldn't suggest meanings. {status.message}</span>
+        {#if status.details !== undefined}
+          <CopyDetails details={status.details} />
+        {/if}
       {:else if status.kind === 'notice'}
         {status.message}
       {:else if status.kind === 'proposed' && !offersChanges}

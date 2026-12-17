@@ -100,9 +100,9 @@ export class AnkiRefusal extends AnkiError {
 
 const responseEnvelopeSchema = z.object({ result: z.unknown(), error: z.string().nullable() });
 
-export function unreachableMessage(ankiConnectUrl: string): string {
-  return `Can't reach AnkiConnect at ${ankiConnectUrl}. Is Anki open?`;
-}
+// Most often Anki is closed. AnkiConnect is named for the learner who never installed it.
+export const UNREACHABLE_MESSAGE =
+  "Anki isn't answering. Open Anki, and make sure it has the AnkiConnect add-on.";
 
 export function createAnkiClient(ankiConnectUrl: string): AnkiClient {
   return async (action, ...[params]) => {
@@ -121,9 +121,7 @@ export function createAnkiClient(ankiConnectUrl: string): AnkiClient {
         redirect: 'error',
       });
     } catch (cause) {
-      throw new AnkiError(unreachableMessage(ankiConnectUrl), {
-        cause,
-      });
+      throw new AnkiError(UNREACHABLE_MESSAGE, { cause });
     }
     if (!response.ok) {
       throw new AnkiError(`AnkiConnect answered ${response.status} to ${action}`);

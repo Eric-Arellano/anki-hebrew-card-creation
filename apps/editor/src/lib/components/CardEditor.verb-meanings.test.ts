@@ -282,7 +282,7 @@ describe('CardEditor', () => {
         });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
-        expect(status()).toBe("Couldn't get meanings: Claude declined to answer.");
+        expect(status()).toBe("Claude couldn't suggest meanings. Claude declined to answer.");
         expect(suggestButton().disabled).toBe(false);
       });
     });

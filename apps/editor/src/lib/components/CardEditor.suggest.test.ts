@@ -2,7 +2,7 @@
 
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import {
   chooseNoun,
@@ -172,11 +172,50 @@ describe('CardEditor', () => {
         });
         await fillSefer();
         await clickSuggest();
-        expect(screen.getByText(/Couldn't get suggestions/).textContent).toBe(
-          "Couldn't get suggestions: Claude declined to answer.",
+        expect(screen.getByText(/Claude couldn't suggest/).textContent).toBe(
+          "Claude couldn't suggest hints and examples. Claude declined to answer.",
         );
         expect(exampleRows()).toEqual(blankRow);
         expect(suggestButton().disabled).toBe(false);
+      });
+
+      test('offers the details for whoever set up the app, when there are some', async () => {
+        const details = 'Anthropic refused ANTHROPIC_API_KEY: 401 invalid x-api-key';
+        const writeText = vi.fn(async () => {});
+        vi.stubGlobal(
+          'navigator',
+          Object.create(navigator, { clipboard: { value: { writeText } } }),
+        );
+        await renderWithSuggestions({
+          suggest: () =>
+            Response.json({ message: 'Anthropic refused the key.', details }, { status: 502 }),
+        });
+        await fillSefer();
+        await clickSuggest();
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Copy details' }));
+        expect(writeText).toHaveBeenCalledWith(details);
+        expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
+      });
+
+      test('shows the details to copy by hand when the clipboard refuses', async () => {
+        const details = 'Anthropic refused ANTHROPIC_API_KEY: 401 invalid x-api-key';
+        const writeText = vi.fn(async () => {
+          throw new Error('Refused');
+        });
+        vi.stubGlobal(
+          'navigator',
+          Object.create(navigator, { clipboard: { value: { writeText } } }),
+        );
+        await renderWithSuggestions({
+          suggest: () =>
+            Response.json({ message: 'Anthropic refused the key.', details }, { status: 502 }),
+        });
+        await fillSefer();
+        await clickSuggest();
+
+        await fireEvent.click(screen.getByRole('button', { name: 'Copy details' }));
+        expect(await screen.findByText(details)).toBeTruthy();
       });
     });
 

@@ -25,7 +25,9 @@ describe('ankiStatusProblem', () => {
 
   describe('when Anki could not be reached', () => {
     test('passes on the error', () => {
-      expect(ankiStatusProblem({ kind: 'error', message: 'Is Anki open?' })).toBe('Is Anki open?');
+      expect(ankiStatusProblem({ kind: 'error', message: 'Is Anki open?' })).toEqual({
+        message: 'Is Anki open?',
+      });
     });
   });
 
@@ -38,7 +40,10 @@ describe('ankiStatusProblem', () => {
           deckFound: false,
           noteType: { found: false },
         }),
-      ).toBe('Anki has no deck named Hebrew');
+      ).toEqual({
+        message:
+          'Anki has no deck named Hebrew. If you renamed that deck, name it Hebrew again. Otherwise, import the Hebrew starter deck into Anki.',
+      });
     });
 
     test('names the note type', () => {
@@ -49,7 +54,10 @@ describe('ankiStatusProblem', () => {
           deckFound: true,
           noteType: { found: false },
         }),
-      ).toBe('Anki has no note type named Hebrew');
+      ).toEqual({
+        message:
+          'Anki has no note type named Hebrew. If you renamed that note type, name it Hebrew again under Tools › Manage Note Types. Otherwise, import the Hebrew starter deck into Anki.',
+      });
     });
   });
 
@@ -59,19 +67,29 @@ describe('ankiStatusProblem', () => {
         ankiStatusProblem(
           connectedWithDrift({ missingFromAnki: ['Notes'], unexpectedInAnki: ['Comments'] }),
         ),
-      ).toBe(
-        'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (missing from Anki: Notes; not in note-type.ts: Comments)',
-      );
+      ).toEqual({
+        message:
+          "Anki's Hebrew note type has no field named Notes. It also has a field named Comments that this app doesn't know. " +
+          'If you renamed a field, rename it back in Anki. Choose Tools › Manage Note Types, select Hebrew and click Fields. ' +
+          'Otherwise, send the details to whoever set up the app for you.',
+        details:
+          'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (missing from Anki: Notes; not in note-type.ts: Comments)',
+      });
     });
 
-    test('leaves out a side that has no drift', () => {
+    test('leaves out a side that has no drift, and lists several fields', () => {
       expect(
         ankiStatusProblem(
           connectedWithDrift({ missingFromAnki: [], unexpectedInAnki: ['Comments', 'Tags'] }),
         ),
-      ).toBe(
-        'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (not in note-type.ts: Comments, Tags)',
-      );
+      ).toEqual({
+        message:
+          "Anki's Hebrew note type has fields named Comments and Tags that this app doesn't know. " +
+          'If you renamed a field, rename it back in Anki. Choose Tools › Manage Note Types, select Hebrew and click Fields. ' +
+          'Otherwise, send the details to whoever set up the app for you.',
+        details:
+          'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (not in note-type.ts: Comments, Tags)',
+      });
     });
   });
 });

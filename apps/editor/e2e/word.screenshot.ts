@@ -3,6 +3,7 @@ import {
   choosePartOfSpeech,
   openNoteFromDeck,
   pickWiktionaryEntry,
+  refuseClipboard,
   sectionTitled,
   typeEnglishMeaning,
   typeWordIntoNewCard,
@@ -96,6 +97,14 @@ test.describe('with the dictionary never indexed', () => {
     await expect(wordSection(page).getByRole('alert')).toBeVisible();
     await expectScreenshots(wordSection(page), 'dictionary-not-indexed');
   });
+
+  test('dictionary-not-indexed-details-without-clipboard', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await refuseClipboard(page);
+    await wordSection(page).getByRole('button', { name: 'Copy details' }).click();
+    await expect(wordSection(page).getByText('Run pnpm build-index.')).toBeVisible();
+    await expectScreenshots(wordSection(page), 'dictionary-not-indexed-details-without-clipboard');
+  });
 });
 
 test.describe('with the dictionary changed since it was indexed', () => {
@@ -103,7 +112,7 @@ test.describe('with the dictionary changed since it was indexed', () => {
 
   test('dictionary-changed-since-indexed', async ({ page }) => {
     await typeWordIntoNewCard(page, 'ספר');
-    await expect(page.getByText('The dictionary file changed after it was indexed.')).toBeVisible();
+    await expect(page.getByText("This app's copy of Wiktionary is out of date.")).toBeVisible();
     await expectScreenshots(wordSection(page), 'dictionary-changed-since-indexed');
   });
 });

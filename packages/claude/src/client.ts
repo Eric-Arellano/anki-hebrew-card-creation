@@ -4,8 +4,15 @@ import Anthropic, { type AnthropicError } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 
+// Whose spend limit an account reached: one it set itself, which it can raise, or one Anthropic
+// sets, by the account's usage tier each month or by its contract.
+export type SpendLimit = 'own' | 'tier' | 'contract';
+
 // Whether the editor can ask Claude. When it can't, it hides what would ask.
-export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' } | { kind: 'spendLimit' };
+export type ClaudeAccess =
+  | { kind: 'ready' }
+  | { kind: 'noKey' }
+  | { kind: 'spendLimit'; limit: SpendLimit };
 
 // Everything but the prompt, such as the model and the effort.
 export type RequestSettings = Omit<
@@ -16,11 +23,24 @@ export type RequestSettings = Omit<
 /** What went wrong asking Claude, in words the editor can show as they are. */
 export class AiError extends Error {
   override name = 'AiError';
+  // For whoever set up the app, when only they can fix it.
+  readonly details: string | undefined;
+
+  constructor(message: string, options?: ErrorOptions & { details?: string }) {
+    super(message, options);
+    this.details = options?.details;
+  }
 }
 
 /** Anthropic refused because the account reached a spend limit, so asking again won't help. */
 export class SpendLimitError extends AiError {
   override name = 'SpendLimitError';
+  readonly limit: SpendLimit;
+
+  constructor(limit: SpendLimit, options?: ErrorOptions) {
+    super('Claude reached the Anthropic account’s spend limit.', options);
+    this.limit = limit;
+  }
 }
 
 // The slice of the SDK's `client.beta.messages` this module uses, so a test can fake it.
@@ -85,8 +105,14 @@ async function withSdkErrorsAsAiErrors<T>(call: () => Promise<T>): Promise<T> {
     return await call();
   } catch (cause) {
     if (!(cause instanceof Anthropic.AnthropicError)) throw cause;
-    if (reachedSpendLimit(cause)) {
-      throw new SpendLimitError('Claude reached the Anthropic account’s spend limit.', { cause });
+    const limit = reachedSpendLimit(cause);
+    if (limit !== undefined) throw new SpendLimitError(limit, { cause });
+    // The learner was handed the key, so only whoever set up the app can replace it.
+    if (cause instanceof Anthropic.AuthenticationError) {
+      throw new AiError(
+        'Anthropic refused the key this app uses for Claude. Send the details to whoever set up the app for you.',
+        { cause, details: `Anthropic refused ANTHROPIC_API_KEY: ${cause.message}` },
+      );
     }
     throw new AiError(sdkErrorMessage(cause), { cause });
   }
@@ -95,17 +121,13 @@ async function withSdkErrorsAsAiErrors<T>(call: () => Promise<T>): Promise<T> {
 // A tier's monthly cap and a contract's are 429s with their own error codes. A limit the account
 // set itself is a 400 with no code, so only its message tells it apart; Anthropic documents that
 // message as starting this way, for an organization's limit and a workspace's alike.
-function reachedSpendLimit(error: AnthropicError): boolean {
-  if (
-    error instanceof Anthropic.EnforcedSpendLimitReachedError ||
-    error instanceof Anthropic.ContractSpendLimitReachedError
-  ) {
-    return true;
-  }
-  return (
+function reachedSpendLimit(error: AnthropicError): SpendLimit | undefined {
+  if (error instanceof Anthropic.EnforcedSpendLimitReachedError) return 'tier';
+  if (error instanceof Anthropic.ContractSpendLimitReachedError) return 'contract';
+  const own =
     error instanceof Anthropic.BadRequestError &&
-    (error.apiMessage ?? '').startsWith('You have reached your specified')
-  );
+    (error.apiMessage ?? '').startsWith('You have reached your specified');
+  return own ? 'own' : undefined;
 }
 
 // Most specific first: the timeout and status classes all extend `APIError`.
@@ -114,9 +136,6 @@ function sdkErrorMessage(error: AnthropicError): string {
     return 'Claude took too long to answer.';
   if (error instanceof Anthropic.APIConnectionError) {
     return 'Can’t reach api.anthropic.com. Are you online?';
-  }
-  if (error instanceof Anthropic.AuthenticationError) {
-    return 'Anthropic refused the API key. Check ANTHROPIC_API_KEY.';
   }
   if (error instanceof Anthropic.RateLimitError) {
     return 'Claude is rate limited. Try again in a minute.';

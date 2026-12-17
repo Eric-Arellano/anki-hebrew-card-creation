@@ -142,7 +142,7 @@ describe('CardEditor', () => {
         await fillDagReady();
         await pressCmdEnter();
         expect(
-          await screen.findByText("Claude couldn't check this word: Claude declined to answer."),
+          await screen.findByText("Claude couldn't check this word. Claude declined to answer."),
         ).toBeTruthy();
         await claudeAnswered();
         await fireEvent.click(screen.getByRole('button', { name: 'Add to deck' }));
@@ -282,7 +282,7 @@ describe('CardEditor', () => {
           Response.json({ message: 'Claude declined to answer.' }, { status: 502 }),
         );
         await pressCmdEnter();
-        await screen.findByText("Claude couldn't check this word: Claude declined to answer.");
+        await screen.findByText("Claude couldn't check this word. Claude declined to answer.");
         expect(addRequests(requests)).toEqual([]);
         expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
       });
@@ -458,7 +458,7 @@ describe('CardEditor', () => {
       });
       await fillDagReady();
       await fireEvent.click(checkOnly());
-      await screen.findByText("Claude couldn't check this word: Claude declined to answer.");
+      await screen.findByText("Claude couldn't check this word. Claude declined to answer.");
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
       expect(checkRequests(requests)).toHaveLength(2);

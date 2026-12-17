@@ -2,7 +2,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
   type: 'json',
 };
 import { describe, expect, test, vi } from 'vitest';
-import { AnkiError, AnkiRefusal, createAnkiClient } from './client.ts';
+import { AnkiError, AnkiRefusal, createAnkiClient, UNREACHABLE_MESSAGE } from './client.ts';
 
 const ANKI_URL = 'http://127.0.0.1:8765';
 
@@ -75,7 +75,7 @@ describe('createAnkiClient', () => {
         throw new TypeError('fetch failed');
       });
       await expect(createAnkiClient(ANKI_URL)('version')).rejects.toThrow(
-        new AnkiError("Can't reach AnkiConnect at http://127.0.0.1:8765. Is Anki open?"),
+        new AnkiError(UNREACHABLE_MESSAGE),
       );
     });
   });

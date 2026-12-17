@@ -61,19 +61,57 @@ export function fieldOrder(status: AnkiStatus | undefined): readonly string[] {
     : FIELD_NAMES;
 }
 
-/** What stops a save to this Anki, or `undefined` when nothing does. */
-export function ankiStatusProblem(status: AnkiStatus): string | undefined {
-  if (status.kind === 'error') return status.message;
-  if (!status.deckFound) return `Anki has no deck named ${DECK}`;
-  if (!status.noteType.found) return `Anki has no note type named ${NOTE_TYPE}`;
+// What stops a save to this Anki, in the learner's words, and in a developer's for Copy details.
+export type AnkiProblem = { message: string; details?: string };
 
-  const { missingFromAnki, unexpectedInAnki } = status.noteType.drift;
+const MANAGE_NOTE_TYPES = 'Tools › Manage Note Types';
+
+/** What stops a save to this Anki, or `undefined` when nothing does. */
+export function ankiStatusProblem(status: AnkiStatus): AnkiProblem | undefined {
+  if (status.kind === 'error') return { message: status.message };
+  const otherwise = `Otherwise, import the ${DECK} starter deck into Anki.`;
+  if (!status.deckFound) {
+    return {
+      message: `Anki has no deck named ${DECK}. If you renamed that deck, name it ${DECK} again. ${otherwise}`,
+    };
+  }
+  if (!status.noteType.found) {
+    return {
+      message: `Anki has no note type named ${NOTE_TYPE}. If you renamed that note type, name it ${NOTE_TYPE} again under ${MANAGE_NOTE_TYPES}. ${otherwise}`,
+    };
+  }
+  return fieldsProblem(status.noteType.drift);
+}
+
+function fieldsProblem({ missingFromAnki, unexpectedInAnki }: FieldDrift): AnkiProblem | undefined {
+  if (missingFromAnki.length === 0 && unexpectedInAnki.length === 0) return undefined;
+  const noteType = `Anki's ${NOTE_TYPE} note type`;
+  const missing =
+    missingFromAnki.length > 0 && `${noteType} has no ${fieldsNamed(missingFromAnki)}.`;
+  const unexpected =
+    unexpectedInAnki.length > 0 &&
+    `${missing ? 'It also' : noteType} has ${unexpectedInAnki.length === 1 ? 'a ' : ''}${fieldsNamed(unexpectedInAnki)} that this app doesn't know.`;
   const mismatches = [
-    ...(missingFromAnki.length > 0 ? [`missing from Anki: ${missingFromAnki.join(', ')}`] : []),
-    ...(unexpectedInAnki.length > 0 ? [`not in note-type.ts: ${unexpectedInAnki.join(', ')}`] : []),
-  ];
-  if (mismatches.length === 0) return undefined;
-  return `packages/anki/src/note-type.ts and the ${NOTE_TYPE} note type disagree on fields (${mismatches.join('; ')})`;
+    missingFromAnki.length > 0 && `missing from Anki: ${missingFromAnki.join(', ')}`,
+    unexpectedInAnki.length > 0 && `not in note-type.ts: ${unexpectedInAnki.join(', ')}`,
+  ].filter(Boolean);
+  return {
+    message: [
+      missing,
+      unexpected,
+      'If you renamed a field, rename it back in Anki.',
+      `Choose ${MANAGE_NOTE_TYPES}, select ${NOTE_TYPE} and click Fields.`,
+      'Otherwise, send the details to whoever set up the app for you.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    details: `packages/anki/src/note-type.ts and the ${NOTE_TYPE} note type disagree on fields (${mismatches.join('; ')})`,
+  };
+}
+
+function fieldsNamed(names: readonly string[]): string {
+  const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(names);
+  return `${names.length === 1 ? 'field' : 'fields'} named ${list}`;
 }
 
 /** The notes that hold any of `words`, or whose root is `root`, as `formatRoot` writes it. */

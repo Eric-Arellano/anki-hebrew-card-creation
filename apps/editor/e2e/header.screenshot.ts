@@ -5,6 +5,7 @@ import {
   openEditor,
   openNoteFromDeck,
   pickWiktionaryEntry,
+  refuseClipboard,
   saveBar,
   typeEnglishMeaning,
   typeWordIntoNewCard,
@@ -44,6 +45,14 @@ test.describe('with a field of the Hebrew note type renamed in Anki', () => {
   test('anki-fields-disagree', async ({ page }) => {
     await expectAnkiProblem(page, 'anki-fields-disagree');
   });
+
+  test('anki-fields-disagree-details-without-clipboard', async ({ page }) => {
+    await openEditor(page);
+    await refuseClipboard(page);
+    await editorHeader(page).getByRole('button', { name: 'Copy details' }).click();
+    await expect(editorHeader(page).getByText('disagree on fields')).toBeVisible();
+    await expectScreenshots(editorHeader(page), 'anki-fields-disagree-details-without-clipboard');
+  });
 });
 
 test.describe('with Claude off', () => {
@@ -66,6 +75,20 @@ test.describe('with the Anthropic account at its spend limit', () => {
     await saveBar(page).getByRole('button', { name: 'Check only' }).click();
     await expect(editorHeader(page).getByText('reached its spend limit')).toBeVisible();
     await expectScreenshots(editorHeader(page), 'claude-spend-limit');
+  });
+});
+
+test.describe('with the Anthropic account past its tier’s monthly cap', () => {
+  test.use({ anki: { scenario: 'claude-spend-cap' } });
+
+  test('claude-spend-cap', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await pickWiktionaryEntry(page, 'book');
+    await typeEnglishMeaning(page, 'book');
+    await attachImages(page, 'Images', 'tabby-cat.jpg');
+    await saveBar(page).getByRole('button', { name: 'Check only' }).click();
+    await expect(editorHeader(page).getByText('Claude is back next month')).toBeVisible();
+    await expectScreenshots(editorHeader(page), 'claude-spend-cap');
   });
 });
 

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import type { SpendLimit } from '@anki-hebrew/claude/client.ts';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
@@ -184,11 +186,11 @@ describe('the page', () => {
   });
 
   describe('once Claude reaches the spend limit', () => {
-    async function addWithCheckAtLimit() {
+    async function addWithCheckAtLimit(spendLimit: SpendLimit = 'own') {
       const requests = await renderPage({
         check: () =>
           Response.json(
-            { message: 'Claude reached the Anthropic account’s spend limit.' },
+            { message: 'Claude reached the Anthropic account’s spend limit.', spendLimit },
             { status: SPEND_LIMIT_STATUS },
           ),
       });
@@ -207,6 +209,19 @@ describe('the page', () => {
         'https://platform.claude.com/settings/spend-limits',
       );
       expect(requests.filter(({ path }) => path === '/api/anki/notes')).toHaveLength(1);
+    });
+
+    test('offers no raise for the cap of its tier, which only a new month lifts', async () => {
+      await addWithCheckAtLimit('tier');
+      expect(
+        screen
+          .getByText(/Claude is off/)
+          .textContent?.replace(/\s+/g, ' ')
+          .trim(),
+      ).toBe(
+        'Claude is off: the Anthropic account spent all its tier allows this month. Adding and saving still work. Claude is back next month.',
+      );
+      expect(screen.queryByRole('link', { name: 'Raise the limit' })).toBeNull();
     });
 
     test('keeps Claude off for the next word', async () => {

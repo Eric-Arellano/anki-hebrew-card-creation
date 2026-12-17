@@ -216,6 +216,11 @@ describe('CardEditor', () => {
         await skipImage();
 
         expect(addButton().disabled).toBe(true);
+        expect(
+          screen.getByText(
+            "Anki can't take this word until you fix the problem at the top of the page.",
+          ),
+        ).toBeTruthy();
         await pressCmdEnter();
         expect(addRequests(requests)).toEqual([]);
       });
