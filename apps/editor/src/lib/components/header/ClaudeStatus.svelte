@@ -12,8 +12,12 @@ let { access }: { access: ClaudeAccess } = $props();
   </p>
 {:else if access.kind === 'spendLimit'}
   <!-- A status, because it appears mid-card, when a click finds the limit. Only a limit the account
-       set can be raised: Anthropic sets the others. -->
-  <p role="status" class="ml-auto flex max-w-md items-center gap-2 text-sm text-amber-300">
+       set can be raised: Anthropic sets the others. It grows from a narrow basis, so in a narrow
+       window it shares a line with the Anki dot. -->
+  <p
+    role="status"
+    class="ml-auto flex max-w-md min-w-0 grow basis-64 items-center gap-2 text-sm text-amber-300"
+  >
     <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-amber-400"></span>
     <span>
       {#if access.limit === 'own'}

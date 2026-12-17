@@ -133,9 +133,10 @@ function summary({ match, candidates }: DictionaryLookup): string {
           </p>
         {:else}
           {#if editing}
-            <!-- The link stays outside, so it is there while the entries are collapsed. -->
+            <!-- The link stays outside, so it is there while the entries are collapsed. The entries
+                 need a width of their own, so in a narrow window the link wraps under them. -->
             <div class="flex flex-wrap items-start gap-x-3 gap-y-1">
-              <details class="min-w-0 flex-1" bind:open>
+              <details class="min-w-64 flex-1" bind:open>
                 <summary class="cursor-pointer font-medium">{summary(result)}</summary>
                 <p class="hint my-2">
                   Picking an entry keeps everything already filled in. Where Wiktionary differs, you
