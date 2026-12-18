@@ -57,7 +57,7 @@ import MediaSection from './media/MediaSection.svelte';
 import MeaningsSection from './meanings/MeaningsSection.svelte';
 import PartOfSpeechInput from './PartOfSpeechInput.svelte';
 import SaveBar from './save/SaveBar.svelte';
-import LinkChip from './ui/LinkChip.svelte';
+import ExternalLink from './ui/ExternalLink.svelte';
 import Section from './ui/Section.svelte';
 import TextInput from './ui/TextInput.svelte';
 import DeckCheck from './word/DeckCheck.svelte';
@@ -340,7 +340,7 @@ onMount(checkAnki);
 
   <Section title="Grammar">
     {#snippet actions()}
-      <LinkChip
+      <ExternalLink
         label={LINKS.pealim.label}
         url={buildLinkUrl(LINKS.pealim, draft.inputs.word)}
         blankInput={INPUT_NAMES.word}

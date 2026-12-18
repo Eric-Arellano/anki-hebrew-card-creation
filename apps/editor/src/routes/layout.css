@@ -58,7 +58,9 @@
   textarea {
     @apply min-w-0 rounded-md border border-taupe-700 bg-taupe-950 px-2 py-1 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40;
   }
-  button {
+  /* A file picker is a button too: its label stands in for the input it hides. */
+  button,
+  label:has(> input[type="file"]) {
     @apply cursor-pointer rounded-md border border-taupe-700 bg-taupe-800 px-3 py-1 hover:bg-taupe-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
   kbd {
@@ -76,7 +78,9 @@
   @apply border-sky-700 bg-sky-700 text-white hover:border-sky-600 hover:bg-sky-600;
 }
 
-/* A small pill: a lookup link, or a choice among a few options. */
+/* A small pill: a choice among a few options, or a tag on one. Each kind of control keeps one
+   shape, so a learner tells them apart at a glance: a pill chooses, a box is a button, and a link
+   is underlined sky-blue text. */
 @utility chip {
   @apply inline-flex items-center rounded-full border border-taupe-600 px-3 py-0.5;
 }

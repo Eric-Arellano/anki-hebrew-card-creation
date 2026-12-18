@@ -128,7 +128,7 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 >
   <div class="flex flex-wrap items-center gap-2">
     <span class={{ 'required-mark': required }}>Images</span>
-    <label class="chip cursor-pointer text-sm hover:bg-taupe-700 has-focus-visible:ring-2">
+    <label class="text-sm has-focus-visible:ring-2">
       Choose files
       <input class="sr-only" type="file" accept="image/*" multiple {onchange}>
     </label>
@@ -139,7 +139,7 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
     {@render children?.()}
   </div>
   {#if links !== undefined}
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span class="text-sm text-taupe-400">Search images</span>
       {@render links()}
     </div>

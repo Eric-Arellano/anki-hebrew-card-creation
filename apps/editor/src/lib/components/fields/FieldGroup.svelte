@@ -19,7 +19,7 @@ import {
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
 import ImagesInput from '../media/ImagesInput.svelte';
-import LinkChip from '../ui/LinkChip.svelte';
+import ExternalLink from '../ui/ExternalLink.svelte';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import Guidance from '../ui/Guidance.svelte';
 import ExamplesInput from './ExamplesInput.svelte';
@@ -148,7 +148,7 @@ function lacksAnswer(prompt: VariantPrompt) {
           >
             <ImagesInput label="Images for {label}" {prompt} bind:images={promptImages[prompt]}>
               {#snippet links()}
-                <LinkChip
+                <ExternalLink
                   label={promptText || LINKS['images-en'].label}
                   url={buildLinkUrl(LINKS['images-en'], promptText)}
                   blankInput="prompt"
