@@ -13,5 +13,9 @@ when the dictionary finds it to be a form of a word in your deck that you've stu
 prefixes like ו, ה and ב stripped. So it needs Anki open and the dictionary indexed, as for the
 editor. While Anki is closed it uses your deck as it last read it, from `data/listening/`.
 
+Words you know without a card, like אני and של, are listed in
+[`episodes/known-without-cards.txt`](../../episodes/known-without-cards.txt). When the score lists
+one you know, add its base word there.
+
 It only reads your deck. A word Wiktionary doesn't have is listed apart, and never counted as
 known.

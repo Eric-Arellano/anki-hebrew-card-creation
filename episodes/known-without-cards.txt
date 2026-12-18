@@ -1,0 +1,52 @@
+# Words I know without an Anki card, which `pnpm listening coverage` counts as known.
+#
+# One base word a line, without niqqud: the dictionary finds the forms, so ל covers לי and לנו,
+# and עם covers איתו. List only words I really know, or the score stops meaning anything.
+
+# Pronouns
+אני
+אתה
+את
+הוא
+היא
+אנחנו
+אתם
+אתן
+הם
+הן
+
+# Prepositions, which take suffixes: לי, בו, שלי, איתך, אותו, ממנו
+ל
+ב
+מן
+של
+עם
+על
+אל
+
+# Conjunctions
+גם
+אבל
+או
+כי
+אם
+
+# Questions
+מה
+מי
+איפה
+מתי
+למה
+איך
+כמה
+
+# This and that
+זה
+זאת
+אלה
+
+# Yes, no, there is
+כן
+לא
+יש
+אין

@@ -1,7 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
+import { toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { coverageOf, formatCoverage, knownWords, type LemmaLookup } from './coverage.ts';
+import {
+  coverageOf,
+  formatCoverage,
+  knownWords,
+  type LemmaLookup,
+  parseWordList,
+} from './coverage.ts';
 import { lemmaLookup } from './io/lemmas.ts';
 
 let index: Awaited<ReturnType<typeof buildFixtureIndex>>;
@@ -19,8 +27,8 @@ afterAll(() => {
   index.remove();
 });
 
-function coverage(text: string, deckWords: string[]) {
-  return coverageOf(text, lemmasOf, knownWords(deckWords, lemmasOf));
+function coverage(text: string, deckWords: string[], wordsWithoutCards: string[] = []) {
+  return coverageOf(text, lemmasOf, knownWords(deckWords, wordsWithoutCards, lemmasOf));
 }
 
 describe('coverageOf', () => {
@@ -87,6 +95,16 @@ describe('coverageOf', () => {
     });
   });
 
+  describe('when a word is known without a card', () => {
+    test('counts its forms and prefixed forms known', () => {
+      expect(coverage('אמרו אמרתי ואמר', [], ['אמר']).known).toBe(3);
+    });
+
+    test('counts only itself, not every word its spelling may be', () => {
+      expect(knownWords([], ['ספר'], lemmasOf).lemmas).toEqual(new Set(['ספר']));
+    });
+  });
+
   describe('when the dictionary lacks a word', () => {
     test('lists it apart, and never counts it known', () => {
       expect(coverage('מכונית', ['כלב'])).toEqual({
@@ -114,14 +132,14 @@ describe('coverageOf', () => {
 
 describe('knownWords', () => {
   test('holds each deck word and the lemmas it may be', () => {
-    expect(knownWords(['לדבר', 'מכונית', ''], lemmasOf)).toEqual({
+    expect(knownWords(['לדבר', 'מכונית', ''], [], lemmasOf)).toEqual({
       lemmas: new Set(['לדבר', 'דיבר', 'מכונית']),
       phrases: [],
     });
   });
 
   test('holds a phrase as its words', () => {
-    expect(knownWords(['בית־ספר', 'שדה&nbsp;תעופה'], lemmasOf).phrases).toEqual([
+    expect(knownWords(['בית־ספר', 'שדה&nbsp;תעופה'], [], lemmasOf).phrases).toEqual([
       ['בית', 'ספר'],
       ['שדה', 'תעופה'],
     ]);
@@ -143,5 +161,24 @@ describe('formatCoverage', () => {
 
   test('scores a text with no Hebrew as none known', () => {
     expect(formatCoverage(coverage('Hello.', ['כלב']))).toBe('Known: 0% (0 of 0 words)');
+  });
+});
+
+describe('parseWordList', () => {
+  test('takes a word a line, without comments or blank lines', () => {
+    expect(parseWordList('# Pronouns\nאני\n  אתה  # you, m.\n\nעם\n')).toEqual([
+      'אני',
+      'אתה',
+      'עם',
+    ]);
+  });
+
+  test('reads the committed list as unpointed base words', () => {
+    const words = parseWordList(
+      readFileSync(new URL('../../../episodes/known-without-cards.txt', import.meta.url), 'utf8'),
+    );
+
+    expect(words.length).toBeGreaterThan(0);
+    expect(words.filter((word) => toLookupKey(word) !== word)).toEqual([]);
   });
 });

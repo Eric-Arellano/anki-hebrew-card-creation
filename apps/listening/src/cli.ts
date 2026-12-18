@@ -6,15 +6,17 @@ import { join, resolve } from 'node:path';
 import { AnkiError, createAnkiClient } from '@anki-hebrew/anki/client.ts';
 import { DictionaryUnavailableError, withDictionary } from '@anki-hebrew/dictionary/lookup.ts';
 import { DICTIONARY_DIRECTORY, DICTIONARY_PATHS } from '@anki-hebrew/dictionary/paths.ts';
-import { coverageOf, formatCoverage, knownWords } from './coverage.ts';
+import { coverageOf, formatCoverage, knownWords, parseWordList } from './coverage.ts';
 import { lemmaLookup } from './io/lemmas.ts';
 import { readDeck } from './io/vocab.ts';
 
 const USAGE = 'Usage: pnpm listening coverage <file>';
 const SNAPSHOT_PATH = join(DICTIONARY_DIRECTORY, 'listening', 'deck.json');
+const WORDS_WITHOUT_CARDS_PATH = '../../episodes/known-without-cards.txt';
 
 async function coverage(file: string): Promise<void> {
   const text = await readFile(resolve(process.env.INIT_CWD ?? process.cwd(), file), 'utf8');
+  const wordsWithoutCards = parseWordList(await readFile(WORDS_WITHOUT_CARDS_PATH, 'utf8'));
   const deck = await readDeck(createAnkiClient('http://127.0.0.1:8765'), SNAPSHOT_PATH);
   if (deck.fromSnapshot) {
     console.log(`Anki isn't open, so this uses your deck as of ${deck.savedAt.slice(0, 10)}.`);
@@ -23,7 +25,8 @@ async function coverage(file: string): Promise<void> {
     if (staleIndex)
       console.log('The dictionary changed since it was indexed. Run pnpm build-index.');
     const lemmasOf = lemmaLookup(db);
-    console.log(formatCoverage(coverageOf(text, lemmasOf, knownWords(deck.knownWords, lemmasOf))));
+    const known = knownWords(deck.knownWords, wordsWithoutCards, lemmasOf);
+    console.log(formatCoverage(coverageOf(text, lemmasOf, known)));
   });
 }
 
