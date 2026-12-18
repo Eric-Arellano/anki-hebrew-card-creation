@@ -8,6 +8,7 @@ import { describe, expect, test } from 'vitest';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
+  addVariant,
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
@@ -412,6 +413,7 @@ describe('CardEditor', () => {
         const requests = await renderConnectedEditor();
         await fillInputs({ word: 'מהר', pointed: 'מַהֵר', gloss: 'quickly' });
         await choosePartOfSpeech('Other');
+        await addVariant();
         await typeInto(noteField('Variant 1: English prompt'), 'quick');
         await choosePartOfSpeech('Adverb');
 
@@ -427,6 +429,7 @@ describe('CardEditor', () => {
       await fillInputs({ word: 'עם', pointed: 'עִם', gloss: 'with' });
       await choosePartOfSpeech('Preposition');
       await typeInto(noteField('Other forms'), 'me: אִתִּי');
+      await addVariant();
       await typeInto(noteField('Variant 1: English prompt'), 'with me');
       await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'אִתִּי');
 
@@ -466,6 +469,7 @@ describe('CardEditor', () => {
       await fillInputs({ word: 'ברוך הבא', pointed: 'בָּרוּךְ הַבָּא', gloss: 'welcome' });
       await choosePartOfSpeech('Phrase');
       expect(screen.queryByLabelText('Other forms')).toBeNull();
+      await addVariant();
       await typeInto(noteField('Variant 1: English prompt'), 'welcome (to a woman)');
       await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'בְּרוּכָה הַבָּאָה');
 
@@ -490,14 +494,12 @@ describe('CardEditor', () => {
   describe('the help under the part of speech', () => {
     test('folds a line for each choice, before and after one is chosen', async () => {
       await renderConnectedEditor();
-      const section = screen.getByRole('region', { name: 'Part of speech' });
-      const fold = section.querySelector('details');
+      const fold = screen.getByText('Which part of speech?').closest('details');
       expect(fold?.open).toBe(false);
-      expect(fold?.querySelector('summary')?.textContent).toBe('Which part of speech?');
       expect(fold?.querySelectorAll('li')).toHaveLength(7);
 
       await choosePartOfSpeech('Verb');
-      expect(section.querySelector('details')).toBe(fold);
+      expect(screen.getByText('Which part of speech?').closest('details')).toBe(fold);
     });
   });
 
@@ -507,6 +509,7 @@ describe('CardEditor', () => {
       await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
       await chooseNoun('Masculine');
       await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
+      await addVariant();
       await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'שֻׁלְחָן');
 
       const hint = screen.getByRole('region', { name: 'Irregular plural' });
@@ -524,6 +527,7 @@ describe('CardEditor', () => {
         await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
         await chooseNoun('Masculine');
         await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
+        await addVariant();
         await typeInto(noteField('Variant 1: English prompt'), 'tables');
 
         const hint = screen.getByRole('region', { name: 'Irregular plural' });
@@ -540,6 +544,7 @@ describe('CardEditor', () => {
         await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
         await chooseNoun('Masculine');
         await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
+        await addVariant();
         await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'שֻׁלְחָן');
         await fireEvent.click(screen.getByRole('button', { name: '+ Another variant' }));
         await typeInto(noteField('Variant 2: Hebrew answer, with niqqud'), 'שֻׁלְחָן גָּדוֹל');

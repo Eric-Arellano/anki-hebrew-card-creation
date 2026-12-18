@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import {
   addRequests,
+  addVariant,
   CARDS_FOR_DAG,
   fillDag,
   input,
@@ -24,6 +25,7 @@ async function renderWithoutKey(note?: LoadedNote) {
 }
 
 async function fillVariant1(prompt: string, answer: string) {
+  await addVariant();
   await typeInto(noteField('Variant 1: English prompt'), prompt);
   await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), answer);
 }

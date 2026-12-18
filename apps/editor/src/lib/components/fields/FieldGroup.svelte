@@ -27,6 +27,7 @@ import SameMeaningNotes from './SameMeaningNotes.svelte';
 
 let {
   fields,
+  title,
   partOfSpeech,
   edits,
   held,
@@ -40,6 +41,9 @@ let {
 }: {
   // One group's.
   fields: readonly FieldKey[];
+  // The section's, which names a field alone in its section, such as Notes, so that field's label
+  // is for screen readers only, and the field spans the section.
+  title: string;
   partOfSpeech: PartOfSpeech;
   edits: FieldValues;
   held: Held<CardDraft>;
@@ -67,6 +71,7 @@ function lacksAnswer(prompt: VariantPrompt) {
   {#each fields as field (field)}
     {@const { label, help } = fieldDisplay(field, partOfSpeech)}
     {@const prompt = isVariantPrompt(field) ? field : undefined}
+    {@const namedByTitle = fields.length === 1 && label === title}
     {@const unread = isUnreadSuggestion(field, suggested, edits, examples)}
     {@const describedBy =
       [help?.summary !== undefined && `help-${field}`, unread && `suggested-${field}`]
@@ -78,7 +83,7 @@ function lacksAnswer(prompt: VariantPrompt) {
     <div
       class={[
         'mb-3 grid gap-1 outline-none sm:row-span-3 sm:grid-rows-subgrid',
-        field === 'examples' && 'sm:col-span-2',
+        (field === 'examples' || namedByTitle) && 'sm:col-span-2',
       ]}
       data-image-field={prompt}
       tabindex="-1"
@@ -88,7 +93,9 @@ function lacksAnswer(prompt: VariantPrompt) {
           {#if field === 'examples'}
             <span id="label-{field}" class="field-label">{label}</span>
           {:else}
-            <label for="field-{field}" class="field-label">{label}</label>
+            <label for="field-{field}" class={namedByTitle ? 'sr-only' : 'field-label'}>
+              {label}
+            </label>
           {/if}
           {#if unread}
             <span

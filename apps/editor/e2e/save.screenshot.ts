@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import {
+  addVariant,
   attachImages,
   openNoteFromDeck,
   pickWiktionaryEntry,
@@ -108,6 +109,7 @@ test.describe('with Claude off', () => {
     await page
       .getByRole('textbox', { name: 'Notes', exact: true })
       .fill('Comes after the noun it describes.');
+    await addVariant(page);
     await page.getByRole('textbox', { name: 'Variant 1: English prompt' }).fill('big (feminine)');
     await page
       .getByRole('textbox', { name: 'Variant 1: Hebrew answer, with niqqud' })

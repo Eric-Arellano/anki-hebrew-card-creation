@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
   addToDeck,
+  addVariant,
   choosePreposition,
   fillDag,
   fillInputs,
@@ -74,6 +75,7 @@ describe('CardEditor', () => {
       test('takes it even on a variant prompt', async () => {
         await renderConnectedEditor();
         await fillDag();
+        await addVariant();
         await drop([mp3], noteField('Variant 1: English prompt'));
         expect(player()).not.toBeNull();
       });

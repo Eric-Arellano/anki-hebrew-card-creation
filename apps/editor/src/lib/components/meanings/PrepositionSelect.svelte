@@ -57,8 +57,10 @@ function setValue(chosen: PrepositionChoice | '') {
     {change}
     onrestore={() => (value = held === '' ? undefined : held)}
   >
+    <!-- "Choose…" at the body's size, since it asks rather than answers, and a preposition at the
+         Hebrew size. Both keep the height of the English input beside them. -->
     <select
-      class="w-full text-2xl"
+      class={['h-10.5 w-full', value === undefined ? 'text-base' : 'text-2xl']}
       aria-label={label}
       {required}
       bind:value={() => value ?? '', setValue}

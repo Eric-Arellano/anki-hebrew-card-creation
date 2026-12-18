@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import {
+  addVariant,
   attachImages,
   choosePartOfSpeech,
   openNoteFromDeck,
@@ -60,6 +61,7 @@ test('example-edited-after-one-removed', async ({ page }) => {
 
 test('variant-images-without-an-answer', async ({ page }) => {
   await startSefer(page);
+  await addVariant(page);
   await attachImages(page, 'Images for Variant 1: English prompt', 'tabby-cat.jpg');
   await expect(page.getByText('No card shows these images until')).toBeVisible();
   await expectScreenshots(

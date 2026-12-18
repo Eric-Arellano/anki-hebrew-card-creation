@@ -70,7 +70,16 @@ export async function openNoteFromDeck(page: Page, word: string): Promise<void> 
 }
 
 export async function choosePartOfSpeech(page: Page, label: string): Promise<void> {
-  await sectionTitled(page, 'Part of speech').getByText(label, { exact: true }).click();
+  // The legend's required mark is part of the group's name.
+  await page
+    .getByRole('group', { name: /^Part of speech\b/ })
+    .getByText(label, { exact: true })
+    .click();
+}
+
+/** Shows the next variant's fields, which a new word hides behind a button. */
+export async function addVariant(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^\+ (Add a|Another) variant$/ }).click();
 }
 
 export async function typeEnglishMeaning(page: Page, meaning: string, index = 0): Promise<void> {
