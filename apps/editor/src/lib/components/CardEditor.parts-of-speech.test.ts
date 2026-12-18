@@ -541,6 +541,7 @@ describe('CardEditor', () => {
         await chooseNoun('Masculine');
         await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
         await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'שֻׁלְחָן');
+        await fireEvent.click(screen.getByRole('button', { name: '+ Another variant' }));
         await typeInto(noteField('Variant 2: Hebrew answer, with niqqud'), 'שֻׁלְחָן גָּדוֹל');
 
         const hint = screen.getByRole('region', { name: 'Irregular plural' });

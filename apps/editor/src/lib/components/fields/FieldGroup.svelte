@@ -121,11 +121,13 @@ function lacksAnswer(prompt: VariantPrompt) {
             change={textChange(held && (held.edits[field] ?? ''), edits[field] ?? '')}
             onrestore={() => onedit(field, held?.edits[field] ?? '')}
           >
+            <!-- One line tall while empty, growing as the human types, where the browser sizes a
+                 field to its content. Elsewhere it keeps two rows and a resize handle. -->
             <textarea
               id="field-{field}"
               dir={ENGLISH_FIELDS.has(field) ? 'ltr' : 'auto'}
               rows="2"
-              class="w-full font-hebrew text-xl"
+              class="w-full field-sizing-content font-hebrew text-xl supports-[field-sizing:content]:resize-none"
               aria-describedby={describedBy}
               value={edits[field] ?? ''}
               oninput={(event) => onedit(field, event.currentTarget.value)}
