@@ -114,7 +114,7 @@ reason is under Decisions.
   slower. *Rejected: a slow rendition in the file, because the player already does that.*
 - **Claude writes and reviews, through the existing `askForStructured`.** Both use Opus 5.5 with
   the server-side fallback the editor already uses.
-  - Both start at `high` effort, since each runs once per episode; PR 7's eval tunes it.
+  - Both start at `high` effort, since each runs once per episode; PR 6's eval tunes it.
   - The reviewer runs in a fresh context, with its own prompt and my tutor's corrections as
     examples.
   - *Rejected: a reviewer from another model family, because it adds a second AI provider and
@@ -126,22 +126,32 @@ reason is under Decisions.
     voice. The reviewer checks first-person forms against the speaker's gender and second-person
     forms against the addressee's.
   - Most dialogues mix genders, so both sets of forms come up.
-- **Code, not Claude, measures coverage.**
+- **Code, not Claude, measures coverage**, with `coverageOf` in `apps/listening/src/coverage.ts`,
+  which `pnpm listening coverage <file>` already runs on any text.
   - Each word resolves to its candidate lemmas through the index, trying the word as written and
-    with each clitic prefix stripped (ו ה ב כ ל מ ש and their clusters). The prefix splitting is
-    a pure function in `packages/hebrew/`.
-  - A word counts as known when any candidate is the lemma of a word in my deck. Cast names are
-    skipped, and a word that resolves to nothing is listed, never counted as known.
+    with each clitic prefix stripped (`prefixSplits` in `packages/hebrew/src/prefixes.ts`). Only
+    an exact match counts; a match that ignores ו and י would let a typo pass as known.
+  - A word counts as known when any split's lemma is one a deck word resolves to, compared by the
+    lemma's lookup key. A deck word also counts as itself, for one Wiktionary lacks, and a deck
+    phrase like שדה תעופה counts its words known where they run together in the text, each with
+    its own prefix. A word that resolves to nothing is listed, never counted as known.
+  - Any split counts, since לבית as written finds only ביית. The price, measured on my deck: of
+    576 prefixed forms of my known words, 20 are also another word as written, mostly rare, but
+    כבר passes as כ + בר. Not worth a fix yet.
+  - Still to come with the generator: cast names skipped, and the target words left out of the
+    share.
   - Below 95% known, excluding the target words, the generator gets one retry with the unknown
     words named. If it still falls short, the run stops and shows the list.
   - *Rejected: Claude's own `lemmas_used`, because it would grade its own homework.*
 - **My deck is read with two searches**, using only `findNotes` and `notesInfo`, which are
   already allowlisted:
-  - known words: `"note:Hebrew" -is:new`;
+  - known words: `"note:Hebrew" -is:new`, which `readDeck` in `apps/listening/src/io/vocab.ts`
+    already runs;
   - this fortnight's words, the source of the 3–5 target words: `introduced:14`.
 
   It reads through AnkiConnect, which my own Anki keeps beside the add-on (`anki-addon.md`). The
-  last snapshot is cached in `data/listening/`, so a run with Anki closed uses it and says so.
+  last snapshot is cached in `data/listening/deck.json`, so a run with Anki closed uses it and
+  says so. Only an unreachable Anki falls back to it; a refusal still fails.
   *Rejected: committing `vocab.json`, because nothing runs where Anki isn't, and it would churn
   every PR.*
 - **Recent episodes come from `episodes/` itself.** The last 25 summaries go into the generator's
@@ -155,34 +165,21 @@ reason is under Decisions.
     changed a word's letters.
   - The site and the show notes credit Dicta, per CC BY 4.0.
   - Whether the voice reads the pointed or the unpointed text is settled by the listening test in
-    PR 5.
+    PR 4.
 - **Commands that spend or publish ask first.** `new` calls Claude and `render` calls Google,
   which cost money; `upload` publishes. `.claude/settings.json` gets `ask` rules for those three
   `pnpm listening` subcommands, since the root's scripts are otherwise allowed. AGENTS.md's hard
   rules gain the listening tool's hosts: `api.anthropic.com`, Google's Text-to-Speech API, and
   GitHub through `gh`. Each is reached only from `apps/listening/src/io/` and only when I run a
-  command. Each command's `ask` rule and host land in the PR that adds the command: PR 2 for
-  `new`, PR 5 for `render` and PR 6 for `upload`.
+  command. Each command's `ask` rule and host land in the PR that adds the command: PR 1 for
+  `new`, PR 4 for `render` and PR 5 for `upload`.
 - **Textbook mode is dropped.** Typing in dialogues is too much work, and the textbook's text
   couldn't go in a public repo anyway.
 
-## PR 1: Score any Hebrew text against my deck
+## PR 1: Write a dialogue from my deck
 
-- `packages/hebrew/src/prefixes.ts`: a word's candidate splits into a clitic prefix and a stem, tested
-  with real words, including ones where the prefix letters belong to the stem (מכונית, שולחן).
-- `src/coverage.ts`: words → candidate lemmas → known, unknown or unresolved, given a lemma
-  lookup and my known lemmas. The lookup is `@anki-hebrew/dictionary`'s, on the local index.
-- `src/io/vocab.ts`: the two deck searches through `createAnkiClient` and `searchByNoteType`
-  from `@anki-hebrew/anki`, plus the cached snapshot.
-- `pnpm listening coverage <file>` prints the known share and the unknown words for any
-  text. This is also the brief's scorer for native material such as song lyrics or a podcast
-  transcript.
-- Wiring: `apps/listening/` as `@anki-hebrew/listening`, with its own tsconfig and vitest
-  config, and a root `listening` script. A short `apps/listening/README.md`, linked from the
-  README.
-
-## PR 2: Write a dialogue from my deck
-
+- `src/io/vocab.ts` gains the fortnight's search, and the snapshot the target words, plus the
+  glosses and gender the prompt needs.
 - `src/story.ts`, the zod schema of an episode: `title`, `summary`, `cast`, `lines` (each
   with `speaker`, `addressee`, `text`, `english`) and `targetWords`. Later PRs add `pointed` and
   `audio`.
@@ -195,7 +192,7 @@ reason is under Decisions.
   `cast.json` with an unused voice of their gender.
 - Tests use a reply recorded from one real call (asked for first) in `tests/fixtures/claude/`.
 
-## PR 3: Have Claude review each dialogue
+## PR 2: Have Claude review each dialogue
 
 - The reviewer's prompt checks:
   - grammar;
@@ -208,14 +205,14 @@ reason is under Decisions.
 - `new` applies the fixes and checks coverage again. An episode is written only once the review
   finds no error. A second failed review stops the run and shows the issues.
 
-## PR 4: Point each dialogue with Dicta's Nakdan
+## PR 3: Point each dialogue with Dicta's Nakdan
 
 - `apps/listening/vocalize.py`, with `dicta-onnx` pinned inline and locked with `uv lock --script`.
   The dependencies need approval in this PR. `just lint` runs ruff on it too.
 - `new` stores each line's `pointed`. TypeScript tests use a fake vocalizer, since CI has no
   model.
 
-## PR 5: Render a dialogue as audio
+## PR 4: Render a dialogue as audio
 
 - `src/audio.ts`: join PCM clips with silence and wrap them as WAV. Pure, tested on real
   clips.
@@ -224,7 +221,7 @@ reason is under Decisions.
 - `pnpm listening render <episode>` writes `data/listening/<slug>.m4a`.
 - The listening test comes first; see "Choosing the voices".
 
-## PR 6: Publish episodes as a podcast
+## PR 5: Publish episodes as a podcast
 
 - `pnpm listening upload` sends each unpublished episode's `.m4a` to the `episodes` release
   with `gh release upload --clobber`. It records the asset URL, byte size and duration in the
@@ -239,7 +236,7 @@ reason is under Decisions.
   `_site/listening/`, then `upload-pages-artifact` and `deploy-pages`, pinned by SHA like
   `ci.yml`.
 
-## PR 7: An eval for the review
+## PR 6: An eval for the review
 
 - An eval in `apps/listening/evals/`, run like the editor's, runs the reviewer on real generated
   dialogues with mistakes planted in them, like the `check` eval: a wrong-gender verb, a calque,
@@ -247,20 +244,18 @@ reason is under Decisions.
 
 ## Verification
 
-- `pnpm lint && pnpm check && pnpm test` for every PR; `just lint` too from PR 4.
-- PR 1: `coverage` on an example sentence from my deck scores 100%. On a paragraph of real
-  Hebrew, its unknown words are words I don't know.
-- PRs 2–3: one real run (asked for first) gives a dialogue I can follow at my level, with the
+- `pnpm lint && pnpm check && pnpm test` for every PR; `just lint` too from PR 3.
+- PRs 1–2: one real run (asked for first) gives a dialogue I can follow at my level, with the
   review's issues fixed, and coverage at or above 95%.
-- PR 5: the listening test's results are recorded in this plan.
-- PR 6: after merge, Pages deploys. Pasting the feed's URL into Pocket Casts' search subscribes.
+- PR 4: the listening test's results are recorded in this plan.
+- PR 5: after merge, Pages deploys. Pasting the feed's URL into Pocket Casts' search subscribes.
   An episode downloads and plays offline, and its show notes read right to left.
 - Cost per episode, Claude plus Google, measured and noted beside `CLAUDE_CALL_COST`'s
   measurement.
 
 ## Choosing the voices
 
-Before PR 5, one script tries Chirp 3 HD:
+Before PR 4, one script tries Chirp 3 HD:
 - **Voices:** list the he-IL voices, and pick at least two per gender that sound natural.
 - **Niqqud:** render minimal pairs with Wiktionary's pointing (סֵפֶר, סַפָּר, סָפַר) to learn
   whether Chirp follows niqqud. If it does, Chirp gets Nakdan's pointed text; if not, the
@@ -300,5 +295,3 @@ If Chirp fails at Hebrew, try Azure, though it has only one voice per gender.
 - **Open:** whether "known" should mean any card past new, or only the Listening card. I reset
   the deck to new on 2026-12-06, so for a while `-is:new` counts far fewer words than I know.
 - **Open:** whether Nakdan points a line better with the line before it as context.
-- **Open:** how often prefix stripping counts an unknown word as known, by a stem that happens
-  to be a known word. Check on real dialogues in PR 1.

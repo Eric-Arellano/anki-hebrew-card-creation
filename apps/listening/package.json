@@ -1,0 +1,23 @@
+{
+  "name": "@anki-hebrew/listening",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "listening": "node src/cli.ts",
+    "check": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anki-hebrew/anki": "workspace:*",
+    "@anki-hebrew/dictionary": "workspace:*",
+    "@anki-hebrew/hebrew": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@anki-hebrew/tests": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

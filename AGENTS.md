@@ -141,6 +141,9 @@ imports allow:
 - `components/` is grouped by the section of the editor a component renders, with `ui/` for
   widgets no section owns. A section of one component stays beside `CardEditor`.
 
+`apps/listening/src/` keeps the same split: pure modules at its top, and whatever reaches Anki,
+the dictionary index or the disk in `io/`, which `cli.ts` wires together.
+
 ### Comments
 
 Prefer self-documenting code: a good name beats a comment explaining a bad one. What survives

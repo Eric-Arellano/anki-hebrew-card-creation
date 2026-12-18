@@ -202,6 +202,11 @@ A few things to know:
 - **A change to the note type**, such as a new field, comes with the import, and the app needs the
   matching code. Push the code change before sharing the deck, so the daily update has it.
 
+## Listening practice
+
+[`apps/listening/`](apps/listening/README.md) scores any Hebrew text against your deck, and is
+growing toward a podcast of dialogues written from the words you know.
+
 ## What it reads on your machine
 
 - **The dictionary** you saved in `data/`, and the index built from it.
