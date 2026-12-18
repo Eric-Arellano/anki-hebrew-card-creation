@@ -1,9 +1,21 @@
 @import "tailwindcss";
 
-/* Shipped rather than left to the system, so macOS, Windows, Anki's webview and the screenshots'
-   Linux browser all render the same Hebrew. The variable font from google/fonts'
-   ofl/notosanshebrew, made WOFF2 by fonttools, under the license beside it. Hebrew only, so Latin
-   text keeps the system face. */
+/* Both fonts are shipped rather than left to the system, so macOS, Windows, Anki's webview and the
+   screenshots' Linux browser all render the same text. Each is a variable font from google/fonts,
+   made WOFF2 by fonttools, under the license beside it. */
+
+/* ofl/notosans, pinned to normal width and cut to Latin. It is the Latin half of the family the
+   Hebrew comes from, so a line that mixes the two reads as one typeface. */
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans.woff2") format("woff2");
+  font-weight: 100 900;
+  unicode-range:
+    U+0000-024F, U+0259, U+02B0-02FF, U+1E00-1EFF, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/* ofl/notosanshebrew. */
 @font-face {
   font-family: "Noto Sans Hebrew";
   src: url("/fonts/NotoSansHebrew.woff2") format("woff2");
@@ -13,8 +25,10 @@
 }
 
 @theme {
+  /* Each names the other, so English quoted in Hebrew, or Hebrew in English, keeps the family. */
+  --font-sans: "Noto Sans", "Noto Sans Hebrew", ui-sans-serif, system-ui, sans-serif;
   /* Fonts whose niqqud stays legible, before the system fallback. */
-  --font-hebrew: "Noto Sans Hebrew", "Arial Hebrew", Arial, sans-serif;
+  --font-hebrew: "Noto Sans Hebrew", "Noto Sans", "Arial Hebrew", Arial, sans-serif;
 }
 
 @layer base {
