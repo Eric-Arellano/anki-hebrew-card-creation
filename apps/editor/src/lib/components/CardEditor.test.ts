@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
-import { FIELD_HELP } from '#lib/field-help.ts';
+import { FIELD_HELP, GROUP_HELP } from '#lib/field-help.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
+  addVariant,
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
@@ -160,6 +161,7 @@ describe('CardEditor', () => {
       test('explain with examples for the part of speech', async () => {
         await renderConnectedEditor();
         await choosePartOfSpeech('Verb');
+        await addVariant();
         const answer = noteField('Variant 1: Hebrew answer, with niqqud');
         expect(
           document.getElementById(answer.getAttribute('aria-describedby') ?? '')?.textContent,
@@ -301,6 +303,7 @@ describe('CardEditor', () => {
       test('search images for its prompt, once there is one', async () => {
         await renderConnectedEditor();
         await choosePartOfSpeech('Other');
+        await addVariant();
         const prompt = noteField('Variant 1: English prompt');
         const promptField = prompt.closest('[data-image-field]') as HTMLElement;
         const promptImages = within(promptField).getByRole('group', {
@@ -357,7 +360,7 @@ describe('CardEditor', () => {
 
     test('wait for a part of speech before the note fields', async () => {
       await renderConnectedEditor();
-      expect(sectionHeadings()).toEqual(['Word', 'Part of speech', 'Meanings', 'Grammar', 'Media']);
+      expect(sectionHeadings()).toEqual(['Word', 'Meanings', 'Grammar', 'Media']);
     });
 
     test('come in workflow order', async () => {
@@ -365,7 +368,6 @@ describe('CardEditor', () => {
       await fillDag();
       expect(sectionHeadings()).toEqual([
         'Word',
-        'Part of speech',
         'Meanings',
         'Grammar',
         'Media',
@@ -430,44 +432,84 @@ describe('CardEditor', () => {
     });
   });
 
-  describe('the second variant', () => {
-    function secondPrompt() {
-      return screen.queryByLabelText('Variant 2: English prompt', {
+  describe('the variants', () => {
+    function prompt(variant: 1 | 2) {
+      return screen.queryByLabelText(`Variant ${variant}: English prompt`, {
         selector: 'textarea',
       }) as HTMLTextAreaElement | null;
     }
 
-    test('waits behind a button, which shows it and moves to it', async () => {
+    function variantButton() {
+      return screen.queryByRole('button', { name: /^\+ (Add a|Another) variant$/ });
+    }
+
+    test('wait behind a button each, which shows one and moves to it', async () => {
       await renderConnectedEditor();
       await fillDag();
-      expect(secondPrompt()).toBeNull();
+      expect(screen.getByText(GROUP_HELP['Unusual variants'] ?? '')).toBeTruthy();
+      expect(prompt(1)).toBeNull();
 
-      await fireEvent.click(screen.getByRole('button', { name: '+ Another variant' }));
-      expect(document.activeElement).toBe(secondPrompt());
-      expect(screen.queryByRole('button', { name: '+ Another variant' })).toBeNull();
+      expect(variantButton()?.textContent?.trim()).toBe('+ Add a variant');
+      await fireEvent.click(variantButton() as HTMLElement);
+      expect(document.activeElement).toBe(prompt(1));
+      expect(prompt(2)).toBeNull();
+
+      expect(variantButton()?.textContent?.trim()).toBe('+ Another variant');
+      await fireEvent.click(variantButton() as HTMLElement);
+      expect(document.activeElement).toBe(prompt(2));
+      expect(variantButton()).toBeNull();
     });
 
-    test('shows for a note that has one', async () => {
-      await renderConnectedEditor(
-        {},
-        kelevNote({ 'Variant 2 prompt': 'dogs', 'Variant 2 answer': 'כְּלָבִים' }),
-      );
-      expect(secondPrompt()?.value).toBe('dogs');
-      expect(screen.queryByRole('button', { name: '+ Another variant' })).toBeNull();
+    describe('for a note that has one', () => {
+      test('shows the first, and offers the second', async () => {
+        await renderConnectedEditor({}, kelevNote());
+        expect(prompt(1)?.value).toBe('female dog');
+        expect(prompt(2)).toBeNull();
+        expect(variantButton()?.textContent?.trim()).toBe('+ Another variant');
+      });
+
+      test('shows the second, and the first before it', async () => {
+        await renderConnectedEditor(
+          {},
+          kelevNote({
+            'Variant 1 prompt': '',
+            'Variant 1 answer': '',
+            'Variant 2 prompt': 'dogs',
+            'Variant 2 answer': 'כְּלָבִים',
+          }),
+        );
+        expect(prompt(1)?.value).toBe('');
+        expect(prompt(2)?.value).toBe('dogs');
+        expect(variantButton()).toBeNull();
+      });
     });
 
-    test('stays once the plural hint fills it and it is emptied again', async () => {
-      await renderConnectedEditor();
-      await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
-      await chooseNoun('Masculine');
-      await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
-      await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'שֻׁלְחָן');
-      const hint = screen.getByRole('region', { name: 'Irregular plural' });
-      await fireEvent.click(within(hint).getByRole('button', { name: /as Variant 2/ }));
+    describe('for a note without one', () => {
+      test('shows neither', async () => {
+        await renderConnectedEditor(
+          {},
+          kelevNote({ 'Variant 1 prompt': '', 'Variant 1 answer': '' }),
+        );
+        expect(prompt(1)).toBeNull();
+        expect(variantButton()?.textContent?.trim()).toBe('+ Add a variant');
+      });
+    });
 
-      await typeInto(noteField('Variant 2: Hebrew answer, with niqqud'), '');
-      await typeInto(noteField('Variant 2: English prompt'), '');
-      expect(secondPrompt()).not.toBeNull();
+    describe('once the plural hint fills one', () => {
+      test('shows it, and keeps it when it is emptied again', async () => {
+        await renderConnectedEditor();
+        await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
+        await chooseNoun('Masculine');
+        await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
+        const hint = screen.getByRole('region', { name: 'Irregular plural' });
+        await fireEvent.click(within(hint).getByRole('button', { name: /as Variant 1/ }));
+        expect(prompt(1)?.value).toBe('good tables');
+        expect(prompt(2)).toBeNull();
+
+        await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), '');
+        await typeInto(noteField('Variant 1: English prompt'), '');
+        expect(prompt(1)).not.toBeNull();
+      });
     });
   });
 

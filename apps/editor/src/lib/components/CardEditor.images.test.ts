@@ -6,6 +6,7 @@ import {
   addButton,
   addRequests,
   addToDeck,
+  addVariant,
   choosePartOfSpeech,
   claudeAnswered,
   fillDag,
@@ -306,6 +307,7 @@ describe('CardEditor', () => {
     async function renderWithVariants() {
       const requests = await renderConnectedEditor();
       await fillDag();
+      await addVariant();
       return requests;
     }
 
@@ -335,7 +337,10 @@ describe('CardEditor', () => {
 
     test('says which widget a paste will go to', async () => {
       await renderWithVariants();
-      expect(within(imagesWidget('Images')).queryByText('pastes here')).toBeTruthy();
+      noteField('Notes').focus();
+      await waitFor(() =>
+        expect(within(imagesWidget('Images')).queryByText('pastes here')).toBeTruthy(),
+      );
       noteField('Variant 1: English prompt').focus();
       await waitFor(() =>
         expect(within(imagesWidget(VARIANT_1_IMAGES)).queryByText('pastes here')).toBeTruthy(),
@@ -372,6 +377,7 @@ describe('CardEditor', () => {
       });
       await fillDag();
       await skipImage();
+      await addVariant();
       await typeInto(noteField('Variant 1: English prompt'), 'female fish');
       noteField('Variant 1: English prompt').focus();
       await pasteImage();

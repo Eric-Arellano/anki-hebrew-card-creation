@@ -12,7 +12,7 @@ import { test } from './lib/test.ts';
 test('part-of-speech-help', async ({ page }) => {
   await typeWordIntoNewCard(page, 'ספר');
   await page.getByText('Which part of speech?').click();
-  await expectScreenshots(sectionTitled(page, 'Part of speech'), 'part-of-speech-help');
+  await expectScreenshots(sectionTitled(page, 'Word'), 'part-of-speech-help');
 });
 
 test('noun', async ({ page }) => {
@@ -95,7 +95,7 @@ test.describe('with values typed in Anki that no chip offers', () => {
   test('unoffered-part-of-speech', async ({ page }) => {
     await openNoteFromDeck(page, 'גדול');
     await expect(page.getByText('Anki has “adj” here')).toBeVisible();
-    await expectScreenshots(sectionTitled(page, 'Part of speech'), 'unoffered-part-of-speech');
+    await expectScreenshots(sectionTitled(page, 'Word'), 'unoffered-part-of-speech');
   });
 
   test('unoffered-gender', async ({ page }) => {

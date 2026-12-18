@@ -346,3 +346,8 @@ export function descriptions(element: HTMLElement): string[] {
 export function addButton() {
   return screen.getByRole('button', { name: 'Check and add' }) as HTMLButtonElement;
 }
+
+/** Shows the next variant's fields, which a new word hides behind a button. */
+export async function addVariant() {
+  await fireEvent.click(screen.getByRole('button', { name: /^\+ (Add a|Another) variant$/ }));
+}

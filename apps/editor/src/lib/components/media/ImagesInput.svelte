@@ -137,7 +137,7 @@ const pasteKeys = shortcutKeys('V', navigator.userAgent);
     </label>
     <span class="hint">or paste or drop one</span>
     {#if pasteLandsHere}
-      <span class="hint text-sky-400"><kbd>{pasteKeys}</kbd> pastes here</span>
+      <span class="hint"><kbd>{pasteKeys}</kbd> pastes here</span>
     {/if}
     {@render children?.()}
   </div>

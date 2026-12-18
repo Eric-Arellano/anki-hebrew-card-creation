@@ -47,7 +47,13 @@ import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts'
 import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
-import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';
+import {
+  type FieldKey,
+  type PartOfSpeech,
+  shownFieldGroups,
+  VARIANT_ANSWERS,
+  type VariantPrompt,
+} from '@anki-hebrew/anki/note-type.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import FieldGroup from './fields/FieldGroup.svelte';
 import SuggestButton from './fields/SuggestButton.svelte';
@@ -204,24 +210,35 @@ function retype() {
   picked = undefined;
 }
 
-// Most words use neither variant, so the second waits behind a button. Whatever writes into it
-// shows it for good: typing or the plural hint, both through `setEdit`. Emptying it again never
-// pulls a field out from under the cursor.
-const SECOND_VARIANT: readonly FieldKey[] = ['variant2Prompt', 'variant2Answer'];
-let secondVariantShown = $state(
-  SECOND_VARIANT.some((field) => (start.edits[field] ?? '').trim() !== '') ||
-    start.media.promptImages.variant2Prompt.length > 0,
+// Most words use neither variant, so each waits behind a button. Whatever writes into one shows it
+// for good: a held note, typing, or the plural hint, the last two through `setEdit`. Emptying it
+// again never pulls a field out from under the cursor.
+const VARIANT_PROMPTS = ['variant1Prompt', 'variant2Prompt'] as const;
+function variantFields(prompt: VariantPrompt): FieldKey[] {
+  return [prompt, VARIANT_ANSWERS[prompt]];
+}
+// How many variants show, the first before the second.
+let variantsShown = $state(
+  VARIANT_PROMPTS.findLastIndex(
+    (prompt) =>
+      variantFields(prompt).some((field) => (start.edits[field] ?? '').trim() !== '') ||
+      start.media.promptImages[prompt].length > 0,
+  ) + 1,
 );
+const hiddenVariantFields = $derived(VARIANT_PROMPTS.slice(variantsShown).flatMap(variantFields));
 
-async function showSecondVariant() {
-  secondVariantShown = true;
+async function showVariant() {
+  const prompt = VARIANT_PROMPTS[variantsShown];
+  variantsShown += 1;
   await tick();
-  document.getElementById('field-variant2Prompt')?.focus();
+  if (prompt !== undefined) document.getElementById(`field-${prompt}`)?.focus();
 }
 
 function setEdit(field: FieldKey, value: string) {
   draft.edits[field] = value;
-  if (SECOND_VARIANT.includes(field) && value.trim() !== '') secondVariantShown = true;
+  if (value.trim() === '') return;
+  const variant = VARIANT_PROMPTS.findIndex((prompt) => variantFields(prompt).includes(field));
+  if (variant >= variantsShown) variantsShown = variant + 1;
 }
 
 function ankiFields(storedAs: ReadonlyMap<string, string>) {
@@ -310,9 +327,7 @@ onMount(checkAnki);
       onpick={pick}
       onunpick={unpick}
     />
-  </Section>
-
-  <Section title="Part of speech">
+    <!-- In the Word section, under Wiktionary's entries, since picking one chooses it. -->
     <PartOfSpeechInput
       bind:partOfSpeech={draft.inputs.partOfSpeech}
       held={marked && (marked.inputs.partOfSpeech ?? '')}
@@ -356,7 +371,7 @@ onMount(checkAnki);
       onedit={setEdit}
     />
     {#if draft.inputs.partOfSpeech !== undefined && grammarFields.length > 0}
-      {@render fieldGroup(grammarFields, draft.inputs.partOfSpeech)}
+      {@render fieldGroup(grammarFields, draft.inputs.partOfSpeech, 'Grammar')}
     {/if}
   </Section>
 
@@ -370,9 +385,10 @@ onMount(checkAnki);
       : undefined}
   />
 
-  {#snippet fieldGroup(fields: readonly FieldKey[], partOfSpeech: PartOfSpeech)}
+  {#snippet fieldGroup(fields: readonly FieldKey[], partOfSpeech: PartOfSpeech, title: string)}
     <FieldGroup
       {fields}
+      {title}
       {partOfSpeech}
       edits={draft.edits}
       held={marked}
@@ -406,18 +422,18 @@ onMount(checkAnki);
       />
     {/snippet}
     {#each sectionGroups as { group, fields } (group)}
-      {@const shown = secondVariantShown
-        ? fields
-        : fields.filter((field) => !SECOND_VARIANT.includes(field))}
+      {@const shown = fields.filter((field) => !hiddenVariantFields.includes(field))}
       <Section
         title={group}
         description={GROUP_HELP[group]}
         actions={group === 'Hints and examples' && claudeReady ? suggest : undefined}
       >
-        {@render fieldGroup(shown, partOfSpeech)}
+        {#if shown.length > 0}
+          {@render fieldGroup(shown, partOfSpeech, group)}
+        {/if}
         {#if shown.length < fields.length}
-          <button type="button" class="text-sm" onclick={showSecondVariant}>
-            + Another variant
+          <button type="button" class="text-sm" onclick={showVariant}>
+            {variantsShown === 0 ? '+ Add a variant' : '+ Another variant'}
           </button>
         {/if}
       </Section>

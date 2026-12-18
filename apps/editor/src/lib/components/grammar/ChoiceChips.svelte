@@ -15,7 +15,6 @@ let {
   held,
   offered = [],
   unoffered,
-  legendHidden = false,
 }: {
   legend: string;
   // Distinguishes this group's radios from any other group's on the page.
@@ -29,8 +28,6 @@ let {
   offered?: readonly T[];
   // What a loaded note holds that no option is, shown until the human chooses.
   unoffered?: string;
-  // Where a heading above already says it, so only a screen reader hears it.
-  legendHidden?: boolean;
 } = $props();
 
 const shownUnoffered = $derived(value === undefined ? unoffered : undefined);
@@ -50,7 +47,7 @@ function labelOf(option: T | ''): string {
       class="flex flex-wrap items-center gap-2"
       aria-describedby={shownUnoffered === undefined ? undefined : errorId}
     >
-      <legend class={legendHidden ? 'sr-only' : 'field-label required-mark mb-1'}>{legend}</legend>
+      <legend class="field-label required-mark mb-1">{legend}</legend>
       {#each options as option (option.value)}
         <label
           class="chip cursor-pointer has-checked:border-sky-700 has-checked:bg-sky-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-sky-400/40"

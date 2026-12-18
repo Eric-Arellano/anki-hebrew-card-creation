@@ -37,7 +37,6 @@ let {
   <ChoiceChips
     legend="Part of speech"
     name="part-of-speech"
-    legendHidden
     options={OPTIONS}
     {offered}
     {unoffered}
