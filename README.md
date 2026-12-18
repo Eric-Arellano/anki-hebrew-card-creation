@@ -4,8 +4,8 @@ A Hebrew Anki deck, and a local editor that fills in its cards: type a word, and
 offline, checks your deck for it, and adds the note to Anki when you click.
 **[What it does, with pictures](ABOUT.md).**
 
-![The editor with the noun חתול typed in and filled in from Wiktionary: its pointed spelling, root,
-meaning and gender.](.github/about/hero.png)
+![The editor with the noun חתול typed in and filled in from Wiktionary: its pointed spelling, root
+and meaning.](.github/about/hero.png)
 
 ## Try it
 

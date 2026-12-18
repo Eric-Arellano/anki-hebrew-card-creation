@@ -14,9 +14,9 @@ This project is two things:
 - **An editor** that makes those cards. Type a word, and it looks it up in an offline copy of
   Wiktionary, fills in what it's sure of, and adds the note to Anki when you click.
 
-![The editor with the noun חתול typed in. A box says it was filled in from Wiktionary, with its
-pointed spelling, root and meaning, "cat"; Noun is selected, and the grammar section has
-Masculine selected.](.github/about/hero.png)
+![The editor with the noun חתול typed in. The headline shows the pointed חָתוּל and "cat". A box
+says it was filled in from Wiktionary, with its pointed spelling, root and meaning; Noun is
+selected, and the English meaning reads "cat".](.github/about/hero.png)
 
 ## The cards
 
