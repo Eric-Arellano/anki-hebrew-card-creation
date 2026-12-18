@@ -53,6 +53,30 @@ export function isBlankMeaning({ english }: Meaning): boolean {
   return english.trim() === '';
 }
 
+// Compared after NFC, since a meaning copied from Wiktionary can quote Hebrew, like `[with לְ־ ‘for’]`.
+function holdsEnglish(meaning: Meaning, english: string): boolean {
+  return isSamePointedText(meaning.english.trim(), english.trim());
+}
+
+/** Whether some row holds `english` exactly, give or take the spaces around it. */
+export function holdsMeaning(meanings: readonly Meaning[], english: string): boolean {
+  return meanings.some((meaning) => holdsEnglish(meaning, english));
+}
+
+/**
+ * The rows without `english`, if some row holds it, or else with it in the first blank row, or in
+ * a new row when none is blank.
+ */
+export function withMeaningToggled(meanings: readonly Meaning[], english: string): Meaning[] {
+  if (holdsMeaning(meanings, english)) {
+    const kept = meanings.filter((meaning) => !holdsEnglish(meaning, english));
+    return kept.length === 0 ? [blankMeaning()] : kept;
+  }
+  const blank = meanings.findIndex(isBlankMeaning);
+  if (blank === -1) return [...meanings, { english }];
+  return meanings.map((meaning, index) => (index === blank ? { ...meaning, english } : meaning));
+}
+
 /** Each meaning with English, trimmed, leaving out blank rows. */
 export function filledMeanings(meanings: readonly Meaning[]): Meaning[] {
   return meanings
