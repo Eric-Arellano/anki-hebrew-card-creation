@@ -1,12 +1,19 @@
 <script lang="ts">
 // Listens on the window, beside every `ImagesInput`, which leave audio to these boxes wherever it
-// is pasted or dropped. A box takes what lands on it, and the rest goes to the one box still
-// empty, since which form a recording says would otherwise be a guess.
+// is pasted or dropped. A box takes what lands on it. Elsewhere, a Forvo download goes to the form
+// its name spells, and any other recording goes to the one box still empty, since which form it
+// says would otherwise be a guess.
 import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
 import type { Recordings } from '@anki-hebrew/card/draft.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
 import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
-import { boxForStrayRecording, isAudio, pastedFiles, recordedFormAt } from '#lib/media/attach.ts';
+import {
+  boxForStrayRecording,
+  isAudio,
+  pastedFiles,
+  recordedFormAt,
+  recordedFormNamedBy,
+} from '#lib/media/attach.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import AudioInput from './AudioInput.svelte';
 
@@ -28,21 +35,27 @@ let {
 
 const BOXES = {
   word: {
-    label: 'Audio',
     spellingInput: INPUT_NAMES.word,
     // Each card type's template falls back to `{{tts}}` on `Word pointed` while `Audio` is empty.
     whenBlank: 'Optional. Without a recording, Anki reads the pointed word aloud.',
   },
   verbPast: {
-    label: 'Past audio',
     spellingInput: INPUT_NAMES.unpointedPast,
-    whenBlank: "Optional. It plays after the word's audio when you see the answer.",
+    whenBlank: "Optional. It plays after the infinitive's audio when you see the answer.",
   },
 } as const satisfies Record<RecordedForm, object>;
 
 const shownForms: RecordedForm[] = $derived(
   verbPast === undefined ? ['word'] : ['word', 'verbPast'],
 );
+const spellings = $derived(
+  shownForms.map((form) => ({ form, spelling: spellingOf(form).unpointed })),
+);
+// A verb's two boxes each say which form they hold, as the editor's inputs do.
+const labels: Record<RecordedForm, string> = $derived({
+  word: verbPast === undefined ? 'Audio' : 'Infinitive audio',
+  verbPast: 'Past audio',
+});
 const boxes: Partial<Record<RecordedForm, AudioInput>> = $state({});
 let refusal: string | undefined = $state.raw();
 
@@ -56,23 +69,43 @@ function listed(recording: Attachment | undefined): Attachment[] {
 
 // Takes nothing unless `files` holds audio.
 function attach(target: EventTarget | null, files: readonly File[]): boolean {
-  if (!files.some(isAudio)) return false;
-  const form =
-    recordedFormAt(target) ??
-    boxForStrayRecording(
-      shownForms.map((shown) => ({ form: shown, filled: audio[shown] !== undefined })),
-    );
+  const recordings = files.filter(isAudio);
+  if (recordings.length === 0) return false;
+  const boxed = recordedFormAt(target);
+  if (boxed !== undefined) {
+    place(boxed, recordings);
+    return true;
+  }
+  // A download for the past and one for the infinitive can arrive together, each for its own box.
+  const named = recordings.map((file) => recordedFormNamedBy(file.name, spellings));
+  const namedForms = named.filter((form) => form !== undefined);
+  if (namedForms.length === recordings.length) {
+    for (const form of new Set(namedForms)) {
+      place(
+        form,
+        recordings.filter((_, index) => named[index] === form),
+      );
+    }
+    return true;
+  }
+  const form = boxForStrayRecording(
+    shownForms.map((shown) => ({ form: shown, filled: audio[shown] !== undefined })),
+  );
   if (form === undefined) {
     // Only two boxes leave it a guess: both empty, or both full.
     refusal =
       audio.word === undefined
-        ? 'Which recording is it? Drop it on Audio or Past audio.'
+        ? `Which recording is it? Drop it on ${labels.word} or ${labels.verbPast}.`
         : 'Both recordings are attached. Drop it on the one it replaces.';
     return true;
   }
-  refusal = undefined;
-  boxes[form]?.attach(files);
+  place(form, recordings);
   return true;
+}
+
+function place(form: RecordedForm, recordings: readonly File[]) {
+  refusal = undefined;
+  boxes[form]?.attach(recordings);
 }
 
 function onpaste(event: ClipboardEvent) {
@@ -87,7 +120,8 @@ function ondrop(event: DragEvent) {
 <svelte:window {onpaste} {ondrop} />
 
 {#each shownForms as form (form)}
-  {@const { label, spellingInput, whenBlank } = BOXES[form]}
+  {@const { spellingInput, whenBlank } = BOXES[form]}
+  {@const label = labels[form]}
   {@const { unpointed, pointed } = spellingOf(form)}
   <ChangedFrom
     {label}
