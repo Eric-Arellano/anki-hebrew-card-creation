@@ -17,16 +17,30 @@ export type Coverage = {
 
 export type KnownWords = {
   // Lookup keys. A deck word counts as itself too, for a word the dictionary lacks: slang, a name.
+  // A word known without a card counts only as itself.
   lemmas: ReadonlySet<string>;
   // The deck's words of more than one word, like בית ספר, as their words' keys.
   phrases: readonly (readonly string[])[];
 };
 
-/** What `deckWords` make known. */
-export function knownWords(deckWords: readonly string[], lemmasOf: LemmaLookup): KnownWords {
+/**
+ * What `deckWords` make known, with `wordsWithoutCards`: base words like אני, which the learner
+ * knows but has no card for.
+ */
+export function knownWords(
+  deckWords: readonly string[],
+  wordsWithoutCards: readonly string[],
+  lemmasOf: LemmaLookup,
+): KnownWords {
   const keys = deckWords.map(toLookupKey).filter((key) => key !== '');
   return {
-    lemmas: new Set(keys.flatMap((key) => [key, ...lemmasOf(key)])),
+    // A word without a card isn't expanded to every lemma its spelling may be, because for these
+    // short words that is often another word: מי would bring in מים, and אם would bring in אב.
+    // Its forms still count, since the dictionary resolves לנו to ל and איתו to עם.
+    lemmas: new Set([
+      ...keys.flatMap((key) => [key, ...lemmasOf(key)]),
+      ...wordsWithoutCards.map(toLookupKey),
+    ]),
     phrases: keys.map((key) => key.split(' ')).filter((words) => words.length > 1),
   };
 }
@@ -79,6 +93,14 @@ export function coverageOf(text: string, lemmasOf: LemmaLookup, known: KnownWord
     unknown: [...new Set(wordsWith(statuses, 'unknown'))],
     unresolved: [...new Set(wordsWith(statuses, 'unresolved'))],
   };
+}
+
+/** The words of a word list: one a line, with `#` starting a comment. */
+export function parseWordList(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => line.replace(/#.*/, '').trim())
+    .filter((word) => word !== '');
 }
 
 /** `coverage` as `pnpm listening coverage` prints it. */

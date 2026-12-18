@@ -82,6 +82,7 @@ reason is under Decisions.
   - Each episode is one JSON file: `episodes/YYYY-MM-DD-slug.json`.
   - `episodes/cast.json` holds the recurring characters.
   - `episodes/tutor-corrections.md` holds my tutor's corrections.
+  - `episodes/known-without-cards.txt` holds the words I know without a card.
   - A test parses every committed episode against the schema.
 - **Audio never enters git.**
   - Audio is rendered into gitignored `data/listening/`.
@@ -135,6 +136,13 @@ reason is under Decisions.
     lemma's lookup key. A deck word also counts as itself, for one Wiktionary lacks, and a deck
     phrase like שדה תעופה counts its words known where they run together in the text, each with
     its own prefix. A word that resolves to nothing is listed, never counted as known.
+  - Words I know but will never make a card for, like אני, של and למה, are listed in
+    `episodes/known-without-cards.txt`. The list is short and stays short: it is pronouns,
+    prepositions, conjunctions and question words, a closed class, and the dictionary credits
+    their forms, like לנו and איתו. A listed word counts only as itself, because a short word's
+    spelling is often another word too: מי is a form of מים.
+    *Rejected: a lower threshold, because function words are near half of speech, and a share low
+    enough to forgive them would also let real unknown words through.*
   - Any split counts, since לבית as written finds only ביית. The price, measured on my deck: of
     576 prefixed forms of my known words, 20 are also another word as written, mostly rare, but
     כבר passes as כ + בר. Not worth a fix yet.
