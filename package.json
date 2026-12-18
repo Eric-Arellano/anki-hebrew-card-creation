@@ -18,6 +18,7 @@
     "snapshot-note-type": "pnpm --filter @anki-hebrew/anki run snapshot-note-type",
     "launch-agent": "pnpm --filter @anki-hebrew/editor run launch-agent",
     "eval": "pnpm --filter @anki-hebrew/editor run eval",
+    "listening": "pnpm --filter @anki-hebrew/listening run listening",
     "self-update": "pnpm --filter @anki-hebrew/editor run self-update",
     "check": "pnpm --recursive check",
     "lint": "biome ci --error-on-warnings .",
