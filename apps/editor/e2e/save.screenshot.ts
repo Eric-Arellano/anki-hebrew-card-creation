@@ -9,7 +9,7 @@ import {
   typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
-import { test } from './lib/test.ts';
+import { test, USER_AGENTS } from './lib/test.ts';
 
 test('still-needed', async ({ page }) => {
   await typeWordIntoNewCard(page, 'ספר');
@@ -27,7 +27,7 @@ test('ready', async ({ page }) => {
 test('review', async ({ page }) => {
   await finishSefer(page);
   await saveBar(page).getByRole('button', { name: 'Add without check' }).click();
-  await expect(saveBar(page).getByText('Ready to add.')).toBeVisible();
+  await expect(saveBar(page).getByText(/^Adding ספר makes three cards/)).toBeVisible();
   await expectScreenshots(saveBar(page), 'review');
 });
 
@@ -98,6 +98,34 @@ test.describe('with Claude off', () => {
   test('ready-without-claude', async ({ page }) => {
     await finishSefer(page);
     await expectScreenshots(saveBar(page), 'ready-without-claude');
+  });
+
+  // The starter deck's גדול has a hint for remembering, and no notes, variant or image.
+  test('review-changes-each-kind', async ({ page }) => {
+    await openNoteFromDeck(page, 'גדול');
+    await typeEnglishMeaning(page, 'big');
+    await page.getByLabel('Hint for remembering the Hebrew').fill('');
+    await page
+      .getByRole('textbox', { name: 'Notes', exact: true })
+      .fill('Comes after the noun it describes.');
+    await page.getByRole('textbox', { name: 'Variant 1: English prompt' }).fill('big (feminine)');
+    await page
+      .getByRole('textbox', { name: 'Variant 1: Hebrew answer, with niqqud' })
+      .fill('גְּדוֹלָה');
+    await page.getByText('No image for this word').click();
+    await saveBar(page).getByRole('button', { name: 'Save' }).click();
+    await expect(saveBar(page).getByText('Saving also makes one card: Variant 1.')).toBeVisible();
+    await expectScreenshots(saveBar(page), 'review-changes-each-kind');
+  });
+});
+
+test.describe('on Windows', () => {
+  test.use({ userAgent: USER_AGENTS.windows });
+
+  test('ready-on-windows', async ({ page }) => {
+    await finishSefer(page);
+    await expect(saveBar(page).getByText('Ctrl+Enter')).toBeVisible();
+    await expectScreenshots(saveBar(page), 'ready-on-windows');
   });
 });
 

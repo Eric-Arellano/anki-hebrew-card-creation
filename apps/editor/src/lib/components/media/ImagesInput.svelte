@@ -15,6 +15,7 @@ import {
   withAttached,
 } from '#lib/media/attach.ts';
 import type { VariantPrompt } from '@anki-hebrew/anki/note-type.ts';
+import { shortcutKeys } from '#lib/shortcut.ts';
 
 let {
   images = $bindable(),
@@ -114,6 +115,8 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
   // Otherwise picking the same file again, after removing it, fires no change.
   event.currentTarget.value = '';
 }
+
+const pasteKeys = shortcutKeys('V', navigator.userAgent);
 </script>
 
 <svelte:window {onpaste} onfocusin={followFocus} {onfocusout} {ondragover} {ondragleave} {ondrop} />
@@ -134,7 +137,7 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
     </label>
     <span class="hint">or paste or drop one</span>
     {#if pasteLandsHere}
-      <span class="hint text-sky-400"><kbd>⌘V</kbd> pastes here</span>
+      <span class="hint text-sky-400"><kbd>{pasteKeys}</kbd> pastes here</span>
     {/if}
     {@render children?.()}
   </div>

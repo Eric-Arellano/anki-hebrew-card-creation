@@ -17,6 +17,14 @@ type Anki =
 // Off, the editor runs as it does without a Claude key, as most learners run it.
 type Claude = 'on' | 'off';
 
+// The container's browser runs on Linux. Presented as a Mac, the editor writes its shortcuts with
+// ⌘, as most of the images show them. `src/lib/shortcut.ts` reads only the system from it.
+export const USER_AGENTS = {
+  mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+  windows:
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36',
+};
+
 // The fixture dictionary in `tests/fixtures/kaikki/`, as `pnpm build-index` leaves it, or as a
 // learner has it who downloaded it again since, or who never ran `pnpm build-index`.
 export type Dictionary = 'indexed' | 'changed since indexed' | 'not indexed';
@@ -32,6 +40,7 @@ export const test = base.extend<
   anki: ['starter deck', { option: true }],
   claude: ['on', { option: true }],
   dictionary: ['indexed', { option: true }],
+  userAgent: USER_AGENTS.mac,
 
   connectOptions: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright requires the destructuring.

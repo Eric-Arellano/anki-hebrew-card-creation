@@ -16,3 +16,17 @@ beforeEach(() => {
     throw new Error(`fetch(${String(input)}) was called without a mock`);
   });
 });
+
+// Shortcuts read as a Mac writes them, as in the screenshots, whatever machine runs the tests.
+beforeEach(() => {
+  if (typeof document === 'undefined') return;
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, {
+      userAgent: {
+        value:
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15',
+      },
+    }),
+  );
+});

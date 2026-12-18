@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onDestroy, untrack } from 'svelte';
+import { type CardType, cardsMadeBy } from '@anki-hebrew/anki/card-types.ts';
 import { changedFields } from '@anki-hebrew/anki/changed-fields.ts';
 import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
@@ -13,6 +14,7 @@ import {
   fromAnkiFields,
   type PartOfSpeech,
 } from '@anki-hebrew/anki/note-type.ts';
+import { shortcutKeys } from '#lib/shortcut.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
 import FieldLine from '../ui/FieldLine.svelte';
 import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';
@@ -44,7 +46,7 @@ let {
   onsaved?: (note: LoadedNote) => void;
   // Replaces the draft with the note as Anki now holds it.
   onloadagain?: () => Promise<void>;
-  // Without Claude, every add and save skips the check, so the bar offers only that.
+  // Without Claude, the bar offers no check, so its buttons don't mention one.
   claudeReady: boolean;
   onclaudeoff?: (access: ClaudeAccess) => void;
   // Why Anki can't take the note yet. The header says what the problem is, so the bar points there.
@@ -120,6 +122,24 @@ const unstored = $derived(new Map(attachments.map(({ filename }) => [filename, f
 const changes = $derived(
   heldNote === undefined ? {} : changedFields(heldNote.fields, fieldsWith(unstored)),
 );
+const fields = $derived(fromAnkiFields(fieldsWith(unstored)));
+
+// The cards adding the note makes, or for an edit, the ones saving it adds. Anki never removes a
+// card when a field empties, so a save only ever adds.
+const newCards = $derived.by(() => {
+  const after = cardsMadeBy(fields);
+  if (heldNote === undefined) return after;
+  const before = cardsMadeBy(fromAnkiFields(heldNote.fields));
+  return after.filter((card) => !before.includes(card));
+});
+
+const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five'];
+const list = new Intl.ListFormat('en', { type: 'conjunction' });
+
+function cardsNamed(cards: readonly CardType[]): string {
+  const count = `${NUMBERS[cards.length] ?? cards.length} ${cards.length === 1 ? 'card' : 'cards'}`;
+  return `${count}: ${list.format(cards)}`;
+}
 
 const NOTHING_CHANGED = 'No changes to save.';
 
@@ -134,13 +154,21 @@ const blocker = $derived(
     (heldNote !== undefined && Object.keys(changes).length === 0 ? NOTHING_CHANGED : undefined),
 );
 
-const checks = $derived(claudeReady && partOfSpeech !== undefined);
+// Only for an edit, where it checks a note with nothing to save. A new word's check stops at the
+// review anyway, where a fix can be checked again.
+const checksOnly = $derived(claudeReady && partOfSpeech !== undefined && heldNote !== undefined);
 const checkLabel = $derived(heldNote === undefined ? 'Check and add' : 'Check and save');
-const withoutCheckLabel = $derived(
-  heldNote === undefined ? 'Add without check' : 'Save without check',
-);
+// The button that skips Claude's check, which says so only beside one that checks.
+const skipCheckLabel = $derived.by(() => {
+  if (!claudeReady) return heldNote === undefined ? 'Add' : 'Save';
+  return heldNote === undefined ? 'Add without check' : 'Save without check';
+});
 // In a closure, since at the top level TypeScript narrows `saving` to its initial value.
 const cannotReview = $derived.by(() => blocker !== undefined || saving.kind === 'sending');
+// Until the human changes the note they just added or saved, moving on is what's left to do.
+const nextWordLeads = $derived.by(
+  () => (saving.kind === 'added' || saving.kind === 'saved') && Object.keys(changes).length === 0,
+);
 // An edit made after Claude's answer offers the bar's choices again, with checking leading, since
 // the edit is usually a fix worth checking. Saving stays one click away for when the fix was
 // Claude's own rewrite.
@@ -149,14 +177,12 @@ const reviewOutdated = $derived.by(
 );
 // The labels from before the review while it is outdated, since the choice is the same one again.
 const confirmLabel = $derived.by(() => {
-  if (reviewOutdated) return withoutCheckLabel;
+  if (reviewOutdated) return skipCheckLabel;
   return heldNote === undefined ? 'Add to deck' : 'Save changes';
 });
 
 function noteToCheck(): CheckRequest | undefined {
-  return partOfSpeech === undefined
-    ? undefined
-    : { partOfSpeech, fields: fromAnkiFields(fieldsWith(unstored)) };
+  return partOfSpeech === undefined ? undefined : { partOfSpeech, fields };
 }
 
 // Every add and save is reviewed, so a save shows what it will change, and Claude checks the note
@@ -262,6 +288,7 @@ async function loadAgain() {
 
 // The keys `onkeydown` answers, for the button they press.
 const SHORTCUT = 'Meta+Enter Control+Enter';
+const shortcutLabel = shortcutKeys('Enter', navigator.userAgent);
 
 function onkeydown(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
@@ -285,24 +312,40 @@ function focusUnlessOutdated(element: HTMLElement) {
 
 <svelte:window {onkeydown} />
 
-<!-- As the card shows it, unless only the markup changed, which the text alone wouldn't show. -->
-{#snippet fieldValue(name: string, html: string, other: string)}
+<!-- One side of a field's change, as the card shows it, unless only the markup changed, which the
+     text alone wouldn't show. `other` is the other side. -->
+{#snippet changeRow(
+  side: 'Before' | 'After' | 'Added' | 'Removed',
+  name: string,
+  html: string,
+  other: string,
+)}
   {@const lines = ankiFieldAsLines(html)}
-  {#if html === ''}
-    <span class="text-taupe-400">(blank)</span>
-  {:else if JSON.stringify(lines) === JSON.stringify(ankiFieldAsLines(other))}
-    <code dir="auto" class="break-all whitespace-pre-wrap">{html}</code>
-  {:else}
-    {#each lines as line, index (index)}
-      <FieldLine field={fieldKeyNamed(name)} {line} class="block break-words" />
-    {/each}
-  {/if}
+  <dd
+    class={[
+      'mt-1 flex gap-2 rounded px-2 py-1',
+      side === 'Before' || side === 'Removed' ? 'bg-red-950/40' : 'bg-green-950/40',
+    ]}
+  >
+    <span class="shrink-0 text-taupe-400">{side}:</span>
+    <div class="min-w-0">
+      {#if JSON.stringify(lines) === JSON.stringify(ankiFieldAsLines(other))}
+        <code dir="auto" class="break-all whitespace-pre-wrap">{html}</code>
+      {:else}
+        {#each lines as line, index (index)}
+          <FieldLine field={fieldKeyNamed(name)} {line} class="block break-words" />
+        {/each}
+      {/if}
+    </div>
+  </dd>
 {/snippet}
 
 <!-- Inside the button that Cmd+Enter presses. It stays out of the button's name, as the cost
      does, and `aria-keyshortcuts` names the keys instead. -->
 {#snippet shortcut()}
-  <kbd aria-hidden="true" class="border-white/30 bg-transparent text-xs text-white/80">⌘↵</kbd>
+  <kbd aria-hidden="true" class="border-white/30 bg-transparent text-xs text-white/80">
+    {shortcutLabel}
+  </kbd>
 {/snippet}
 
 <section
@@ -314,26 +357,28 @@ function focusUnlessOutdated(element: HTMLElement) {
     {#if heldNote === undefined}
       {#if !reviewOutdated}
         <p class="basis-full">
-          Ready to add. Nothing goes into your deck until you click Add to deck.
+          Adding <bdi lang="he">{fields.word}</bdi> makes {cardsNamed(newCards)}.
         </p>
       {/if}
     {:else}
       <p class="basis-full">Saving changes these fields in Anki:</p>
       <dl class="max-h-[40vh] basis-full space-y-3 overflow-y-auto">
         {#each Object.entries(changes) as [name, after] (name)}
+          {@const before = heldNote.fields[name] ?? ''}
           <div>
             <dt class="font-medium">{fieldLabelNamed(name)}</dt>
-            <dd class="rounded bg-red-950/40 px-2 py-1">
-              <span class="text-taupe-400">Before:</span>
-              {@render fieldValue(name, heldNote.fields[name] ?? '', after)}
-            </dd>
-            <dd class="mt-1 rounded bg-green-950/40 px-2 py-1">
-              <span class="text-taupe-400">After:</span>
-              {@render fieldValue(name, after, heldNote.fields[name] ?? '')}
-            </dd>
+            {#if before !== ''}
+              {@render changeRow(after === '' ? 'Removed' : 'Before', name, before, after)}
+            {/if}
+            {#if after !== ''}
+              {@render changeRow(before === '' ? 'Added' : 'After', name, after, before)}
+            {/if}
           </div>
         {/each}
       </dl>
+      {#if newCards.length > 0}
+        <p class="basis-full">Saving also makes {cardsNamed(newCards)}.</p>
+      {/if}
     {/if}
     {#if saving.withClaude && claude !== undefined}
       <ClaudeCheck checking={claude.checking} outdated={claudeOutdated} />
@@ -370,7 +415,7 @@ function focusUnlessOutdated(element: HTMLElement) {
         {@render shortcut()}
       {/if}
     </button>
-    {#if reviewOutdated}
+    {#if reviewOutdated && checksOnly}
       <button
         type="button"
         aria-describedby={recheckOnlyCostId}
@@ -392,14 +437,14 @@ function focusUnlessOutdated(element: HTMLElement) {
   {:else}
     <button
       type="button"
-      class="button-primary"
+      class={nextWordLeads ? undefined : 'button-primary'}
       disabled={cannotReview}
       title={blocker}
       aria-describedby={claudeReady ? checkCostId : undefined}
       aria-keyshortcuts={SHORTCUT}
       onclick={() => review({ withClaude: claudeReady })}
     >
-      {claudeReady ? checkLabel : withoutCheckLabel}
+      {claudeReady ? checkLabel : skipCheckLabel}
       {#if claudeReady}
         <ClaudeCost id={checkCostId} />
       {/if}
@@ -412,10 +457,10 @@ function focusUnlessOutdated(element: HTMLElement) {
         title={blocker}
         onclick={() => review({ withClaude: false })}
       >
-        {withoutCheckLabel}
+        {skipCheckLabel}
       </button>
     {/if}
-    {#if checks}
+    {#if checksOnly}
       <button
         type="button"
         disabled={saving.kind === 'sending'}
@@ -431,7 +476,14 @@ function focusUnlessOutdated(element: HTMLElement) {
     {:else if saving.kind === 'added' || saving.kind === 'saved'}
       <p>{saving.kind === 'added' ? 'Added to the deck.' : 'Saved to Anki.'}</p>
       <!-- Focused, so Enter is all the next word takes. -->
-      <button type="button" {@attach focus} onclick={onnextcard}>Next word</button>
+      <button
+        type="button"
+        class={nextWordLeads ? 'button-primary' : undefined}
+        {@attach focus}
+        onclick={onnextcard}
+      >
+        Next word
+      </button>
     {:else if saving.kind === 'duplicate'}
       <!-- Not focused, so adding a second note with the same Hebrew always takes a click. -->
       <p role="alert" class="text-red-400">

@@ -72,7 +72,7 @@ test.describe('with the Anthropic account at its spend limit', () => {
     await pickWiktionaryEntry(page, 'book');
     await typeEnglishMeaning(page, 'book');
     await attachImages(page, 'Images', 'tabby-cat.jpg');
-    await saveBar(page).getByRole('button', { name: 'Check only' }).click();
+    await saveBar(page).getByRole('button', { name: 'Check and add' }).click();
     await expect(editorHeader(page).getByText('reached its spend limit')).toBeVisible();
     await expectScreenshots(editorHeader(page), 'claude-spend-limit');
   });
@@ -86,7 +86,7 @@ test.describe('with the Anthropic account past its tier’s monthly cap', () => 
     await pickWiktionaryEntry(page, 'book');
     await typeEnglishMeaning(page, 'book');
     await attachImages(page, 'Images', 'tabby-cat.jpg');
-    await saveBar(page).getByRole('button', { name: 'Check only' }).click();
+    await saveBar(page).getByRole('button', { name: 'Check and add' }).click();
     await expect(editorHeader(page).getByText('Claude is back next month')).toBeVisible();
     await expectScreenshots(editorHeader(page), 'claude-spend-cap');
   });
