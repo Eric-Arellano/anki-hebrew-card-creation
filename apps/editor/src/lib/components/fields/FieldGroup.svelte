@@ -86,9 +86,9 @@ function lacksAnswer(prompt: VariantPrompt) {
       <div class="flex items-end justify-between gap-2">
         <span class="flex items-center gap-2">
           {#if field === 'examples'}
-            <span id="label-{field}">{label}</span>
+            <span id="label-{field}" class="field-label">{label}</span>
           {:else}
-            <label for="field-{field}">{label}</label>
+            <label for="field-{field}" class="field-label">{label}</label>
           {/if}
           {#if unread}
             <span

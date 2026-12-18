@@ -22,12 +22,12 @@ async function copy() {
      On a line of their own, last in a flex row, so they never squeeze the message. -->
 {#if copying === 'refused'}
   <code
-    class="order-last block basis-full rounded bg-neutral-950/60 px-2 py-1 text-sm break-words select-all"
+    class="order-last block basis-full rounded bg-taupe-950/60 px-2 py-1 text-sm break-words select-all"
     >{details}</code
   >
 {:else}
   <!-- Its own color, since a hint around it would grey it out as if disabled. -->
-  <button type="button" class="shrink-0 text-sm text-neutral-100" onclick={copy}>
+  <button type="button" class="shrink-0 text-sm text-taupe-100" onclick={copy}>
     {copying === 'copied' ? 'Copied' : 'Copy details'}
   </button>
 {/if}

@@ -165,11 +165,11 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 <fieldset
   aria-label={label}
   data-recorded-form={form}
-  class="space-y-2 rounded-md border border-dashed border-neutral-600 p-3"
+  class="space-y-2 rounded-lg border border-dashed border-taupe-700 bg-taupe-950/40 p-3"
 >
   <div class="flex flex-wrap items-center gap-2">
     <span>{label}</span>
-    <label class="chip cursor-pointer text-sm hover:bg-neutral-700 has-focus-visible:ring-2">
+    <label class="chip cursor-pointer text-sm hover:bg-taupe-700 has-focus-visible:ring-2">
       Choose file
       <input class="sr-only" type="file" accept=".mp3,audio/mpeg" {onchange}>
     </label>

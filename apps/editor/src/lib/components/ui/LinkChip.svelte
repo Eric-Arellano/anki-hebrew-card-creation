@@ -18,7 +18,7 @@ let {
 } = $props();
 </script>
 
-<!-- Chips also choose between options, so a link carries blue and an arrow out of the page, the
+<!-- Chips also choose between options, so a link carries sky blue and an arrow out of the page, the
      cue for a site that opens in another tab. -->
 {#snippet externalIcon()}
   <svg
@@ -37,7 +37,7 @@ let {
 
 {#if url === undefined}
   <span
-    class="chip cursor-not-allowed gap-1.5 text-neutral-500"
+    class="chip cursor-not-allowed gap-1.5 text-taupe-500"
     title="Type the {blankInput} first"
     {lang}
   >
@@ -46,14 +46,14 @@ let {
   </span>
 {:else}
   <a
-    class="chip gap-1.5 border-blue-800 text-blue-400 hover:border-blue-400 hover:bg-blue-950/40"
+    class="chip gap-1.5 border-sky-800 text-sky-400 hover:border-sky-400 hover:bg-sky-950/40"
     href={url}
     target="_blank"
     rel="noreferrer"
   >
     <span {lang}>{label}</span>
     {#if note !== undefined}
-      <span class="text-sm text-neutral-400">· {note}</span>
+      <span class="text-sm text-taupe-400">· {note}</span>
     {/if}
     {@render externalIcon()}
   </a>

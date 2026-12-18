@@ -98,7 +98,7 @@ function setBinyan(value: Binyan | '') {
         onrestore={() => (verb.binyan = held?.binyan)}
       >
         <label class="grid gap-1">
-          <span class="required-mark">Binyan</span>
+          <span class="field-label required-mark">Binyan</span>
           <select
             class="text-2xl"
             required

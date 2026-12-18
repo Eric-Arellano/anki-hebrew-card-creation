@@ -252,7 +252,18 @@ onMount(checkAnki);
 
 <!-- No bottom padding, so the sticky save bar comes to rest on the window's edge. -->
 <main class="mx-auto max-w-240 space-y-6 px-4 pt-4">
-  <Header {editedWord} {claude} {ankiStatus} {ankiProblem} onrecheck={checkAnki} {onnextcard} />
+  <Header
+    word={draft.inputs.wordPointed.trim() === '' ? draft.inputs.word : draft.inputs.wordPointed}
+    meanings={draft.inputs.meanings
+      .map(({ english }) => english.trim())
+      .filter((english) => english !== '')}
+    editing={editedWord !== undefined}
+    {claude}
+    {ankiStatus}
+    {ankiProblem}
+    onrecheck={checkAnki}
+    {onnextcard}
+  />
 
   <!-- The word comes first, because it is all the lookups need, and picking a dictionary entry
        chooses the part of speech, which decides what the meanings and grammar below ask for. -->

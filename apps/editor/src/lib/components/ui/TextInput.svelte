@@ -48,7 +48,7 @@ function choose(choice: string) {
 <div class="grid content-start gap-1">
   <ChangedFrom {label} {lang} change={textChange(held, value)} onrestore={restore}>
     <label class="grid gap-1">
-      <span class={{ 'required-mark': required }}>{label}</span>
+      <span class={['field-label', { 'required-mark': required }]}>{label}</span>
       <input
         class="text-2xl"
         {lang}

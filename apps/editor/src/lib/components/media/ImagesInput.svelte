@@ -121,26 +121,26 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 <fieldset
   aria-label={label}
   class={[
-    'space-y-2 rounded-md border border-dashed p-3',
-    dropLandsHere ? 'border-blue-400 bg-blue-950/40' : 'border-neutral-600',
+    'space-y-2 rounded-lg border border-dashed p-3',
+    dropLandsHere ? 'border-sky-400 bg-sky-950/40' : 'border-taupe-700 bg-taupe-950/40',
   ]}
   {@attach followFocus}
 >
   <div class="flex flex-wrap items-center gap-2">
     <span class={{ 'required-mark': required }}>Images</span>
-    <label class="chip cursor-pointer text-sm hover:bg-neutral-700 has-focus-visible:ring-2">
+    <label class="chip cursor-pointer text-sm hover:bg-taupe-700 has-focus-visible:ring-2">
       Choose files
       <input class="sr-only" type="file" accept="image/*" multiple {onchange}>
     </label>
     <span class="hint">or paste or drop one</span>
     {#if pasteLandsHere}
-      <span class="hint text-blue-400"><kbd>⌘V</kbd> pastes here</span>
+      <span class="hint text-sky-400"><kbd>⌘V</kbd> pastes here</span>
     {/if}
     {@render children?.()}
   </div>
   {#if links !== undefined}
     <div class="flex flex-wrap items-center gap-2">
-      <span class="text-sm text-neutral-400">Search images</span>
+      <span class="text-sm text-taupe-400">Search images</span>
       {@render links()}
     </div>
   {/if}
@@ -152,7 +152,7 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
       {#each images as image, index (image)}
         <li class="relative">
           <img
-            class="h-24 rounded-md border border-neutral-700"
+            class="h-24 rounded-md border border-taupe-700"
             alt="Attachment {index + 1}"
             {@attach showingAttachment(image)}
           >

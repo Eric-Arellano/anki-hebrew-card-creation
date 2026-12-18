@@ -49,7 +49,7 @@ function restore(row: Meaning, at: number) {
 
 <!-- `grid-cols-1` lets a row shrink below its inputs' intrinsic width, which overflows a phone. -->
 <fieldset class="grid grid-cols-1 content-start gap-2">
-  <legend class="required-mark mb-1">English meaning</legend>
+  <legend class="field-label required-mark mb-1">English meaning</legend>
   {#each meanings as meaning, index (meaning)}
     {@const label = labelAt(index)}
     <!-- Aligned by their tops, so a marker under one control leaves the rest in line. `py-2` gives

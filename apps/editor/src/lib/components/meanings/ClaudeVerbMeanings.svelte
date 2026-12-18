@@ -173,7 +173,7 @@ function use() {
             {/snippet}
             {#if meaning.change.kind === 'unchanged'}
               <!-- Nothing to take, so nothing to check: the box's width keeps it in line. -->
-              <span class="flex items-center gap-2 text-neutral-400">
+              <span class="flex items-center gap-2 text-taupe-400">
                 <span class="w-5 shrink-0" aria-hidden="true"></span>
                 {@render line()}
               </span>

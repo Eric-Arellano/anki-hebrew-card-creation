@@ -286,7 +286,7 @@ function focusUnlessOutdated(element: HTMLElement) {
 {#snippet fieldValue(name: string, html: string, other: string)}
   {@const lines = ankiFieldAsLines(html)}
   {#if html === ''}
-    <span class="text-neutral-400">(blank)</span>
+    <span class="text-taupe-400">(blank)</span>
   {:else if JSON.stringify(lines) === JSON.stringify(ankiFieldAsLines(other))}
     <code dir="auto" class="break-all whitespace-pre-wrap">{html}</code>
   {:else}
@@ -298,7 +298,7 @@ function focusUnlessOutdated(element: HTMLElement) {
 
 <section
   aria-label="Save"
-  class="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-t-xl border border-b-0 border-neutral-600 border-t-2 border-t-blue-500 bg-neutral-800 p-4 shadow-[0_-8px_24px_-6px_rgb(0_0_0/0.2)]"
+  class="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-t-xl border border-b-0 border-taupe-700 border-t-2 border-t-sky-500 bg-taupe-900 p-4 shadow-[0_-8px_24px_-6px_rgb(0_0_0/0.2)]"
 >
   {#if saving.kind === 'reviewing'}
     <!-- Not once outdated, since Check and add adds too, and the outdated line says what changed. -->
@@ -315,11 +315,11 @@ function focusUnlessOutdated(element: HTMLElement) {
           <div>
             <dt class="font-medium">{fieldLabelNamed(name)}</dt>
             <dd class="rounded bg-red-950/40 px-2 py-1">
-              <span class="text-neutral-400">Before:</span>
+              <span class="text-taupe-400">Before:</span>
               {@render fieldValue(name, heldNote.fields[name] ?? '', after)}
             </dd>
             <dd class="mt-1 rounded bg-green-950/40 px-2 py-1">
-              <span class="text-neutral-400">After:</span>
+              <span class="text-taupe-400">After:</span>
               {@render fieldValue(name, after, heldNote.fields[name] ?? '')}
             </dd>
           </div>
@@ -435,13 +435,13 @@ function focusUnlessOutdated(element: HTMLElement) {
     {:else if saving.kind === 'failed'}
       <p role="alert" class="text-red-400">{saving.message}</p>
     {:else if ankiBlocker === 'problem'}
-      <p class="text-neutral-400">{ANKI_BLOCKERS.problem}</p>
+      <p class="text-taupe-400">{ANKI_BLOCKERS.problem}</p>
     {:else if inputsBlocker !== undefined}
-      <p class="text-neutral-400">{inputsBlocker}</p>
+      <p class="text-taupe-400">{inputsBlocker}</p>
     {:else if blocker === NOTHING_CHANGED}
-      <p class="text-neutral-400">{NOTHING_CHANGED}</p>
+      <p class="text-taupe-400">{NOTHING_CHANGED}</p>
     {:else if heldNote !== undefined && Object.keys(changes).length > 0}
-      <p class="text-neutral-400">
+      <p class="text-taupe-400">
         Will change: {Object.keys(changes).map(fieldLabelNamed).join(', ')}
       </p>
     {/if}

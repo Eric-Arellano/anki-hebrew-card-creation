@@ -45,9 +45,9 @@ function summary({ match, candidates }: DictionaryLookup): string {
 
 {#snippet headline(candidate: DictionaryCandidate)}
   <span class="text-2xl" lang="he" dir="rtl">{candidate.pointed ?? candidate.title}</span>
-  <span class="text-sm text-neutral-400">{candidate.wiktionaryPartOfSpeech}</span>
+  <span class="text-sm text-taupe-400">{candidate.wiktionaryPartOfSpeech}</span>
   {#if candidate.roots.length > 0}
-    <span class="text-sm text-neutral-400">
+    <span class="text-sm text-taupe-400">
       root <bdi lang="he">{candidate.roots.join(', ')}</bdi>
     </span>
   {/if}
@@ -88,9 +88,9 @@ function summary({ match, candidates }: DictionaryLookup): string {
 
 <section aria-label="Dictionary">
   {#if picked !== undefined}
-    <div class="space-y-2 rounded-lg border border-blue-800 bg-blue-950/40 px-4 py-3">
+    <div class="space-y-2 rounded-lg border border-sky-800 bg-sky-950/40 px-4 py-3">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span class="text-sm text-neutral-400">
+        <span class="text-sm text-taupe-400">
           {editing ? 'Filled in the blanks from Wiktionary:' : 'Filled in from Wiktionary:'}
         </span>
         {@render headline(picked)}

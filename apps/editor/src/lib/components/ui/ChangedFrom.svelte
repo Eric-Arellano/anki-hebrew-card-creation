@@ -23,7 +23,7 @@ let {
 
 const EDGE = {
   added: 'border-green-500',
-  changed: 'border-blue-500',
+  changed: 'border-sky-500',
   cleared: 'border-red-500',
 } satisfies Record<Change['kind'], string>;
 </script>

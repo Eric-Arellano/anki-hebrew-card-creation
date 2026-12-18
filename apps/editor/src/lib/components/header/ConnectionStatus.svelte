@@ -29,8 +29,8 @@ let {
     </div>
   </div>
 {:else if status === undefined}
-  <p class="flex items-center gap-2 text-sm text-neutral-400">
-    <span aria-hidden="true" class="size-2 rounded-full bg-neutral-500"></span>
+  <p class="flex items-center gap-2 text-sm text-taupe-400">
+    <span aria-hidden="true" class="size-2 rounded-full bg-taupe-500"></span>
     Checking Anki…
   </p>
 {:else}

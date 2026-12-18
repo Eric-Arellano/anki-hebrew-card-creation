@@ -18,7 +18,7 @@ const id = $props.id();
 
 <section
   aria-labelledby="{id}-title"
-  class="space-y-4 rounded-lg border border-neutral-700 bg-neutral-800 p-4"
+  class="space-y-4 rounded-xl bg-taupe-900 p-5 shadow-lg shadow-black/20 ring-1 ring-white/5"
 >
   <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
     <div class="space-y-1">

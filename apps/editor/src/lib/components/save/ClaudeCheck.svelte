@@ -34,7 +34,7 @@ let {
   {#if checking.kind === 'checking'}
     <p class="hint flex items-center gap-2">
       <span
-        class="size-4 animate-spin rounded-full border-2 border-neutral-600 border-t-violet-400"
+        class="size-4 animate-spin rounded-full border-2 border-taupe-600 border-t-violet-400"
         aria-hidden="true"
       ></span>
       Claude is checking this word…
@@ -47,7 +47,7 @@ let {
       {/if}
     </p>
   {:else if checking.findings.length === 0}
-    <p class="text-neutral-400">Claude found no problems.</p>
+    <p class="text-taupe-400">Claude found no problems.</p>
   {:else}
     <p>Claude found these. Fix what you agree with:</p>
     <ul class="space-y-2">
@@ -57,7 +57,7 @@ let {
           {problem}
           {#if rewrite !== undefined}
             <span class="block">
-              <span class="text-neutral-400">Try:</span>
+              <span class="text-taupe-400">Try:</span>
               <FieldLine {field} line={rewrite} class="font-hebrew text-lg" />
             </span>
           {/if}

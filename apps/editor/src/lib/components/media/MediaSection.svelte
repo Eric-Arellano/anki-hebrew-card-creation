@@ -64,7 +64,7 @@ let {
         {/snippet}
         <!-- The human's say that this word has no image worth finding. -->
         {#if media.images.length === 0}
-          <span class="ml-auto text-sm text-neutral-400">
+          <span class="ml-auto text-sm text-taupe-400">
             <Checkbox label="No image for this word" bind:checked={media.noImage} />
           </span>
         {/if}

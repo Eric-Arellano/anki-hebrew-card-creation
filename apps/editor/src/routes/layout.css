@@ -23,7 +23,7 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-neutral-900 text-neutral-100;
+    @apply bg-taupe-950 text-taupe-100;
   }
   h1 {
     @apply text-2xl font-semibold;
@@ -42,29 +42,29 @@
   input,
   select,
   textarea {
-    @apply min-w-0 rounded-md border border-neutral-600 bg-neutral-900 px-2 py-1 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/40;
+    @apply min-w-0 rounded-md border border-taupe-700 bg-taupe-950 px-2 py-1 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40;
   }
   button {
-    @apply cursor-pointer rounded-md border border-neutral-600 bg-neutral-700 px-3 py-1 hover:bg-neutral-600 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply cursor-pointer rounded-md border border-taupe-700 bg-taupe-800 px-3 py-1 hover:bg-taupe-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
   kbd {
-    @apply rounded border border-neutral-600 bg-neutral-900 px-1.5 text-sm text-neutral-300;
+    @apply rounded border border-taupe-600 bg-taupe-900 px-1.5 text-sm text-taupe-300;
   }
 }
 
 /* An anchor inside running text. */
 @utility link {
-  @apply text-blue-400 underline underline-offset-2 hover:no-underline;
+  @apply text-sky-400 underline underline-offset-2 hover:no-underline;
 }
 
 /* The one button that moves the work forward. */
 @utility button-primary {
-  @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-500;
+  @apply border-sky-700 bg-sky-700 text-white hover:border-sky-600 hover:bg-sky-600;
 }
 
 /* A small pill: a lookup link, or a choice among a few options. */
 @utility chip {
-  @apply inline-flex items-center rounded-full border border-neutral-600 px-3 py-0.5;
+  @apply inline-flex items-center rounded-full border border-taupe-600 px-3 py-0.5;
 }
 
 /* Marks the label of an input the human must fill. The input carries `required` too. */
@@ -77,11 +77,16 @@
 
 /* A muted line saying what something is for, or what it will write. */
 @utility hint {
-  @apply text-sm text-neutral-400;
+  @apply text-sm text-taupe-400;
 }
 
 /* The pointed word and its forms. Four columns hold a masculine noun's, and keep a lone input
    from stretching across the page. */
 @utility forms-row {
   @apply grid items-start gap-4 sm:grid-cols-2 md:grid-cols-4;
+}
+
+/* A field's label, quieter than what the learner typed into the field. */
+@utility field-label {
+  @apply text-sm font-medium text-taupe-300;
 }
