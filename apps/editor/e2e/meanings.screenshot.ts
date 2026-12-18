@@ -19,6 +19,15 @@ test('several-meanings', async ({ page }) => {
   await expectScreenshots(meanings(page), 'several-meanings');
 });
 
+test('wiktionary-meanings-checked', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'אמר');
+  await pickWiktionaryEntry(page, 'to say, tell');
+  await meanings(page).getByRole('checkbox', { name: 'to say, tell' }).check();
+  await meanings(page).getByRole('checkbox', { name: 'to mean' }).check();
+  await meanings(page).getByText('How many?').click();
+  await expectScreenshots(meanings(page), 'wiktionary-meanings-checked');
+});
+
 test('verb', async ({ page }) => {
   await typeWordIntoNewCard(page, 'חיכה');
   await pickWiktionaryEntry(page, /^to wait/);

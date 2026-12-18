@@ -78,9 +78,11 @@ describe('CardEditor', () => {
     await pick('כלבים', 'כֶּלֶב');
 
     expect(input('Hebrew word, without niqqud').value).toBe('כלב');
-    expect(screen.getByRole('list', { name: "Wiktionary's meanings" }).textContent).toContain(
-      'scoundrel',
-    );
+    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'dog' }).checked).toBe(true);
+    expect(
+      screen.getByRole<HTMLInputElement>('checkbox', { name: '(derogatory) scoundrel, bitch' })
+        .checked,
+    ).toBe(false);
     await skipImage();
     expect(await addToDeck(requests)).toEqual({
       allowDuplicate: false,

@@ -2,10 +2,12 @@ import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { describe, expect, test } from 'vitest';
 import {
   completeVerbMeanings,
+  holdsMeaning,
   type Meaning,
   meaningsFromHtml,
   meaningsToAnkiFieldHtml,
   prepositionLabel,
+  withMeaningToggled,
 } from './meanings.ts';
 
 const LISHMOR_HTML =
@@ -113,5 +115,63 @@ describe('prepositionLabel', () => {
 
   test('names the choice of none', () => {
     expect(prepositionLabel('none')).toBe('None');
+  });
+});
+
+// Wiktionary's definitions, as the dictionary gives them for חִכָּה, אָמַר and דַּבֵּר.
+const TO_WAIT = 'to wait, wait for [with לְ־ ‘for’]';
+const TO_SAY = 'to say, tell';
+const SPEAK_IMPERATIVE = 'Masculine singular imperative of דיבר / דִּבֵּר (dibér)';
+
+describe('withMeaningToggled', () => {
+  describe('while no row holds the meaning', () => {
+    test('fills the first blank row, keeping its preposition', () => {
+      expect(
+        withMeaningToggled(
+          [{ english: 'to tell' }, { english: ' ', preposition: 'ל' }, { english: '' }],
+          TO_WAIT,
+        ),
+      ).toEqual([{ english: 'to tell' }, { english: TO_WAIT, preposition: 'ל' }, { english: '' }]);
+    });
+
+    test('adds a row when none is blank', () => {
+      expect(withMeaningToggled([{ english: 'to tell', preposition: 'את' }], TO_SAY)).toEqual([
+        { english: 'to tell', preposition: 'את' },
+        { english: TO_SAY },
+      ]);
+    });
+  });
+
+  describe('while a row holds the meaning', () => {
+    test('removes each row that holds it', () => {
+      expect(
+        withMeaningToggled(
+          [{ english: TO_SAY }, { english: 'to mean' }, { english: ` ${TO_SAY} ` }],
+          TO_SAY,
+        ),
+      ).toEqual([{ english: 'to mean' }]);
+    });
+
+    test('leaves one blank row when it was the only one', () => {
+      expect(withMeaningToggled([{ english: TO_SAY, preposition: 'את' }], TO_SAY)).toEqual([
+        { english: '' },
+      ]);
+    });
+  });
+});
+
+describe('holdsMeaning', () => {
+  test('ignores the spaces around a row', () => {
+    expect(holdsMeaning([{ english: `  ${TO_SAY} ` }], TO_SAY)).toBe(true);
+  });
+
+  test('compares the Hebrew in a meaning after NFC', () => {
+    // דִּבֵּר with each dagesh before its vowel, the order NFC reverses.
+    const typed = 'Masculine singular imperative of דיבר / ד\u05BC\u05B4ב\u05BC\u05B5ר (dibér)';
+    expect(holdsMeaning([{ english: typed }], SPEAK_IMPERATIVE)).toBe(true);
+  });
+
+  test('tells a row edited after adding from the meaning', () => {
+    expect(holdsMeaning([{ english: 'to say' }], TO_SAY)).toBe(false);
   });
 });

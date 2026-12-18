@@ -99,12 +99,6 @@ function summary({ match, candidates }: DictionaryLookup): string {
           <button type="button" class="text-sm" onclick={onunpick}>Undo and choose another</button>
         </span>
       </div>
-      <!-- Read-only: the human writes their own meaning, with these beside it. -->
-      <ol aria-label="Wiktionary's meanings" class="list-decimal space-y-0.5 ps-6">
-        {#each picked.definitions as definition, index (index)}
-          <li>{definition}</li>
-        {/each}
-      </ol>
     </div>
   {:else if lookup !== undefined}
     {#await lookup}
