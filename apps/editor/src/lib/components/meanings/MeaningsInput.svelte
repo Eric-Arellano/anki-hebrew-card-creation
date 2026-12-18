@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import { untrack } from 'svelte';
 import {
   type Held,
@@ -28,6 +29,15 @@ let {
 function labelAt(index: number) {
   return index === 0 ? 'English meaning' : `English meaning ${index + 1}`;
 }
+
+// The row whose select the save bar's "preposition" links to: the first that needs one.
+const needsPreposition = $derived(
+  prepositions === undefined
+    ? -1
+    : meanings.findIndex(
+        (meaning) => !isBlankMeaning(meaning) && meaning.preposition === undefined,
+      ),
+);
 
 // Each row's index when Anki's version was last loaded or saved, when the rows lined up with it.
 const began = $derived(held && untrack(() => new Map(meanings.map((row, index) => [row, index]))));
@@ -66,6 +76,7 @@ function restore(row: Meaning, at: number) {
           onrestore={() => (meaning.english = pairing?.was[index]?.english ?? '')}
         >
           <input
+            id={index === 0 ? inputId('meanings') : undefined}
             class="w-full text-2xl"
             lang="en"
             aria-label={label}
@@ -76,6 +87,7 @@ function restore(row: Meaning, at: number) {
       </div>
       {#if prepositions !== undefined}
         <PrepositionSelect
+          id={index === needsPreposition ? inputId('preposition') : undefined}
           label="Preposition for {meaning.english.trim() || label}"
           held={pairing && (pairing.was[index]?.preposition ?? '')}
           suggested={prepositions.suggested}

@@ -16,6 +16,7 @@ import { afterTypingPauses } from '#lib/typing-pause.ts';
 import ExternalLink from '../ui/ExternalLink.svelte';
 
 let {
+  id,
   audio = $bindable(),
   form,
   label,
@@ -24,6 +25,8 @@ let {
   spellingInput,
   whenBlank,
 }: {
+  // The word's recording, which the save bar can name, from `inputId`.
+  id?: string;
   audio: Attachment | undefined;
   form: RecordedForm;
   label: string;
@@ -163,6 +166,7 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 {/snippet}
 
 <fieldset
+  {id}
   aria-label={label}
   data-recorded-form={form}
   class="space-y-2 rounded-lg border border-dashed border-taupe-700 bg-taupe-950/40 p-3"

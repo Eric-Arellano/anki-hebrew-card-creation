@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import type { ComponentProps } from 'svelte';
 import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
 import type { MediaDraft } from '@anki-hebrew/card/draft.ts';
@@ -42,6 +43,7 @@ let {
       }}
     >
       <ImagesInput
+        id={inputId('images')}
         label="Images"
         required={media.images.length === 0 && !media.noImage}
         bind:images={media.images}

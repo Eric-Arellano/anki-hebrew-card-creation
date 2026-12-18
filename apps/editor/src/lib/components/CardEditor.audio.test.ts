@@ -13,6 +13,7 @@ import {
   noteField,
   renderConnectedEditor,
   skipImage,
+  wholeText,
 } from './CardEditor.harness.ts';
 
 const FILENAME = 'pronunciation_he_דג.mp3';
@@ -279,7 +280,7 @@ describe('CardEditor', () => {
       await fillLalechet();
       await skipImage();
       await drop([HALACH], box('Past audio'));
-      expect(screen.getByText('Still needed: audio')).toBeTruthy();
+      expect(screen.getByText(wholeText('Still needed: audio'))).toBeTruthy();
     });
   });
 

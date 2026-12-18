@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import type { Held } from '@anki-hebrew/card/changed-from.ts';
 import { PART_OF_SPEECH_HELP } from '#lib/field-help.ts';
 import { PARTS_OF_SPEECH, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
@@ -35,6 +36,7 @@ let {
 
 <div class="space-y-1">
   <ChoiceChips
+    id={inputId('partOfSpeech')}
     legend="Part of speech"
     name="part-of-speech"
     options={OPTIONS}

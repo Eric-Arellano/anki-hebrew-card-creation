@@ -165,7 +165,7 @@ offers the following, each for about a cent and only when you click:
 
   ![The save bar after a check of כלב: "Claude found these. Fix what you agree with:" The recall
   hint gives away the answer, the example's adjectives are feminine though כלב is masculine, and
-  the note calls כלב feminine. Each finding has a fix to try.](.github/about/editor-claude-check.png)
+  the note calls כלב feminine. Each finding links to its field and has a fix to try.](.github/about/editor-claude-check.png)
 
 ## Try it
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import type { Snippet } from 'svelte';
 import type { UnofferedValues } from '@anki-hebrew/card/from-note.ts';
 import type { VerbDraft } from '@anki-hebrew/card/parts-of-speech/verb.ts';
@@ -61,6 +62,7 @@ function setBinyan(value: Binyan | '') {
       />
       <div class="grid content-start gap-1">
         <TextInput
+          id={inputId('unpointedPast')}
           label="Past for “he”, without niqqud"
           lang="he"
           choices={choices.unpointedPast}
@@ -100,6 +102,7 @@ function setBinyan(value: Binyan | '') {
         <label class="grid gap-1">
           <span class="field-label required-mark">Binyan</span>
           <select
+            id={inputId('binyan')}
             class="text-2xl"
             required
             aria-describedby={shownUnofferedBinyan === undefined ? undefined : binyanErrorId}

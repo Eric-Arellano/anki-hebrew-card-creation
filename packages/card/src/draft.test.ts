@@ -5,6 +5,7 @@ import {
   emptyCardDraft,
   isUntouched,
   type MediaDraft,
+  neededName,
   stillNeeded,
 } from './draft.ts';
 
@@ -48,18 +49,18 @@ describe('isUntouched', () => {
 });
 
 describe('stillNeeded', () => {
-  test('lists the image after the inputs still blank', () => {
+  test('lists the images after the inputs still blank', () => {
     expect(stillNeeded(emptyCardDraft())).toEqual([
-      'Hebrew word without niqqud',
-      'English meaning',
-      'part of speech',
-      'Hebrew word with niqqud',
-      'image',
+      'word',
+      'meanings',
+      'partOfSpeech',
+      'wordPointed',
+      'images',
     ]);
   });
 
   test('needs only an image once every input is filled', () => {
-    expect(stillNeeded(dagDraft({ images: [], noImage: false }))).toEqual(['image']);
+    expect(stillNeeded(dagDraft({ images: [], noImage: false }))).toEqual(['images']);
   });
 
   test.each([
@@ -93,6 +94,23 @@ describe('stillNeeded', () => {
     test('needs nothing while the note holds no past', () => {
       expect(stillNeeded(halakhDraft("pu'al"))).toEqual([]);
     });
+  });
+});
+
+describe('neededName', () => {
+  test.each([
+    ['images', 'image'],
+    ['audio', 'audio'],
+    ['meanings', 'English meaning'],
+  ] as const)('names %s as %s', (input, name) => {
+    expect(neededName(input, emptyCardDraft().inputs)).toBe(name);
+  });
+
+  test("names the word by the part of speech's form", () => {
+    const { inputs } = emptyCardDraft();
+    expect(neededName('wordPointed', { ...inputs, partOfSpeech: 'adjective' })).toBe(
+      'masculine singular with niqqud',
+    );
   });
 });
 

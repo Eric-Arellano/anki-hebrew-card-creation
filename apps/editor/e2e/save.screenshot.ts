@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
   addVariant,
   attachImages,
@@ -9,7 +9,7 @@ import {
   typeEnglishMeaning,
   typeWordIntoNewCard,
 } from './lib/editor.ts';
-import { expectScreenshots } from './lib/screenshots.ts';
+import { expectScreenshots, WIDTHS } from './lib/screenshots.ts';
 import { test, USER_AGENTS } from './lib/test.ts';
 
 test('still-needed', async ({ page }) => {
@@ -211,4 +211,45 @@ async function saveMeaning(page: Page, meaning: string) {
   await typeEnglishMeaning(page, meaning);
   await saveBar(page).getByRole('button', { name: 'Save without check' }).click();
   await saveBar(page).getByRole('button', { name: 'Save changes' }).click();
+}
+
+// The bar can fill most of a narrow window during a review, so a name in it must bring its field
+// into what the bar leaves of the window.
+test.describe('in a narrow window', () => {
+  test.use({ viewport: WIDTHS.mobile });
+
+  test('a name in Still needed moves to its input', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await pickWiktionaryEntry(page, 'book');
+    await typeEnglishMeaning(page, 'book');
+    await saveBar(page).getByRole('link', { name: 'image' }).click();
+    await expect(
+      page.getByRole('group', { name: 'Images' }).locator('input[type=file]'),
+    ).toBeFocused();
+    await expectAboveSaveBar(page, page.getByRole('group', { name: 'Images' }));
+  });
+
+  test.describe('with Claude finding faults in כלב', () => {
+    test.use({ anki: { scenario: 'claude-check-kelev' } });
+
+    test("a field named in Claude's findings moves to it, above the review", async ({ page }) => {
+      await plantKelevFaults(page);
+      await saveBar(page).getByRole('button', { name: 'Check and save' }).click();
+      await expect(saveBar(page).getByText('Claude found these.')).toBeVisible();
+      const hint = page.getByRole('textbox', { name: 'Hint for remembering the Hebrew' });
+      await saveBar(page).getByRole('link', { name: 'Hint for remembering the Hebrew' }).click();
+      await expect(hint).toBeFocused();
+      await expectAboveSaveBar(page, hint);
+    });
+  });
+});
+
+async function expectAboveSaveBar(page: Page, target: Locator) {
+  // Once a smooth scroll, if the browser chose one, has come to rest.
+  await expect
+    .poll(async () => {
+      const [box, bar] = await Promise.all([target.boundingBox(), saveBar(page).boundingBox()]);
+      return box !== null && bar !== null && box.y >= 0 && box.y + box.height <= bar.y;
+    })
+    .toBe(true);
 }

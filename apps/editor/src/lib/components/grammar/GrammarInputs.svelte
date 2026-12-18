@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import type { Held } from '@anki-hebrew/card/changed-from.ts';
 import type { UnofferedValues } from '@anki-hebrew/card/from-note.ts';
 import { type CardInputsDraft, inputName, wordLabel } from '@anki-hebrew/card/inputs.ts';
@@ -50,6 +51,7 @@ function chooseInfinitive(pointed: string) {
   {#snippet pointedInput()}
     <div class="grid content-start gap-1">
       <TextInput
+        id={inputId('wordPointed')}
         label={wordLabel(inputs, 'with')}
         lang="he"
         choices={choices.wordPointed ??

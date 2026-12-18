@@ -20,6 +20,7 @@ import {
   stubServer,
   typeExample,
   typeInto,
+  wholeText,
 } from './CardEditor.harness.ts';
 import CardEditor from './CardEditor.svelte';
 
@@ -201,7 +202,9 @@ describe('CardEditor', () => {
         expect(addButton().disabled).toBe(true);
         expect(
           screen.getByText(
-            'Still needed: English meaning, part of speech, Hebrew word with niqqud, image',
+            wholeText(
+              'Still needed: English meaning, part of speech, Hebrew word with niqqud, image',
+            ),
           ),
         ).toBeTruthy();
       });
@@ -293,7 +296,7 @@ describe('CardEditor', () => {
       test('is disabled, and names the input', async () => {
         await renderConnectedEditor({ notes: [kelev] }, loadedNote('כלב'));
         expect(saveButton().disabled).toBe(true);
-        expect(screen.getByText('Still needed: part of speech')).toBeTruthy();
+        expect(screen.getByText(wholeText('Still needed: part of speech'))).toBeTruthy();
       });
     });
 

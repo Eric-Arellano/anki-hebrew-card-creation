@@ -64,7 +64,7 @@ export function emptyInputsDraft(): CardInputsDraft {
   };
 }
 
-type RequiredInput =
+export type RequiredInput =
   | keyof WordInputs
   | 'meanings'
   | 'partOfSpeech'
