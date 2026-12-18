@@ -156,7 +156,7 @@ describe('draftFromNote', () => {
 
     test('can’t be saved until they are filled', () => {
       expect(completeInputs(loaded.inputs)).toBeUndefined();
-      expect(stillNeeded(loaded)).toEqual(['English meaning', 'part of speech']);
+      expect(stillNeeded(loaded)).toEqual(['meanings', 'partOfSpeech']);
     });
   });
 

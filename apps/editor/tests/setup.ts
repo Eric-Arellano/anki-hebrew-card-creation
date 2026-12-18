@@ -30,3 +30,14 @@ beforeEach(() => {
     }),
   );
 });
+
+// jsdom lays out and animates nothing, so it leaves these out.
+if (typeof Element !== 'undefined') {
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.animate ??= () => ({}) as Animation;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

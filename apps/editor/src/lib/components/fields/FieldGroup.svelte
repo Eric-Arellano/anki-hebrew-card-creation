@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import type { SameMeaningNote } from '#lib/api/anki.ts';
@@ -93,7 +94,7 @@ function lacksAnswer(prompt: VariantPrompt) {
           {#if field === 'examples'}
             <span id="label-{field}" class="field-label">{label}</span>
           {:else}
-            <label for="field-{field}" class={namedByTitle ? 'sr-only' : 'field-label'}>
+            <label for={inputId(field)} class={namedByTitle ? 'sr-only' : 'field-label'}>
               {label}
             </label>
           {/if}
@@ -131,7 +132,7 @@ function lacksAnswer(prompt: VariantPrompt) {
             <!-- One line tall while empty, growing as the human types, where the browser sizes a
                  field to its content. Elsewhere it keeps two rows and a resize handle. -->
             <textarea
-              id="field-{field}"
+              id={inputId(field)}
               dir={ENGLISH_FIELDS.has(field) ? 'ltr' : 'auto'}
               rows="2"
               class="w-full field-sizing-content font-hebrew text-xl supports-[field-sizing:content]:resize-none"

@@ -18,6 +18,7 @@ import type { VariantPrompt } from '@anki-hebrew/anki/note-type.ts';
 import { shortcutKeys } from '#lib/shortcut.ts';
 
 let {
+  id,
   images = $bindable(),
   label,
   prompt,
@@ -25,6 +26,8 @@ let {
   links,
   children,
 }: {
+  // The word's `Images`, which the save bar can name, from `inputId`.
+  id?: string;
   images: Attachment[];
   // Names the widget for screen readers, since every copy shows "Images".
   label: string;
@@ -122,6 +125,7 @@ const pasteKeys = shortcutKeys('V', navigator.userAgent);
 <svelte:window {onpaste} onfocusin={followFocus} {onfocusout} {ondragover} {ondragleave} {ondrop} />
 
 <fieldset
+  {id}
   aria-label={label}
   class={[
     'space-y-2 rounded-lg border border-dashed p-3',

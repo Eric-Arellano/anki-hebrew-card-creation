@@ -17,6 +17,7 @@ import {
   renderConnectedEditor,
   skipImage,
   typeInto,
+  wholeText,
 } from './CardEditor.harness.ts';
 
 // `printf 'jpeg bytes' | shasum`, since the stub's every image encodes to those bytes.
@@ -178,7 +179,7 @@ describe('CardEditor', () => {
     test('blocks adding and says an image is still needed', async () => {
       await renderFilledEditor();
       expect(addButton().disabled).toBe(true);
-      expect(screen.getByText('Still needed: image')).toBeTruthy();
+      expect(screen.getByText(wholeText('Still needed: image'))).toBeTruthy();
     });
 
     test('lists the image after the inputs still blank', async () => {
@@ -186,7 +187,9 @@ describe('CardEditor', () => {
       await typeInto(input('Hebrew word, without niqqud'), 'דג');
       expect(
         screen.getByText(
-          'Still needed: English meaning, part of speech, Hebrew word with niqqud, image',
+          wholeText(
+            'Still needed: English meaning, part of speech, Hebrew word with niqqud, image',
+          ),
         ),
       ).toBeTruthy();
     });
@@ -214,7 +217,7 @@ describe('CardEditor', () => {
         await pasteImage();
         await screen.findByRole('img');
         await fireEvent.click(screen.getByRole('button', { name: 'Remove image 1' }));
-        expect(screen.getByText('Still needed: image')).toBeTruthy();
+        expect(screen.getByText(wholeText('Still needed: image'))).toBeTruthy();
       });
     });
   });

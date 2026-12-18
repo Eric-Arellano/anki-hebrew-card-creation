@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 // Listens on the window, beside every `ImagesInput`, which leave audio to these boxes wherever it
 // is pasted or dropped. A box takes what lands on it. Elsewhere, a Forvo download goes to the form
 // its name spells, and any other recording goes to the one box still empty, since which form it
@@ -132,6 +133,7 @@ function ondrop(event: DragEvent) {
     <AudioInput
       bind:this={boxes[form]}
       bind:audio={audio[form]}
+      id={form === 'word' ? inputId('audio') : undefined}
       {form}
       {label}
       spelling={unpointed}

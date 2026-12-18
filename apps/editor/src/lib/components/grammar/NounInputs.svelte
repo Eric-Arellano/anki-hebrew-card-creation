@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import type { Snippet } from 'svelte';
 import type { Held } from '@anki-hebrew/card/changed-from.ts';
 import type { UnofferedValues } from '@anki-hebrew/card/from-note.ts';
@@ -38,6 +39,7 @@ let {
 <fieldset class="space-y-4">
   <legend class="sr-only">Noun</legend>
   <ChoiceChips
+    id={inputId('gender')}
     legend="Gender"
     name="gender"
     options={GENDERS}

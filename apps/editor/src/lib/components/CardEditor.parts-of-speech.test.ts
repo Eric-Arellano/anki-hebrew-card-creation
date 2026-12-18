@@ -21,6 +21,7 @@ import {
   renderConnectedEditor,
   skipImage,
   typeInto,
+  wholeText,
 } from './CardEditor.harness.ts';
 
 describe('CardEditor', () => {
@@ -134,7 +135,7 @@ describe('CardEditor', () => {
         await fillInputs({ word: 'כלב', pointed: 'כֶּלֶב', gloss: 'dog' });
         await choosePartOfSpeech('Noun');
         expect(screen.queryByLabelText(/plural, with niqqud/i)).toBeNull();
-        expect(screen.getByText('Still needed: gender, image')).toBeTruthy();
+        expect(screen.getByText(wholeText('Still needed: gender, image'))).toBeTruthy();
       });
     });
 
@@ -190,7 +191,7 @@ describe('CardEditor', () => {
       await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
       await typeInto(input('English meaning 3'), 'to speak');
       await fillVerb("pi'el", '', 'דיבר');
-      expect(screen.getByText('Still needed: preposition, image')).toBeTruthy();
+      expect(screen.getByText(wholeText('Still needed: preposition, image'))).toBeTruthy();
       for (const [meaning, preposition] of [
         ['to talk with', 'עִם'],
         ['to talk about', 'עַל'],
@@ -250,7 +251,9 @@ describe('CardEditor', () => {
       await choosePartOfSpeech('Verb');
       expect(chosenPreposition('to see')).toBeUndefined();
       expect(
-        screen.getByText('Still needed: preposition, past for “he” without niqqud, binyan, image'),
+        screen.getByText(
+          wholeText('Still needed: preposition, past for “he” without niqqud, binyan, image'),
+        ),
       ).toBeTruthy();
     });
 
@@ -308,7 +311,7 @@ describe('CardEditor', () => {
         await fillVerb("pi'el", 'דִּבֵּר', 'דיבר');
         await choosePreposition('to speak', 'אֶת');
         expect(screen.getByText(/Type only the root's Hebrew letters/)).toBeTruthy();
-        expect(screen.getByText('Still needed: root, image')).toBeTruthy();
+        expect(screen.getByText(wholeText('Still needed: root, image'))).toBeTruthy();
       });
     });
   });
@@ -362,7 +365,7 @@ describe('CardEditor', () => {
         await fillInputs({ word: 'גדול', pointed: 'גָּדוֹל', gloss: 'big' });
         await choosePartOfSpeech('Adjective');
         await typeInto(input('Root, like דבר or ד.ב.ר'), 'gdl');
-        expect(screen.getByText('Still needed: root, image')).toBeTruthy();
+        expect(screen.getByText(wholeText('Still needed: root, image'))).toBeTruthy();
       });
     });
 

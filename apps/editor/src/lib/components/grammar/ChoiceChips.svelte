@@ -4,18 +4,21 @@ import ChangedFrom from '../ui/ChangedFrom.svelte';
 import WiktionaryHas from '../ui/WiktionaryHas.svelte';
 import UnofferedValue from './UnofferedValue.svelte';
 
-const id = $props.id();
-const errorId = `${id}-error`;
+const uid = $props.id();
+const errorId = `${uid}-error`;
 
 let {
+  id,
   legend,
-  name = id,
+  name = uid,
   options,
   value = $bindable(),
   held,
   offered = [],
   unoffered,
 }: {
+  // For a group the save bar can name, from `inputId`.
+  id?: string;
   legend: string;
   // Distinguishes this group's radios from any other group's on the page.
   name?: string;
@@ -44,6 +47,7 @@ function labelOf(option: T | ''): string {
 <div class="grid gap-1">
   <ChangedFrom label={legend} {change} onrestore={() => (value = held === '' ? undefined : held)}>
     <fieldset
+      {id}
       class="flex flex-wrap items-center gap-2"
       aria-describedby={shownUnoffered === undefined ? undefined : errorId}
     >

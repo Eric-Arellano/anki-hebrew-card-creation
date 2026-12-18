@@ -241,7 +241,7 @@ describe('CardEditor', () => {
         .getAllByRole('option')
         .map((option) => option.textContent),
     ).toEqual(['לְ־']);
-    expect(screen.getByText('Still needed: preposition, image')).toBeTruthy();
+    expect(screen.getByText(wholeText('Still needed: preposition, image'))).toBeTruthy();
     // The deck check searches the lemma too, which old notes for verbs hold, and the root.
     await vi.waitFor(() =>
       expect(requests.map((request) => request.path)).toContain(

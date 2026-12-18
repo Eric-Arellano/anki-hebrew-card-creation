@@ -21,6 +21,7 @@ import {
   changedBeyondWord,
   emptyCardDraft,
   isUntouched,
+  neededName,
   stillNeeded,
 } from '@anki-hebrew/card/draft.ts';
 import { examplesWithoutWord } from '@anki-hebrew/card/checks/examples.ts';
@@ -46,6 +47,7 @@ import {
 import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
 import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
+import { inputId } from '#lib/input-ids.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import {
   type FieldKey,
@@ -62,7 +64,7 @@ import Header from './header/Header.svelte';
 import MediaSection from './media/MediaSection.svelte';
 import MeaningsSection from './meanings/MeaningsSection.svelte';
 import PartOfSpeechInput from './PartOfSpeechInput.svelte';
-import SaveBar from './save/SaveBar.svelte';
+import SaveBar, { type InputsBlocker } from './save/SaveBar.svelte';
 import ExternalLink from './ui/ExternalLink.svelte';
 import Section from './ui/Section.svelte';
 import TextInput from './ui/TextInput.svelte';
@@ -133,11 +135,12 @@ const sectionGroups = $derived(shownGroups.filter(({ group }) => group !== 'Gram
 const withVerbPast = $derived(holdsVerbPast(draft.inputs));
 const attachments = $derived(attachmentsToStore(draft.media, { shownFields, withVerbPast }));
 const ankiProblem = $derived(ankiStatus && ankiStatusProblem(ankiStatus));
-// An empty card would list every starred field, which the stars already mark.
-const stillNeededMessage = $derived.by(() => {
-  if (isUntouched(draft)) return 'Fill in the starred fields.';
+const inputsBlocker = $derived.by((): InputsBlocker | undefined => {
+  if (isUntouched(draft)) return { kind: 'untouched' };
   const needed = stillNeeded(draft);
-  return needed.length === 0 ? undefined : `Still needed: ${needed.join(', ')}`;
+  if (needed.length === 0) return undefined;
+  const inputs = needed.map((input) => ({ input, name: neededName(input, draft.inputs) }));
+  return { kind: 'needed', inputs };
 });
 
 // Once an entry is picked, the word it filled in isn't looked up again.
@@ -231,7 +234,7 @@ async function showVariant() {
   const prompt = VARIANT_PROMPTS[variantsShown];
   variantsShown += 1;
   await tick();
-  if (prompt !== undefined) document.getElementById(`field-${prompt}`)?.focus();
+  if (prompt !== undefined) document.getElementById(inputId(prompt))?.focus();
 }
 
 function setEdit(field: FieldKey, value: string) {
@@ -301,6 +304,7 @@ onMount(checkAnki);
   <Section title="Word">
     <div class="grid items-start gap-4 sm:grid-cols-2">
       <TextInput
+        id={inputId('word')}
         label={wordLabel(draft.inputs, 'without')}
         lang="he"
         takesFocus={note === undefined}
@@ -450,7 +454,7 @@ onMount(checkAnki);
     {claudeReady}
     {onclaudeoff}
     ankiBlocker={ankiStatus === undefined ? 'checking' : ankiProblem && 'problem'}
-    inputsBlocker={stillNeededMessage}
+    {inputsBlocker}
     partOfSpeech={draft.inputs.partOfSpeech}
   />
 </main>

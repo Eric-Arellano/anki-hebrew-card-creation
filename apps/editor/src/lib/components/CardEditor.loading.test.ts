@@ -10,6 +10,7 @@ import {
   kelevNote,
   noteField,
   renderConnectedEditor,
+  wholeText,
 } from './CardEditor.harness.ts';
 
 // As the fixture holds it, without a part of speech.
@@ -61,7 +62,7 @@ describe('CardEditor', () => {
 
     test('still says what the note lacks', async () => {
       await renderConnectedEditor({}, kelev);
-      expect(screen.getByText('Still needed: part of speech')).toBeTruthy();
+      expect(screen.getByText(wholeText('Still needed: part of speech'))).toBeTruthy();
     });
   });
 
@@ -80,7 +81,7 @@ describe('CardEditor', () => {
         chosenPreposition('to go'),
         chosenPreposition('to wait'),
       ]).toEqual(['אֶת', 'None', undefined]);
-      expect(screen.getByText('Still needed: preposition, binyan')).toBeTruthy();
+      expect(screen.getByText(wholeText('Still needed: preposition, binyan'))).toBeTruthy();
     });
 
     test('marks a changed preposition with what the note held', async () => {

@@ -1,3 +1,13 @@
+<script module lang="ts">
+import type { NeededInput } from '@anki-hebrew/card/draft.ts';
+
+// What the human must still fill in: on a card they haven't touched, whatever is starred, or else
+// these inputs, each with the name the bar gives it.
+export type InputsBlocker =
+  | { kind: 'untouched' }
+  | { kind: 'needed'; inputs: readonly { input: NeededInput; name: string }[] };
+</script>
+
 <script lang="ts">
 import { onDestroy, untrack } from 'svelte';
 import { type CardType, cardsMadeBy } from '@anki-hebrew/anki/card-types.ts';
@@ -17,6 +27,7 @@ import {
 import { shortcutKeys } from '#lib/shortcut.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
 import FieldLine from '../ui/FieldLine.svelte';
+import InputLink from '../ui/InputLink.svelte';
 import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';
 
 let {
@@ -51,8 +62,8 @@ let {
   onclaudeoff?: (access: ClaudeAccess) => void;
   // Why Anki can't take the note yet. The header says what the problem is, so the bar points there.
   ankiBlocker: 'checking' | 'problem' | undefined;
-  // Which inputs are still blank, spelled out in the bar.
-  inputsBlocker: string | undefined;
+  // Which inputs are still blank, each a link to its input in the bar.
+  inputsBlocker: InputsBlocker | undefined;
   partOfSpeech: PartOfSpeech | undefined;
 } = $props();
 
@@ -142,6 +153,13 @@ function cardsNamed(cards: readonly CardType[]): string {
 }
 
 const NOTHING_CHANGED = 'No changes to save.';
+// An empty card would list every starred field, which the stars already mark.
+const UNTOUCHED = 'Fill in the starred fields.';
+
+function inputsBlockerText(inputs: InputsBlocker): string {
+  if (inputs.kind === 'untouched') return UNTOUCHED;
+  return `Still needed: ${inputs.inputs.map(({ name }) => name).join(', ')}`;
+}
 
 const ANKI_BLOCKERS = {
   checking: 'Checking Anki…',
@@ -150,7 +168,7 @@ const ANKI_BLOCKERS = {
 
 const blocker = $derived(
   (ankiBlocker && ANKI_BLOCKERS[ankiBlocker]) ??
-    inputsBlocker ??
+    (inputsBlocker && inputsBlockerText(inputsBlocker)) ??
     (heldNote !== undefined && Object.keys(changes).length === 0 ? NOTHING_CHANGED : undefined),
 );
 
@@ -299,6 +317,17 @@ function onkeydown(event: KeyboardEvent) {
   } else review({ withClaude: claudeReady });
 }
 
+// The bar sticks over the window's bottom edge, and in a review it can fill most of a narrow
+// window. As the page's scroll padding, its height keeps whatever scrolls into view above it: a
+// field a link here jumps to, or one Tab reaches.
+let height = $state(0);
+$effect(() => {
+  document.documentElement.style.scrollPaddingBottom = `${height}px`;
+  return () => {
+    document.documentElement.style.scrollPaddingBottom = '';
+  };
+});
+
 function focus(element: HTMLElement) {
   element.focus();
 }
@@ -349,6 +378,7 @@ function focusUnlessOutdated(element: HTMLElement) {
 {/snippet}
 
 <section
+  bind:offsetHeight={height}
   aria-label="Save"
   class="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-t-xl border border-b-0 border-taupe-700 border-t-2 border-t-sky-500 bg-taupe-900 p-4 shadow-[0_-8px_24px_-6px_rgb(0_0_0/0.2)]"
 >
@@ -501,8 +531,15 @@ function focusUnlessOutdated(element: HTMLElement) {
       <p role="alert" class="text-red-400">{saving.message}</p>
     {:else if ankiBlocker === 'problem'}
       <p class="text-taupe-400">{ANKI_BLOCKERS.problem}</p>
+    {:else if inputsBlocker?.kind === 'untouched'}
+      <p class="text-taupe-400">{UNTOUCHED}</p>
     {:else if inputsBlocker !== undefined}
-      <p class="text-taupe-400">{inputsBlocker}</p>
+      <p class="text-taupe-400">
+        Still needed:
+        {#each inputsBlocker.inputs as { input, name }, index (input)}
+          {index === 0 ? '' : ', '}<InputLink {input} {name} />
+        {/each}
+      </p>
     {:else if blocker === NOTHING_CHANGED}
       <p class="text-taupe-400">{NOTHING_CHANGED}</p>
     {:else if heldNote !== undefined && Object.keys(changes).length > 0}

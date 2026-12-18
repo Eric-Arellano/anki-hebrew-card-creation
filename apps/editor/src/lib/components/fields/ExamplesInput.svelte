@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import { untrack } from 'svelte';
 import { type Held, pairRows, textChange, withoutRow } from '@anki-hebrew/card/changed-from.ts';
 import { blankExample, type Example, isBlankExample } from '@anki-hebrew/card/examples.ts';
@@ -44,6 +45,7 @@ function restore(row: Example, at: number) {
 
 <!-- `grid-cols-1` lets a row shrink below its inputs' intrinsic width, which overflows a phone. -->
 <fieldset
+  id={inputId('examples')}
   aria-labelledby={labelledBy}
   aria-describedby={describedBy}
   class="grid grid-cols-1 gap-3 sm:gap-2"

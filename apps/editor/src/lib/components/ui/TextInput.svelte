@@ -5,6 +5,7 @@ import ChangedFrom from './ChangedFrom.svelte';
 import WiktionaryHas from './WiktionaryHas.svelte';
 
 let {
+  id,
   label,
   lang,
   required = true,
@@ -15,6 +16,8 @@ let {
   onchoose,
   oninput,
 }: {
+  // For an input the save bar can name, from `inputId`.
+  id?: string;
   label: string;
   lang: 'he' | 'en';
   required?: boolean;
@@ -50,6 +53,7 @@ function choose(choice: string) {
     <label class="grid gap-1">
       <span class={['field-label', { 'required-mark': required }]}>{label}</span>
       <input
+        {id}
         class="text-2xl"
         {lang}
         dir={lang === 'he' ? 'rtl' : 'ltr'}

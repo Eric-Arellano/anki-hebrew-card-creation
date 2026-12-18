@@ -1,4 +1,5 @@
 <script lang="ts">
+import { inputId } from '#lib/input-ids.ts';
 import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import TextInput from '../ui/TextInput.svelte';
 
@@ -17,6 +18,7 @@ const formattedRoot = $derived(formatRoot(root));
 
 <div class="grid content-start gap-1">
   <TextInput
+    id={inputId('root')}
     label="Root, like דבר or ד.ב.ר"
     lang="he"
     required={false}
