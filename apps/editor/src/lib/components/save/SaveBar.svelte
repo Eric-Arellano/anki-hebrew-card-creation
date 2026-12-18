@@ -260,6 +260,9 @@ async function loadAgain() {
   }
 }
 
+// The keys `onkeydown` answers, for the button they press.
+const SHORTCUT = 'Meta+Enter Control+Enter';
+
 function onkeydown(event: KeyboardEvent) {
   if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
   event.preventDefault();
@@ -294,6 +297,12 @@ function focusUnlessOutdated(element: HTMLElement) {
       <FieldLine field={fieldKeyNamed(name)} {line} class="block break-words" />
     {/each}
   {/if}
+{/snippet}
+
+<!-- Inside the button that Cmd+Enter presses. It stays out of the button's name, as the cost
+     does, and `aria-keyshortcuts` names the keys instead. -->
+{#snippet shortcut()}
+  <kbd aria-hidden="true" class="border-white/30 bg-transparent text-xs text-white/80">⌘↵</kbd>
 {/snippet}
 
 <section
@@ -334,12 +343,13 @@ function focusUnlessOutdated(element: HTMLElement) {
         type="button"
         class="button-primary"
         aria-describedby={recheckCostId}
+        aria-keyshortcuts={SHORTCUT}
         onclick={() => recheck({ thenConfirm: true })}
       >
         {checkLabel}
         <ClaudeCost id={recheckCostId} />
+        {@render shortcut()}
       </button>
-      <kbd>⌘↵</kbd>
     {/if}
     <!-- Focused, so the Cmd+Enter that opened this step is followed by a deliberate second one.
          A disabled button can't take focus, so it is focused once Claude answers. It stays
@@ -351,10 +361,14 @@ function focusUnlessOutdated(element: HTMLElement) {
       title={claudeIsChecking && !reviewOutdated
         ? 'Waiting for Claude to finish checking.'
         : undefined}
+      aria-keyshortcuts={reviewOutdated ? undefined : SHORTCUT}
       {@attach claudeIsChecking ? undefined : focusUnlessOutdated}
       onclick={reviewOutdated ? confirmWithoutCheck : confirm}
     >
       {confirmLabel}
+      {#if !reviewOutdated}
+        {@render shortcut()}
+      {/if}
     </button>
     {#if reviewOutdated}
       <button
@@ -365,8 +379,6 @@ function focusUnlessOutdated(element: HTMLElement) {
         Check only
         <ClaudeCost id={recheckOnlyCostId} />
       </button>
-    {:else}
-      <kbd>⌘↵</kbd>
     {/if}
     <button
       type="button"
@@ -384,14 +396,15 @@ function focusUnlessOutdated(element: HTMLElement) {
       disabled={cannotReview}
       title={blocker}
       aria-describedby={claudeReady ? checkCostId : undefined}
+      aria-keyshortcuts={SHORTCUT}
       onclick={() => review({ withClaude: claudeReady })}
     >
       {claudeReady ? checkLabel : withoutCheckLabel}
       {#if claudeReady}
         <ClaudeCost id={checkCostId} />
       {/if}
+      {@render shortcut()}
     </button>
-    <kbd>⌘↵</kbd>
     {#if claudeReady}
       <button
         type="button"
