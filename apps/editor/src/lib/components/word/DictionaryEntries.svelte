@@ -5,7 +5,7 @@ import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
 import { buildLinkUrl, LINKS, wiktionaryPage } from '#lib/links.ts';
 import CopyDetails from '../ui/CopyDetails.svelte';
-import LinkChip from '../ui/LinkChip.svelte';
+import ExternalLink from '../ui/ExternalLink.svelte';
 
 let {
   word,
@@ -45,17 +45,17 @@ function summary({ match, candidates }: DictionaryLookup): string {
 
 {#snippet headline(candidate: DictionaryCandidate)}
   <span class="text-2xl" lang="he" dir="rtl">{candidate.pointed ?? candidate.title}</span>
-  <span class="text-sm text-neutral-400">{candidate.wiktionaryPartOfSpeech}</span>
+  <span class="text-sm text-taupe-400">{candidate.wiktionaryPartOfSpeech}</span>
   {#if candidate.roots.length > 0}
-    <span class="text-sm text-neutral-400">
+    <span class="text-sm text-taupe-400">
       root <bdi lang="he">{candidate.roots.join(', ')}</bdi>
     </span>
   {/if}
 {/snippet}
 
-{#snippet wiktionaryChip(result: DictionaryLookup | undefined)}
+{#snippet wiktionaryLink(result: DictionaryLookup | undefined)}
   {@const page = wiktionaryPage({ word, verbPast, picked, lookup: result })}
-  <LinkChip
+  <ExternalLink
     label={LINKS.wiktionary.label}
     url={buildLinkUrl(LINKS.wiktionary, page.title)}
     blankInput={INPUT_NAMES.word}
@@ -88,14 +88,14 @@ function summary({ match, candidates }: DictionaryLookup): string {
 
 <section aria-label="Dictionary">
   {#if picked !== undefined}
-    <div class="space-y-2 rounded-lg border border-blue-800 bg-blue-950/40 px-4 py-3">
+    <div class="space-y-2 rounded-lg border border-sky-800 bg-sky-950/40 px-4 py-3">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span class="text-sm text-neutral-400">
+        <span class="text-sm text-taupe-400">
           {editing ? 'Filled in the blanks from Wiktionary:' : 'Filled in from Wiktionary:'}
         </span>
         {@render headline(picked)}
         <span class="ms-auto flex flex-wrap items-center gap-2">
-          {@render wiktionaryChip(undefined)}
+          {@render wiktionaryLink(undefined)}
           <button type="button" class="text-sm" onclick={onunpick}>Undo and choose another</button>
         </span>
       </div>
@@ -129,7 +129,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
               Wiktionary has no entry for <bdi lang="he">{word.trim()}</bdi>. Choose a part of
               speech below and fill in the rest yourself.
             </span>
-            {@render wiktionaryChip(result)}
+            {@render wiktionaryLink(result)}
           </p>
         {:else}
           {#if editing}
@@ -144,7 +144,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
                 </p>
                 {@render candidateList(result.candidates)}
               </details>
-              {@render wiktionaryChip(result)}
+              {@render wiktionaryLink(result)}
             </div>
           {:else}
             <p class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -157,7 +157,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
                   one of these?
                 {/if}
               </span>
-              {@render wiktionaryChip(result)}
+              {@render wiktionaryLink(result)}
             </p>
             {@render candidateList(result.candidates)}
           {/if}
@@ -170,7 +170,7 @@ function summary({ match, candidates }: DictionaryLookup): string {
         {#if details !== undefined}
           <CopyDetails {details} />
         {/if}
-        {@render wiktionaryChip(undefined)}
+        {@render wiktionaryLink(undefined)}
       </p>
     {/await}
   {/if}

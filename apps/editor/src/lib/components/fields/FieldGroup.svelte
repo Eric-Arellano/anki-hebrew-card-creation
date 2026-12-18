@@ -19,7 +19,7 @@ import {
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
 import ImagesInput from '../media/ImagesInput.svelte';
-import LinkChip from '../ui/LinkChip.svelte';
+import ExternalLink from '../ui/ExternalLink.svelte';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import Guidance from '../ui/Guidance.svelte';
 import ExamplesInput from './ExamplesInput.svelte';
@@ -86,9 +86,9 @@ function lacksAnswer(prompt: VariantPrompt) {
       <div class="flex items-end justify-between gap-2">
         <span class="flex items-center gap-2">
           {#if field === 'examples'}
-            <span id="label-{field}">{label}</span>
+            <span id="label-{field}" class="field-label">{label}</span>
           {:else}
-            <label for="field-{field}">{label}</label>
+            <label for="field-{field}" class="field-label">{label}</label>
           {/if}
           {#if unread}
             <span
@@ -121,11 +121,13 @@ function lacksAnswer(prompt: VariantPrompt) {
             change={textChange(held && (held.edits[field] ?? ''), edits[field] ?? '')}
             onrestore={() => onedit(field, held?.edits[field] ?? '')}
           >
+            <!-- One line tall while empty, growing as the human types, where the browser sizes a
+                 field to its content. Elsewhere it keeps two rows and a resize handle. -->
             <textarea
               id="field-{field}"
               dir={ENGLISH_FIELDS.has(field) ? 'ltr' : 'auto'}
               rows="2"
-              class="w-full font-hebrew text-xl"
+              class="w-full field-sizing-content font-hebrew text-xl supports-[field-sizing:content]:resize-none"
               aria-describedby={describedBy}
               value={edits[field] ?? ''}
               oninput={(event) => onedit(field, event.currentTarget.value)}
@@ -146,7 +148,7 @@ function lacksAnswer(prompt: VariantPrompt) {
           >
             <ImagesInput label="Images for {label}" {prompt} bind:images={promptImages[prompt]}>
               {#snippet links()}
-                <LinkChip
+                <ExternalLink
                   label={promptText || LINKS['images-en'].label}
                   url={buildLinkUrl(LINKS['images-en'], promptText)}
                   blankInput="prompt"

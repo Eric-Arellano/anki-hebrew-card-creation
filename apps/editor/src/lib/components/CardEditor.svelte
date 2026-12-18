@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount, untrack } from 'svelte';
+import { onMount, tick, untrack } from 'svelte';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import {
@@ -57,7 +57,7 @@ import MediaSection from './media/MediaSection.svelte';
 import MeaningsSection from './meanings/MeaningsSection.svelte';
 import PartOfSpeechInput from './PartOfSpeechInput.svelte';
 import SaveBar from './save/SaveBar.svelte';
-import LinkChip from './ui/LinkChip.svelte';
+import ExternalLink from './ui/ExternalLink.svelte';
 import Section from './ui/Section.svelte';
 import TextInput from './ui/TextInput.svelte';
 import DeckCheck from './word/DeckCheck.svelte';
@@ -204,8 +204,24 @@ function retype() {
   picked = undefined;
 }
 
+// Most words use neither variant, so the second waits behind a button. Whatever writes into it
+// shows it for good: typing or the plural hint, both through `setEdit`. Emptying it again never
+// pulls a field out from under the cursor.
+const SECOND_VARIANT: readonly FieldKey[] = ['variant2Prompt', 'variant2Answer'];
+let secondVariantShown = $state(
+  SECOND_VARIANT.some((field) => (start.edits[field] ?? '').trim() !== '') ||
+    start.media.promptImages.variant2Prompt.length > 0,
+);
+
+async function showSecondVariant() {
+  secondVariantShown = true;
+  await tick();
+  document.getElementById('field-variant2Prompt')?.focus();
+}
+
 function setEdit(field: FieldKey, value: string) {
   draft.edits[field] = value;
+  if (SECOND_VARIANT.includes(field) && value.trim() !== '') secondVariantShown = true;
 }
 
 function ankiFields(storedAs: ReadonlyMap<string, string>) {
@@ -252,7 +268,16 @@ onMount(checkAnki);
 
 <!-- No bottom padding, so the sticky save bar comes to rest on the window's edge. -->
 <main class="mx-auto max-w-240 space-y-6 px-4 pt-4">
-  <Header {editedWord} {claude} {ankiStatus} {ankiProblem} onrecheck={checkAnki} {onnextcard} />
+  <Header
+    word={draft.inputs.wordPointed.trim() === '' ? draft.inputs.word : draft.inputs.wordPointed}
+    {meanings}
+    editing={editedWord !== undefined}
+    {claude}
+    {ankiStatus}
+    {ankiProblem}
+    onrecheck={checkAnki}
+    {onnextcard}
+  />
 
   <!-- The word comes first, because it is all the lookups need, and picking a dictionary entry
        chooses the part of speech, which decides what the meanings and grammar below ask for. -->
@@ -315,7 +340,7 @@ onMount(checkAnki);
 
   <Section title="Grammar">
     {#snippet actions()}
-      <LinkChip
+      <ExternalLink
         label={LINKS.pealim.label}
         url={buildLinkUrl(LINKS.pealim, draft.inputs.word)}
         blankInput={INPUT_NAMES.word}
@@ -381,12 +406,20 @@ onMount(checkAnki);
       />
     {/snippet}
     {#each sectionGroups as { group, fields } (group)}
+      {@const shown = secondVariantShown
+        ? fields
+        : fields.filter((field) => !SECOND_VARIANT.includes(field))}
       <Section
         title={group}
         description={GROUP_HELP[group]}
         actions={group === 'Hints and examples' && claudeReady ? suggest : undefined}
       >
-        {@render fieldGroup(fields, partOfSpeech)}
+        {@render fieldGroup(shown, partOfSpeech)}
+        {#if shown.length < fields.length}
+          <button type="button" class="text-sm" onclick={showSecondVariant}>
+            + Another variant
+          </button>
+        {/if}
       </Section>
     {/each}
   {/if}

@@ -13,6 +13,7 @@ import {
   fillInputs,
   fillVerb,
   input,
+  kelevNote,
   noteField,
   renderConnectedEditor,
   skipImage,
@@ -426,6 +427,47 @@ describe('CardEditor', () => {
         await skipImage();
         expect(await addToDeck(requests)).toMatchObject({ fields: { Forms: '' } });
       });
+    });
+  });
+
+  describe('the second variant', () => {
+    function secondPrompt() {
+      return screen.queryByLabelText('Variant 2: English prompt', {
+        selector: 'textarea',
+      }) as HTMLTextAreaElement | null;
+    }
+
+    test('waits behind a button, which shows it and moves to it', async () => {
+      await renderConnectedEditor();
+      await fillDag();
+      expect(secondPrompt()).toBeNull();
+
+      await fireEvent.click(screen.getByRole('button', { name: '+ Another variant' }));
+      expect(document.activeElement).toBe(secondPrompt());
+      expect(screen.queryByRole('button', { name: '+ Another variant' })).toBeNull();
+    });
+
+    test('shows for a note that has one', async () => {
+      await renderConnectedEditor(
+        {},
+        kelevNote({ 'Variant 2 prompt': 'dogs', 'Variant 2 answer': 'כְּלָבִים' }),
+      );
+      expect(secondPrompt()?.value).toBe('dogs');
+      expect(screen.queryByRole('button', { name: '+ Another variant' })).toBeNull();
+    });
+
+    test('stays once the plural hint fills it and it is emptied again', async () => {
+      await renderConnectedEditor();
+      await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
+      await chooseNoun('Masculine');
+      await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
+      await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'שֻׁלְחָן');
+      const hint = screen.getByRole('region', { name: 'Irregular plural' });
+      await fireEvent.click(within(hint).getByRole('button', { name: /as Variant 2/ }));
+
+      await typeInto(noteField('Variant 2: Hebrew answer, with niqqud'), '');
+      await typeInto(noteField('Variant 2: English prompt'), '');
+      expect(secondPrompt()).not.toBeNull();
     });
   });
 

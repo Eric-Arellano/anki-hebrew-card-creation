@@ -18,7 +18,7 @@ let {
   <span class="relative grid shrink-0 place-items-center">
     <input
       type="checkbox"
-      class="peer size-5 cursor-pointer appearance-none rounded border-2 border-neutral-500 bg-neutral-900 p-0 hover:border-neutral-400 checked:border-blue-600 checked:bg-blue-600 checked:hover:border-blue-500 checked:hover:bg-blue-500"
+      class="peer size-5 cursor-pointer appearance-none rounded border-2 border-taupe-500 bg-taupe-950 p-0 hover:border-taupe-400 checked:border-sky-700 checked:bg-sky-700 checked:hover:border-sky-600 checked:hover:bg-sky-600"
       bind:checked
     >
     <svg

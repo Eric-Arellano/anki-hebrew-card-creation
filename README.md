@@ -4,8 +4,8 @@ A Hebrew Anki deck, and a local editor that fills in its cards: type a word, and
 offline, checks your deck for it, and adds the note to Anki when you click.
 **[What it does, with pictures](ABOUT.md).**
 
-![The editor with the noun חתול typed in and filled in from Wiktionary: its pointed spelling, root,
-meaning and gender.](.github/about/hero.png)
+![The editor with the noun חתול typed in and filled in from Wiktionary: its pointed spelling, root
+and meaning.](.github/about/hero.png)
 
 ## Try it
 
@@ -230,4 +230,5 @@ A few things to know:
 The code is [MIT](LICENSE). Wiktionary's content, including the dictionary extract, any test
 fixtures taken from it and the forms in the starter deck's sample notes, is
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) and keeps that license. The editor
-ships the Noto Sans Hebrew font, under the [SIL Open Font License](apps/editor/static/fonts/OFL.txt).
+ships the Noto Sans and Noto Sans Hebrew fonts, under the
+[SIL Open Font License](apps/editor/static/fonts/OFL.txt).

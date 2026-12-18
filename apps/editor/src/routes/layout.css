@@ -1,9 +1,21 @@
 @import "tailwindcss";
 
-/* Shipped rather than left to the system, so macOS, Windows, Anki's webview and the screenshots'
-   Linux browser all render the same Hebrew. The variable font from google/fonts'
-   ofl/notosanshebrew, made WOFF2 by fonttools, under the license beside it. Hebrew only, so Latin
-   text keeps the system face. */
+/* Both fonts are shipped rather than left to the system, so macOS, Windows, Anki's webview and the
+   screenshots' Linux browser all render the same text. Each is a variable font from google/fonts,
+   made WOFF2 by fonttools, under the license beside it. */
+
+/* ofl/notosans, pinned to normal width and cut to Latin. It is the Latin half of the family the
+   Hebrew comes from, so a line that mixes the two reads as one typeface. */
+@font-face {
+  font-family: "Noto Sans";
+  src: url("/fonts/NotoSans.woff2") format("woff2");
+  font-weight: 100 900;
+  unicode-range:
+    U+0000-024F, U+0259, U+02B0-02FF, U+1E00-1EFF, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+/* ofl/notosanshebrew. */
 @font-face {
   font-family: "Noto Sans Hebrew";
   src: url("/fonts/NotoSansHebrew.woff2") format("woff2");
@@ -13,8 +25,10 @@
 }
 
 @theme {
+  /* Each names the other, so English quoted in Hebrew, or Hebrew in English, keeps the family. */
+  --font-sans: "Noto Sans", "Noto Sans Hebrew", ui-sans-serif, system-ui, sans-serif;
   /* Fonts whose niqqud stays legible, before the system fallback. */
-  --font-hebrew: "Noto Sans Hebrew", "Arial Hebrew", Arial, sans-serif;
+  --font-hebrew: "Noto Sans Hebrew", "Noto Sans", "Arial Hebrew", Arial, sans-serif;
 }
 
 @layer base {
@@ -23,7 +37,7 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-neutral-900 text-neutral-100;
+    @apply bg-taupe-950 text-taupe-100;
   }
   h1 {
     @apply text-2xl font-semibold;
@@ -42,29 +56,33 @@
   input,
   select,
   textarea {
-    @apply min-w-0 rounded-md border border-neutral-600 bg-neutral-900 px-2 py-1 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-400/40;
+    @apply min-w-0 rounded-md border border-taupe-700 bg-taupe-950 px-2 py-1 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/40;
   }
-  button {
-    @apply cursor-pointer rounded-md border border-neutral-600 bg-neutral-700 px-3 py-1 hover:bg-neutral-600 disabled:cursor-not-allowed disabled:opacity-50;
+  /* A file picker is a button too: its label stands in for the input it hides. */
+  button,
+  label:has(> input[type="file"]) {
+    @apply cursor-pointer rounded-md border border-taupe-700 bg-taupe-800 px-3 py-1 hover:bg-taupe-700 disabled:cursor-not-allowed disabled:opacity-50;
   }
   kbd {
-    @apply rounded border border-neutral-600 bg-neutral-900 px-1.5 text-sm text-neutral-300;
+    @apply rounded border border-taupe-600 bg-taupe-900 px-1.5 text-sm text-taupe-300;
   }
 }
 
 /* An anchor inside running text. */
 @utility link {
-  @apply text-blue-400 underline underline-offset-2 hover:no-underline;
+  @apply text-sky-400 underline underline-offset-2 hover:no-underline;
 }
 
 /* The one button that moves the work forward. */
 @utility button-primary {
-  @apply border-blue-600 bg-blue-600 text-white hover:bg-blue-500;
+  @apply border-sky-700 bg-sky-700 text-white hover:border-sky-600 hover:bg-sky-600;
 }
 
-/* A small pill: a lookup link, or a choice among a few options. */
+/* A small pill: a choice among a few options, or a tag on one. Each kind of control keeps one
+   shape, so a learner tells them apart at a glance: a pill chooses, a box is a button, and a link
+   is underlined sky-blue text. */
 @utility chip {
-  @apply inline-flex items-center rounded-full border border-neutral-600 px-3 py-0.5;
+  @apply inline-flex items-center rounded-full border border-taupe-600 px-3 py-0.5;
 }
 
 /* Marks the label of an input the human must fill. The input carries `required` too. */
@@ -77,11 +95,16 @@
 
 /* A muted line saying what something is for, or what it will write. */
 @utility hint {
-  @apply text-sm text-neutral-400;
+  @apply text-sm text-taupe-400;
 }
 
 /* The pointed word and its forms. Four columns hold a masculine noun's, and keep a lone input
    from stretching across the page. */
 @utility forms-row {
   @apply grid items-start gap-4 sm:grid-cols-2 md:grid-cols-4;
+}
+
+/* A field's label, quieter than what the learner typed into the field. */
+@utility field-label {
+  @apply text-sm font-medium text-taupe-300;
 }

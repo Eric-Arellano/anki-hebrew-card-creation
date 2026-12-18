@@ -237,7 +237,7 @@ describe('CardEditor', () => {
       await fillDagReady();
       await pressCmdEnter();
       await within(checkSection()).findByText(/should be גדול/);
-      expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+      expect(buttonNames()).toEqual(['Add to deck ⌘↵', 'Cancel']);
       expect(screen.queryByText(OUTDATED)).toBeNull();
     });
 
@@ -246,7 +246,7 @@ describe('CardEditor', () => {
       expect(within(checkSection()).getByText(OUTDATED)).toBeTruthy();
       expect(within(checkSection()).getByText(/should be גדול/)).toBeTruthy();
       expect(buttonNames()).toEqual([
-        `Check and add ${CLAUDE_CALL_COST}`,
+        `Check and add ${CLAUDE_CALL_COST} ⌘↵`,
         'Add without check',
         `Check only ${CLAUDE_CALL_COST}`,
         'Cancel',
@@ -269,7 +269,7 @@ describe('CardEditor', () => {
         await claudeAnswered();
         expect(checkRequests(requests)).toHaveLength(2);
         expect(addRequests(requests)).toEqual([]);
-        expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+        expect(buttonNames()).toEqual(['Add to deck ⌘↵', 'Cancel']);
         expect(screen.queryByText(OUTDATED)).toBeNull();
 
         await pressCmdEnter();
@@ -284,7 +284,7 @@ describe('CardEditor', () => {
         await pressCmdEnter();
         await screen.findByText("Claude couldn't check this word. Claude declined to answer.");
         expect(addRequests(requests)).toEqual([]);
-        expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+        expect(buttonNames()).toEqual(['Add to deck ⌘↵', 'Cancel']);
       });
 
       test('waits when the note changes while Claude checks', async () => {
@@ -305,7 +305,7 @@ describe('CardEditor', () => {
       await within(checkSection()).findByText('Claude found no problems.');
       expect(checkRequests(requests)).toHaveLength(2);
       expect(addRequests(requests)).toEqual([]);
-      expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+      expect(buttonNames()).toEqual(['Add to deck ⌘↵', 'Cancel']);
     });
 
     describe('adding without a check', () => {
@@ -334,7 +334,7 @@ describe('CardEditor', () => {
       await fillDagReady();
       await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
       await typeExample(1, { hebrew: 'הדג גדול.', english: 'The fish is big.' });
-      expect(buttonNames()).toEqual(['Add to deck', 'Cancel']);
+      expect(buttonNames()).toEqual(['Add to deck ⌘↵', 'Cancel']);
     });
   });
 

@@ -110,9 +110,9 @@ function focus(element: HTMLElement) {
             <span class="flex flex-wrap items-baseline gap-x-3">
               <span class="text-2xl" lang="he" dir="rtl">{displayed(note)}</span>
               {#if note.partOfSpeech !== ''}
-                <span class="text-sm text-neutral-400">{note.partOfSpeech}</span>
+                <span class="text-sm text-taupe-400">{note.partOfSpeech}</span>
               {/if}
-              <span class="ms-auto text-sm font-medium text-blue-400">Edit</span>
+              <span class="ms-auto text-sm font-medium text-sky-400">Edit</span>
             </span>
             {#if note.meanings.length > 0}
               <span class="line-clamp-2 text-sm">
@@ -136,7 +136,7 @@ function focus(element: HTMLElement) {
       {#if notes !== undefined && foundNone(notes)}
         <!-- While editing, the note itself was found, so the word is in the deck after all. -->
         {#if editingNoteId === undefined}
-          <p class="text-sm text-neutral-400">Not in the deck yet.</p>
+          <p class="text-sm text-taupe-400">Not in the deck yet.</p>
         {/if}
       {:else if notes !== undefined}
         {@const found = notes.exactMatches.length > 0}

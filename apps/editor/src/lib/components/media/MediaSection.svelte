@@ -6,7 +6,7 @@ import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import Checkbox from '../ui/Checkbox.svelte';
-import LinkChip from '../ui/LinkChip.svelte';
+import ExternalLink from '../ui/ExternalLink.svelte';
 import Section from '../ui/Section.svelte';
 import AudioInputs from './AudioInputs.svelte';
 import ImagesInput from './ImagesInput.svelte';
@@ -49,13 +49,13 @@ let {
         <!-- A card usually has one image per meaning, so each meaning gets its own search. -->
         {#snippet links()}
           {#each meanings.length === 0 ? [''] : meanings as meaning, index (index)}
-            <LinkChip
+            <ExternalLink
               label={meaning || LINKS['images-en'].label}
               url={buildLinkUrl(LINKS['images-en'], meaning)}
               blankInput="meaning"
             />
           {/each}
-          <LinkChip
+          <ExternalLink
             label={word.unpointed.trim() || LINKS['images-he'].label}
             url={buildLinkUrl(LINKS['images-he'], word.unpointed)}
             blankInput={INPUT_NAMES.word}
@@ -64,7 +64,7 @@ let {
         {/snippet}
         <!-- The human's say that this word has no image worth finding. -->
         {#if media.images.length === 0}
-          <span class="ml-auto text-sm text-neutral-400">
+          <span class="ml-auto text-sm text-taupe-400">
             <Checkbox label="No image for this word" bind:checked={media.noImage} />
           </span>
         {/if}

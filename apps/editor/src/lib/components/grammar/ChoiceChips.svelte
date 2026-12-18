@@ -50,10 +50,10 @@ function labelOf(option: T | ''): string {
       class="flex flex-wrap items-center gap-2"
       aria-describedby={shownUnoffered === undefined ? undefined : errorId}
     >
-      <legend class={legendHidden ? 'sr-only' : 'required-mark mb-1'}>{legend}</legend>
+      <legend class={legendHidden ? 'sr-only' : 'field-label required-mark mb-1'}>{legend}</legend>
       {#each options as option (option.value)}
         <label
-          class="chip cursor-pointer has-checked:border-blue-600 has-checked:bg-blue-600 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-blue-400/40"
+          class="chip cursor-pointer has-checked:border-sky-700 has-checked:bg-sky-700 has-checked:text-white has-focus-visible:ring-2 has-focus-visible:ring-sky-400/40"
         >
           <input
             type="radio"
