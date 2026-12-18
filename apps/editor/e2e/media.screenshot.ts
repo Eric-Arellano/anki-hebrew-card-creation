@@ -10,7 +10,7 @@ import {
   typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
-import { test } from './lib/test.ts';
+import { test, USER_AGENTS } from './lib/test.ts';
 
 test('images', async ({ page }) => {
   await startSefer(page);
@@ -56,6 +56,18 @@ test('recording-refused', async ({ page }) => {
     .setInputFiles({ name: 'sefer.wav', mimeType: 'audio/wav', buffer: Buffer.from('') });
   await expect(media(page).getByText('only MP3 audio is stored')).toBeVisible();
   await expectScreenshots(media(page), 'recording-refused');
+});
+
+test.describe('on Windows', () => {
+  test.use({ userAgent: USER_AGENTS.windows });
+
+  // Focus in the Images widget is where a paste lands.
+  test('paste-here-on-windows', async ({ page }) => {
+    await startSefer(page);
+    await media(page).getByRole('group', { name: 'Images' }).locator('input[type=file]').focus();
+    await expect(media(page).getByText('pastes here')).toBeVisible();
+    await expectScreenshots(media(page), 'paste-here-on-windows');
+  });
 });
 
 test.describe('with a אמא note holding a picture and a recording', () => {

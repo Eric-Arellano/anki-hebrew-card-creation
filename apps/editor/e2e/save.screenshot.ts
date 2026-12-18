@@ -99,6 +99,24 @@ test.describe('with Claude off', () => {
     await finishSefer(page);
     await expectScreenshots(saveBar(page), 'ready-without-claude');
   });
+
+  // The starter deck's גדול has a hint for remembering, and no notes, variant or image.
+  test('review-changes-each-kind', async ({ page }) => {
+    await openNoteFromDeck(page, 'גדול');
+    await typeEnglishMeaning(page, 'big');
+    await page.getByLabel('Hint for remembering the Hebrew').fill('');
+    await page
+      .getByRole('textbox', { name: 'Notes', exact: true })
+      .fill('Comes after the noun it describes.');
+    await page.getByRole('textbox', { name: 'Variant 1: English prompt' }).fill('big (feminine)');
+    await page
+      .getByRole('textbox', { name: 'Variant 1: Hebrew answer, with niqqud' })
+      .fill('גְּדוֹלָה');
+    await page.getByText('No image for this word').click();
+    await saveBar(page).getByRole('button', { name: 'Save' }).click();
+    await expect(saveBar(page).getByText('Saving also makes one card: Variant 1.')).toBeVisible();
+    await expectScreenshots(saveBar(page), 'review-changes-each-kind');
+  });
 });
 
 test.describe('on Windows', () => {
