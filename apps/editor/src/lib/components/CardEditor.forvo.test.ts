@@ -36,12 +36,12 @@ function downloadsOfDag(downloads: () => ForvoDownload[]) {
   });
 }
 
-function audioWidget() {
-  return within(screen.getByRole('group', { name: 'Audio' }));
+function audioWidget(name: 'Audio' | 'Infinitive audio' = 'Audio') {
+  return within(screen.getByRole('group', { name }));
 }
 
-async function attachedName() {
-  return (await audioWidget().findByLabelText('Recording')).nextElementSibling?.textContent;
+async function attachedName(name?: 'Infinitive audio') {
+  return (await audioWidget(name).findByLabelText('Recording')).nextElementSibling?.textContent;
 }
 
 describe('CardEditor', () => {
@@ -153,7 +153,7 @@ describe('CardEditor', () => {
         await fillVerb("pa'al", '', 'הלך');
         await choosePreposition('to go', 'None');
         await skipImage();
-        expect(await attachedName()).toBe(lalechet);
+        expect(await attachedName('Infinitive audio')).toBe(lalechet);
         const pastBox = within(screen.getByRole('group', { name: 'Past audio' }));
         expect((await pastBox.findByLabelText('Recording')).nextElementSibling?.textContent).toBe(
           halach,
