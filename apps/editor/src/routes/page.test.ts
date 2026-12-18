@@ -231,7 +231,7 @@ describe('the page', () => {
 
       expect(screen.getByText(/Claude is off/)).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
-      expect(screen.getByRole('button', { name: 'Add without check' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
     });
   });
 

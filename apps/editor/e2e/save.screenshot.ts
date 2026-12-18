@@ -9,7 +9,7 @@ import {
   typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
-import { test } from './lib/test.ts';
+import { test, USER_AGENTS } from './lib/test.ts';
 
 test('still-needed', async ({ page }) => {
   await typeWordIntoNewCard(page, 'ספר');
@@ -27,7 +27,7 @@ test('ready', async ({ page }) => {
 test('review', async ({ page }) => {
   await finishSefer(page);
   await saveBar(page).getByRole('button', { name: 'Add without check' }).click();
-  await expect(saveBar(page).getByText('Ready to add.')).toBeVisible();
+  await expect(saveBar(page).getByText(/^Adding ספר makes three cards/)).toBeVisible();
   await expectScreenshots(saveBar(page), 'review');
 });
 
@@ -98,6 +98,16 @@ test.describe('with Claude off', () => {
   test('ready-without-claude', async ({ page }) => {
     await finishSefer(page);
     await expectScreenshots(saveBar(page), 'ready-without-claude');
+  });
+});
+
+test.describe('on Windows', () => {
+  test.use({ userAgent: USER_AGENTS.windows });
+
+  test('ready-on-windows', async ({ page }) => {
+    await finishSefer(page);
+    await expect(saveBar(page).getByText('Ctrl+Enter')).toBeVisible();
+    await expectScreenshots(saveBar(page), 'ready-on-windows');
   });
 });
 
