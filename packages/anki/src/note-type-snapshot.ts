@@ -64,6 +64,23 @@ export function recordVersions(
   return Object.fromEntries(Object.entries(merged).sort(([a], [b]) => a.localeCompare(b, 'en')));
 }
 
+// Against the file here, not just the history: Anki still holds an earlier version until its
+// card-type window is saved, and copying that back is a change the history alone can't see.
+export type PartChange = 'unchanged' | 'new' | 'earlier';
+
+export function compareParts(
+  previous: PartVersions,
+  ankiHashes: Readonly<Record<string, string>>,
+  fileHashes: Readonly<Record<string, string>>,
+): Record<string, PartChange> {
+  return Object.fromEntries(
+    Object.entries(ankiHashes).map(([file, hash]) => {
+      if (fileHashes[file] === hash) return [file, 'unchanged'];
+      return [file, previous[file]?.includes(hash) ? 'earlier' : 'new'];
+    }),
+  );
+}
+
 /** The template files in the folder that belong to a card type Anki no longer has. */
 export function staleTemplateFiles(
   existingFiles: readonly string[],

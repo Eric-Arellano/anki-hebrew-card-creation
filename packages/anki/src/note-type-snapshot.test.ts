@@ -6,6 +6,7 @@ import templates from '@anki-hebrew/tests/fixtures/anki/model-templates-hebrew.j
 };
 import { describe, expect, test } from 'vitest';
 import {
+  compareParts,
   hashPart,
   parseVersions,
   recordVersions,
@@ -102,6 +103,34 @@ describe('recordVersions', () => {
   test('sorts the parts by file name', () => {
     const versions = recordVersions({ 'styling.css': ['a1'] }, { 'Listening.back.html': 'b2' });
     expect(Object.keys(versions)).toEqual(['Listening.back.html', 'styling.css']);
+  });
+});
+
+describe('compareParts', () => {
+  const previous = { 'styling.css': ['a1', 'b2'] };
+
+  test('calls a part unchanged when Anki has what its file holds', () => {
+    expect(compareParts(previous, { 'styling.css': 'b2' }, { 'styling.css': 'b2' })).toEqual({
+      'styling.css': 'unchanged',
+    });
+  });
+
+  test('calls a part new when no snapshot has recorded its version', () => {
+    expect(compareParts(previous, { 'styling.css': 'c3' }, { 'styling.css': 'b2' })).toEqual({
+      'styling.css': 'new',
+    });
+  });
+
+  test('calls a part earlier when Anki has a version an older snapshot recorded', () => {
+    expect(compareParts(previous, { 'styling.css': 'a1' }, { 'styling.css': 'b2' })).toEqual({
+      'styling.css': 'earlier',
+    });
+  });
+
+  test('calls a card type with no file yet new', () => {
+    expect(compareParts({}, { 'Variant 3.front.html': 'a1' }, {})).toEqual({
+      'Variant 3.front.html': 'new',
+    });
   });
 });
 
