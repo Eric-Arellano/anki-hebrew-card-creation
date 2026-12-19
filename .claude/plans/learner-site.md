@@ -54,7 +54,8 @@ new pages.
   covers the listening pages too.*
 - **Links to other sites are checked by hand**, with `pnpm site:check-external-links`, never in a
   test or a deploy: tests stay off the network, and a site that's down for a minute shouldn't stop
-  a deploy. Only a 404 or 410 fails it, since many sites refuse a script (Forvo answers 403 to any client).
+  a deploy. Only a 404 or 410 fails it, since many sites refuse a script (Forvo answers 403 to any
+  client).
 - **Code links to the site from one module per app**, such as `apps/editor/src/lib/site.ts`, so
   a URL change is one file. `learner-onboarding.md`'s first link from the editor creates it.
 - **A move is only a move.** `git mv` carries each file, and only its paths, links and title
