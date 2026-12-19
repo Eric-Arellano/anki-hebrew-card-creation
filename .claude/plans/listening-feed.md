@@ -44,7 +44,8 @@ reason is under Decisions.
   download.
 - **`main` is protected by a ruleset**: every change needs a squash-merged PR with CI passing, and
   nothing bypasses it. Other branches are unprotected.
-- **This repo has no Pages site or release yet.**
+- **This repo has no release yet.** Its Pages site is the learner site, which
+  `.github/workflows/pages.yml` builds from `apps/docs/` into the root's `_site/`.
 - **macOS ships `afconvert`**, which encodes WAV to AAC, so making an `.m4a` needs nothing
   installed.
 
@@ -92,14 +93,13 @@ reason is under Decisions.
   - *Rejected: Cloudflare R2 to start, because it needs an account, keys and request signing,
     and gains only getting an episode onto the phone before its PR merges.* It is the fallback if
     podcast apps won't play a release asset.
-- **Pages serves the feed at `/listening/`, built in CI from `episodes/`.** A Pages workflow on
-  push to main runs `apps/listening/src/build-site.ts`. That script is pure and needs no keys. It
+- **Pages serves the feed at `/listening/`, built in CI from `episodes/`.** The Pages workflow
+  on push to main runs `apps/listening/src/build-site.ts`. That script is pure and needs no keys. It
   writes:
   - `feed.xml`, whose enclosures point at the release assets;
   - one transcript page per episode.
 
-  The feed keeps to `/listening/`, so the site's root stays free for the docs, which the same
-  workflow would build (`learner-onboarding.md`).
+  The feed keeps to `/listening/`, so the site's root stays the learner site's.
 - **Google Chirp 3 HD reads the dialogues.** It is called by plain `fetch` to its REST API with
   `GOOGLE_TTS_API_KEY`, so there is no SDK.
   - Each line is synthesized alone, as LINEAR16, with its speaker's voice.
@@ -235,9 +235,8 @@ reason is under Decisions.
   - a transcript page per episode, linked from its show notes.
 
   Pure, with tests on committed episodes.
-- `.github/workflows/pages.yml`: on push to main, `pnpm install --frozen-lockfile`, build into
-  `_site/listening/`, then `upload-pages-artifact` and `deploy-pages`, pinned by SHA like
-  `ci.yml`.
+- `.github/workflows/pages.yml` gains a step that builds into `_site/listening/`, after the docs
+  build and before the upload.
 
 ## PR 7: An eval for the review
 
@@ -275,8 +274,7 @@ If Chirp fails at Hebrew, try Azure, though it has only one voice per gender.
 - In Google Cloud: create a project, enable the Text-to-Speech API and billing, and create an API
   key restricted to that API. Then add `GOOGLE_TTS_API_KEY` to `.env`.
 - Download the Dicta model into `data/`, as `apps/listening/README.md` will say.
-- In Settings › Pages, set the source to GitHub Actions. Create the `episodes` release once,
-  not-latest.
+- Create the `episodes` release once, not-latest.
 - Every few weeks, send my tutor a batch of transcripts, and add their corrections to
   `episodes/tutor-corrections.md`.
 
@@ -297,6 +295,8 @@ If Chirp fails at Hebrew, try Azure, though it has only one voice per gender.
   asset host. If not, audio moves to R2 and the feed stays on Pages.
 - **Open:** whether Pocket Casts keeps right-to-left markup in show notes. If not, the transcript
   page carries the Hebrew.
+- **Open:** whether the learner site renders the transcript pages, for its look and its handling
+  of right-to-left text, rather than `build-site.ts` writing plain HTML.
 - **Open:** whether "known" should mean any card past new, or only the Listening card. I reset
   the deck to new on 2026-12-06, so for a while `-is:new` counts far fewer words than I know.
 - **Open:** whether Nakdan points a line better with the line before it as context.

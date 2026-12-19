@@ -64,7 +64,8 @@ errors and status are left, below.
     Console, and they come back to the steps later. Each gets its own page of the site:
     `/studying/` and `/claude/`.
   - The site is `apps/docs/`, and its pages are Markdown in `apps/docs/src/content/docs/`.
-    `learner-site.md` says how it is built, laid out and navigated.
+    `apps/docs/astro.config.ts` lists the sidebar in the order of the chain below. A page's URL
+    is flat and named for the learner's task, so it pastes well into a class chat.
 - **Each step is written once**, and other pages link to it rather than restating it. That is what
   stops pages from drifting, so several files are fine.
 - **Released code links to a page, never to an anchor inside one**, and those pages don't move
