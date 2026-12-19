@@ -7,8 +7,9 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { vi } from 'vitest';
+import type { AnkiStatus } from '#lib/anki/status.ts';
 import type { CheckRequest } from '#lib/api/ai.ts';
-import type { AnkiStatus, ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
+import type { ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import CardEditor from './CardEditor.svelte';

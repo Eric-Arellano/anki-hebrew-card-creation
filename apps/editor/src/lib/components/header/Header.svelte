@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import type { AnkiProblem, AnkiStatus } from '#lib/api/anki.ts';
+import type { AnkiProblem, AnkiStatus } from '#lib/anki/status.ts';
 import ClaudeStatus from './ClaudeStatus.svelte';
 import ConnectionStatus from './ConnectionStatus.svelte';
 
