@@ -1,0 +1,36 @@
+---
+title: Your privacy
+description: What the card helper reads on your computer, and what it sends elsewhere.
+---
+
+The card helper runs on your own computer. It changes your deck only when you click “Add to deck”
+or “Save changes”, and it never deletes anything.
+
+## What the card helper reads
+
+- **Your Hebrew words in Anki**, with their pictures and recordings. That's how the card helper
+  knows when a word is already in your deck.
+- **Wiktionary**, from a copy saved on your computer. Looking up a word never goes online.
+- **Your Downloads folder**, for recordings from [Forvo](https://forvo.com/). Download a word's
+  recording from Forvo, come back to the card helper, and it attaches the recording for you. The
+  card helper sees the names of the files in Downloads, but it opens only the ones Forvo named. It
+  never changes anything there.
+
+The first time the card helper looks in Downloads, your Mac asks whether to allow it. If you'd
+rather not, click “Don't Allow”. You can still add a recording with the “Choose file” button.
+
+## What the card helper sends
+
+**Without Claude, the card helper sends nothing.** It talks only to Anki, on your own computer.
+Links to Wiktionary, Pealim, Forvo and image search open in your browser, and only when you click
+them.
+
+**With Claude, the card helper sends the text of the word you're working on** to Anthropic, the
+company that makes Claude. It sends it only when you click one of Claude's buttons, “Add to deck”
+or “Save changes”. Claude gets:
+
+- the word, its part of speech and the text of its fields;
+- what Wiktionary says about other words spelled the same way;
+- for a verb's meanings, what Wiktionary says about the verb itself.
+
+Your pictures, your recordings and the rest of your deck stay on your computer.

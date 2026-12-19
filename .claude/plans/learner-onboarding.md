@@ -65,7 +65,8 @@ errors and status are left, below.
     own page of the site: `/studying/`, `/keyboard/`, `/voice/` and `/claude/`.
   - The site is `apps/docs/`, and its pages are Markdown in `apps/docs/src/content/docs/`.
     `apps/docs/astro.config.ts` lists the sidebar in the order a learner meets each page.
-    `learner-site.md` holds the rest of the site's own work.
+  - A page's URL is flat and named for the learner's task, since a short link pastes well into a
+    class chat and the sidebar's groups give structure without nested paths.
 - **Each step is written once**, and other pages link to it rather than restating it. That is what
   stops pages from drifting, so several files are fine.
 - **Released code links to a page, never to an anchor inside one**, and those pages don't move
@@ -201,7 +202,7 @@ errors and status are left, below.
   editor on the learner's computer adds the key there. That PR replaces it with Tools › Claude
   key….
 - The no-key Claude status links to it, through `apps/editor/src/lib/site.ts`, which this PR
-  creates as `learner-site.md` describes. The home page's Claude section links to it too.
+  creates. Code links to the site from one such module per app, so a URL change is one file. The home page's Claude section links to it too.
 - **Open:** whether to screenshot the Console. Its pages change without notice, so words and links
   may age better.
 - A learner who wants Claude but stops at the Console is what `claude-by-copy-paste.md` waits for.
@@ -228,7 +229,11 @@ errors and status are left, below.
   release" is the latest it can land.
 - Settle together the repo's name, whether the site moves to a custom domain, and whether the
   Hebrew pages move under `/he/`. GitHub doesn't redirect a project site's URL when its repo is
-  renamed.
+  renamed, and its advice is a custom domain. Moving to `/he/` means moving
+  `apps/docs/src/content/docs/` into `he/`. If Spanish comes, whether it gets `/es/` here or a site
+  of its own is `spanish-addon.md`'s call. *Rejected: Starlight's i18n for the Spanish deck,
+  because it serves translations of one set of pages, and the Spanish deck would have pages of its
+  own.*
 - From then on, a published URL never goes away. The docs package's `test` checks the built site
   against a committed list of published paths, and a moved page leaves an Astro redirect. A later
   page, such as Get started, adds its path to the list.

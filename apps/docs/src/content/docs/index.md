@@ -108,7 +108,8 @@ also mean "car" and have no hint yet.](../../assets/showcase/editor-same-meaning
 ## The card helper
 
 The card helper runs on your computer. It changes your deck only when you click “Add to deck” or
-“Save changes”, and it never deletes anything.
+“Save changes”, and it never deletes anything. Nothing leaves your computer unless you set up
+Claude, as [Your privacy](privacy/) explains.
 
 - **It fills in what Wiktionary is sure of**: a word's forms, gender, binyan and root. It leaves a
   field blank when Wiktionary doesn't say.
@@ -127,7 +128,8 @@ The card helper runs on your computer. It changes your deck only when you click 
 ### Claude, if you want it
 
 Everything above works without Claude. If you set up Claude with Anthropic, the company that
-makes it, the card helper can also do these, each for about a cent when you click:
+makes it, the card helper can also do these, each for about a cent when you click. Claude sees
+only the text of the word you're working on.
 
 - **Suggest a verb's meanings**, each with its preposition and an example, for you to check.
 
