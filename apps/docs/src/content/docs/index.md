@@ -29,14 +29,14 @@ can read the word aloud in your computer's or phone's Hebrew voice.
 what it means.
 
 ![A Reading card. The front shows כלב alone. The back adds "dog", a photo of a dog, כֶּלֶב טוֹב
-with niqqud in blue for masculine, its other forms, and a play button that reads it aloud.](../../assets/showcase/card-reading.png)
+with niqqud in blue for masculine beside a play button that reads it aloud, and its other forms.](../../assets/showcase/card-reading.png)
 
 **Production** shows the English, and you type the Hebrew. Anki marks what you typed against the
 answer.
 
 ![A Production card for כלב. The front shows "dog", a photo and the prompt "type the noun + the
 form of טוב that agrees with it" over a text box. The back shows כלב טוב typed correctly, then
-כֶּלֶב טוֹב in blue, its other forms and a play button.](../../assets/showcase/card-production-noun.png)
+כֶּלֶב טוֹב in blue beside a play button, and its other forms.](../../assets/showcase/card-production-noun.png)
 
 **Listening** plays the word aloud and shows nothing else. You recall what it means.
 
@@ -47,7 +47,7 @@ the pointed גָּדוֹל, its forms, root and two example sentences.](../../as
 like כַּלְבָּה, a female dog.
 
 ![A variant card. The front says "female dog" over a photo of a puppy; the back answers
-כַּלְבָּה.](../../assets/showcase/card-variant.png)
+כַּלְבָּה, "a form of כֶּלֶב".](../../assets/showcase/card-variant.png)
 
 ## Made for Hebrew
 

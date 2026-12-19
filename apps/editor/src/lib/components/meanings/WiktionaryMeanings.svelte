@@ -5,6 +5,8 @@
 // *Rejected: filling a row for every definition, with or without a button, because לקחת gives eight
 // rows, each asking for a preposition, and a newcomer keeps them all. A card with eight meanings is
 // hard to recall, and it costs review time every day.*
+// *Rejected: a How many? fold under the list, advising one or two meanings, because it was noise
+// on every card, and checking a line shows at once what it does.*
 import { holdsMeaning, type Meaning, withMeaningToggled } from '@anki-hebrew/card/meanings.ts';
 import type { Snippet } from 'svelte';
 import Checkbox from '../ui/Checkbox.svelte';

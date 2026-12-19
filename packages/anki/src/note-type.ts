@@ -58,7 +58,7 @@ export type Field = { name: string; label: string } & (
 //   *Rejected: a `pos::` tag, because the app reads and drift-checks fields.*
 // - `Answer` is composed entirely, so the human can't drift from the form the
 //   Production card checks the typed answer against. That card's front says what to type, from
-//   the note type's Styling (`.answer-shape`) by part of speech and binyan, so changing what an
+//   the note type's Styling (`.what-to-type`) by part of speech and binyan, so changing what an
 //   answer holds means changing the Styling too. `Answer pointed` is it with niqqud, which the
 //   backs show, and is composed entirely too.
 // - A noun's `Gender`, a verb's `Binyan`, and the `Forms` and `Root` of nouns, verbs and adjectives

@@ -182,15 +182,11 @@ async function captureCard(page: Page, sandboxUrl: string, name: string, card: C
   for (const frame of await page.locator('iframe').all()) {
     const content = frame.contentFrame();
     await content.locator('#qa').waitFor();
-    // The reviewer caps a picture at 95vh, which in a frame grown to fit its card grows with it, so
-    // the cap here is fixed, and low enough that a picture doesn't dwarf the text around it.
-    await content.locator('body').evaluate(async (body) => {
-      const cap = document.createElement('style');
-      cap.textContent = 'img { max-height: 220px !important; }';
-      body.append(cap);
-      // Every picture drawn before the frame is measured.
-      await Promise.all(Array.from(document.images).map((image) => image.decode()));
-    });
+    // Every picture drawn before the frame is measured. The note type's Styling caps a picture at a
+    // fixed height, so a frame grown to fit its card doesn't grow the picture with it.
+    await content
+      .locator('body')
+      .evaluate(() => Promise.all(Array.from(document.images).map((image) => image.decode())));
     await frame.evaluate((element: HTMLIFrameElement) => {
       const root = element.contentDocument?.documentElement;
       if (root) element.style.height = `${root.scrollHeight}px`;

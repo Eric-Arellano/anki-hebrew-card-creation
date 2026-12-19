@@ -13,7 +13,7 @@ def test_card_page_styles_the_card_as_the_reviewer_does(collection: Collection) 
     page = card_page(collection, "כלב", "Reading", "front")
 
     assert '<body class="card card1">' in page
-    assert '<div class="he hw" dir="rtl" lang="he">כלב</div>' in page
+    assert '<div class="word-to-read" dir="rtl" lang="he">כלב</div>' in page
     note_type = collection.models.by_name("Hebrew")
     assert note_type is not None
     assert note_type["css"] in page

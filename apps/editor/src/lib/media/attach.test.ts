@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import { describe, expect, test, vi } from 'vitest';
 import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
@@ -97,12 +98,53 @@ describe('showingAttachment', () => {
   });
 
   describe('for a file Anki holds', () => {
-    test('shows it from the media route, by its encoded name', () => {
+    function ankiGiving(reply: unknown) {
+      const reads: unknown[] = [];
+      vi.stubGlobal('fetch', async (_: string, init: RequestInit) => {
+        reads.push(JSON.parse(String(init.body)));
+        return Response.json({ result: reply, error: null });
+      });
+      return reads;
+    }
+
+    test('shows the bytes Anki gives, as the type its name says, until the element stops', async () => {
+      const reads = ankiGiving(btoa('mp3'));
+      const createObjectURL = vi.fn((_: Blob) => 'blob:stored');
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = vi.fn();
       const player = document.createElement('audio');
-      showingAttachment({ kind: 'stored', filename: 'pronunciation_he_בית_ספר.mp3' })(player);
-      expect(player.getAttribute('src')).toBe(
-        `/api/anki/media/${encodeURIComponent('pronunciation_he_בית_ספר.mp3')}`,
+      const stopShowing = showingAttachment({
+        kind: 'stored',
+        filename: 'pronunciation_he_בית_ספר.mp3',
+      })(player);
+      await vi.waitFor(() => expect(player.getAttribute('src')).toBe('blob:stored'));
+      expect(reads).toEqual([
+        { action: 'retrieveMediaFile', params: { filename: 'pronunciation_he_בית_ספר.mp3' } },
+      ]);
+      const [blob] = createObjectURL.mock.calls[0] ?? [];
+      expect([await blob?.text(), blob?.type]).toEqual(['mp3', 'audio/mpeg']);
+      stopShowing?.();
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:stored');
+    });
+
+    test('shows nothing once the element stops before Anki answers', async () => {
+      ankiGiving(btoa('jpeg'));
+      URL.createObjectURL = vi.fn(() => 'blob:stored');
+      const image = document.createElement('img');
+      showingAttachment({ kind: 'stored', filename: 'a.jpg' })(image)?.();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      expect(image.hasAttribute('src')).toBe(false);
+    });
+
+    test('shows nothing when Anki is closed', async () => {
+      vi.stubGlobal('fetch', async () =>
+        Response.json({ message: closedAnkiMessage }, { status: 502 }),
       );
+      URL.createObjectURL = vi.fn(() => 'blob:stored');
+      showingAttachment({ kind: 'stored', filename: 'a.jpg' })(document.createElement('img'));
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
     });
   });
 });

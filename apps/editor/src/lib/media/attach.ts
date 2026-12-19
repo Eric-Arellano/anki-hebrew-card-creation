@@ -1,7 +1,10 @@
 // The one intake for media. Paste, drop and the file picker differ only in how the files arrive,
 // so a new source needs nothing here.
+
+import { AnkiError } from '@anki-hebrew/anki/client.ts';
 import type { Attachment, NewAttachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
-import { storedMediaUrl } from '#lib/api/anki.ts';
+import { readStoredMedia } from '#lib/anki/media.ts';
+import { readOnlyAnki } from '#lib/api/anki.ts';
 import { forvoDownloadOf } from '#lib/media/forvo-filename.ts';
 import { encodeImage } from '#lib/media/image.ts';
 
@@ -37,14 +40,33 @@ export function audioAttachment(file: File): NewAttachment | undefined {
 /** Points an `<img>` or `<audio>` at `attachment`, for as long as the element shows it. */
 export function showingAttachment(attachment: Attachment) {
   return (element: HTMLImageElement | HTMLAudioElement) => {
-    if (attachment.kind === 'stored') {
-      element.src = storedMediaUrl(attachment.filename);
-      return;
-    }
-    const url = URL.createObjectURL(attachment.blob);
-    element.src = url;
-    return () => URL.revokeObjectURL(url);
+    if (attachment.kind === 'new') return showBlob(element, attachment.blob);
+    let stopShowing: (() => void) | undefined;
+    let shown = true;
+    void readShowableMedia(attachment.filename).then((blob) => {
+      if (shown && blob !== undefined) stopShowing = showBlob(element, blob);
+    });
+    return () => {
+      shown = false;
+      stopShowing?.();
+    };
   };
+}
+
+// A file Anki can't give leaves the element empty. The header already says when Anki is closed.
+async function readShowableMedia(filename: string): Promise<Blob | undefined> {
+  try {
+    return await readStoredMedia(readOnlyAnki, filename);
+  } catch (error) {
+    if (error instanceof AnkiError) return undefined;
+    throw error;
+  }
+}
+
+function showBlob(element: HTMLImageElement | HTMLAudioElement, blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  element.src = url;
+  return () => URL.revokeObjectURL(url);
 }
 
 /**

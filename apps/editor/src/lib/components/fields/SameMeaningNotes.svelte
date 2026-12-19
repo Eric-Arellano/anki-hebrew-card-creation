@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { SameMeaningNote } from '#lib/api/anki.ts';
+import type { SameMeaningNote } from '#lib/anki/same-meaning-notes.ts';
 import { errorMessage } from '#lib/api/http.ts';
 
 let {

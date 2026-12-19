@@ -2,10 +2,10 @@
 import {
   type ExistingNote,
   type ExistingNotes,
-  fetchExistingNotes,
-  fetchNote,
-  type LoadedNote,
-} from '#lib/api/anki.ts';
+  findExistingNotes,
+} from '#lib/anki/existing-notes.ts';
+import { openNote } from '#lib/anki/notes.ts';
+import { type LoadedNote, readOnlyAnki } from '#lib/api/anki.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import FieldLine from '../ui/FieldLine.svelte';
@@ -30,7 +30,7 @@ let {
 } = $props();
 
 const searchedWords = $derived(words.map((word) => word.trim()).filter((word) => word !== ''));
-// A root alone searches nothing: the route needs a word.
+// A root alone searches nothing, since `findExistingNotes` needs a word.
 const query = $derived(searchedWords.length === 0 ? '' : [...searchedWords, root ?? ''].join('\n'));
 // `{#await}` shows only the latest promise, so an older search's reply never lands.
 const search = $derived(
@@ -39,7 +39,7 @@ const search = $derived(
     : afterTypingPauses(
         query,
         () => query,
-        async () => withoutEditedNote(await fetchExistingNotes(searchedWords, root)),
+        async () => withoutEditedNote(await findExistingNotes(readOnlyAnki, searchedWords, root)),
       ),
 );
 let confirming: ExistingNote | undefined = $state.raw();
@@ -75,7 +75,7 @@ async function open(note: ExistingNote) {
   confirming = undefined;
   opening = true;
   try {
-    onopen(await fetchNote(note.noteId));
+    onopen(await openNote(readOnlyAnki, note.noteId));
   } catch (error) {
     openFailure = errorMessage(error);
   } finally {

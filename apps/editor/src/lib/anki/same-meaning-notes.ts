@@ -1,4 +1,4 @@
-import type { AnkiClient } from '@anki-hebrew/anki/client.ts';
+import type { AnkiReadClient } from '@anki-hebrew/anki/client.ts';
 import { FIELDS, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import {
   searchByFieldHavingPhrase,
@@ -8,12 +8,21 @@ import {
 import { senseKeys, sharedSenses } from '@anki-hebrew/card/checks/meanings.ts';
 import { meaningsFromHtml } from '@anki-hebrew/card/meanings.ts';
 import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
-import type { SameMeaningNote } from '#lib/api/anki.ts';
-import { fieldHtml, fieldText } from '#lib/server/anki/notes.ts';
+import { fieldHtml, fieldText } from '#lib/anki/notes.ts';
+
+// Another word whose English is this one's, so the Production card needs a hint to say which word
+// it wants. `sharedMeanings` are as this word writes them.
+export type SameMeaningNote = {
+  noteId: number;
+  word: string;
+  wordPointed: string;
+  sharedMeanings: string[];
+  productionContext: string;
+};
 
 /** The notes that share a sense with `meanings`, other than the notes for any of `words`. */
 export async function findSameMeaningNotes(
-  anki: AnkiClient,
+  anki: AnkiReadClient,
   meanings: readonly string[],
   words: readonly string[],
 ): Promise<SameMeaningNote[]> {
