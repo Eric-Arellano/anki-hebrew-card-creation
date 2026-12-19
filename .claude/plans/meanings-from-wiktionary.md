@@ -2,9 +2,11 @@
 
 ## Context
 
-Picking a Wiktionary entry fills every input but Meanings. Its definitions show read-only in the
-Word section, two sections above Meanings, so I copy or retype the ones I want. `prefill.ts` marks
-this **Open:**.
+Picking a Wiktionary entry fills every input but Meanings. Its definitions show in Meanings
+instead, each with a checkbox, in `components/meanings/WiktionaryMeanings.svelte`. Checking one
+fills a row with it and unchecking removes it, through `withMeaningToggled` and `holdsMeaning` in
+`packages/card/src/meanings.ts`. Even an entry with a single definition waits for that check, which
+`prefill.ts` marks **Open:**.
 
 Wiktionary's definitions are rarely card-ready as they stand. כלב's first one is "dog (the species
 Canis familiaris (sometimes designated …)…)". לקחת has eight senses, each "to take (…)". הלך
@@ -16,10 +18,11 @@ both can't tell which to use, and most classmates won't have Claude at all.
 
 ## Decisions
 
-- **Click a definition to add it.** The definitions move into Meanings, as a list above the rows.
-  A click on one fills the first blank row with it, or adds a row. A ✓ marks a definition some row
-  holds exactly, and a click on that one removes the row. The rows stay the record, and the list
-  only reads them, so a row edited after adding shows its definition unmarked again.
+- **Check a definition to add it.** The definitions sit in Meanings as checkboxes above the rows.
+  Checking one fills the first blank row with it, or adds a row. A definition is checked while
+  some row holds it exactly, after trimming and NFC, and unchecking it removes every such row. The
+  rows stay the record, and the checkboxes only read them, so a row edited after adding leaves its
+  definition unchecked.
   *Rejected: filling a row for every definition, with or without a button, because לקחת gives
   eight rows, each asking for a preposition, and a newcomer keeps them all. A card with eight
   meanings is hard to recall, and it costs review time every day.*
@@ -36,27 +39,14 @@ both can't tell which to use, and most classmates won't have Claude at all.
   *Rejected: Claude's own list of meanings beside Wiktionary's, because it was the bigger change,
   and two lists to choose from is the confusion this plan removes.*
 
-## PR 1: Add Wiktionary's definitions to Meanings with a click
-
-- Move the definitions list out of `DictionaryEntries.svelte` into a component under
-  `components/meanings/`, shown in Meanings while a picked entry has definitions. Its header
-  comment carries the rejected alternative above.
-- A pure toggle in `packages/card/`: the meanings with a definition added or removed, and which
-  definitions some row holds. NFC-normalize both sides before comparing, since a definition can
-  hold Hebrew, like `[with לְ־ ‘for’]`.
-- The list's one-line summary names the word and says to click the meanings the card should
-  teach. It follows `AGENTS.md` § What the editor says.
-- Tests: the toggle in a unit test, and a component test that picks a real entry from the
-  fixtures, adds two definitions, and removes one.
-
-## PR 2: Fill Meanings when Wiktionary has one definition
+## PR 1: Fill Meanings when Wiktionary has one definition
 
 - `prefillDraft` fills `meanings` from an entry with exactly one definition, and `prefillBlanks`
   does so only while every row is blank. `undoPrefill` restores `meanings`.
 - Replace the **Open:** in `prefill.ts` with the decision.
 - Tests: one definition fills, several fill nothing, a note's meanings are kept, and Undo restores.
 
-## PR 3: Claude chooses a verb's prepositions
+## PR 2: Claude chooses a verb's prepositions
 
 - Rename the button, its tooltip, and the two messages that name it in
   `ClaudeVerbMeanings.svelte`. `verbMeaningsBlocker` asks for a meaning, and definitions alone
@@ -64,16 +54,15 @@ both can't tell which to use, and most classmates won't have Claude at all.
 - In the prompt in `server/ai/verb-meanings.ts`, drop the rule for writing meanings when there
   are no lines yet. Let Claude shorten a line copied from Wiktionary to the deck's style, like
   "to take (grasp with the hands)" to "to take". The `reworded` change already shows that.
-- In `apps/editor/evals/claude/cases.ts`, turn each `blank` case into one whose lines are definitions added
-  from the list, as written.
+- In `apps/editor/evals/claude/cases.ts`, turn each `blank` case into one whose lines are definitions
+  checked in the list, as written.
 - Update ABOUT.md's Claude section and the README line that describes the feature. Also update
   the `editor-verb-meanings` test in `apps/editor/e2e/showcase.ts`.
 
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` for each PR, with a screenshot of each state it adds.
-- In `pnpm sandbox`: pick לקחת and add, mark and remove definitions. Pick a one-definition entry
-  such as יפה (adjective) and see it fill, then Undo. Open a sample word that already has meanings
-  and see the ✓ marks.
-- PR 3: `pnpm eval verb-meanings`, which bills the API key, so only after asking.
-- After PR 3, recapture the showcase with `/refresh-showcase`.
+- In `pnpm sandbox`: pick a one-definition entry such as יפה (adjective) and see it fill and its
+  definition checked, then Undo.
+- PR 2: `pnpm eval verb-meanings`, which bills the API key, so only after asking.
+- After PR 2, recapture the showcase with `/refresh-showcase`.

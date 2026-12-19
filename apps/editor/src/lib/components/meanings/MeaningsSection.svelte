@@ -8,16 +8,20 @@ import Section from '../ui/Section.svelte';
 import ClaudeVerbMeanings from './ClaudeVerbMeanings.svelte';
 import MeaningsInput from './MeaningsInput.svelte';
 import PrepositionHelp from './PrepositionHelp.svelte';
+import WiktionaryMeanings from './WiktionaryMeanings.svelte';
 
 let {
   meanings = $bindable(),
   held,
+  wiktionary,
   prepositions,
   verbMeanings,
   onclaudeoff,
 }: {
   meanings: Meaning[];
   held: Held<readonly Meaning[]>;
+  // The picked entry's word and definitions, while it has any.
+  wiktionary: { word: string; definitions: readonly string[] } | undefined;
   // Present for a verb, with any prepositions the dictionary suggests.
   prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
   // What Suggest meanings would ask Claude, for a verb while Claude is ready.
@@ -27,6 +31,9 @@ let {
 </script>
 
 <Section title="Meanings">
+  {#if wiktionary !== undefined}
+    <WiktionaryMeanings word={wiktionary.word} definitions={wiktionary.definitions} bind:meanings />
+  {/if}
   {#if prepositions !== undefined}
     <PrepositionHelp suggested={prepositions.suggested} />
   {/if}
