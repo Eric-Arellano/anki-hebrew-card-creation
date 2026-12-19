@@ -63,6 +63,13 @@ export function holdsMeaning(meanings: readonly Meaning[], english: string): boo
   return meanings.some((meaning) => holdsEnglish(meaning, english));
 }
 
+/** The rows with `meaning` in the first blank row, keeping its preposition, or in a new row. */
+export function withMeaningAdded(meanings: readonly Meaning[], meaning: Meaning): Meaning[] {
+  const blank = meanings.findIndex(isBlankMeaning);
+  if (blank === -1) return [...meanings, meaning];
+  return meanings.with(blank, { ...meanings[blank], ...meaning });
+}
+
 /**
  * The rows without `english`, if some row holds it, or else with it in the first blank row, or in
  * a new row when none is blank.
@@ -72,9 +79,7 @@ export function withMeaningToggled(meanings: readonly Meaning[], english: string
     const kept = meanings.filter((meaning) => !holdsEnglish(meaning, english));
     return kept.length === 0 ? [blankMeaning()] : kept;
   }
-  const blank = meanings.findIndex(isBlankMeaning);
-  if (blank === -1) return [...meanings, { english }];
-  return meanings.map((meaning, index) => (index === blank ? { ...meaning, english } : meaning));
+  return withMeaningAdded(meanings, { english });
 }
 
 /** Each meaning with English, trimmed, leaving out blank rows. */
