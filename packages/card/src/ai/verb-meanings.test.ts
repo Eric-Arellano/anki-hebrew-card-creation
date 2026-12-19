@@ -47,13 +47,19 @@ const toTalkWith: SuggestedVerbMeaning = {
   english: 'to talk with',
   preposition: 'עם',
   fromIndex: 0,
+  fromDefinitions: [],
 };
 const toTalkAbout: SuggestedVerbMeaning = {
   english: 'to talk about',
   preposition: 'על',
   fromIndex: 0,
+  fromDefinitions: [],
 };
-const toSpeak: SuggestedVerbMeaning = { english: 'to speak (a language)', preposition: 'none' };
+const toSpeak: SuggestedVerbMeaning = {
+  english: 'to speak (a language)',
+  preposition: 'none',
+  fromDefinitions: [],
+};
 
 describe('verbMeaningsRequest', () => {
   test('sends the filled meanings, trimmed, and the picked verb’s definitions and prepositions', () => {
@@ -110,19 +116,19 @@ describe('proposedVerbMeanings', () => {
     [
       'the same line, with the same preposition',
       { english: 'to talk', preposition: 'עם' },
-      { english: 'to talk', preposition: 'עם', fromIndex: 0 },
+      { english: 'to talk', preposition: 'עם', fromIndex: 0, fromDefinitions: [] },
       { kind: 'unchanged' },
     ],
     [
       'the line given a preposition',
       toTalk,
-      { english: 'to talk', preposition: 'עם', fromIndex: 0 },
+      { english: 'to talk', preposition: 'עם', fromIndex: 0, fromDefinitions: [] },
       { kind: 'newPreposition' },
     ],
     [
       'the line given another preposition than the one chosen',
       { english: 'to help', preposition: 'את' },
-      { english: 'to help', preposition: 'ל', fromIndex: 0 },
+      { english: 'to help', preposition: 'ל', fromIndex: 0, fromDefinitions: [] },
       { kind: 'newPreposition', replaced: 'את' },
     ],
     ['the line in other words', toTalk, toTalkWith, { kind: 'reworded', original: 'to talk' }],
@@ -136,7 +142,7 @@ describe('changesAnyMeaning', () => {
   test('is false while Claude keeps every line as it was', () => {
     const proposed = proposedVerbMeanings(
       [{ english: 'to talk', preposition: 'עם' }],
-      [{ english: 'to talk', preposition: 'עם', fromIndex: 0 }],
+      [{ english: 'to talk', preposition: 'עם', fromIndex: 0, fromDefinitions: [] }],
     );
     expect(changesAnyMeaning(proposed)).toBe(false);
   });
@@ -182,7 +188,7 @@ describe('verbMeaningsAfterUse', () => {
     test('keeps it in its place', () => {
       const asked: Meaning[] = [toTalk, { english: 'to speak', preposition: 'none' }];
       const keepsOnlyTheSecond = proposedVerbMeanings(asked, [
-        { english: 'to speak', preposition: 'none', fromIndex: 1 },
+        { english: 'to speak', preposition: 'none', fromIndex: 1, fromDefinitions: [] },
         toSpeak,
       ]);
       expect(verbMeaningsAfterUse(asked, keepsOnlyTheSecond, [])).toEqual([
@@ -197,7 +203,7 @@ describe('verbMeaningsAfterUse', () => {
     test('keeps it, since there is nothing to skip', () => {
       const asked: Meaning[] = [{ english: 'to talk', preposition: 'עם' }];
       const unchanged = proposedVerbMeanings(asked, [
-        { english: 'to talk', preposition: 'עם', fromIndex: 0 },
+        { english: 'to talk', preposition: 'עם', fromIndex: 0, fromDefinitions: [] },
       ]);
       expect(verbMeaningsAfterUse(asked, unchanged, [0])).toEqual(asked);
     });
@@ -207,7 +213,7 @@ describe('verbMeaningsAfterUse', () => {
     test('is the meanings taken', () => {
       const fromNothing = proposedVerbMeanings(
         [],
-        [toSpeak, { english: 'to talk', preposition: 'עם' }],
+        [toSpeak, { english: 'to talk', preposition: 'עם', fromDefinitions: [] }],
       );
       expect(verbMeaningsAfterUse([], fromNothing, [0])).toEqual([
         { english: 'to talk', preposition: 'עם' },

@@ -16,12 +16,12 @@ import {
   typeInto,
 } from './CardEditor.harness.ts';
 
-// As `/api/ai/verb-meanings` answers for לִשְׁמֹר and “to keep, guard”, from the captured reply in
-// `tests/fixtures/claude/`.
+// As Claude split “to keep, guard” for לִשְׁמֹר when the reply in `tests/fixtures/claude/` was
+// first captured, on 2026-11-26.
 const lishmorSplit: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to keep', preposition: 'את', fromIndex: 0, usage: 'שומר את הקבלה' },
-    { english: 'to guard, look after', preposition: 'על', fromIndex: 0, usage: 'שומר על הילדים' },
+    { english: 'to keep', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
+    { english: 'to guard, look after', preposition: 'על', fromIndex: 0, fromDefinitions: [] },
   ],
 };
 
@@ -29,9 +29,9 @@ const lishmorSplit: VerbMeaningSuggestions = {
 // once overriding the preposition chosen.
 const lishmorAdded: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to keep, guard', preposition: 'את', fromIndex: 0, usage: 'שומר את הכסף' },
-    { english: 'to look after, protect', preposition: 'על', usage: 'שומר על הילדים' },
-    { english: 'to save (a file)', preposition: 'את', usage: 'שמרתי את הקובץ' },
+    { english: 'to keep, guard', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
+    { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
+    { english: 'to save (a file)', preposition: 'את', fromDefinitions: [] },
   ],
 };
 const laazorOverridden: VerbMeaningSuggestions = {
@@ -40,7 +40,7 @@ const laazorOverridden: VerbMeaningSuggestions = {
       english: 'to help',
       preposition: 'ל',
       fromIndex: 0,
-      usage: 'עוזר לחבר',
+      fromDefinitions: [],
       note: 'Changed from את: לעזור takes ל before the person helped (עוזר לו).',
     },
   ],
@@ -160,7 +160,6 @@ describe('CardEditor', () => {
           'to keep אֶת From your “to keep, guard”',
           'to guard, look after עַל From your “to keep, guard”',
         ]);
-        expect(within(proposal).getByText('שומר על הילדים')).toBeTruthy();
 
         await fireEvent.click(useButton());
         expect(meaningInputs()).toEqual(['to keep', 'to guard, look after']);
