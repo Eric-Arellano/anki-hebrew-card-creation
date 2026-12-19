@@ -32,7 +32,7 @@ commit is abandoned for this plan.
   *Rejected: Claude's list beside Wiktionary's, because it is the confusion on `main`.*
   *Rejected: Use these for Claude's list, because then one section has two kinds of checkbox.*
 - **Without Claude, the box is Wiktionary's definitions as written, as it is today.** The learner
-  edits a line in its row. The How many? fold stays. Nothing in Meanings says that Claude exists.
+  edits a line in its row. Nothing in Meanings says that Claude exists.
   The header's line about Claude is the only offer, as `AGENTS.md` § What the editor says asks.
 - **With Claude, every part of speech gets Suggest meanings with Claude, inside the box.** Claude's
   answer replaces the list in place. The legend becomes "Claude's meanings of כלב. Check the ones

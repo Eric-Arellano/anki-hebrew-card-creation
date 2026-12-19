@@ -25,7 +25,7 @@ const costId = $props.id();
 
 <button
   type="button"
-  class="inline-flex items-center gap-2 border-violet-700 bg-violet-950/40 text-violet-300 hover:bg-violet-900/50"
+  class="inline-flex items-center gap-2 border-violet-700 text-left bg-violet-950/40 text-violet-300 hover:bg-violet-900/50"
   disabled={disabled || busy}
   aria-busy={busy}
   {title}
