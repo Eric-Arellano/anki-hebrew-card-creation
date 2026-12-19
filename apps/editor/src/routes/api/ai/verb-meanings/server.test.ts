@@ -38,13 +38,14 @@ describe('_suggestVerbMeanings', () => {
     );
     expect(await response.json()).toEqual({
       meanings: [
-        { english: 'to keep', preposition: 'את', fromIndex: 0, usage: 'שומר את הקבלה' },
         {
-          english: 'to guard, look after',
-          preposition: 'על',
+          english: 'to keep, guard',
+          preposition: 'את',
           fromIndex: 0,
-          usage: 'שומר על הילדים',
+          fromDefinitions: [],
+          note: 'In the sense of guarding or protecting, על is as common.',
         },
+        { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
       ],
     });
   });
@@ -78,7 +79,7 @@ describe('_suggestVerbMeanings', () => {
       [
         'neither a meaning nor a definition',
         { ...lishmor, meanings: [], dictionaryDefinitions: [] },
-        'Type a meaning, or pick the verb’s dictionary entry, first.',
+        'Pick the word’s Wiktionary entry, or type a meaning, first.',
       ],
     ])('answers 400 for %s without asking Claude', async (_, body, message) => {
       const messages = fakeClaude(verbMeaningsLishmor);

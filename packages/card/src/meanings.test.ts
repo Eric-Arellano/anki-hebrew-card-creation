@@ -2,11 +2,13 @@ import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { describe, expect, test } from 'vitest';
 import {
   completeVerbMeanings,
+  holdsDefinition,
   holdsMeaning,
   type Meaning,
   meaningsFromHtml,
   meaningsToAnkiFieldHtml,
   prepositionLabel,
+  withDefinitionToggled,
   withMeaningToggled,
 } from './meanings.ts';
 
@@ -173,5 +175,53 @@ describe('holdsMeaning', () => {
 
   test('tells a row edited after adding from the meaning', () => {
     expect(holdsMeaning([{ english: 'to say' }], TO_SAY)).toBe(false);
+  });
+});
+
+describe('holdsDefinition', () => {
+  test('holds a definition a row holds word for word', () => {
+    expect(holdsDefinition([{ english: TO_SAY }], TO_SAY, [])).toBe(true);
+  });
+
+  test('holds a definition a row holds a meaning drawn from', () => {
+    expect(holdsDefinition([{ english: 'to say', preposition: 'את' }], TO_SAY, ['to say'])).toBe(
+      true,
+    );
+  });
+
+  test('tells a row that holds neither', () => {
+    expect(holdsDefinition([{ english: 'to tell' }], TO_SAY, ['to say'])).toBe(false);
+  });
+});
+
+describe('withDefinitionToggled', () => {
+  describe('while no row holds it', () => {
+    test('adds the definition as written, not what is drawn from it', () => {
+      expect(withDefinitionToggled([{ english: '' }], TO_SAY, ['to say'])).toEqual([
+        { english: TO_SAY },
+      ]);
+    });
+  });
+
+  describe('while a row holds what is drawn from it', () => {
+    test('removes each row that holds the definition or a meaning drawn from it', () => {
+      expect(
+        withDefinitionToggled(
+          [
+            { english: 'to say', preposition: 'את' },
+            { english: 'to mean', preposition: 'את' },
+            { english: TO_SAY },
+          ],
+          TO_SAY,
+          ['to say', 'to tell'],
+        ),
+      ).toEqual([{ english: 'to mean', preposition: 'את' }]);
+    });
+
+    test('leaves one blank row when they were the only ones', () => {
+      expect(withDefinitionToggled([{ english: 'to say' }], TO_SAY, ['to say'])).toEqual([
+        { english: '' },
+      ]);
+    });
   });
 });

@@ -1,14 +1,22 @@
-// What Suggest meanings asks Claude about a verb, and how its answer is shown and used.
+// What Suggest meanings asks Claude about a verb, and how its answer is checked into the rows.
 //
-// Claude answers the whole list, so the human sees each of their lines kept, given a preposition,
-// overridden or split, and each meaning Claude added, and takes any part of it. Taking none of
-// what came from a line keeps that line as it was, so a suggestion never removes a line the human
-// wrote; the × beside it does.
-// *Rejected: replacing the meanings with the answer whole, because Claude offers more meanings
-// than a card wants, and the reasons it gives for each are gone once the answer is used.*
+// Claude answers the whole list, and each of its meanings is a checkbox that acts at once, as
+// Wiktionary's definitions do. A meaning drawn from one of the human's rows takes that row's place
+// when checked, and unchecking it puts the row back: so Claude's edit, new preposition or split
+// never leaves the original behind as a duplicate to find and remove. A split's parts take the
+// row's place in Claude's order, and the row comes back once no part is checked.
+// *Rejected: a Use these button over checkboxes that only mark what it takes, because then the
+// section has two kinds of checkbox.*
 
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
-import { filledMeanings, type Meaning, type PrepositionChoice } from '../meanings.ts';
+import {
+  blankMeaning,
+  filledMeanings,
+  holdsEnglish,
+  type Meaning,
+  type PrepositionChoice,
+  withMeaningAdded,
+} from '../meanings.ts';
 import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 
 /** Why there is nothing to ask Claude for yet, or `undefined` once there is. */
@@ -19,7 +27,7 @@ export function verbMeaningsBlocker({
 }: VerbMeaningsRequest): string | undefined {
   if (word === '') return 'Type the verb first.';
   if (meanings.length === 0 && dictionaryDefinitions.length === 0) {
-    return 'Type a meaning, or pick the verb’s dictionary entry, first.';
+    return 'Pick the word’s Wiktionary entry, or type a meaning, first.';
   }
   return undefined;
 }
@@ -40,7 +48,7 @@ export function verbMeaningsRequest(
   };
 }
 
-/** What a suggested meaning does to the human's meaning it came from. */
+/** What a suggested meaning does to the human's row it came from. */
 export type VerbMeaningChange =
   | { kind: 'unchanged' }
   | {
@@ -53,52 +61,151 @@ export type VerbMeaningChange =
 
 export type ProposedVerbMeaning = SuggestedVerbMeaning & { change: VerbMeaningChange };
 
+/** Claude's answer, with the rows as they were sent, which each meaning's `fromIndex` points into. */
+export type VerbMeaningsAnswer = {
+  asked: readonly Meaning[];
+  proposed: readonly ProposedVerbMeaning[];
+  /**
+   * The indices of the rows sent that a checked meaning has taken the place of. Only these come
+   * back on unchecking: a row the human edited after Claude answered stays put, so checking adds a
+   * row beside it, and unchecking that row must not bring the original back as well.
+   */
+  replaced: readonly number[];
+};
+
 function changeFrom(
-  askedMeanings: readonly Meaning[],
+  asked: readonly Meaning[],
   { english, preposition, fromIndex }: SuggestedVerbMeaning,
 ): VerbMeaningChange {
-  const asked = fromIndex === undefined ? undefined : askedMeanings[fromIndex];
-  if (asked === undefined) return { kind: 'added' };
-  if (asked.english !== english) return { kind: 'reworded', original: asked.english };
-  if (asked.preposition === preposition) return { kind: 'unchanged' };
-  return asked.preposition === undefined
+  const row = fromIndex === undefined ? undefined : asked[fromIndex];
+  if (row === undefined) return { kind: 'added' };
+  if (row.english !== english) return { kind: 'reworded', original: row.english };
+  if (row.preposition === preposition) return { kind: 'unchanged' };
+  return row.preposition === undefined
     ? { kind: 'newPreposition' }
-    : { kind: 'newPreposition', replaced: asked.preposition };
+    : { kind: 'newPreposition', replaced: row.preposition };
 }
 
-/** Claude's meanings, each with what it does to the `askedMeanings` it points into. */
-export function proposedVerbMeanings(
-  askedMeanings: readonly Meaning[],
+export function verbMeaningsAnswer(
+  asked: readonly Meaning[],
   suggested: readonly SuggestedVerbMeaning[],
-): ProposedVerbMeaning[] {
-  return suggested.map((meaning) => ({ ...meaning, change: changeFrom(askedMeanings, meaning) }));
+): VerbMeaningsAnswer {
+  return {
+    asked,
+    proposed: suggested.map((meaning) => ({ ...meaning, change: changeFrom(asked, meaning) })),
+    replaced: [],
+  };
 }
 
-/** Whether any of Claude's meanings changes the human's, rather than only saying why one stays. */
-export function changesAnyMeaning(proposed: readonly ProposedVerbMeaning[]): boolean {
-  return proposed.some(({ change }) => change.kind !== 'unchanged');
+function isRow(row: Meaning, { english, preposition }: Meaning): boolean {
+  return holdsEnglish(row, english) && row.preposition === preposition;
 }
 
-function toMeaning({ english, preposition }: ProposedVerbMeaning): Meaning {
+/** Whether some row holds the meaning's English and its preposition. */
+export function holdsProposed(meanings: readonly Meaning[], meaning: Meaning): boolean {
+  return meanings.some((row) => isRow(row, meaning));
+}
+
+/** The English of each of Claude's meanings drawn from the picked entry's definition at `index`. */
+export function drawnFromDefinition(answer: VerbMeaningsAnswer, index: number): string[] {
+  return answer.proposed
+    .filter(({ fromDefinitions }) => fromDefinitions.includes(index))
+    .map(({ english }) => english);
+}
+
+function asRow({ english, preposition }: ProposedVerbMeaning): Meaning {
   return { english, preposition };
 }
 
-/**
- * The meanings once the proposal is used, but for the proposed ones at the `skipped` indices: each
- * of `askedMeanings` in its place, replaced by what is taken from it, then each added one taken.
- */
-export function verbMeaningsAfterUse(
-  askedMeanings: readonly Meaning[],
-  proposed: readonly ProposedVerbMeaning[],
-  skipped: readonly number[],
+// The row sent that `meaning` was drawn from, and its index, if any.
+function originalOf(answer: VerbMeaningsAnswer, { fromIndex }: ProposedVerbMeaning) {
+  const row = fromIndex === undefined ? undefined : answer.asked[fromIndex];
+  return fromIndex === undefined || row === undefined ? undefined : { index: fromIndex, row };
+}
+
+// Whether `row` holds one of the meanings Claude drew from the row sent at `index`.
+function holdsPartOf(answer: VerbMeaningsAnswer, index: number, row: Meaning): boolean {
+  return answer.proposed.some((part) => part.fromIndex === index && isRow(row, part));
+}
+
+type Toggled = { meanings: Meaning[]; answer: VerbMeaningsAnswer };
+
+function withUnchecked(
+  meanings: readonly Meaning[],
+  answer: VerbMeaningsAnswer,
+  meaning: ProposedVerbMeaning,
+): Toggled {
+  const at = meanings.findIndex((row) => isRow(row, meaning));
+  const kept = meanings.filter((row) => !isRow(row, meaning));
+  const original = originalOf(answer, meaning);
+  if (
+    original === undefined ||
+    !answer.replaced.includes(original.index) ||
+    kept.some((row) => holdsPartOf(answer, original.index, row))
+  ) {
+    return { meanings: kept.length === 0 ? [blankMeaning()] : kept, answer };
+  }
+  return {
+    meanings: kept.toSpliced(at, 0, { ...original.row }),
+    answer: { ...answer, replaced: answer.replaced.filter((index) => index !== original.index) },
+  };
+}
+
+function withChecked(
+  meanings: readonly Meaning[],
+  answer: VerbMeaningsAnswer,
+  meaning: ProposedVerbMeaning,
+  index: number,
+): Toggled {
+  const original = originalOf(answer, meaning);
+  if (original !== undefined) {
+    // The row as it was sent, unless the human has since edited it, or a part checked holds it.
+    const at = meanings.findIndex(
+      (row) => holdsEnglish(row, original.row.english) && !holdsPartOf(answer, original.index, row),
+    );
+    if (at !== -1) {
+      return {
+        meanings: meanings.with(at, asRow(meaning)),
+        answer: { ...answer, replaced: [...answer.replaced, original.index] },
+      };
+    }
+  }
+  // A row with the same English and another preposition, or none, takes Claude's.
+  const sameEnglishAt = meanings.findIndex((row) => holdsEnglish(row, meaning.english));
+  if (sameEnglishAt !== -1) {
+    return { meanings: meanings.with(sameEnglishAt, asRow(meaning)), answer };
+  }
+  return { meanings: besideParts(meanings, answer, meaning, index), answer };
+}
+
+// Claude's meaning at `index` beside the parts of the same row already checked, in Claude's order,
+// or else added.
+function besideParts(
+  meanings: readonly Meaning[],
+  answer: VerbMeaningsAnswer,
+  meaning: ProposedVerbMeaning,
+  index: number,
 ): Meaning[] {
-  const taken = proposed.filter(
-    ({ change }, index) => change.kind === 'unchanged' || !skipped.includes(index),
-  );
-  const fromAsked = askedMeanings.flatMap((asked, index) => {
-    const parts = taken.filter(({ fromIndex }) => fromIndex === index);
-    return parts.length === 0 ? [{ ...asked }] : parts.map(toMeaning);
-  });
-  const added = taken.filter(({ change }) => change.kind === 'added').map(toMeaning);
-  return [...fromAsked, ...added];
+  if (meaning.fromIndex === undefined) return withMeaningAdded(meanings, asRow(meaning));
+  const rowsOfParts = answer.proposed
+    .map((part, at) => ({ at, row: meanings.findIndex((row) => isRow(row, part)), part }))
+    .filter(({ part, row }) => part.fromIndex === meaning.fromIndex && row !== -1);
+  const lastEarlier = rowsOfParts.findLast(({ at }) => at < index);
+  if (lastEarlier !== undefined) return meanings.toSpliced(lastEarlier.row + 1, 0, asRow(meaning));
+  const firstLater = rowsOfParts.find(({ at }) => at > index);
+  if (firstLater !== undefined) return meanings.toSpliced(firstLater.row, 0, asRow(meaning));
+  return withMeaningAdded(meanings, asRow(meaning));
+}
+
+/** The rows with Claude's meaning at `index` checked, if it was unchecked, or else unchecked. */
+export function withProposedToggled(
+  meanings: readonly Meaning[],
+  answer: VerbMeaningsAnswer,
+  index: number,
+): Toggled {
+  const meaning = answer.proposed[index];
+  if (meaning === undefined) return { meanings: [...meanings], answer };
+  return holdsProposed(meanings, meaning)
+    ? withUnchecked(meanings, answer, meaning)
+    : withChecked(meanings, answer, meaning, index);
 }

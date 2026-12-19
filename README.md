@@ -146,8 +146,8 @@ run `install` again.
 
 ## Claude
 
-Claude suggests examples and hints, and a verb's meanings with their prepositions. It also checks
-a note before each add or save, which you can save past. The suggested examples and hints and the
+Claude suggests examples and hints, and a verb's meanings with their prepositions, which you check
+like Wiktionary's. It also checks a note before each add or save, which you can save past. The suggested examples and hints and the
 check need the dictionary index too.
 
 Claude is optional. Without an Anthropic API key, the editor hides it and adds and saves notes

@@ -158,11 +158,12 @@ remembering the Hebrew, Hint for reading the Hebrew".](../../assets/showcase/edi
 Claude is optional; everything above works without it. With an Anthropic API key, the editor also
 offers the following, each for about a cent and only when you click:
 
-- **A verb's meanings, each with its preposition** and an example, for you to check before using.
+- **A verb's meanings, each with its preposition**, short and ready for the card. You check the
+  ones you want, just as you check Wiktionary's, and checking one fills in an English meaning.
 
-  ![Claude's meanings for לשמור, split from the line "to keep, guard": "to keep" with the
-  preposition אֶת and "to guard, look after" with עַל, each with a Hebrew example, and Use these and
-  Dismiss buttons.](../../assets/showcase/editor-verb-meanings.png)
+  ![Claude's meanings for לשמור, both checked: "to keep, guard" with the preposition אֶת and a note
+  that עַל is as common, and "to look after, protect" with עַל. Below, the English meanings hold
+  both, each with its preposition chosen.](../../assets/showcase/editor-verb-meanings.png)
 
 - **Hints and example sentences**, drafted where they're blank.
 - **A check before each save**, which you can save past.

@@ -1,5 +1,8 @@
 import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
+import verbMeaningsAmar from '@anki-hebrew/tests/fixtures/claude/verb-meanings-amar.json' with {
+  type: 'json',
+};
 import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meanings-lishmor.json' with {
   type: 'json',
 };
@@ -26,8 +29,8 @@ type AnswerLine = Parameters<typeof toVerbMeaningSuggestions>[0]['meanings'][num
 function answerLine(line: Partial<AnswerLine> = {}): AnswerLine {
   return {
     from: null,
+    definitions: [],
     english: 'to keep',
-    usage: 'שומר את הקבלה',
     preposition: 'את',
     note: null,
     ...line,
@@ -53,9 +56,9 @@ describe('verbMeaningsPrompt', () => {
         'Verb: לשמור',
         'With niqqud: לִשְׁמֹר',
         'Dictionary definitions:',
-        '- to guard',
-        '- (by extension) to keep',
-        '- (computing) to save',
+        '1. to guard',
+        '2. (by extension) to keep',
+        '3. (computing) to save',
         'The learner’s lines:',
         '1. to keep, guard [not chosen]',
       ].join('\n'),
@@ -94,24 +97,43 @@ describe('verbMeaningsPrompt', () => {
 });
 
 describe('toVerbMeaningSuggestions', () => {
-  test('turns Claude’s numbering into a `fromIndex` from 0, and trims what it keeps', () => {
+  test('turns Claude’s numbers into indices from 0, and trims what it keeps', () => {
     expect(
       toVerbMeaningSuggestions(
-        { meanings: [answerLine({ from: 1, english: ' to keep ', note: ' ok ' })] },
-        1,
+        {
+          meanings: [
+            answerLine({ from: 1, definitions: [3, 2], english: ' to keep ', note: ' ok ' }),
+          ],
+        },
+        lishmor,
       ),
     ).toEqual({
       meanings: [
-        { english: 'to keep', preposition: 'את', fromIndex: 0, usage: 'שומר את הקבלה', note: 'ok' },
+        {
+          english: 'to keep',
+          preposition: 'את',
+          fromIndex: 0,
+          fromDefinitions: [2, 1],
+          note: 'ok',
+        },
       ],
     });
   });
 
   describe('a `from` that names none of the lines', () => {
     test.each([0, 2])('is a meaning Claude added, for %i', (from) => {
-      expect(toVerbMeaningSuggestions({ meanings: [answerLine({ from })] }, 1).meanings).toEqual([
-        { english: 'to keep', preposition: 'את', usage: 'שומר את הקבלה' },
-      ]);
+      expect(
+        toVerbMeaningSuggestions({ meanings: [answerLine({ from })] }, lishmor).meanings,
+      ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitions: [] }]);
+    });
+  });
+
+  describe('definitions that name none of the dictionary’s, or one twice', () => {
+    test('leaves them out', () => {
+      expect(
+        toVerbMeaningSuggestions({ meanings: [answerLine({ definitions: [0, 2, 4, 2] })] }, lishmor)
+          .meanings,
+      ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitions: [1] }]);
     });
   });
 
@@ -122,46 +144,53 @@ describe('toVerbMeaningSuggestions', () => {
       ['a line break', 'to keep\nto guard'],
       ['nothing', ' '],
     ])('drops the meaning, for %s', (_, english) => {
-      expect(toVerbMeaningSuggestions({ meanings: [answerLine({ english })] }, 0).meanings).toEqual(
-        [],
-      );
-    });
-  });
-
-  describe('a usage that fails a guard', () => {
-    test.each([
-      ['niqqud', 'שׁוֹמֵר אֶת הַקַּבָּלָה'],
-      ['English', 'שומר את the receipt'],
-      ['nothing', ''],
-    ])('leaves it off, for %s', (_, usage) => {
-      expect(toVerbMeaningSuggestions({ meanings: [answerLine({ usage })] }, 0).meanings).toEqual([
-        { english: 'to keep', preposition: 'את' },
-      ]);
+      expect(
+        toVerbMeaningSuggestions({ meanings: [answerLine({ english })] }, lishmor).meanings,
+      ).toEqual([]);
     });
   });
 
   describe('a note that fails a guard', () => {
     test('leaves it off', () => {
       expect(
-        toVerbMeaningSuggestions({ meanings: [answerLine({ note: 'a <b>bold</b> note' })] }, 0)
-          .meanings,
-      ).toEqual([{ english: 'to keep', preposition: 'את', usage: 'שומר את הקבלה' }]);
+        toVerbMeaningSuggestions(
+          { meanings: [answerLine({ note: 'a <b>bold</b> note' })] },
+          lishmor,
+        ).meanings,
+      ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitions: [] }]);
     });
   });
 });
 
 describe('suggestVerbMeanings', () => {
-  test('answers with Claude’s meanings, each pointing at the line it splits', async () => {
+  test('answers with Claude’s meanings, each pointing at the line it keeps', async () => {
     const messages = fakeClaude(verbMeaningsLishmor);
     expect(await suggestVerbMeanings(lishmor, messages)).toEqual({
       meanings: [
-        { english: 'to keep', preposition: 'את', fromIndex: 0, usage: 'שומר את הקבלה' },
         {
-          english: 'to guard, look after',
-          preposition: 'על',
+          english: 'to keep, guard',
+          preposition: 'את',
           fromIndex: 0,
-          usage: 'שומר על הילדים',
+          fromDefinitions: [],
+          note: 'In the sense of guarding or protecting, על is as common.',
         },
+        { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
+      ],
+    });
+  });
+
+  test('answers with the definitions each meaning is drawn from', async () => {
+    const lomar: VerbMeaningsRequest = {
+      word: 'לומר',
+      pointed: 'לוֹמַר',
+      meanings: [],
+      dictionaryDefinitions: ['to say, tell', 'to intend', 'to mean'],
+      dictionaryPrepositions: [],
+    };
+    expect(await suggestVerbMeanings(lomar, fakeClaude(verbMeaningsAmar))).toEqual({
+      meanings: [
+        { english: 'to say', preposition: 'את', fromDefinitions: [0] },
+        { english: 'to tell (someone)', preposition: 'ל', fromDefinitions: [0] },
       ],
     });
   });

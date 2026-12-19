@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
 import type { VerbMeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import {
+  amarEntry,
   chikaEntry,
   choosePartOfSpeech,
   choosePreposition,
@@ -12,37 +14,53 @@ import {
   heldReply,
   input,
   renderConnectedEditor,
+  type ServerReplies,
   type ServerRequest,
   typeInto,
 } from './CardEditor.harness.ts';
 
-// As `/api/ai/verb-meanings` answers for לִשְׁמֹר and “to keep, guard”, from the captured reply in
-// `tests/fixtures/claude/`.
+// As Claude split “to keep, guard” for לִשְׁמֹר when the reply in `tests/fixtures/claude/` was
+// first captured, on 2026-11-26.
 const lishmorSplit: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to keep', preposition: 'את', fromIndex: 0, usage: 'שומר את הקבלה' },
-    { english: 'to guard, look after', preposition: 'על', fromIndex: 0, usage: 'שומר על הילדים' },
+    { english: 'to keep', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
+    { english: 'to guard, look after', preposition: 'על', fromIndex: 0, fromDefinitions: [] },
   ],
 };
 
-// As Claude answered in trials of the prompt: once keeping the line and adding two meanings, and
-// once overriding the preposition chosen.
-const lishmorAdded: VerbMeaningSuggestions = {
+// As `/api/ai/verb-meanings` answers for לִשְׁמֹר and “to keep, guard”, from the reply captured
+// in `tests/fixtures/claude/verb-meanings-lishmor.json`.
+const lishmorKept: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to keep, guard', preposition: 'את', fromIndex: 0, usage: 'שומר את הכסף' },
-    { english: 'to look after, protect', preposition: 'על', usage: 'שומר על הילדים' },
-    { english: 'to save (a file)', preposition: 'את', usage: 'שמרתי את הקובץ' },
+    {
+      english: 'to keep, guard',
+      preposition: 'את',
+      fromIndex: 0,
+      fromDefinitions: [],
+      note: 'In the sense of guarding or protecting, על is as common.',
+    },
+    { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
   ],
 };
+
+// As Claude answered in a trial of the prompt, overriding the preposition chosen.
 const laazorOverridden: VerbMeaningSuggestions = {
   meanings: [
     {
       english: 'to help',
       preposition: 'ל',
       fromIndex: 0,
-      usage: 'עוזר לחבר',
+      fromDefinitions: [],
       note: 'Changed from את: לעזור takes ל before the person helped (עוזר לו).',
     },
+  ],
+};
+
+// As the route answers for לוֹמַר with no rows, from `tests/fixtures/claude/verb-meanings-amar.json`.
+const lomarMeanings: VerbMeaningSuggestions = {
+  meanings: [
+    { english: 'to say', preposition: 'את', fromDefinitions: [0] },
+    { english: 'to tell (someone)', preposition: 'ל', fromDefinitions: [0] },
   ],
 };
 
@@ -50,16 +68,28 @@ function suggestButton() {
   return screen.getByRole('button', { name: 'Suggest meanings with Claude' }) as HTMLButtonElement;
 }
 
-function useButton() {
-  return screen.getByRole('button', { name: 'Use these' }) as HTMLButtonElement;
-}
-
 function verbMeaningsRequests(requests: ServerRequest[]) {
   return requests.filter((request) => request.path === '/api/ai/verb-meanings');
 }
 
 function status() {
-  return document.getElementById('verb-meanings-status')?.textContent?.trim();
+  return document.getElementById('claude-meanings-status')?.textContent?.trim();
+}
+
+function list(owner: 'Claude' | 'Wiktionary') {
+  return screen.getByRole('group', { name: new RegExp(`^${owner}'s meanings of`) });
+}
+
+function claudeMeaning(name: string | RegExp): HTMLInputElement {
+  return within(list('Claude')).getByRole('checkbox', { name }) as HTMLInputElement;
+}
+
+function definition(name: string): HTMLInputElement {
+  return within(list('Wiktionary')).getByRole('checkbox', { name }) as HTMLInputElement;
+}
+
+function listPill(name: string) {
+  return screen.getByRole('button', { name }) as HTMLButtonElement;
 }
 
 async function clickSuggest() {
@@ -70,6 +100,25 @@ async function clickSuggest() {
 async function typeVerb(word: string, pointed: string, gloss: string) {
   await fillInputs({ word, pointed, gloss });
   await choosePartOfSpeech('Verb');
+}
+
+async function pick(entry: DictionaryCandidate, replies: Omit<ServerReplies, 'status'> = {}) {
+  const requests = await renderConnectedEditor({
+    lookup: { match: 'exact', candidates: [entry], titleHasEntry: true, staleIndex: false },
+    ...replies,
+  });
+  await typeInto(input('Hebrew word, without niqqud'), entry.title);
+  const dictionary = screen.getByRole('region', { name: 'Dictionary' });
+  await fireEvent.click(
+    await within(dictionary).findByRole('button', { name: new RegExp(entry.pointed ?? '') }),
+  );
+  return requests;
+}
+
+// אָמַר has two infinitives, so the word stays blank until the human types one.
+async function pickAmar(replies: Omit<ServerReplies, 'status'>) {
+  await pick(amarEntry, replies);
+  await typeInto(input('Infinitive, without niqqud'), 'לומר');
 }
 
 function meaningInputs(): string[] {
@@ -123,17 +172,7 @@ describe('CardEditor', () => {
     });
 
     test('asks with the picked entry’s definitions and prepositions, and its one definition filled', async () => {
-      const requests = await renderConnectedEditor({
-        lookup: {
-          match: 'exact',
-          candidates: [chikaEntry],
-          titleHasEntry: true,
-          staleIndex: false,
-        },
-      });
-      await typeInto(input('Hebrew word, without niqqud'), 'חיכה');
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      await fireEvent.click(await within(dictionary).findByRole('button', { name: /חִכָּה/ }));
+      const requests = await pick(chikaEntry);
       await clickSuggest();
       expect(verbMeaningsRequests(requests).map(({ body }) => body)).toEqual([
         {
@@ -147,116 +186,163 @@ describe('CardEditor', () => {
     });
 
     describe('when Claude splits a line', () => {
-      test('shows where each part came from, and uses them with their prepositions', async () => {
+      test('names the line each part replaces, and leaves both unchecked', async () => {
         await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
-        const proposal = screen.getByRole('region', { name: 'Claude’s meanings' });
         expect(
-          within(proposal)
+          within(list('Claude'))
             .getAllByRole('checkbox')
-            .map((checkbox) => checkbox.closest('label')?.textContent?.replace(/\s+/g, ' ').trim()),
+            .map((checkbox) => [
+              checkbox.closest('label')?.textContent?.replace(/\s+/g, ' ').trim(),
+              (checkbox as HTMLInputElement).checked,
+            ]),
         ).toEqual([
-          'to keep אֶת From your “to keep, guard”',
-          'to guard, look after עַל From your “to keep, guard”',
+          ['to keep אֶת Instead of your “to keep, guard”', false],
+          ['to guard, look after עַל Instead of your “to keep, guard”', false],
         ]);
-        expect(within(proposal).getByText('שומר על הילדים')).toBeTruthy();
-
-        await fireEvent.click(useButton());
-        expect(meaningInputs()).toEqual(['to keep', 'to guard, look after']);
-        expect(chosenPreposition('to keep')).toBe('אֶת');
-        expect(chosenPreposition('to guard, look after')).toBe('עַל');
-        expect(screen.queryByRole('region', { name: 'Claude’s meanings' })).toBeNull();
       });
-    });
 
-    describe('with a meaning unchecked', () => {
-      test('leaves it out', async () => {
-        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorAdded) });
+      test('puts the parts in the line’s place as each is checked, and the line back once none is', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
-        await fireEvent.click(screen.getByRole('checkbox', { name: /to save \(a file\)/ }));
 
-        await fireEvent.click(useButton());
-        expect(meaningInputs()).toEqual(['to keep, guard', 'to look after, protect']);
-        expect(chosenPreposition('to look after, protect')).toBe('עַל');
+        await fireEvent.click(claudeMeaning(/^to keep/));
+        expect(meaningInputs()).toEqual(['to keep']);
+        expect(chosenPreposition('to keep')).toBe('אֶת');
+        await fireEvent.click(claudeMeaning(/^to guard/));
+        expect(meaningInputs()).toEqual(['to keep', 'to guard, look after']);
+        expect(chosenPreposition('to guard, look after')).toBe('עַל');
+
+        await fireEvent.click(claudeMeaning(/^to keep/));
+        expect(meaningInputs()).toEqual(['to guard, look after']);
+        await fireEvent.click(claudeMeaning(/^to guard/));
+        expect(meaningInputs()).toEqual(['to keep, guard']);
+        expect(chosenPreposition('to keep, guard')).toBeUndefined();
       });
     });
 
     describe('when Claude overrides a preposition chosen', () => {
-      test('says which was chosen, and why it changed', async () => {
+      test('says which was chosen and why, and checking swaps it in place', async () => {
         await renderConnectedEditor({ verbMeanings: () => Response.json(laazorOverridden) });
         await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
         await choosePreposition('to help', 'אֶת');
         await clickSuggest();
-        const proposal = screen.getByRole('region', { name: 'Claude’s meanings' });
-        expect(
-          within(proposal).getByRole('checkbox', { name: 'to help לְ־ You chose אֶת' }),
-        ).toBeTruthy();
-        expect(within(proposal).getByText(/לעזור takes ל before the person helped/)).toBeTruthy();
+        expect(claudeMeaning('to help לְ־ You chose אֶת').checked).toBe(false);
+        expect(within(list('Claude')).getByText(/לעזור takes ל before the person/)).toBeTruthy();
 
-        await fireEvent.click(screen.getByRole('checkbox', { name: /to help/ }));
-        expect(useButton().disabled).toBe(true);
+        await fireEvent.click(claudeMeaning(/^to help/));
+        expect(meaningInputs()).toEqual(['to help']);
+        expect(chosenPreposition('to help')).toBe('לְ־');
+        await fireEvent.click(claudeMeaning(/^to help/));
+        expect(chosenPreposition('to help')).toBe('אֶת');
       });
     });
 
-    describe('when Claude would change nothing', () => {
-      test('says so, and shows nothing to use', async () => {
-        await renderConnectedEditor({
-          verbMeanings: () =>
-            Response.json({ meanings: [{ english: 'to help', preposition: 'ל', fromIndex: 0 }] }),
-        });
-        await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
-        await choosePreposition('to help', 'לְ־');
+    describe('when Claude gives a line a preposition and adds a meaning', () => {
+      test('leaves both unchecked, with Claude’s note, and checking fills the rows', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorKept) });
+        await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
-        expect(status()).toBe('Claude would keep the meanings and prepositions as they are.');
-        expect(screen.queryByRole('button', { name: 'Use these' })).toBeNull();
+        expect(claudeMeaning('to keep, guard אֶת').checked).toBe(false);
+        expect(within(list('Claude')).getByText(/על is as common/)).toBeTruthy();
+
+        await fireEvent.click(claudeMeaning(/^to keep, guard/));
+        await fireEvent.click(claudeMeaning(/^to look after/));
+        expect(meaningInputs()).toEqual(['to keep, guard', 'to look after, protect']);
+        expect(chosenPreposition('to keep, guard')).toBe('אֶת');
+        expect(chosenPreposition('to look after, protect')).toBe('עַל');
       });
     });
 
-    describe('when Claude would change nothing, but notes another preposition', () => {
-      test('shows the note, with nothing to use', async () => {
-        const note = 'על is as common here: שמח על ההצלחה.';
-        await renderConnectedEditor({
-          verbMeanings: () =>
-            Response.json({
-              meanings: [{ english: 'to be happy about', preposition: 'ב', fromIndex: 0, note }],
-            }),
-        });
-        await typeVerb('לשמוח', 'לִשְׂמֹחַ', 'to be happy about');
-        await choosePreposition('to be happy about', 'בְּ־');
+    describe('when Claude keeps a line as it stands', () => {
+      test('shows it checked from the start', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorKept) });
+        await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
+        await choosePreposition('to keep, guard', 'אֶת');
         await clickSuggest();
-        expect(status()).toBe(
-          'Claude would keep your meanings and prepositions as they are, and left a note below.',
-        );
-        const proposal = screen.getByRole('region', { name: 'Claude’s meanings' });
-        expect(within(proposal).getByText(note)).toBeTruthy();
-        expect(within(proposal).queryByRole('checkbox')).toBeNull();
-        expect(within(proposal).queryByRole('button', { name: 'Use these' })).toBeNull();
+        expect(claudeMeaning('to keep, guard אֶת').checked).toBe(true);
       });
     });
 
-    describe('when the meanings change while Claude answers', () => {
-      test('sets the answer aside, saying why', async () => {
+    describe('when the human edits a row after Claude answers', () => {
+      test('still checks what the rows hold, and adds a row beside the edited one', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
+        await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
+        await clickSuggest();
+        await typeInto(input('English meaning'), 'to guard');
+        expect(screen.queryByText(/since Claude answered/)).toBeNull();
+
+        await fireEvent.click(claudeMeaning(/^to keep/));
+        expect(meaningInputs()).toEqual(['to guard', 'to keep']);
+        await fireEvent.click(claudeMeaning(/^to keep/));
+        expect(meaningInputs()).toEqual(['to guard']);
+      });
+    });
+
+    describe('when the rows change while Claude answers', () => {
+      test('still offers the answer, and checking gives the row its preposition', async () => {
         const { reply: verbMeanings, send } = heldReply<VerbMeaningSuggestions>();
         await renderConnectedEditor({ verbMeanings });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await fireEvent.click(suggestButton());
         await typeInto(input('English meaning'), 'to keep');
         send(lishmorSplit);
-        await waitFor(() => expect(status()).toMatch(/while Claude was answering/));
-        expect(screen.queryByRole('region', { name: 'Claude’s meanings' })).toBeNull();
+        await waitFor(() => expect(claudeMeaning(/^to keep/).checked).toBe(false));
+
+        await fireEvent.click(claudeMeaning(/^to keep/));
+        expect(meaningInputs()).toEqual(['to keep']);
+        expect(chosenPreposition('to keep')).toBe('אֶת');
       });
     });
 
-    describe('when the meanings change after Claude answers', () => {
-      test('keeps the answer to read, but not to use', async () => {
+    describe('with an entry picked', () => {
+      test('switches between the two lists, which check the same rows', async () => {
+        await pickAmar({ verbMeanings: () => Response.json(lomarMeanings) });
+        expect(screen.queryByRole('button', { name: "Claude's meanings" })).toBeNull();
+        await clickSuggest();
+        expect(listPill("Claude's meanings").getAttribute('aria-pressed')).toBe('true');
+        await fireEvent.click(claudeMeaning(/^to tell/));
+        await fireEvent.click(claudeMeaning(/^to say/));
+        expect(meaningInputs()).toEqual(['to tell (someone)', 'to say']);
+
+        await fireEvent.click(listPill("Wiktionary's meanings"));
+        expect(screen.queryByRole('group', { name: /^Claude's meanings of/ })).toBeNull();
+        expect(definition('to say, tell').checked).toBe(true);
+        expect(definition('to mean').checked).toBe(false);
+
+        await fireEvent.click(definition('to say, tell'));
+        expect(meaningInputs()).toEqual(['']);
+        await fireEvent.click(listPill("Claude's meanings"));
+        expect(claudeMeaning(/^to say/).checked).toBe(false);
+      });
+
+      test('drops Claude’s answer on Undo and choose another', async () => {
+        await pickAmar({ verbMeanings: () => Response.json(lomarMeanings) });
+        await clickSuggest();
+        await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
+        expect(screen.queryByRole('group', { name: /^Claude's meanings of/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: "Claude's meanings" })).toBeNull();
+      });
+    });
+
+    describe('when the human types another word', () => {
+      test('drops Claude’s answer', async () => {
         await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
-        await typeInto(input('English meaning'), 'to keep');
-        expect(screen.getByText(/You changed the meanings since Claude answered/)).toBeTruthy();
-        expect(useButton().disabled).toBe(true);
+        await typeInto(input('Infinitive, without niqqud'), 'לשמר');
+        expect(screen.queryByRole('group', { name: /^Claude's meanings of/ })).toBeNull();
+      });
+    });
+
+    describe('when Claude has no meanings', () => {
+      test('says so', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json({ meanings: [] }) });
+        await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
+        await clickSuggest();
+        expect(status()).toBe('Claude had no meanings to suggest.');
       });
     });
 
@@ -274,13 +360,9 @@ describe('CardEditor', () => {
     });
 
     describe('before Claude is asked', () => {
-      test('says nothing under the button, and nothing again after Dismiss', async () => {
-        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
+      test('says nothing beside the button', async () => {
+        await renderConnectedEditor();
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
-        expect(status()).toBe('');
-
-        await clickSuggest();
-        await fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
         expect(status()).toBe('');
       });
     });
@@ -291,6 +373,16 @@ describe('CardEditor', () => {
         await choosePartOfSpeech('Verb');
         expect(suggestButton().disabled).toBe(true);
         expect(status()).toBe('Type the verb first.');
+      });
+    });
+
+    describe('before there is an entry or a meaning', () => {
+      test('is disabled, saying why', async () => {
+        await renderConnectedEditor();
+        await typeInto(input('Hebrew word, without niqqud'), 'לשמור');
+        await choosePartOfSpeech('Verb');
+        expect(suggestButton().disabled).toBe(true);
+        expect(status()).toBe('Pick the word’s Wiktionary entry, or type a meaning, first.');
       });
     });
   });

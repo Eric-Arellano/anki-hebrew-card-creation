@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import {
+  choosePartOfSpeech,
   openNoteFromDeck,
   pickWiktionaryEntry,
   sectionTitled,
@@ -79,7 +80,14 @@ test.describe('with Claude off', () => {
   });
 });
 
-test.describe('with Claude splitting the meanings of לשמור', () => {
+test('claude-meanings-before-a-meaning', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'לשמור');
+  await choosePartOfSpeech(page, 'Verb');
+  await expect(meanings(page).getByText('Pick the word’s Wiktionary entry')).toBeVisible();
+  await expectScreenshots(meanings(page), 'claude-meanings-before-a-meaning');
+});
+
+test.describe('with Claude writing the meanings of לשמור', () => {
   test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
 
   test('claude-meanings', async ({ page }) => {
@@ -87,18 +95,32 @@ test.describe('with Claude splitting the meanings of לשמור', () => {
     await expectScreenshots(meanings(page), 'claude-meanings');
   });
 
-  test('claude-meanings-used', async ({ page }) => {
+  test('claude-meanings-checked', async ({ page }) => {
     await askAboutLishmor(page);
-    await meanings(page).getByRole('button', { name: 'Use these' }).click();
-    await expect(meanings(page).getByText('Claude’s meanings are now in Meanings')).toBeVisible();
-    await expectScreenshots(meanings(page), 'claude-meanings-used');
+    for (const checkbox of await claudeList(page).getByRole('checkbox').all())
+      await checkbox.check();
+    await expect(meanings(page).getByRole('textbox', { name: 'English meaning 2' })).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-meanings-checked');
+  });
+});
+
+test.describe('with Claude writing the meanings of אמר', () => {
+  test.use({ anki: { scenario: 'claude-verb-meanings-amar' } });
+
+  test('claude-meanings-beside-wiktionary', async ({ page }) => {
+    await askAboutAmar(page);
+    await claudeList(page).getByRole('checkbox').first().check();
+    await expectScreenshots(meanings(page), 'claude-meanings-beside-wiktionary');
   });
 
-  test('claude-meanings-outdated', async ({ page }) => {
-    await askAboutLishmor(page);
-    await typeEnglishMeaning(page, 'to keep');
-    await expect(meanings(page).getByText('You changed the meanings since Claude')).toBeVisible();
-    await expectScreenshots(meanings(page), 'claude-meanings-outdated');
+  test('wiktionary-meanings-after-claude', async ({ page }) => {
+    await askAboutAmar(page);
+    await claudeList(page).getByRole('checkbox').first().check();
+    await meanings(page).getByRole('button', { name: "Wiktionary's meanings" }).click();
+    await expect(
+      meanings(page).getByRole('group', { name: /^Wiktionary's meanings/ }),
+    ).toBeVisible();
+    await expectScreenshots(meanings(page), 'wiktionary-meanings-after-claude');
   });
 });
 
@@ -116,7 +138,24 @@ test.describe('with Anthropic refusing the API key', () => {
 async function askAboutLishmor(page: Page) {
   await typeLishmor(page);
   await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
-  await expect(page.getByRole('region', { name: 'Claude’s meanings' })).toBeVisible();
+  await expect(claudeList(page)).toBeVisible();
+}
+
+// אָמַר has two infinitives, so the learner types and points one before asking.
+async function askAboutAmar(page: Page) {
+  await typeWordIntoNewCard(page, 'אמר');
+  await pickWiktionaryEntry(page, 'to say, tell');
+  await page
+    .getByRole('group', { name: 'Choices for Infinitive, with niqqud' })
+    .getByRole('button', { name: 'לוֹמַר' })
+    .click();
+  await page.getByLabel('Infinitive, without niqqud', { exact: true }).fill('לומר');
+  await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
+  await expect(claudeList(page)).toBeVisible();
+}
+
+function claudeList(page: Page) {
+  return meanings(page).getByRole('group', { name: /^Claude's meanings of/ });
 }
 
 function meanings(page: Page) {

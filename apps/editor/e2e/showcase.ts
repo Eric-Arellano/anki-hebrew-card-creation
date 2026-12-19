@@ -100,14 +100,17 @@ test.describe('with recordings of ללכת and הלך in Downloads', () => {
   });
 });
 
-test.describe('with Claude splitting the meanings of לשמור', () => {
+test.describe('with Claude writing the meanings of לשמור', () => {
   test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
 
   test('editor-verb-meanings', async ({ page }) => {
     await typeLishmor(page);
     const meanings = sectionTitled(page, 'Meanings');
     await meanings.getByRole('button', { name: 'Suggest meanings with Claude' }).click();
-    await expect(page.getByRole('region', { name: 'Claude’s meanings' })).toBeVisible();
+    const claude = meanings.getByRole('group', { name: /^Claude's meanings of/ });
+    await expect(claude).toBeVisible();
+    for (const checkbox of await claude.getByRole('checkbox').all()) await checkbox.check();
+    await expect(meanings.getByRole('textbox', { name: 'English meaning 2' })).toBeVisible();
     await captureSection(meanings, 'editor-verb-meanings');
   });
 });

@@ -357,6 +357,7 @@ onMount(checkAnki);
           picked?.candidate,
         )
       : undefined}
+    answerLasts={picked ?? draft.inputs.word.trim()}
     {onclaudeoff}
   />
 

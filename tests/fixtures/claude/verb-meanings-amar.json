@@ -1,0 +1,52 @@
+{
+  "model": "claude-opus-5-5",
+  "id": "msg_011CiBYCdjqAwSz3JrL3m7AX",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "CAQSjgoKEAgkGAI4AUIIdGhpbmtpbmcSDFfeDojkDi2uX0X80hoMyuGvLGPsB0ndQnhQIjDEZGUB3rVhXfZWo/CdpHHcfLLhNAYralF2CkKqlqUoALgQvAvySTtDhQMMO+7BOrsqqwlkep2ZRiow12WKSFJkmjuueGeD50T6djbQLZqryLtvqipWfU9VUv//fN5A+TrJjMz8SZn6Cinfeq9TDjNs90nurNIQBA/kigSFWfJD7wGpsv7YkiFdiPhm0ROpYazmTWrpumYhqYQcGuJnIhWAbmaTKqGI36mujn6Tk7o76cqYWa80c61LRSk5EahmhnjBgWGB257Vgb1rWtcBO3IK6lBHofHjVii7AYag5DqPRng+uNPxQnMklaxIYbOWL9TbW90Q3n5EMi06E/FgakSVrbfaxd7uKttE69UkI9dKsUNapbhcHpr8bCcCHhsnVaDw+wzl40SIJp2h1ex/YMIEH9fAXZpQMYJdx+36SeTQ9yQXXNVMW5NCT0jMO6xvJ2FTzUIBnBBEfbihmUqQCLV/b//PrS8jpe7i/EeIsJpW+/4v7sHsAMRac7BUKA2fF2+yqMXm7XcwgieBM3G34E7Dz1EBROV6JnEKg4Bl7ZYTR15eI8z5KGYZ2NNVp7ftY6CtmBZVnfRxDUBPYMd5KUFYevxA/TN7sOft7nvR+n8h4ApBdjqf9yHo5FBGgqnGlv2QhCQKTKlIKD1gALDvGsniZGnjAdmBP9B4rg0HFEipqjpWn6v/oOZKFd8Yhp3qTtaTyV41fV4IXJkGpP8zBSfshVm2qw8vR6+MQVg8DcbFGw32Q/ZoNGT8xwp6VTn+5V3n3R9yDwqhSh6u4rKappGQoNULgQfHQVhQ7K0N0vMPe6xX39ZDRbYndrALSTtrYUHnny7xTKDdpHHrlcMS++wCRSe0c/e+zXI2uI2DBzUju/oTQm6WL9lVjjIZdW97lWPaY3hrdQLwVYk9ANJV6Yy03iBm1rBnEp7kDKLUodP3pIsGRAAXwQuzNZ6OLDtTJb3bm1bm8oU4295+n1YkfZQl3xiuJUAHsAm1ZM0uzed/2vlgNYwNIEicOvSvIF00smFt/bankLZ/ZiTxpTA3jdziPrKdF9nwFfxixD/zPrP2dM9rFjgJmpiAcwynqu1eXmerhj6C2W0PsTicFhEEXPUDA/ITLlRSNCTtX8AHOQBTnJ011KVspTdh+pdKCSfv2RI5F9NM6i7h0/2Fm5n6uccBMGx0uB6+alhIwbDhzNzfIyCHDqwCmgKYv7T8OTPfv99FnPudOLFauPCx2ug5HARrSemCPyzjhcsEqB1CXEQf0dWFE5aQtaZqwMtW4mn8KT8lxW7Deh4kfjDUQAra7MOITITECPUw+QYvVssGE3a0neyxDUEATzz+LUNeYeh8t+KWEkdB3ZW7IXEOV79fDqx/yFUBuHop5BFdIZy0DbqZQqIaja4r9HLDXceksOhkIJxFMuN5pI7lggrnR23bIgTSvXxxrAgDKTG7X7x+rk8D1qg/tBJOpebfR1hLvgZc4uvkwbsweVHmsf0ty9ms67VmiWRDFEAl/bPEoYUkgc0QEFEodLrWWIQoLvyy8xlWj5Xe2vImxxtfsjKFu+e0hX+PBt1fiuWJdkrhKl3tmDFEbSAVyZx8Vda2nF9whg8Bw50cM3f3uknJNUGUBQ7ZuaKqh5WAMYy39ICNmqb3D+axIrmNJ38hAjUfDtvngPRFGAE="
+    },
+    {
+      "type": "text",
+      "text": "{\"meanings\":[{\"from\":null,\"definitions\":[1],\"english\":\"to say\",\"preposition\":\"את\",\"note\":null},{\"from\":null,\"definitions\":[1],\"english\":\"to tell (someone)\",\"preposition\":\"ל\",\"note\":null}]}"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1932,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "iterations": [
+      {
+        "input_tokens": 1932,
+        "output_tokens": 341,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "type": "message",
+        "model": null
+      }
+    ],
+    "output_tokens": 341,
+    "output_tokens_details": {
+      "thinking_tokens": 260
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

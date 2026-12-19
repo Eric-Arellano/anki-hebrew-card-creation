@@ -2,27 +2,21 @@
 
 ## Context
 
-This plan starts from `main` after "Fill Meanings when Wiktionary has one definition" (#247). Picking
-a Wiktionary entry shows its definitions as checkboxes at the top of Meanings
-(`components/meanings/WiktionaryMeanings.svelte`). Checking one fills a row, unchecking removes it,
-and the rows stay the record. An entry with one definition fills the row on its own.
+Picking a Wiktionary entry shows its definitions as checkboxes at the top of Meanings. Checking one
+fills a row, unchecking removes it, and the rows stay the record. An entry with one definition
+fills the row on its own.
 
-That work was meant to end the copying and pasting of English meanings, and it does. But the lines
-still need editing, and the learner still has to judge which senses matter. Wiktionary gives "dog
+That ends the copying and pasting of English meanings. But the lines still need editing, and the learner still has to judge which senses matter. Wiktionary gives "dog
 (the species Canis familiaris (sometimes designated …)…)", "To want." and "to look at [with
 בְּ־]". It gives לקחת eight senses, each "to take (…)", some archaic without saying so. A newcomer
 can't tell which of those to keep.
 
-Claude already does that work, but only for verbs and in a second list. Suggest meanings with Claude
-sits below the rows and shows its own checkboxes. They act differently from Wiktionary's: they only
-mark what Use these will apply. So a verb's Meanings section can show two lists that both offer
-meanings, each with checkboxes that behave differently. Nouns, adjectives and the rest get nothing
-from Claude.
-
-"Have Claude choose a verb's prepositions" (the second commit of PR #248) tried to fix this by
-having Claude only choose prepositions. It left the learner to edit lines and choose senses, the
-part Claude is best at. It also left a definition unchecked once Claude shortened its row. That
-commit is abandoned for this plan.
+For a verb, Claude now does that work in the same box. `components/meanings/MeaningChoices.svelte`
+draws the box: Wiktionary's list (`WiktionaryMeanings.svelte`) or Claude's
+(`ClaudeVerbMeanings.svelte`), pills to switch once Claude has answered, and Suggest meanings with
+Claude at its foot. Both lists' checkboxes act at once on the same rows, through the pure functions
+in `packages/card/src/ai/verb-meanings.ts` and `packages/card/src/meanings.ts`. Nouns, adjectives
+and the rest still get nothing from Claude, which is what's left.
 
 ## Decisions
 
@@ -67,11 +61,15 @@ commit is abandoned for this plan.
   A Claude meaning is checked while some row holds its English and, for a verb, its preposition.
   So lines Claude would keep show checked from the start. A tag names what checking replaces:
   "Instead of your “to keep, guard”" or "You chose עַל". If the learner edits the row after
-  Claude answers, checking the meaning adds a row instead.
+  Claude answers, checking the meaning adds a row instead, and unchecking it removes only that
+  row: the answer records which rows sent a check has replaced (`replaced` in
+  `VerbMeaningsAnswer`), since the rows alone can't tell. A row already holding the meaning's
+  English with another preposition, or none, takes Claude's rather than gaining a duplicate.
   *Rejected: only adding rows, because an edited or split row would leave the original behind as
   a duplicate for the learner to find and remove.*
 - **Claude's answer lasts as long as the entry.** Undo and choose another, or retyping another
-  word, drops the answer along with the rest the entry filled. Editing rows never makes it stale,
+  word, drops the answer along with the rest the entry filled. `MeaningsSection.svelte` keys the
+  box on the picked entry, or on the word while none is picked. Editing rows never makes it stale,
   since its checkboxes keep reading the rows. That removes today's "You changed the meanings…"
   messages. Clicking the button again replaces the list.
 - **Every verb row keeps its preposition select and the Which preposition? help.** A Claude
@@ -86,53 +84,32 @@ commit is abandoned for this plan.
   *Rejected: hiding Wiktionary's list once Claude answers, because a learner who wants a sense
   Claude left out would have to type it.*
 
-## PR 1: Check Claude's verb meanings in the list to choose from
+## PR 1: Claude suggests meanings for every part of speech
 
-- Move what `ClaudeVerbMeanings.svelte` shows into the box `WiktionaryMeanings.svelte` draws:
-  - the button, then the two toggle buttons once Claude has answered;
-  - checkboxes that act at once;
-  - no Use these or Dismiss, and none of the messages about stale answers.
-
-  The status line beside the button keeps the asking, failure and Copy details states.
-- In `packages/card/src/ai/verb-meanings.ts`, replace `verbMeaningsAfterUse` with pure functions:
-  whether the rows hold a proposed meaning, and the rows with it toggled by the replace-in-place
-  rule above. Test each change kind: a kept line, an edited line, a new preposition, a split
-  checked part by part and unchecked, a row edited after the answer, and an added meaning.
-- Claude's answer gives each meaning the numbers of the definitions it came from, and drops
-  `usage`. Wiktionary's checkboxes read those numbers, by the rule above, through pure functions
-  beside `holdsMeaning` in `packages/card/src/meanings.ts`, tested the same way.
-- `CardEditor.verb-meanings.test.ts` covers the flow, including Undo and choose another dropping
-  the answer. Update the screenshots in `e2e/meanings.screenshot.ts` and the `editor-verb-meanings`
-  showcase test, and the README line and the site home page's text that describe the feature.
-
-## PR 2: Claude suggests meanings for every part of speech
-
-- Rename the route, request type, server module and component from verb meanings to meanings, and
-  add the part of speech to the request. For every word that isn't a verb, the prompt leaves out
-  the prepositions.
-- The button shows for every part of speech once Claude is ready.
+- Rename the route, request and answer types, server module, `ClaudeVerbMeanings.svelte` and the
+  pure functions from verb meanings to meanings, and add the part of speech to the request. For
+  every word that isn't a verb, the prompt leaves out the prepositions and the English “to”, and a
+  meaning carries no preposition, so a row holds it by its English alone.
+- `verbMeaningsRequest` sends the definitions of a verb entry only; send any picked entry's.
+- The button shows for every part of speech once Claude is ready: `CardEditor.svelte` gates it on
+  `prepositions` today.
 - Add noun and adjective cases to `apps/editor/evals/claude/cases.ts`, with Wiktionary's real
   definitions: כלב, לקחת's many senses as a verb against a noun with several, and one whose
   definition is already short. Grade that Claude's lines are short and leave out a marked archaic
   sense, not only that a keyword appears.
-- Add a sandbox scenario beside `tests/scenarios/claude-verb-meanings-lishmor.json` for a noun.
-  Its reply has to be recorded from the real API.
+- Add a sandbox scenario beside `tests/scenarios/claude-verb-meanings-amar.json` for a noun, with
+  screenshots of its list in `e2e/meanings.screenshot.ts`. Its reply has to be recorded from the
+  real API, like `tests/fixtures/claude/verb-meanings-amar.json`.
 - Update the Claude section of the site's home page, the README's Claude section and its list of what goes to
   Anthropic.
 
 ## Verification
 
-- `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, with a screenshot
-  of each state it adds.
+- `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots`, with a screenshot of each
+  state it adds.
 - In `pnpm sandbox`, without a key: a verb and a noun show only Wiktionary's list, and Meanings
   never mentions Claude.
-- In `pnpm sandbox` with the lishmor scenario: check a meaning that splits "to keep, guard",
-  uncheck both parts, and see the row return. Then switch to Wiktionary's list, see the
-  definitions those parts came from checked, and uncheck one.
-- `pnpm eval verb-meanings` (`meanings` after PR 2), only after asking, since it bills the API key.
-- After PR 2, recapture the showcase with `/refresh-showcase`.
-
-## Before PR 1
-
-- Close PR #248, whose first commit landed as #247. Its "Fix button style" commit, `text-left` on
-  `ClaudeButton.svelte`, is worth carrying into PR 1.
+- In `pnpm sandbox` with the noun's scenario: check Claude's meanings, switch to Wiktionary's list,
+  and see the definitions they came from checked.
+- `pnpm eval meanings`, only after asking, since it bills the API key.
+- Recapture the showcase with `/refresh-showcase`.

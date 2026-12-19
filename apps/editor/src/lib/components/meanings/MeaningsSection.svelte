@@ -5,10 +5,9 @@ import type { Meaning } from '@anki-hebrew/card/meanings.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import Section from '../ui/Section.svelte';
-import ClaudeVerbMeanings from './ClaudeVerbMeanings.svelte';
+import MeaningChoices from './MeaningChoices.svelte';
 import MeaningsInput from './MeaningsInput.svelte';
 import PrepositionHelp from './PrepositionHelp.svelte';
-import WiktionaryMeanings from './WiktionaryMeanings.svelte';
 
 let {
   meanings = $bindable(),
@@ -16,6 +15,7 @@ let {
   wiktionary,
   prepositions,
   verbMeanings,
+  answerLasts,
   onclaudeoff,
 }: {
   meanings: Meaning[];
@@ -26,19 +26,20 @@ let {
   prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
   // What Suggest meanings would ask Claude, for a verb while Claude is ready.
   verbMeanings: VerbMeaningsRequest | undefined;
+  // Claude's answer lasts while this stays the same: the picked entry, or the word without one.
+  answerLasts: unknown;
   onclaudeoff?: (access: ClaudeAccess) => void;
 } = $props();
 </script>
 
 <Section title="Meanings">
-  {#if wiktionary !== undefined}
-    <WiktionaryMeanings word={wiktionary.word} definitions={wiktionary.definitions} bind:meanings />
+  {#if wiktionary !== undefined || verbMeanings !== undefined}
+    {#key answerLasts}
+      <MeaningChoices bind:meanings {wiktionary} claude={verbMeanings} {onclaudeoff} />
+    {/key}
   {/if}
   {#if prepositions !== undefined}
     <PrepositionHelp suggested={prepositions.suggested} />
   {/if}
   <MeaningsInput bind:meanings {held} {prepositions} />
-  {#if verbMeanings !== undefined}
-    <ClaudeVerbMeanings request={verbMeanings} onuse={(used) => (meanings = used)} {onclaudeoff} />
-  {/if}
 </Section>
