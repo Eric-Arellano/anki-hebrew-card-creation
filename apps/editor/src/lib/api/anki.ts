@@ -1,7 +1,21 @@
 // Our `/api/anki/` endpoints: what each answers, and the browser's one way to call each.
 
-import type { AnkiStatus } from '#lib/anki/status.ts';
-import { getJson, postJsonForReply } from '#lib/api/http.ts';
+import { AnkiError, createAnkiReadClient } from '@anki-hebrew/anki/client.ts';
+import { getJson, postJsonForReply, RouteError } from '#lib/api/http.ts';
+
+/** Anki's read actions, by name, through our pass-through. */
+export const readOnlyAnki = createAnkiReadClient(async (action, params) => {
+  try {
+    return await postJsonForReply('/api/anki/read', { action, params });
+  } catch (cause) {
+    // A 502 is the route saying why it couldn't reach Anki, which the learner reads as Anki
+    // failing. Any other refusal is this app's bug, and stays a `RouteError`.
+    if (cause instanceof RouteError && cause.status === 502) {
+      throw new AnkiError(cause.message, { cause });
+    }
+    throw cause;
+  }
+});
 
 // As plain text, for a reader choosing which note to open. `partOfSpeech` is as the note holds it,
 // often blank in old notes.
@@ -33,10 +47,6 @@ export type SameMeaningNote = {
 
 /** A note as Anki holds it, with its fields keyed by Anki name. */
 export type LoadedNote = { noteId: number; mod: number; fields: Record<string, string> };
-
-export function fetchAnkiStatus(): Promise<AnkiStatus> {
-  return getJson('/api/anki/status');
-}
 
 /** The notes that hold any of `words`, or whose root is `root`, as `formatRoot` writes it. */
 export function fetchExistingNotes(
