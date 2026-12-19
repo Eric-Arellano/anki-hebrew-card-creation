@@ -178,6 +178,19 @@ add-on, give it to my partner, then to a classmate.
   key, and no request anywhere answers with the key. In Anki, the SDK's `fetch` option carries
   the request over the bridge, so there is no port for another site to reach. Under the Node
   server, the SDK's `baseURL` is the pass-through, behind `request-guard.ts`.
+- **The Claude pass-through forwards only what the app sends.** The guard in front of it keeps
+  other sites out. These rules bound what the page itself, or a bug or script in it, can spend:
+  - it forwards to a fixed `https://api.anthropic.com/v1/messages`, never a path built from the
+    request, and follows no redirect;
+  - it takes only `POST`, and only the models the app's settings name, with `max_tokens` no
+    higher than the app asks for;
+  - it forwards only `anthropic-version` and the content type, so a key, `authorization` or
+    cookie from the page never reaches Anthropic beside the one it adds;
+  - it answers with Anthropic's status, body and request id, and logs no header.
+
+  These rules aren't temporary hardening for the Node server. PR 9's Python pass-through keeps the
+  same list, and shared cases in `tests/contract/` hold both to it, as they do the write checks.
+  The spend limit still bounds whatever gets past them.
 - *Rejected: serving the key to the page and calling `api.anthropic.com` from the browser, because
   any script or bug in the page could then read it, and a route would exist whose answer is the
   key.*
@@ -298,7 +311,8 @@ add-on, give it to my partner, then to a classmate.
 ## PR 4: Claude from the browser through a pass-through
 
 - A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
-  `ANTHROPIC_API_KEY` as `x-api-key`, and keeps `request-guard.ts`. It is the only code that
+  `ANTHROPIC_API_KEY` as `x-api-key`, keeps `request-guard.ts`, and follows the pass-through's
+  rules under Decisions, with a shared case in `tests/contract/` for each. It is the only code that
   reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `packages/claude/`.
 - Move the rest of `server/ai/` into a browser-side `apps/editor/src/lib/ai/`, and name it in
   `AGENTS.md` § Where code goes. The SDK client gets the pass-through as its `baseURL`, a
@@ -323,7 +337,10 @@ add-on, give it to my partner, then to a classmate.
   serves the static build through Anki's web exports, and runs the allowlisted reads on Anki's
   main thread.
 - The window, as the spike found it needs to be:
-  - an `AnkiWebPage` subclass that lets the editor's own URL load;
+  - an `AnkiWebPage` subclass that lets exactly the editor's own URL load, nothing under it or
+    beside it;
+  - a bridge handler that answers only this window's page, since it can add, save and spend
+    Claude credit;
   - `allow_drops` set after each load;
   - Paste added to the right-click menu, through Anki's `webview_will_show_context_menu` hook;
   - ⌘W and closing hide it rather than destroy it, and the menu item shows it again;
@@ -364,7 +381,8 @@ add-on, give it to my partner, then to a classmate.
 
 ## PR 9: Claude in the add-on
 
-- The Claude pass-through, which adds the key from `user_files/claude-key`.
+- The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
+  cases PR 4's does.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
 - The last step of the site's `/claude/`, which until now has whoever set up the editor add the
