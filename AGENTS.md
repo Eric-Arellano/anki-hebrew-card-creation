@@ -134,6 +134,7 @@ imports allow:
 
 - `media/` is what the browser does with an attachment before it is stored.
 - `api/` is the browser's calls to our routes, and the types those routes answer with.
+- `anki/` is what the editor makes of Anki's reads, given a client that can only read.
 - `server/` is whatever reaches AnkiConnect, Anthropic or the disk. Nothing the browser loads
   imports it.
 - The top-level `src/lib/*.ts` files are pure editor copy and config with no narrower home, which
