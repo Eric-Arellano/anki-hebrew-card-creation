@@ -59,6 +59,28 @@ export const kelevEntry: DictionaryCandidate = {
   },
 };
 
+// As the lookup answers for אמר from the fixture dictionary.
+export const amarEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
+  id: 14,
+  title: 'אמר',
+  pointed: 'אָמַר',
+  wiktionaryPartOfSpeech: 'verb',
+  definitions: ['to say, tell', 'to intend', 'to mean'],
+  roots: ['א־מ־ר'],
+  alternatives: [],
+  partOfSpeech: 'verb',
+  verb: {
+    binyan: "pa'al",
+    infinitives: [
+      { pointed: 'לוֹמַר', unpointed: 'לומר' },
+      { pointed: 'לֵאמֹר', unpointed: 'לאמור' },
+    ],
+    presents: ['אוֹמֵר'],
+    futures: ['יֹאמַר'],
+    prepositions: [],
+  },
+};
+
 // As the lookup answers for חיכה from the fixture dictionary.
 export const chikaEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
   id: 42,

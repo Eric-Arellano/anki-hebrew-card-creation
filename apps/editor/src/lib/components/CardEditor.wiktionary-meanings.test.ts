@@ -3,29 +3,13 @@
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import { chikaEntry, input, renderConnectedEditor, typeInto } from './CardEditor.harness.ts';
-
-// As the lookup answers for אמר from the fixture dictionary.
-const amarEntry: DictionaryCandidate = {
-  id: 14,
-  title: 'אמר',
-  pointed: 'אָמַר',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: ['to say, tell', 'to intend', 'to mean'],
-  roots: ['א־מ־ר'],
-  alternatives: [],
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pa'al",
-    infinitives: [
-      { pointed: 'לוֹמַר', unpointed: 'לומר' },
-      { pointed: 'לֵאמֹר', unpointed: 'לאמור' },
-    ],
-    presents: ['אוֹמֵר'],
-    futures: ['יֹאמַר'],
-    prepositions: [],
-  },
-};
+import {
+  amarEntry,
+  chikaEntry,
+  input,
+  renderConnectedEditor,
+  typeInto,
+} from './CardEditor.harness.ts';
 
 function englishMeanings(): string[] {
   return screen

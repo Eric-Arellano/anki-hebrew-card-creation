@@ -24,6 +24,22 @@ test('possible-match', async ({ page }) => {
   await expectScreenshots(wordSection(page), 'possible-match');
 });
 
+test('infinitive-choices', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'אמר');
+  await pickWiktionaryEntry(page, 'to say, tell');
+  await expect(wordSection(page).getByText(/Choose one:/)).toBeVisible();
+  await expectScreenshots(wordSection(page), 'infinitive-choices');
+});
+
+test('infinitive-chosen', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'אמר');
+  await pickWiktionaryEntry(page, 'to say, tell');
+  await wordSection(page).getByRole('button', { name: 'לוֹמַר' }).click();
+  await expect(page.getByLabel('Infinitive, without niqqud', { exact: true })).toHaveValue('לומר');
+  await expect(wordSection(page).getByText('Not in the deck yet.')).toBeVisible();
+  await expectScreenshots(wordSection(page), 'infinitive-chosen');
+});
+
 test('no-entry', async ({ page }) => {
   await typeWordIntoNewCard(page, 'קרינג׳י');
   await expect(page.getByText('Wiktionary has no entry for')).toBeVisible();

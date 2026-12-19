@@ -9,6 +9,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
+  amarEntry,
   chikaEntry,
   choosePartOfSpeech,
   chosenPreposition,
@@ -36,6 +37,32 @@ describe('CardEditor', () => {
       feminineSingulars: ['יִשְׂרְאֵלִית'],
       masculinePlurals: ['יִשְׂרְאֵלִים', 'יִשְׂרְאֵלִיִּים'],
       femininePlurals: ['יִשְׂרְאֵלִיּוֹת'],
+    },
+  };
+
+  // As the lookup answers for הלך from Wiktionary's full extract, which the fixture dictionary
+  // leaves out.
+  const halachEntry: DictionaryCandidate = {
+    id: 197,
+    title: 'הלך',
+    pointed: 'הָלַךְ',
+    wiktionaryPartOfSpeech: 'verb',
+    definitions: [
+      'to walk, go, especially on foot',
+      'to happen, go on',
+      'to go away, depart',
+      '(colloquial) gone, wasted, damaged in an irreparable manner',
+      '(auxiliary, proscribed) going to (used in forming the near future)',
+    ],
+    roots: ['ה־ל־ך'],
+    alternatives: [],
+    partOfSpeech: 'verb',
+    verb: {
+      binyan: "pa'al",
+      infinitives: [{ pointed: 'לָלֶכֶת', unpointed: 'ללכת' }],
+      presents: ['הוֹלֵךְ'],
+      futures: ['יֵלֵךְ'],
+      prepositions: [],
     },
   };
 
@@ -131,6 +158,27 @@ describe('CardEditor', () => {
       const offered = screen.getByRole('group', { name: 'Choices for Hebrew word, with niqqud' });
       await fireEvent.click(within(offered).getByRole('button', { name: 'כֶּלֶב' }));
       expect(input('Hebrew word, with niqqud').value).toBe('כֶּלֶב');
+    });
+
+    test("offers the entry's infinitive under the word of a verb filed under its past", async () => {
+      const note = loadedNote('ללכת');
+      await renderConnectedEditor(
+        { lookup: found(halachEntry) },
+        { ...note, fields: { ...note.fields, Word: 'הלך', 'Word pointed': 'הָלַךְ' } },
+      );
+      await fireEvent.click(await screen.findByText(/Fill blanks from Wiktionary/));
+      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
+      await fireEvent.click(await within(dictionary).findByRole('button', { name: /הָלַךְ/ }));
+      expect(input('Infinitive, without niqqud').value).toBe('הלך');
+
+      const word = screen.getByRole('region', { name: 'Word' });
+      const offered = within(word).getByRole('group', {
+        name: 'Choices for Infinitive, without niqqud',
+      });
+      expect(within(offered).queryByText(/Choose one/)).toBeNull();
+      await fireEvent.click(within(offered).getByRole('button', { name: 'לָלֶכֶת' }));
+      expect(input('Infinitive, without niqqud').value).toBe('ללכת');
+      expect(input('Infinitive, with niqqud').value).toBe('לָלֶכֶת');
     });
 
     test("keeps the note's part of speech, offering the entry's", async () => {
@@ -236,25 +284,54 @@ describe('CardEditor', () => {
   });
 
   describe('for a verb with two infinitives', () => {
-    test('offers both, and choosing one fills both spellings', async () => {
-      await renderConnectedEditor({
-        lookup: found({
-          ...chikaEntry,
-          verb: {
-            ...chikaEntry.verb,
-            infinitives: [
-              { pointed: 'לַחֲדֹר', unpointed: 'לחדור' },
-              { pointed: 'לַחְדֹּר', unpointed: 'לחדור' },
-            ],
-          },
-        }),
-      });
-      await pick('חדר', 'חִכָּה');
-      expect(input('Infinitive, with niqqud').value).toBe('');
+    function infinitiveChoices() {
+      const word = screen.getByRole('region', { name: 'Word' });
+      return within(word).getByRole('group', { name: 'Choices for Infinitive, without niqqud' });
+    }
 
-      await fireEvent.click(screen.getByRole('button', { name: 'לַחְדֹּר' }));
-      expect(input('Infinitive, with niqqud').value).toBe('לַחְדֹּר');
-      expect(input('Infinitive, without niqqud').value).toBe('לחדור');
+    function infinitive(pointed: string) {
+      return within(infinitiveChoices()).getByRole('button', { name: pointed });
+    }
+
+    test('empties the word, offering both under it, and says why', async () => {
+      await renderConnectedEditor({ lookup: found(amarEntry) });
+      await pick('אמר', 'אָמַר');
+      expect(input('Infinitive, without niqqud').value).toBe('');
+      expect(input('Infinitive, with niqqud').value).toBe('');
+      expect(
+        within(infinitiveChoices()).getByText(
+          wholeText('Wiktionary has two infinitives for אָמַר. Choose one:'),
+        ),
+      ).toBeTruthy();
+      expect(infinitive('לוֹמַר').getAttribute('aria-pressed')).toBe('false');
+      const grammar = screen.getByRole('region', { name: 'Grammar' });
+      expect(within(grammar).queryByRole('group', { name: /^Choices for/ })).toBeNull();
+    });
+
+    test('fills both spellings from the one chosen, and from another chosen after', async () => {
+      await renderConnectedEditor({ lookup: found(amarEntry) });
+      await pick('אמר', 'אָמַר');
+      await fireEvent.click(infinitive('לוֹמַר'));
+      expect(input('Infinitive, without niqqud').value).toBe('לומר');
+      expect(input('Infinitive, with niqqud').value).toBe('לוֹמַר');
+      expect(infinitive('לוֹמַר').getAttribute('aria-pressed')).toBe('true');
+      expect(within(infinitiveChoices()).queryByText(/Choose one/)).toBeNull();
+
+      await fireEvent.click(infinitive('לֵאמֹר'));
+      expect(input('Infinitive, without niqqud').value).toBe('לאמור');
+      expect(input('Infinitive, with niqqud').value).toBe('לֵאמֹר');
+    });
+
+    test('leaves the unpointed spelling blank for one Wiktionary gives only pointed', async () => {
+      const infinitives = [...amarEntry.verb.infinitives.slice(0, 1), { pointed: 'לֵאמֹר' }];
+      await renderConnectedEditor({
+        lookup: found({ ...amarEntry, verb: { ...amarEntry.verb, infinitives } }),
+      });
+      await pick('אמר', 'אָמַר');
+      await fireEvent.click(infinitive('לֵאמֹר'));
+      expect(input('Infinitive, without niqqud').value).toBe('');
+      expect(input('Infinitive, with niqqud').value).toBe('לֵאמֹר');
+      expect(within(infinitiveChoices()).queryByText(/Choose one/)).toBeNull();
     });
   });
 
