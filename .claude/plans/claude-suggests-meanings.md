@@ -102,7 +102,6 @@ and the rest still get nothing from Claude, which is what's left.
   pure functions from verb meanings to meanings, and add the part of speech to the request. For
   every word that isn't a verb, the prompt leaves out the prepositions and the English “to”, and a
   meaning carries no preposition, so a row holds it by its English alone.
-- `verbMeaningsRequest` sends the definitions of a verb entry only; send any picked entry's.
 - The button shows for every part of speech once Claude is ready: `CardEditor.svelte` gates it on
   `prepositions` today.
 - Add noun and adjective cases to `apps/editor/evals/claude/cases.ts`, with Wiktionary's real

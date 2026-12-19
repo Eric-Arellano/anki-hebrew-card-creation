@@ -55,11 +55,7 @@ const blocker = $derived(claude && verbMeaningsBlocker(claude));
 // Claude's answer is shown only while Claude is still offered, as it isn't for another part of
 // speech.
 const offered = $derived(claude === undefined ? undefined : answered);
-const leftOut = $derived(
-  offered === undefined || wiktionary === undefined
-    ? []
-    : definitionsLeftOut(offered.answer, wiktionary.definitions),
-);
+const leftOut = $derived(offered === undefined ? [] : definitionsLeftOut(offered.answer));
 
 function toggle(index: number) {
   if (answered === undefined) return;
@@ -78,7 +74,7 @@ async function ask() {
     if (suggested.length === 0) return;
     answered = {
       word: sent.pointed || sent.word,
-      answer: verbMeaningsAnswer(sent.meanings, suggested),
+      answer: verbMeaningsAnswer(sent, suggested),
     };
   } catch (error) {
     status = { kind: 'failed', message: errorMessage(error), details: errorDetails(error) };
