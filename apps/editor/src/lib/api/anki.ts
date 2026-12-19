@@ -4,7 +4,7 @@ import { AnkiError, createAnkiReadClient } from '@anki-hebrew/anki/client.ts';
 import { getJson, postJsonForReply, RouteError } from '#lib/api/http.ts';
 
 /** Anki's read actions, by name, through our pass-through. */
-export const ankiReads = createAnkiReadClient(async (action, params) => {
+export const readOnlyAnki = createAnkiReadClient(async (action, params) => {
   try {
     return await postJsonForReply('/api/anki/read', { action, params });
   } catch (cause) {

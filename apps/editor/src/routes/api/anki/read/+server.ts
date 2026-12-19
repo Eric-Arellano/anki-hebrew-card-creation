@@ -13,9 +13,9 @@ const readRequestBodySchema = z.strictObject({
   params: z.unknown().optional(),
 });
 
-export const POST: RequestHandler = ({ request }) => _forwardRead(anki, request);
+export const POST: RequestHandler = ({ request }) => _forwardReadToAnki(anki, request);
 
-export async function _forwardRead(anki: AnkiClient, request: Request): Promise<Response> {
+export async function _forwardReadToAnki(anki: AnkiClient, request: Request): Promise<Response> {
   const { action, params } = await parseJsonBody(
     request,
     readRequestBodySchema,

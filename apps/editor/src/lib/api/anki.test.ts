@@ -4,7 +4,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { describe, expect, test, vi } from 'vitest';
 import { RouteError } from '#lib/api/http.ts';
-import { ankiReads } from './anki.ts';
+import { readOnlyAnki } from './anki.ts';
 
 function stubFetchReplyingWith(body: unknown, status = 200) {
   const fetch = vi.fn(async (_path: string, _init?: RequestInit) =>
@@ -14,10 +14,10 @@ function stubFetchReplyingWith(body: unknown, status = 200) {
   return fetch;
 }
 
-describe('ankiReads', () => {
+describe('readOnlyAnki', () => {
   test('posts the action and params to the pass-through, and returns the result', async () => {
     const fetch = stubFetchReplyingWith({ result: fieldNames, error: null });
-    expect(await ankiReads('modelFieldNames', { modelName: 'Hebrew' })).toEqual(fieldNames);
+    expect(await readOnlyAnki('modelFieldNames', { modelName: 'Hebrew' })).toEqual(fieldNames);
     expect(fetch).toHaveBeenCalledOnce();
     const [path, init] = fetch.mock.calls[0] ?? [];
     expect(path).toBe('/api/anki/read');
@@ -31,7 +31,7 @@ describe('ankiReads', () => {
   describe('when Anki refuses', () => {
     test('rejects with what Anki said', async () => {
       stubFetchReplyingWith({ result: null, error: 'model was not found: Hebrew 2' });
-      await expect(ankiReads('modelFieldNames', { modelName: 'Hebrew 2' })).rejects.toThrow(
+      await expect(readOnlyAnki('modelFieldNames', { modelName: 'Hebrew 2' })).rejects.toThrow(
         new AnkiRefusal('modelFieldNames', 'model was not found: Hebrew 2'),
       );
     });
@@ -40,14 +40,14 @@ describe('ankiReads', () => {
   describe("when the pass-through can't reach Anki", () => {
     test('rejects with the reason the pass-through gave, as an Anki failure', async () => {
       stubFetchReplyingWith({ message: UNREACHABLE_MESSAGE }, 502);
-      await expect(ankiReads('version')).rejects.toThrow(new AnkiError(UNREACHABLE_MESSAGE));
+      await expect(readOnlyAnki('version')).rejects.toThrow(new AnkiError(UNREACHABLE_MESSAGE));
     });
   });
 
   describe('when the pass-through refuses the request', () => {
     test("rejects with the route's refusal, not as an Anki failure", async () => {
       stubFetchReplyingWith({ message: 'The body must be { action, params }' }, 400);
-      const refusal = ankiReads('version');
+      const refusal = readOnlyAnki('version');
       await expect(refusal).rejects.toThrow(
         new RouteError({ message: 'The body must be { action, params }' }, 400),
       );
@@ -58,10 +58,10 @@ describe('ankiReads', () => {
   describe('when the action is a write', () => {
     test('rejects without sending anything', async () => {
       const fetch = stubFetchReplyingWith({ result: 1, error: null });
-      // @ts-expect-error The types refuse it too.
-      await expect(ankiReads('updateNoteFields', { note: { id: 1, fields: {} } })).rejects.toThrow(
-        new AnkiError('AnkiConnect action not allowed: updateNoteFields'),
-      );
+      await expect(
+        // @ts-expect-error The types refuse it too.
+        readOnlyAnki('updateNoteFields', { note: { id: 1, fields: {} } }),
+      ).rejects.toThrow(new AnkiError('AnkiConnect action not allowed: updateNoteFields'));
       expect(fetch).not.toHaveBeenCalled();
     });
   });

@@ -15,7 +15,7 @@ import { loadedNote } from '#tests/real-notes.ts';
 import CardEditor from './CardEditor.svelte';
 
 // An Anki with the deck and the note type, its fields as `note-type.ts` has them.
-const connectedAnki: FakeActionHandlers = {
+const ankiWithDeckAndNoteType: FakeActionHandlers = {
   version: () => 6,
   deckNames: () => ['Default', 'Hebrew'],
   modelNames: () => ['Basic', 'Hebrew'],
@@ -122,7 +122,7 @@ const notInDictionary: DictionaryLookup = {
 /** How the stub answers each route; a route left out answers as a connected Anki with no notes. */
 export type ServerReplies = {
   // What Anki answers to each read the pass-through forwards, or `closed` for none.
-  anki?: FakeActionHandlers | 'closed';
+  ankiForReads?: FakeActionHandlers | 'closed';
   existing?: ExistingNotes;
   sameMeaning?: SameMeaningNote[];
   // The notes Anki holds, by id, joined by each one added; any other id answers 404.
@@ -144,7 +144,7 @@ export type ServerReplies = {
 
 /** Our server, answering the editor's API calls, and recording every request. */
 export function stubServer({
-  anki = connectedAnki,
+  ankiForReads = ankiWithDeckAndNoteType,
   existing = { exactMatches: [], sameRootMatches: [], relatedMatches: [] },
   sameMeaning = [],
   notes = [],
@@ -163,7 +163,7 @@ export function stubServer({
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const body = init?.body === undefined ? undefined : JSON.parse(String(init.body));
     requests.push({ method: init?.method ?? 'GET', path: input, body });
-    if (input === '/api/anki/read') return answerAnkiRead(anki, body);
+    if (input === '/api/anki/read') return answerAsReadRoute(ankiForReads, body);
     if (input.startsWith('/api/anki/existing')) {
       return Response.json(existing);
     }
@@ -200,12 +200,13 @@ export function stubServer({
 }
 
 // As `/api/anki/read` does: Anki's own envelope, or a 502 when Anki is closed.
-function answerAnkiRead(
-  anki: FakeActionHandlers | 'closed',
+function answerAsReadRoute(
+  ankiForReads: FakeActionHandlers | 'closed',
   { action, params }: { action: keyof FakeActionHandlers; params: unknown },
 ): Response {
-  if (anki === 'closed') return Response.json({ message: closedAnkiMessage }, { status: 502 });
-  const handler = anki[action] as ((params: unknown) => unknown) | undefined;
+  if (ankiForReads === 'closed')
+    return Response.json({ message: closedAnkiMessage }, { status: 502 });
+  const handler = ankiForReads[action] as ((params: unknown) => unknown) | undefined;
   if (handler === undefined) throw new Error(`the stub's Anki has no ${action}`);
   return Response.json({ result: handler(params), error: null });
 }
@@ -225,7 +226,7 @@ export function addRequests(requests: ServerRequest[]) {
 }
 
 export async function renderConnectedEditor(
-  replies: Omit<ServerReplies, 'anki'> = {},
+  replies: Omit<ServerReplies, 'ankiForReads'> = {},
   note?: LoadedNote,
   claude: ClaudeAccess = { kind: 'ready' },
 ) {

@@ -293,7 +293,7 @@ add-on, give it to my partner, then to a classmate.
 ## PR 1: The Anki reads in the browser
 
 - Move what the `existing` and `same-meaning` routes do, and the reads of a note and of its
-  media, into the browser, calling Anki through `ankiReads` (`apps/editor/src/lib/api/anki.ts`).
+  media, into the browser, calling Anki through `readOnlyAnki` (`apps/editor/src/lib/api/anki.ts`).
   They import `hebrew` and `card`, which `packages/anki` may not, so they go in
   `apps/editor/src/lib/anki/`, beside the status check. Delete the routes they leave empty.
 - The add and save routes stay as they are, with their checks. The add-on will mirror them.

@@ -213,7 +213,7 @@ describe('CardEditor', () => {
 
     describe('while Anki has a problem', () => {
       test('is disabled and says why', async () => {
-        const requests = stubServer({ anki: 'closed' });
+        const requests = stubServer({ ankiForReads: 'closed' });
         render(CardEditor, { claude: { kind: 'ready' } });
         await screen.findByText(closedAnkiMessage);
         await fillDag();

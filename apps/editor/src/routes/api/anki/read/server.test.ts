@@ -5,7 +5,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { _forwardRead } from './+server.ts';
+import { _forwardReadToAnki } from './+server.ts';
 
 function postRequest(body: unknown) {
   return new Request('http://127.0.0.1:5173/api/anki/read', {
@@ -14,10 +14,10 @@ function postRequest(body: unknown) {
   });
 }
 
-describe('_forwardRead', () => {
+describe('_forwardReadToAnki', () => {
   test('answers a read with the result, as AnkiConnect would', async () => {
     const { anki, calls } = fakeAnki({ modelFieldNames: () => fieldNames });
-    const response = await _forwardRead(
+    const response = await _forwardReadToAnki(
       anki,
       postRequest({ action: 'modelFieldNames', params: { modelName: 'Hebrew' } }),
     );
@@ -27,7 +27,7 @@ describe('_forwardRead', () => {
 
   test('sends a read that takes no params without any', async () => {
     const { anki, calls } = fakeAnki({ version: () => 6 });
-    const response = await _forwardRead(anki, postRequest({ action: 'version' }));
+    const response = await _forwardReadToAnki(anki, postRequest({ action: 'version' }));
     expect(await response.json()).toEqual({ result: 6, error: null });
     expect(calls).toEqual([{ action: 'version', params: undefined }]);
   });
@@ -39,7 +39,7 @@ describe('_forwardRead', () => {
           throw new AnkiRefusal('modelFieldNames', 'model was not found: Hebrew 2');
         },
       });
-      const response = await _forwardRead(
+      const response = await _forwardReadToAnki(
         anki,
         postRequest({ action: 'modelFieldNames', params: { modelName: 'Hebrew 2' } }),
       );
@@ -61,8 +61,8 @@ describe('_forwardRead', () => {
       ['constructor', {}],
     ])('answers 403 to %s without calling Anki', async (action, params) => {
       const { anki, calls } = fakeAnki({});
-      await expect(_forwardRead(anki, postRequest({ action, params }))).rejects.toSatisfy((error) =>
-        isHttpError(error, 403),
+      await expect(_forwardReadToAnki(anki, postRequest({ action, params }))).rejects.toSatisfy(
+        (error) => isHttpError(error, 403),
       );
       expect(calls).toEqual([]);
     });
@@ -76,7 +76,7 @@ describe('_forwardRead', () => {
       ['a version of its own', { action: 'version', version: 5 }],
     ])('answers 400 to %s without calling Anki', async (_, body) => {
       const { anki, calls } = fakeAnki({ version: () => 6 });
-      await expect(_forwardRead(anki, postRequest(body))).rejects.toSatisfy((error) =>
+      await expect(_forwardReadToAnki(anki, postRequest(body))).rejects.toSatisfy((error) =>
         isHttpError(error, 400),
       );
       expect(calls).toEqual([]);
@@ -85,9 +85,9 @@ describe('_forwardRead', () => {
 
   describe('when Anki is closed', () => {
     test('answers 502', async () => {
-      await expect(_forwardRead(closedAnki, postRequest({ action: 'version' }))).rejects.toSatisfy(
-        (error) => isHttpError(error, 502),
-      );
+      await expect(
+        _forwardReadToAnki(closedAnki, postRequest({ action: 'version' })),
+      ).rejects.toSatisfy((error) => isHttpError(error, 502));
     });
   });
 });

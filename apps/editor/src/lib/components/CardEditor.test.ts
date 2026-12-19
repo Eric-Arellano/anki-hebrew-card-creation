@@ -345,7 +345,7 @@ describe('CardEditor', () => {
 
     describe('with a problem', () => {
       test('says it, and checks again on Check again', async () => {
-        const requests = stubServer({ anki: 'closed' });
+        const requests = stubServer({ ankiForReads: 'closed' });
         render(CardEditor, { claude: { kind: 'ready' } });
         expect((await screen.findByRole('alert')).textContent).toBe(closedAnkiMessage);
         await fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
