@@ -87,7 +87,7 @@ describe('whyRequestIsRefused', () => {
   describe('for an API GET', () => {
     test('needs only the Host', () => {
       expect(
-        whyRequestIsRefused(requestTo('/api/anki/status', { host: 'localhost:5173' })),
+        whyRequestIsRefused(requestTo('/api/anki/existing', { host: 'localhost:5173' })),
       ).toBeUndefined();
     });
   });

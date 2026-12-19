@@ -2,15 +2,8 @@
 import { onMount, tick, untrack } from 'svelte';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
-import {
-  type AnkiStatus,
-  ankiStatusProblem,
-  fetchAnkiStatus,
-  fieldOrder,
-  fetchNote,
-  fetchSameMeaningNotes,
-  type LoadedNote,
-} from '#lib/api/anki.ts';
+import { readOnlyAnki, fetchNote, fetchSameMeaningNotes, type LoadedNote } from '#lib/api/anki.ts';
+import { type AnkiStatus, ankiStatusProblem, fieldOrder, getAnkiStatus } from '#lib/anki/status.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fetchDictionaryLookup } from '#lib/api/dictionary.ts';
 import { errorMessage } from '#lib/api/http.ts';
@@ -271,7 +264,7 @@ async function loadAgain() {
 async function checkAnki() {
   ankiStatus = undefined;
   try {
-    ankiStatus = await fetchAnkiStatus();
+    ankiStatus = await getAnkiStatus(readOnlyAnki);
   } catch (error) {
     ankiStatus = { kind: 'error', message: errorMessage(error) };
   }

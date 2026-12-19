@@ -8,7 +8,7 @@ import {
   UNREACHABLE_MESSAGE,
 } from '../client.ts';
 
-type FakeActionHandlers = {
+export type FakeActionHandlers = {
   [A in AllowedAction]?: (params: ActionParams[A]) => ActionResult<A>;
 };
 
