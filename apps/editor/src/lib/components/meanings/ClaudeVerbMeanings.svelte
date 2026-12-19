@@ -183,9 +183,6 @@ function use() {
                 bind:checked={() => !skipped.includes(index), (taken) => toggle(index, taken)}
               />
             {/if}
-            {#if meaning.usage !== undefined}
-              <p class="ps-7"><bdi lang="he">{meaning.usage}</bdi></p>
-            {/if}
             {#if meaning.note !== undefined}
               <p class="hint ps-7">{meaning.note}</p>
             {/if}

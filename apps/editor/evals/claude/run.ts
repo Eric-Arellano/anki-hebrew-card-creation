@@ -97,7 +97,8 @@ async function gradeVerbMeanings(
   const lines = [
     `${name}:`,
     ...meanings.map(
-      ({ english, preposition, usage }) => `  ${english} [${preposition}] ${usage ?? ''}`,
+      ({ english, preposition, fromDefinitions }) =>
+        `  ${english} [${preposition}] from definitions ${fromDefinitions.map((index) => index + 1).join(', ') || 'none'}`,
     ),
   ];
   return { problems, lines };

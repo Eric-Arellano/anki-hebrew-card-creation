@@ -38,13 +38,14 @@ describe('_suggestVerbMeanings', () => {
     );
     expect(await response.json()).toEqual({
       meanings: [
-        { english: 'to keep', preposition: 'את', fromIndex: 0, usage: 'שומר את הקבלה' },
         {
-          english: 'to guard, look after',
-          preposition: 'על',
+          english: 'to keep, guard',
+          preposition: 'את',
           fromIndex: 0,
-          usage: 'שומר על הילדים',
+          fromDefinitions: [],
+          note: 'In the sense of guarding or protecting, על is as common.',
         },
+        { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
       ],
     });
   });

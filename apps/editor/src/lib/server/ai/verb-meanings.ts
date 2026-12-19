@@ -2,7 +2,11 @@
 // human's meanings and the picked entry's definitions go in the request.
 //
 // Claude answers the whole list, and says which of the human's lines each meaning keeps or splits,
-// so the editor can show what changed and let the human take only part of it.
+// so the editor can show what changed and let the human take only part of it. It says which of the
+// dictionary's definitions each meaning is drawn from too, so the editor can tell which ones it
+// left out.
+// *Rejected: a Hebrew phrase under each meaning, because it never reaches the card and is noise on
+// the hundredth one.*
 // *Rejected: asking only for the prepositions of the human's lines, because the meanings worth
 // adding are the ones a learner wouldn't think to write, like “to look after” for שמר.*
 
@@ -20,16 +24,15 @@ import {
 import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
-import { isPlainLine, isUnpointedHebrew } from './plain-text.ts';
+import { isPlainLine } from './plain-text.ts';
 import { REQUEST_SETTINGS } from './settings.ts';
 
-// `usage` comes before `preposition`, so Claude writes the phrase before naming what it shows.
 const answerSchema = z.object({
   meanings: z.array(
     z.object({
       from: z.number().int().nullable(),
+      definitions: z.array(z.number().int()),
       english: z.string(),
-      usage: z.string(),
       preposition: z.enum(PREPOSITION_CHOICES),
       note: z.string().nullable(),
     }),
@@ -70,8 +73,8 @@ export const PREPOSITION_RULES =
   'or “to go away, depart” in הוא כבר הלך. A meaning with a direct object never takes none, even ' +
   'when the object is left out: “to eat” takes את, though אני אוכל has no object.';
 
-// Each rule here is one Claude broke in trials without it: the dictionary's every sense of עבד, a
-// None the human chose replaced where מ fits too, and a usage for None with מ after the verb.
+// Each rule here is one Claude broke in trials without it: the dictionary's every sense of עבד, and
+// a None the human chose replaced where מ fits too.
 const SYSTEM = [
   'You help someone learning Modern Hebrew write a flashcard for one verb. The card lists the ' +
     'verb’s English meanings, each with the preposition the verb takes in that meaning, and ' +
@@ -100,12 +103,11 @@ const SYSTEM = [
     '- Keep the card short: shades of one sense with the same preposition share a line, and most ' +
     'verbs need one to three lines.',
   'For each meaning:\n' +
+    '- `definitions`: the numbers of the dictionary definitions this meaning is drawn from, or ' +
+    'an empty list when it comes from none of them.\n' +
     '- `english`: as the deck writes it: English starting “to”, short, with commas between ' +
     'shades of one sense (“to walk, go”), and the English preposition when it tells roles apart ' +
     '(“to talk with”). No Hebrew.\n' +
-    '- `usage`: a short everyday phrase in Hebrew, without niqqud, using the verb in this ' +
-    'meaning with exactly this preposition before its object, like שומר על הילדים. For את, make ' +
-    'the object definite so את shows. With none, a short phrase with no object after the verb.\n' +
     '- `note`: null, unless you changed a preposition the learner chose, or another preposition ' +
     'is as common in this meaning. Then say so in a few words of English, naming the Hebrew ' +
     'preposition.',
@@ -124,7 +126,8 @@ export function verbMeaningsPrompt({
     ...(dictionaryDefinitions.length === 0
       ? []
       : [
-          `Dictionary definitions:\n${dictionaryDefinitions.map((gloss) => `- ${gloss}`).join('\n')}`,
+          'Dictionary definitions:\n' +
+            dictionaryDefinitions.map((gloss, index) => `${index + 1}. ${gloss}`).join('\n'),
         ]),
     ...(dictionaryPrepositions.length === 0
       ? []
@@ -139,26 +142,35 @@ export function verbMeaningsPrompt({
   return { system: SYSTEM, user, schema: answerSchema };
 }
 
+// Claude's 1-based number as an index among `count` items, or `undefined` where it names none.
+function indexOf(number: number | null, count: number): number | undefined {
+  return number !== null && number >= 1 && number <= count ? number - 1 : undefined;
+}
+
 /**
- * What of `answer` passes the guards, with Claude's 1-based `from` turned into a `fromIndex` among
- * the `lineCount` lines asked about. A meaning whose English fails is dropped; a usage or note
- * that fails is left off.
+ * What of `answer` passes the guards, with Claude's 1-based numbers turned into indices among the
+ * request's lines and definitions. A meaning whose English fails is dropped; a note that fails is
+ * left off.
  */
 export function toVerbMeaningSuggestions(
   answer: Answer,
-  lineCount: number,
+  { meanings: lines, dictionaryDefinitions }: VerbMeaningsRequest,
 ): VerbMeaningSuggestions {
   const meanings = answer.meanings.flatMap(
-    ({ from, english, usage, preposition, note }): SuggestedVerbMeaning[] => {
+    ({ from, definitions, english, preposition, note }): SuggestedVerbMeaning[] => {
       if (!isPlainLine(english) || hasHebrewLetters(english)) return [];
       // A number that names none of the lines is a meaning Claude added.
-      const index = from !== null && from >= 1 && from <= lineCount ? from - 1 : undefined;
+      const fromIndex = indexOf(from, lines.length);
+      const fromDefinitions = definitions.flatMap((number) => {
+        const index = indexOf(number, dictionaryDefinitions.length);
+        return index === undefined ? [] : [index];
+      });
       return [
         {
           english: english.trim(),
           preposition,
-          ...(index === undefined ? {} : { fromIndex: index }),
-          ...(isUnpointedHebrew(usage) ? { usage: usage.trim() } : {}),
+          ...(fromIndex === undefined ? {} : { fromIndex }),
+          fromDefinitions: [...new Set(fromDefinitions)],
           ...(note !== null && isPlainLine(note) ? { note: note.trim() } : {}),
         },
       ];
@@ -172,5 +184,5 @@ export async function suggestVerbMeanings(
   messages: ClaudeMessages,
 ): Promise<VerbMeaningSuggestions> {
   const answer = await askForStructured(verbMeaningsPrompt(request), messages, REQUEST_SETTINGS);
-  return toVerbMeaningSuggestions(answer, request.meanings.length);
+  return toVerbMeaningSuggestions(answer, request);
 }
