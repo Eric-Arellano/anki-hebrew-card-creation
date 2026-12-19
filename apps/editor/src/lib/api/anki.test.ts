@@ -42,7 +42,7 @@ describe('ankiStatusProblem', () => {
         }),
       ).toEqual({
         message:
-          'Anki has no deck named Hebrew. If you renamed that deck, name it Hebrew again. Otherwise, import the Hebrew starter deck into Anki.',
+          'Anki has no deck named “Hebrew”. If you renamed that deck, rename it “Hebrew” again. Otherwise, import the Hebrew starter deck into Anki.',
       });
     });
 
@@ -56,7 +56,7 @@ describe('ankiStatusProblem', () => {
         }),
       ).toEqual({
         message:
-          'Anki has no note type named Hebrew. If you renamed that note type, name it Hebrew again under Tools › Manage Note Types. Otherwise, import the Hebrew starter deck into Anki.',
+          'Anki has no note type named “Hebrew”. If you renamed that note type, rename it “Hebrew” again in “Tools › Manage Note Types”. Otherwise, import the Hebrew starter deck into Anki.',
       });
     });
   });
@@ -69,8 +69,8 @@ describe('ankiStatusProblem', () => {
         ),
       ).toEqual({
         message:
-          "Anki's Hebrew note type has no field named Notes. It also has a field named Comments that this app doesn't know. " +
-          'If you renamed a field, rename it back in Anki. Choose Tools › Manage Note Types, select Hebrew and click Fields. ' +
+          "Anki's “Hebrew” note type has no field named “Notes”. It also has a field named “Comments” that this app doesn't know. " +
+          'If you renamed a field, rename it back in Anki. Choose “Tools › Manage Note Types”, select “Hebrew” and click “Fields”. ' +
           'Otherwise, send the details to whoever set up the app for you.',
         details:
           'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (missing from Anki: Notes; not in note-type.ts: Comments)',
@@ -84,8 +84,8 @@ describe('ankiStatusProblem', () => {
         ),
       ).toEqual({
         message:
-          "Anki's Hebrew note type has fields named Comments and Tags that this app doesn't know. " +
-          'If you renamed a field, rename it back in Anki. Choose Tools › Manage Note Types, select Hebrew and click Fields. ' +
+          "Anki's “Hebrew” note type has fields named “Comments” and “Tags” that this app doesn't know. " +
+          'If you renamed a field, rename it back in Anki. Choose “Tools › Manage Note Types”, select “Hebrew” and click “Fields”. ' +
           'Otherwise, send the details to whoever set up the app for you.',
         details:
           'packages/anki/src/note-type.ts and the Hebrew note type disagree on fields (not in note-type.ts: Comments, Tags)',

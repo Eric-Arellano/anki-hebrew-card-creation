@@ -202,8 +202,12 @@ describe('the page', () => {
 
     test('says so once, in the header, and still adds the note', async () => {
       const requests = await addWithCheckAtLimit();
-      expect(screen.getAllByText(/Claude is off/).map((line) => line.textContent?.trim())).toEqual([
-        'Claude is off: the Anthropic account reached its spend limit. Adding and saving still work. Raise the limit, then reload.',
+      expect(
+        screen
+          .getAllByText(/Claude is off/)
+          .map((line) => line.textContent?.replace(/\s+/g, ' ').trim()),
+      ).toEqual([
+        'Claude is off because the Anthropic account reached its spend limit. Adding and saving still work. Raise the limit, then reload.',
       ]);
       expect(screen.getByRole('link', { name: 'Raise the limit' }).getAttribute('href')).toBe(
         'https://platform.claude.com/settings/spend-limits',
@@ -219,7 +223,7 @@ describe('the page', () => {
           .textContent?.replace(/\s+/g, ' ')
           .trim(),
       ).toBe(
-        'Claude is off: the Anthropic account spent all its tier allows this month. Adding and saving still work. Claude is back next month.',
+        "Claude is off because the Anthropic account used up this month's allowance. Adding and saving still work, and Claude is back next month.",
       );
       expect(screen.queryByRole('link', { name: 'Raise the limit' })).toBeNull();
     });

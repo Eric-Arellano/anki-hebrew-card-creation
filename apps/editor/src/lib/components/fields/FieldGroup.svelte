@@ -102,7 +102,7 @@ function lacksAnswer(prompt: VariantPrompt) {
             <span
               id="suggested-{field}"
               class="chip border-violet-700 bg-violet-950/40 text-xs text-violet-300"
-              title="Claude wrote this. Read it over, and edit what's wrong."
+              title="Claude wrote this field. Read it over, and fix what's wrong."
             >
               Suggested
             </span>

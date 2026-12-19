@@ -28,7 +28,7 @@ test('ready', async ({ page }) => {
 test('review', async ({ page }) => {
   await finishSefer(page);
   await saveBar(page).getByRole('button', { name: 'Add without check' }).click();
-  await expect(saveBar(page).getByText(/^Adding ספר makes three cards/)).toBeVisible();
+  await expect(saveBar(page).getByText(/^Adding ספר will make three cards/)).toBeVisible();
   await expectScreenshots(saveBar(page), 'review');
 });
 
@@ -69,7 +69,7 @@ test('review-changes', async ({ page }) => {
   await openKelev(page);
   await typeEnglishMeaning(page, 'dog, hound');
   await saveBar(page).getByRole('button', { name: 'Save without check' }).click();
-  await expect(saveBar(page).getByText('Saving changes these fields in Anki:')).toBeVisible();
+  await expect(saveBar(page).getByText('Saving will change these fields in Anki:')).toBeVisible();
   await expectScreenshots(saveBar(page), 'review-changes');
 });
 
@@ -116,7 +116,9 @@ test.describe('with Claude off', () => {
       .fill('גְּדוֹלָה');
     await page.getByText('No image for this word').click();
     await saveBar(page).getByRole('button', { name: 'Save' }).click();
-    await expect(saveBar(page).getByText('Saving also makes one card: Variant 1.')).toBeVisible();
+    await expect(
+      saveBar(page).getByText('Saving will also make one card: Variant 1.'),
+    ).toBeVisible();
     await expectScreenshots(saveBar(page), 'review-changes-each-kind');
   });
 });

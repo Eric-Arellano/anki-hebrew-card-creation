@@ -72,12 +72,12 @@ export function ankiStatusProblem(status: AnkiStatus): AnkiProblem | undefined {
   const otherwise = `Otherwise, import the ${DECK} starter deck into Anki.`;
   if (!status.deckFound) {
     return {
-      message: `Anki has no deck named ${DECK}. If you renamed that deck, name it ${DECK} again. ${otherwise}`,
+      message: `Anki has no deck named “${DECK}”. If you renamed that deck, rename it “${DECK}” again. ${otherwise}`,
     };
   }
   if (!status.noteType.found) {
     return {
-      message: `Anki has no note type named ${NOTE_TYPE}. If you renamed that note type, name it ${NOTE_TYPE} again under ${MANAGE_NOTE_TYPES}. ${otherwise}`,
+      message: `Anki has no note type named “${NOTE_TYPE}”. If you renamed that note type, rename it “${NOTE_TYPE}” again in “${MANAGE_NOTE_TYPES}”. ${otherwise}`,
     };
   }
   return fieldsProblem(status.noteType.drift);
@@ -85,7 +85,7 @@ export function ankiStatusProblem(status: AnkiStatus): AnkiProblem | undefined {
 
 function fieldsProblem({ missingFromAnki, unexpectedInAnki }: FieldDrift): AnkiProblem | undefined {
   if (missingFromAnki.length === 0 && unexpectedInAnki.length === 0) return undefined;
-  const noteType = `Anki's ${NOTE_TYPE} note type`;
+  const noteType = `Anki's “${NOTE_TYPE}” note type`;
   const missing =
     missingFromAnki.length > 0 && `${noteType} has no ${fieldsNamed(missingFromAnki)}.`;
   const unexpected =
@@ -100,7 +100,7 @@ function fieldsProblem({ missingFromAnki, unexpectedInAnki }: FieldDrift): AnkiP
       missing,
       unexpected,
       'If you renamed a field, rename it back in Anki.',
-      `Choose ${MANAGE_NOTE_TYPES}, select ${NOTE_TYPE} and click Fields.`,
+      `Choose “${MANAGE_NOTE_TYPES}”, select “${NOTE_TYPE}” and click “Fields”.`,
       'Otherwise, send the details to whoever set up the app for you.',
     ]
       .filter(Boolean)
@@ -110,7 +110,9 @@ function fieldsProblem({ missingFromAnki, unexpectedInAnki }: FieldDrift): AnkiP
 }
 
 function fieldsNamed(names: readonly string[]): string {
-  const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(names);
+  const list = new Intl.ListFormat('en', { type: 'conjunction' }).format(
+    names.map((name) => `“${name}”`),
+  );
   return `${names.length === 1 ? 'field' : 'fields'} named ${list}`;
 }
 

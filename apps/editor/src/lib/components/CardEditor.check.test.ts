@@ -198,7 +198,7 @@ describe('CardEditor', () => {
       await screen.findByRole('button', { name: 'Suggest with Claude' });
       await typeInto(input('English meaning'), 'hound');
       await pressCmdEnter();
-      expect(screen.getByText('Saving changes these fields in Anki:')).toBeTruthy();
+      expect(screen.getByText('Saving will change these fields in Anki:')).toBeTruthy();
       await within(checkSection()).findByText(/should be גדול/);
       expect(checkRequests(requests)[0]?.body).toMatchObject({
         partOfSpeech: 'noun',
@@ -385,7 +385,7 @@ describe('CardEditor', () => {
       expect(skip.disabled).toBe(true);
       await typeInto(input('English meaning'), 'hound');
       await fireEvent.click(skip);
-      expect(screen.getByText('Saving changes these fields in Anki:')).toBeTruthy();
+      expect(screen.getByText('Saving will change these fields in Anki:')).toBeTruthy();
 
       await pressCmdEnter();
       await screen.findByText('Saved to Anki.');
@@ -446,7 +446,7 @@ describe('CardEditor', () => {
         await fireEvent.click(checkOnly());
         await within(checkSection()).findByText(/should be גדול/);
         await pressCmdEnter();
-        expect(screen.getByText('Saving changes these fields in Anki:')).toBeTruthy();
+        expect(screen.getByText('Saving will change these fields in Anki:')).toBeTruthy();
         expect(within(checkSection()).getByText(/should be גדול/)).toBeTruthy();
         await pressCmdEnter();
         await screen.findByText('Saved to Anki.');

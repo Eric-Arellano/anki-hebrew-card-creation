@@ -12,9 +12,9 @@ import {
 } from '@anki-hebrew/anki/note-type.ts';
 
 const REASONS = {
-  'masculine-with-ot': 'a masculine noun, but its plural ends in ־ות',
-  'feminine-with-im': 'a feminine noun, but its plural ends in ־ים',
-  'changed-stem': 'its plural changes the word itself',
+  'masculine-with-ot': 'the noun is masculine, but its plural ends in ־ות',
+  'feminine-with-im': 'the noun is feminine, but its plural ends in ־ים',
+  'changed-stem': 'the plural changes the word itself',
 } satisfies Record<IrregularPlural, string>;
 
 // Each variant's fields, and the number the editor's labels give it.
@@ -65,10 +65,10 @@ function use(answer: string, prompt: string) {
   <section aria-label="Irregular plural" class="space-y-2 rounded-lg bg-amber-950/40 px-4 py-3">
     <p>
       <bdi lang="he" class="text-xl">{hint.plural}</bdi>
-      is irregular: {REASONS[hint.reason]}. It may deserve a variant card.
+      is irregular: {REASONS[hint.reason]}. A variant card could quiz you on this plural.
     </p>
     {#if usedBy !== undefined}
-      <p class="hint">Variant {usedBy.number} has it.</p>
+      <p class="hint">Variant {usedBy.number} already has this plural.</p>
     {:else if freeVariant === undefined}
       <p class="hint">Both variants are in use.</p>
     {:else}

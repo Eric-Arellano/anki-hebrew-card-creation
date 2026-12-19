@@ -198,7 +198,7 @@ describe('CardEditor', () => {
         );
 
         await typeInto(noteField('Hint for remembering the Hebrew'), 'slang');
-        expect(screen.getByText('Make sure your hint tells it apart from:')).toBeTruthy();
+        expect(screen.getByText('Make sure your hint tells your word apart from:')).toBeTruthy();
         expect(screen.queryByText(/so say which one you want/)).toBeNull();
       });
 

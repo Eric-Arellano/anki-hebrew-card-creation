@@ -91,7 +91,7 @@ describe('CardEditor', () => {
       await renderWithSuggestions();
       await fillSefer();
       expect(suggestButton().title).toBe(
-        'Claude fills the blank hints and examples. Each one says Suggested until you edit it.',
+        'Claude fills the blank hints and examples. Each one is marked “Suggested” until you edit it.',
       );
     });
 

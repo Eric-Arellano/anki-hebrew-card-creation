@@ -19,7 +19,8 @@ This project is two things:
 
 ![The editor with the noun חתול typed in. The headline shows the pointed חָתוּל and "cat". A box
 says it was filled in from Wiktionary, with its pointed spelling, root and meaning; Noun is
-selected, and the English meaning reads "cat".](../../assets/showcase/hero.png)
+selected. A second box lists Wiktionary's meaning "cat", checked, and the English meaning reads
+"cat".](../../assets/showcase/hero.png)
 
 ## The cards
 
@@ -113,7 +114,7 @@ the card carries a hint that tells them apart, without giving the word away. The
 the overlap for you and names the other word.
 
 ![The editor's hints section for רכב, a new word meaning "car". The recall hint reads "the
-formal word", and below it: "Make sure your hint tells it apart from:" מְכוֹנִית and אוֹטוֹ, which
+formal word", and below it: "Make sure your hint tells your word apart from:" מְכוֹנִית and אוֹטוֹ, which
 also mean "car" and have no hint yet.](../../assets/showcase/editor-same-meaning-hint.png)
 
 ## The editor

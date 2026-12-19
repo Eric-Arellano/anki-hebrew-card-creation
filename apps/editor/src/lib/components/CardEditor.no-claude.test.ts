@@ -34,8 +34,12 @@ describe('CardEditor', () => {
   describe('without a Claude key', () => {
     test('says once, in the header, that Claude is off', async () => {
       await renderWithoutKey();
-      expect(screen.getAllByText(/Claude is off/).map((line) => line.textContent)).toEqual([
-        'Claude is off until ANTHROPIC_API_KEY is set',
+      expect(
+        screen
+          .getAllByText(/Claude is off/)
+          .map((line) => line.textContent?.replace(/\s+/g, ' ').trim()),
+      ).toEqual([
+        'Claude is off. Claude could suggest hints and check each word, for ~$0.01 a click.',
       ]);
     });
 
@@ -69,7 +73,7 @@ describe('CardEditor', () => {
       expect(buttonNames().filter((name) => /Claude|[Cc]heck/.test(name))).toEqual([]);
       expect(screen.getByRole('button', { name: 'Save' }).className).toContain('button-primary');
       await pressCmdEnter();
-      expect(screen.getByText('Saving changes these fields in Anki:')).toBeTruthy();
+      expect(screen.getByText('Saving will change these fields in Anki:')).toBeTruthy();
 
       await pressCmdEnter();
       await screen.findByText('Saved to Anki.');

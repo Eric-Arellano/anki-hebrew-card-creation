@@ -81,7 +81,7 @@ test.describe('with מכונית and אוטו, two words for “car”', () => {
     await typeEnglishMeaning(page, 'car');
     const hints = sectionTitled(page, 'Hints and examples');
     await hints.getByLabel('Hint for remembering the Hebrew').fill('the formal word');
-    await expect(hints.getByText('Make sure your hint tells it apart from:')).toBeVisible();
+    await expect(hints.getByText('Make sure your hint tells your word apart from:')).toBeVisible();
     await captureSection(hints, 'editor-same-meaning-hint');
   });
 });

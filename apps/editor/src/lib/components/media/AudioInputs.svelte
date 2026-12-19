@@ -96,8 +96,8 @@ function attach(target: EventTarget | null, files: readonly File[]): boolean {
     // Only two boxes leave it a guess: both empty, or both full.
     refusal =
       audio.word === undefined
-        ? `Which recording is it? Drop it on ${labels.word} or ${labels.verbPast}.`
-        : 'Both recordings are attached. Drop it on the one it replaces.';
+        ? `Drop the recording on “${labels.word}” or “${labels.verbPast}”, for the form it says.`
+        : 'Both recordings are attached. Drop the new recording on the one it replaces.';
     return true;
   }
   place(form, recordings);
