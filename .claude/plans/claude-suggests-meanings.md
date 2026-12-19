@@ -117,7 +117,7 @@ commit is abandoned for this plan.
   sense, not only that a keyword appears.
 - Add a sandbox scenario beside `tests/scenarios/claude-verb-meanings-lishmor.json` for a noun.
   Its reply has to be recorded from the real API.
-- Update the Claude section of the site's home page, the README's Claude section and its list of what goes to
+- Update the Claude section of the site's home page, the README's Claude section, and the site's `/privacy/` list of what goes to
   Anthropic.
 
 ## Verification

@@ -91,7 +91,7 @@ gets templates with no `{{tts}}` tag, and the home page overstates what their ca
 
 ## Steps for me in Anki
 
-- **Share the deck** as the README's "Sharing your deck" says, so my partner gets the templates.
+- **Share the deck** as the site's `/sharing/` page says, so my partner gets the templates.
 
 ## Later
 
