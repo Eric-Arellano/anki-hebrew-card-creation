@@ -14,7 +14,7 @@ history, review or backup. My partner gets them through the shared deck, and lea
 them through the starter deck. Nothing notices when the copies diverge, though the code depends
 on them:
 - `note-type.ts` says that changing what an `Answer` holds means changing the Styling's
-  `.answer-shape`;
+  `.what-to-type`;
 - Production grades `{{type:Answer}}` against what the app composes.
 
 The starter deck drifted that way once: my templates came to read a word aloud when it has no

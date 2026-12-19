@@ -28,6 +28,8 @@ export function verbMeaningsRequest(
   { word, pointed, meanings }: { word: string; pointed: string; meanings: Meaning[] },
   pickedEntry: DictionaryCandidate | undefined,
 ): VerbMeaningsRequest {
+  // Every definition the editor lists, whatever the entry's part of speech, so the indices Claude's
+  // answer gives into them line up with that list.
   const verb = pickedEntry?.partOfSpeech === 'verb' ? pickedEntry : undefined;
   return {
     word: word.trim(),
@@ -35,7 +37,7 @@ export function verbMeaningsRequest(
     meanings: filledMeanings(meanings).map(({ english, preposition }) =>
       preposition === undefined ? { english } : { english, preposition },
     ),
-    dictionaryDefinitions: verb?.definitions ?? [],
+    dictionaryDefinitions: pickedEntry?.definitions ?? [],
     dictionaryPrepositions: verb?.verb.prepositions ?? [],
   };
 }
@@ -55,9 +57,9 @@ export type ProposedVerbMeaning = SuggestedVerbMeaning & { change: VerbMeaningCh
 
 function changeFrom(
   askedMeanings: readonly Meaning[],
-  { english, preposition, fromIndex }: SuggestedVerbMeaning,
+  { english, preposition, fromRowIndex }: SuggestedVerbMeaning,
 ): VerbMeaningChange {
-  const asked = fromIndex === undefined ? undefined : askedMeanings[fromIndex];
+  const asked = fromRowIndex === undefined ? undefined : askedMeanings[fromRowIndex];
   if (asked === undefined) return { kind: 'added' };
   if (asked.english !== english) return { kind: 'reworded', original: asked.english };
   if (asked.preposition === preposition) return { kind: 'unchanged' };
@@ -96,7 +98,7 @@ export function verbMeaningsAfterUse(
     ({ change }, index) => change.kind === 'unchanged' || !skipped.includes(index),
   );
   const fromAsked = askedMeanings.flatMap((asked, index) => {
-    const parts = taken.filter(({ fromIndex }) => fromIndex === index);
+    const parts = taken.filter(({ fromRowIndex }) => fromRowIndex === index);
     return parts.length === 0 ? [{ ...asked }] : parts.map(toMeaning);
   });
   const added = taken.filter(({ change }) => change.kind === 'added').map(toMeaning);

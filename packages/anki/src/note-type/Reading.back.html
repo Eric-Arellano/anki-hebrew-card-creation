@@ -2,21 +2,19 @@
 
 <hr id="answer">
 
-{{#Meanings}}<div class="defs">{{Meanings}}</div>{{/Meanings}}
+{{#Meanings}}<div class="meanings">{{Meanings}}</div>{{/Meanings}}
 {{Images}}
 
 {{#Answer pointed}}
-<div class="he pointed g-{{text:Gender}} pos-{{text:Part of speech}}" dir="rtl" lang="he">{{Answer pointed}}</div>
+<div class="answer-pointed" data-gender="{{text:Gender}}" data-part-of-speech="{{text:Part of speech}}" dir="rtl" lang="he">{{Answer pointed}} {{Audio}}{{^Audio}}{{tts he_IL voices=Apple_Carmit_(Enhanced):Word pointed}}{{/Audio}}</div>
 {{/Answer pointed}}
 {{^Answer pointed}}
-<div class="he pointed g-{{text:Gender}}" dir="rtl" lang="he">{{Word pointed}}</div>
-<div class="he chunk g-{{text:Gender}} pos-{{text:Part of speech}}" dir="rtl" lang="he">{{Answer}}</div>
+<div class="answer-pointed" data-gender="{{text:Gender}}" dir="rtl" lang="he">{{Word pointed}} {{Audio}}{{^Audio}}{{tts he_IL voices=Apple_Carmit_(Enhanced):Word pointed}}{{/Audio}}</div>
+<div class="answer-unpointed" data-gender="{{text:Gender}}" data-part-of-speech="{{text:Part of speech}}" dir="rtl" lang="he">{{Answer}}</div>
 {{/Answer pointed}}
 {{#Forms}}<div class="forms">{{Forms}}</div>{{/Forms}}
-{{#Binyan}}<div class="meta">{{Binyan}}{{#Root}} · <span dir="rtl" lang="he">{{Root}}</span>{{/Root}}</div>{{/Binyan}}
-{{^Binyan}}{{#Root}}<div class="meta">root: <span dir="rtl" lang="he">{{Root}}</span></div>{{/Root}}{{/Binyan}}
-
-{{Audio}}{{^Audio}}{{tts he_IL voices=Apple_Carmit_(Enhanced):Word pointed}}{{/Audio}}
+{{#Binyan}}<div class="binyan-and-root">{{Binyan}}{{#Root}} · <span dir="rtl" lang="he">{{Root}}</span>{{/Root}}</div>{{/Binyan}}
+{{^Binyan}}{{#Root}}<div class="binyan-and-root">root: <span dir="rtl" lang="he">{{Root}}</span></div>{{/Root}}{{/Binyan}}
 
 {{#Examples}}<div class="examples">{{Examples}}</div>{{/Examples}}
 {{#Notes}}<div class="notes">Note: {{Notes}}</div>{{/Notes}}

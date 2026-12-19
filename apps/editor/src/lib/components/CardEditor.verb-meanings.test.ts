@@ -20,8 +20,13 @@ import {
 // first captured, on 2026-11-26.
 const lishmorSplit: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to keep', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
-    { english: 'to guard, look after', preposition: 'על', fromIndex: 0, fromDefinitions: [] },
+    { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
+    {
+      english: 'to guard, look after',
+      preposition: 'על',
+      fromRowIndex: 0,
+      fromDefinitionIndices: [],
+    },
   ],
 };
 
@@ -29,9 +34,9 @@ const lishmorSplit: VerbMeaningSuggestions = {
 // once overriding the preposition chosen.
 const lishmorAdded: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to keep, guard', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
-    { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
-    { english: 'to save (a file)', preposition: 'את', fromDefinitions: [] },
+    { english: 'to keep, guard', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
+    { english: 'to look after, protect', preposition: 'על', fromDefinitionIndices: [] },
+    { english: 'to save (a file)', preposition: 'את', fromDefinitionIndices: [] },
   ],
 };
 const laazorOverridden: VerbMeaningSuggestions = {
@@ -39,8 +44,8 @@ const laazorOverridden: VerbMeaningSuggestions = {
     {
       english: 'to help',
       preposition: 'ל',
-      fromIndex: 0,
-      fromDefinitions: [],
+      fromRowIndex: 0,
+      fromDefinitionIndices: [],
       note: 'Changed from את: לעזור takes ל before the person helped (עוזר לו).',
     },
   ],
@@ -203,7 +208,16 @@ describe('CardEditor', () => {
       test('says so, and shows nothing to use', async () => {
         await renderConnectedEditor({
           verbMeanings: () =>
-            Response.json({ meanings: [{ english: 'to help', preposition: 'ל', fromIndex: 0 }] }),
+            Response.json({
+              meanings: [
+                {
+                  english: 'to help',
+                  preposition: 'ל',
+                  fromRowIndex: 0,
+                  fromDefinitionIndices: [],
+                },
+              ],
+            }),
         });
         await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
         await choosePreposition('to help', 'לְ־');
@@ -219,7 +233,15 @@ describe('CardEditor', () => {
         await renderConnectedEditor({
           verbMeanings: () =>
             Response.json({
-              meanings: [{ english: 'to be happy about', preposition: 'ב', fromIndex: 0, note }],
+              meanings: [
+                {
+                  english: 'to be happy about',
+                  preposition: 'ב',
+                  fromRowIndex: 0,
+                  fromDefinitionIndices: [],
+                  note,
+                },
+              ],
             }),
         });
         await typeVerb('לשמוח', 'לִשְׂמֹחַ', 'to be happy about');
