@@ -1,0 +1,32 @@
+// The learner site: what the app is and how to use it, for a classmate who isn't an engineer.
+// Developers read the README instead. Starlight is changed here and in `src/styles/` only, never
+// by overriding its components, because an override is the part a Starlight upgrade breaks.
+import { fileURLToPath } from 'node:url';
+import starlight from '@astrojs/starlight';
+import { defineConfig } from 'astro/config';
+
+const REPO = 'https://github.com/Eric-Arellano/anki-hebrew-card-creation';
+
+export default defineConfig({
+  // GitHub Pages serves the repo's site under its name. A page links to another relatively, as
+  // `../studying/`, since Starlight adds this base to its own links but not to those in a page.
+  // Renaming the repo moves every URL, with no redirect from GitHub.
+  site: 'https://eric-arellano.github.io',
+  base: '/anki-hebrew-card-creation',
+  // The root's `_site/` is the whole Pages site, which the listening feed joins at `/listening/`.
+  outDir: fileURLToPath(new URL('../../_site/', import.meta.url)),
+  // Its menu fetches from astro.build, and the site reaches no host but its own.
+  devToolbar: { enabled: false },
+  integrations: [
+    starlight({
+      title: 'Anki Hebrew Card Creation',
+      description: 'A Hebrew flashcard deck, and an editor that fills in its cards for you.',
+      favicon: '/favicon.svg',
+      social: [{ icon: 'github', label: 'GitHub', href: REPO }],
+      // Listed by hand, in the order a learner meets each page, which the previous and next links
+      // at each page's foot follow too.
+      sidebar: [{ label: 'What it is', link: '/' }],
+      customCss: ['./src/styles/theme.css'],
+    }),
+  ],
+});

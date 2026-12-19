@@ -1,0 +1,17 @@
+{
+  "name": "@anki-hebrew/docs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro sync && tsc",
+    "test": "ASTRO_TELEMETRY_DISABLED=1 astro build"
+  },
+  "devDependencies": {
+    "@astrojs/starlight": "catalog:",
+    "astro": "catalog:",
+    "typescript": "catalog:"
+  }
+}

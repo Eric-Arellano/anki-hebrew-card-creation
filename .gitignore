@@ -30,3 +30,7 @@ data/
 # Local agent state
 /.claude/settings.local.json
 /.playwright-mcp/
+
+# The learner site, built by `apps/docs/`, and Astro's generated types.
+_site/
+.astro/

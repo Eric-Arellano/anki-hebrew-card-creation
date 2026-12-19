@@ -116,8 +116,8 @@ add-on, give it to my partner, then to a classmate.
 - **Build the add-on, without waiting for demand.** It is what lets a classmate use the app, and
   building it is cheap. The upkeep is what costs: Anki releases, and platforms I can't test.
   GitHub Releases keeps that small until strangers are involved.
-- *Rejected: posting `ABOUT.md` as a demand test before the add-on, because the people who would
-  want an add-on can't try today's setup, so a weak response would mean nothing.*
+- *Rejected: posting the site's home page as a demand test before the add-on, because the people
+  who would want an add-on can't try today's setup, so a weak response would mean nothing.*
 - **PRs 1–5 land in a row.** Each moves logic out of the server and adds a pass-through the Node
   server doesn't need, so a half-finished move leaves seams with no reason to exist. The screenshot
   tests cover every state of the editor, so they show that each move changed nothing on screen.
@@ -386,7 +386,7 @@ add-on, give it to my partner, then to a classmate.
 - Try the file with my partner from GitHub Releases, then list it on AnkiWeb. A release for a
   classmate waits for "Set up Anki for me" in `anki-setup-and-template-sync.md` and the guide in
   `learner-onboarding.md`.
-- Rewrite the README for developers only: learners start from `ABOUT.md`.
+- Rewrite the README for developers only: learners start from the site.
 
 ## PR 11: Retire the Node server
 
