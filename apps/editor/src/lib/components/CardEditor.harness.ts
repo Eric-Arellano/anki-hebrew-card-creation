@@ -1,3 +1,5 @@
+import type { NoteInfo, ReadAction } from '@anki-hebrew/anki/client.ts';
+import { FIELD_NAMES, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import { closedAnkiMessage, type FakeActionHandlers } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
@@ -9,7 +11,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { vi } from 'vitest';
 import type { CheckRequest } from '#lib/api/ai.ts';
-import type { ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
+import type { LoadedNote } from '#lib/api/anki.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import CardEditor from './CardEditor.svelte';
@@ -121,10 +123,13 @@ const notInDictionary: DictionaryLookup = {
 
 /** How the stub answers each route; a route left out answers as a connected Anki with no notes. */
 export type ServerReplies = {
-  // What Anki answers to each read the pass-through forwards, or `closed` for none.
+  // What Anki answers to the status check's reads, or `closed` for none. The notes' reads answer
+  // from the options below.
   ankiForReads?: FakeActionHandlers | 'closed';
-  existing?: ExistingNotes;
-  sameMeaning?: SameMeaningNote[];
+  // The notes Anki's search for the word, the root or the English finds. Each defaults to none.
+  foundByWord?: readonly NoteInfo[];
+  foundByRoot?: readonly NoteInfo[];
+  foundByMeaning?: readonly NoteInfo[];
   // The notes Anki holds, by id, joined by each one added; any other id answers 404.
   notes?: readonly LoadedNote[];
   // By default, a save writes its fields over the note and bumps its `mod`.
@@ -145,8 +150,9 @@ export type ServerReplies = {
 /** Our server, answering the editor's API calls, and recording every request. */
 export function stubServer({
   ankiForReads = ankiWithDeckAndNoteType,
-  existing = { exactMatches: [], sameRootMatches: [], relatedMatches: [] },
-  sameMeaning = [],
+  foundByWord = [],
+  foundByRoot = [],
+  foundByMeaning = [],
   notes = [],
   saveNote = savedNote,
   addNote = addedNote,
@@ -163,11 +169,17 @@ export function stubServer({
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const body = init?.body === undefined ? undefined : JSON.parse(String(init.body));
     requests.push({ method: init?.method ?? 'GET', path: input, body });
-    if (input === '/api/anki/read') return answerAsReadRoute(ankiForReads, body);
-    if (input.startsWith('/api/anki/existing')) {
-      return Response.json(existing);
+    if (input === '/api/anki/read') {
+      return answerAsReadRoute(
+        ankiForReads === 'closed'
+          ? 'closed'
+          : {
+              ...ankiHolding({ held, foundByWord, foundByRoot, foundByMeaning }),
+              ...ankiForReads,
+            },
+        body,
+      );
     }
-    if (input.startsWith('/api/anki/same-meaning')) return Response.json(sameMeaning);
     if (input === '/api/anki/notes') {
       const response = addNote(body);
       if (response.ok) held.push(await response.clone().json());
@@ -199,6 +211,56 @@ export function stubServer({
   return requests;
 }
 
+// As Anki's `notesInfo` answers for a note the editor loaded.
+function asNoteInfo({ noteId, mod, fields }: LoadedNote): NoteInfo {
+  return {
+    noteId,
+    mod,
+    modelName: NOTE_TYPE,
+    fields: Object.fromEntries(
+      Object.entries(fields).map(([name, value]) => [
+        name,
+        { value, order: FIELD_NAMES.indexOf(name) },
+      ]),
+    ),
+  };
+}
+
+function noteIds(notes: readonly { noteId: number }[]): number[] {
+  return notes.map(({ noteId }) => noteId);
+}
+
+// An Anki whose searches find what the test says, by the field each searches. A search by id finds
+// only the notes Anki holds, so a note can be found by its word and gone by the time it opens.
+function ankiHolding({
+  held,
+  foundByWord,
+  foundByRoot,
+  foundByMeaning,
+}: {
+  held: readonly LoadedNote[];
+  foundByWord: readonly NoteInfo[];
+  foundByRoot: readonly NoteInfo[];
+  foundByMeaning: readonly NoteInfo[];
+}): FakeActionHandlers {
+  return {
+    findNotes: ({ query }) => {
+      const byId = query.match(/\bnid:(\d+)/);
+      if (byId !== null) return noteIds(held).filter((noteId) => noteId === Number(byId[1]));
+      if (query.includes('"Word:')) return noteIds(foundByWord);
+      if (query.includes('"Root:')) return noteIds(foundByRoot);
+      if (query.includes('"Meanings:')) return noteIds(foundByMeaning);
+      throw new Error(`the stub's Anki can't search ${query}`);
+    },
+    notesInfo: ({ notes: requestedIds }) => {
+      const all = [...held.map(asNoteInfo), ...foundByWord, ...foundByRoot, ...foundByMeaning];
+      return requestedIds.flatMap((noteId) => all.find((note) => note.noteId === noteId) ?? []);
+    },
+    // Each file's bytes are its name, so a test can tell which file an element shows.
+    retrieveMediaFile: ({ filename }) => Buffer.from(filename).toString('base64'),
+  };
+}
+
 // As `/api/anki/read` does: Anki's own envelope, or a 502 when Anki is closed.
 function answerAsReadRoute(
   ankiForReads: FakeActionHandlers | 'closed',
@@ -209,6 +271,38 @@ function answerAsReadRoute(
   const handler = ankiForReads[action] as ((params: unknown) => unknown) | undefined;
   if (handler === undefined) throw new Error(`the stub's Anki has no ${action}`);
   return Response.json({ result: handler(params), error: null });
+}
+
+/**
+ * Has the browser make a blob URL for each file it shows, and answers with a reader of the file an
+ * element shows, as its name and type, since the stub's Anki gives each file its name as its bytes.
+ */
+export function trackShownFiles() {
+  const blobs = new Map<string, Blob>();
+  URL.createObjectURL = vi.fn((blob: Blob) => {
+    const url = `blob:${blobs.size}`;
+    blobs.set(url, blob);
+    return url;
+  });
+  URL.revokeObjectURL = vi.fn();
+  return async (element: Element | null) => {
+    const blob = blobs.get(element?.getAttribute('src') ?? '');
+    return blob === undefined ? undefined : { name: await blob.text(), type: blob.type };
+  };
+}
+
+/** The params of each read of `action` the editor asked Anki for, in order. */
+export function ankiReads(requests: ServerRequest[], action: ReadAction): unknown[] {
+  return requests
+    .filter((request) => request.path === '/api/anki/read')
+    .map((request) => request.body as { action: string; params: unknown })
+    .filter((body) => body.action === action)
+    .map((body) => body.params);
+}
+
+/** The searches the editor asked Anki for, in order. */
+export function ankiSearches(requests: ServerRequest[]): string[] {
+  return ankiReads(requests, 'findNotes').map((params) => (params as { query: string }).query);
 }
 
 export function mediaRequests(requests: ServerRequest[]) {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
@@ -10,6 +10,7 @@ import {
   kelevNote,
   noteField,
   renderConnectedEditor,
+  trackShownFiles,
   wholeText,
 } from './CardEditor.harness.ts';
 
@@ -36,15 +37,19 @@ describe('CardEditor', () => {
       expect(noteField('Variant 1: English prompt').value).toBe('female dog');
     });
 
-    test('shows its stored images and recording', async () => {
+    test('shows its stored images and recording, as Anki gives them', async () => {
+      const shownFile = trackShownFiles();
       await renderConnectedEditor({}, kelevNote());
-      const sources = screen.getAllByRole('img').map((image) => image.getAttribute('src'));
-      expect(sources.map((source) => decodeURIComponent(source ?? ''))).toEqual([
-        '/api/anki/media/dog-on-a-beach.jpg',
-        '/api/anki/media/white-puppy.jpg',
-      ]);
-      expect(decodeURIComponent(document.querySelector('audio')?.getAttribute('src') ?? '')).toBe(
-        '/api/anki/media/pronunciation_he_כלב.mp3',
+      await waitFor(async () =>
+        expect(
+          await Promise.all(
+            [...screen.getAllByRole('img'), document.querySelector('audio')].map(shownFile),
+          ),
+        ).toEqual([
+          { name: 'dog-on-a-beach.jpg', type: 'image/jpeg' },
+          { name: 'white-puppy.jpg', type: 'image/jpeg' },
+          { name: 'pronunciation_he_כלב.mp3', type: 'audio/mpeg' },
+        ]),
       );
     });
 

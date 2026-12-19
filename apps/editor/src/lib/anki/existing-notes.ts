@@ -1,4 +1,4 @@
-import type { AnkiClient, NoteInfo } from '@anki-hebrew/anki/client.ts';
+import type { AnkiReadClient, NoteInfo } from '@anki-hebrew/anki/client.ts';
 import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
 import { FIELDS, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import {
@@ -8,8 +8,25 @@ import {
   searchForAny,
 } from '@anki-hebrew/anki/search.ts';
 import { toComparisonKey } from '@anki-hebrew/hebrew/normalize.ts';
-import type { ExistingNotes } from '#lib/api/anki.ts';
-import { fieldHtml, fieldText } from '#lib/server/anki/notes.ts';
+import { fieldHtml, fieldText } from '#lib/anki/notes.ts';
+
+// As plain text, for a reader choosing which note to open. `partOfSpeech` is as the note holds it,
+// often blank in old notes.
+export type ExistingNote = {
+  noteId: number;
+  word: string;
+  wordPointed: string;
+  partOfSpeech: string;
+  // Line by line, as the card shows them.
+  meanings: string[];
+};
+
+// Each note in one list only, the first that fits: its word, then its root, then containing the word.
+export type ExistingNotes = {
+  exactMatches: ExistingNote[];
+  sameRootMatches: ExistingNote[];
+  relatedMatches: ExistingNote[];
+};
 
 const NONE: ExistingNotes = { exactMatches: [], sameRootMatches: [], relatedMatches: [] };
 
@@ -39,7 +56,7 @@ function partition(
  * those whose root is `root`, as `formatRoot` writes it.
  */
 export async function findExistingNotes(
-  anki: AnkiClient,
+  anki: AnkiReadClient,
   words: readonly string[],
   root?: string,
 ): Promise<ExistingNotes> {

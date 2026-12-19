@@ -252,10 +252,11 @@ describe('CardEditor', () => {
 
     test('shows both, and removing one leaves the other', async () => {
       await renderConnectedEditor({}, twice);
-      expect(sources()).toEqual([`/api/anki/media/${stored}`, `/api/anki/media/${stored}`]);
+      await waitFor(() => expect(sources()).toEqual(['blob:preview', 'blob:preview']));
 
       await fireEvent.click(screen.getByRole('button', { name: 'Remove image 2' }));
-      expect(sources()).toEqual([`/api/anki/media/${stored}`]);
+      expect(sources()).toEqual(['blob:preview']);
+      expect(URL.revokeObjectURL).toHaveBeenCalledOnce();
     });
   });
 
