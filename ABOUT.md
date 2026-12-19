@@ -15,8 +15,8 @@ This project is two things:
   Wiktionary, fills in what it's sure of, and adds the note to Anki when you click.
 
 ![The editor with the noun חתול typed in. The headline shows the pointed חָתוּל and "cat". A box
-says it was filled in from Wiktionary, with its pointed spelling, root and meaning; Noun is
-selected, and the English meaning reads "cat".](.github/about/hero.png)
+says it was filled in from Wiktionary, with its pointed spelling and root; Noun is selected.
+Wiktionary's one meaning, "cat", is checked, and the English meaning reads "cat".](.github/about/hero.png)
 
 ## The cards
 
@@ -121,7 +121,8 @@ click, and never deletes one.
 
 **An offline Wiktionary lookup that fills only what it's sure of.** When a spelling could be more
 than one word, it asks which, as with ספר above. Once you choose, it fills the forms, gender and
-root, and leaves blank what Wiktionary doesn't give.
+root, and leaves blank what Wiktionary doesn't give. You check which of Wiktionary's meanings your
+card teaches, and a word with only one meaning starts with it checked.
 
 ![The grammar section for חתול, filled in: Masculine, the pointed word, its masculine plural,
 feminine singular and feminine plural, and the root ח־ת־ל.](.github/about/editor-noun-grammar.png)
