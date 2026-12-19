@@ -83,22 +83,31 @@ async function gradeCheck(
 }
 
 async function gradeVerbMeanings(
-  { name, request, expected }: VerbMeaningsCase,
+  { name, request, expected, leftOut = [] }: VerbMeaningsCase,
   messages: ClaudeMessages,
 ): Promise<Graded> {
   const { meanings } = await suggestVerbMeanings(request, messages);
-  const problems = expected.flatMap((want) => {
+  const wrongPrepositions = expected.flatMap((want) => {
     const matching = meanings.filter(({ english }) => english.includes(want.meaning));
     if (matching.length === 0) return [`MISSING ${name}: no meaning with “${want.meaning}”`];
     return matching.flatMap(({ english, preposition }) =>
       want.takes.includes(preposition) ? [] : [`WRONG ${name}: “${english}” takes ${preposition}`],
     );
   });
+  const drawnFromLeftOut = meanings.flatMap(({ english, fromDefinitionIndices }) =>
+    fromDefinitionIndices
+      .filter((index) => leftOut.includes(index))
+      .map(
+        (index) =>
+          `DRAWN ${name}: “${english}” from “${request.dictionaryDefinitions[index]}”, to leave out`,
+      ),
+  );
+  const problems = [...wrongPrepositions, ...drawnFromLeftOut];
   const lines = [
     `${name}:`,
     ...meanings.map(
-      ({ english, preposition, fromDefinitions }) =>
-        `  ${english} [${preposition}] from definitions ${fromDefinitions.map((index) => index + 1).join(', ') || 'none'}`,
+      ({ english, preposition, fromDefinitionIndices }) =>
+        `  ${english} [${preposition}] from definitions ${fromDefinitionIndices.map((index) => index + 1).join(', ') || 'none'}`,
     ),
   ];
   return { problems, lines };

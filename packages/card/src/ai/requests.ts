@@ -33,9 +33,12 @@ export type Suggestions = { examples?: Example[] } & Partial<
 export type VerbMeaningsRequest = {
   word: string;
   pointed: string;
-  /** The human's meanings so far, each with English, which an answer's `fromIndex` points into. */
+  /** The human's rows so far, each with English, which an answer's `fromRowIndex` points into. */
   meanings: Meaning[];
-  /** The picked entry's definitions, empty when no verb entry is picked. */
+  /**
+   * The picked entry's definitions, as the editor lists them, which an answer's
+   * `fromDefinitionIndices` point into. Empty when no entry is picked.
+   */
   dictionaryDefinitions: string[];
   /** The prepositions the picked entry names for the whole verb, not for any one meaning. */
   dictionaryPrepositions: GovernedPreposition[];
@@ -44,10 +47,13 @@ export type VerbMeaningsRequest = {
 export type SuggestedVerbMeaning = {
   english: string;
   preposition: PrepositionChoice;
-  /** Which of the request's `meanings` this keeps or splits, or absent for one Claude added. */
-  fromIndex?: number;
-  /** Which of the request's `dictionaryDefinitions` this is drawn from, by index. */
-  fromDefinitions: number[];
+  /** The index of the request's row this keeps or splits, or absent for one Claude added. */
+  fromRowIndex?: number;
+  /**
+   * The indices of the request's `dictionaryDefinitions` this is drawn from, each once: those
+   * Claude names, and any its row holds word for word.
+   */
+  fromDefinitionIndices: number[];
   /** Why Claude overrode the human's preposition, or which other one fits as well. */
   note?: string;
 };

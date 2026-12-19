@@ -48,13 +48,13 @@ const toTalk: Meaning = { english: 'to talk' };
 const toTalkWith: SuggestedVerbMeaning = {
   english: 'to talk with',
   preposition: 'עם',
-  fromIndex: 0,
-  fromDefinitions: [],
+  fromRowIndex: 0,
+  fromDefinitionIndices: [],
 };
 const toSpeak: SuggestedVerbMeaning = {
   english: 'to speak (a language)',
   preposition: 'none',
-  fromDefinitions: [],
+  fromDefinitionIndices: [],
 };
 
 describe('verbMeaningsRequest', () => {
@@ -77,12 +77,17 @@ describe('verbMeaningsRequest', () => {
     });
   });
 
-  describe('with an entry that isn’t a verb, or none', () => {
-    test.each([
-      ['a noun', kelev],
-      ['none', undefined],
-    ])('sends no definitions, for %s', (_, candidate) => {
-      const request = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, candidate);
+  describe('with an entry that isn’t a verb', () => {
+    test('sends its definitions, as the editor lists them, but no prepositions', () => {
+      const request = verbMeaningsRequest({ word: 'כלב', pointed: '', meanings: [] }, kelev);
+      expect(request.dictionaryDefinitions).toEqual(['dog']);
+      expect(request.dictionaryPrepositions).toEqual([]);
+    });
+  });
+
+  describe('with no entry', () => {
+    test('sends no definitions or prepositions', () => {
+      const request = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, undefined);
       expect(request.dictionaryDefinitions).toEqual([]);
       expect(request.dictionaryPrepositions).toEqual([]);
     });
@@ -112,19 +117,19 @@ describe('verbMeaningsAnswer', () => {
     [
       'the same line, with the same preposition',
       { english: 'to talk', preposition: 'עם' },
-      { english: 'to talk', preposition: 'עם', fromIndex: 0, fromDefinitions: [] },
+      { english: 'to talk', preposition: 'עם', fromRowIndex: 0, fromDefinitionIndices: [] },
       { kind: 'unchanged' },
     ],
     [
       'the line given a preposition',
       toTalk,
-      { english: 'to talk', preposition: 'עם', fromIndex: 0, fromDefinitions: [] },
+      { english: 'to talk', preposition: 'עם', fromRowIndex: 0, fromDefinitionIndices: [] },
       { kind: 'newPreposition' },
     ],
     [
       'the line given another preposition than the one chosen',
       { english: 'to help', preposition: 'את' },
-      { english: 'to help', preposition: 'ל', fromIndex: 0, fromDefinitions: [] },
+      { english: 'to help', preposition: 'ל', fromRowIndex: 0, fromDefinitionIndices: [] },
       { kind: 'newPreposition', replaced: 'את' },
     ],
     ['the line in other words', toTalk, toTalkWith, { kind: 'reworded', original: 'to talk' }],
@@ -164,8 +169,8 @@ describe('definitionsLeftOut', () => {
   const answer = verbMeaningsAnswer(
     [],
     [
-      { english: 'to work, function', preposition: 'none', fromDefinitions: [0, 1] },
-      { english: 'to work on', preposition: 'על', fromDefinitions: [2] },
+      { english: 'to work, function', preposition: 'none', fromDefinitionIndices: [0, 1] },
+      { english: 'to work on', preposition: 'על', fromDefinitionIndices: [2] },
     ],
   );
 
@@ -177,8 +182,8 @@ describe('definitionsLeftOut', () => {
     const split = verbMeaningsAnswer(
       [],
       [
-        { english: 'to say', preposition: 'את', fromDefinitions: [0] },
-        { english: 'to tell (someone)', preposition: 'ל', fromDefinitions: [0] },
+        { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
+        { english: 'to tell (someone)', preposition: 'ל', fromDefinitionIndices: [0] },
       ],
     );
     expect(definitionsLeftOut(split, ['to say, tell'])).toEqual([]);
@@ -197,7 +202,7 @@ describe('withProposedToggled', () => {
   describe('for a line Claude keeps as it was', () => {
     const asked: Meaning[] = [{ english: 'to talk', preposition: 'עם' }];
     const answer = verbMeaningsAnswer(asked, [
-      { english: 'to talk', preposition: 'עם', fromIndex: 0, fromDefinitions: [] },
+      { english: 'to talk', preposition: 'עם', fromRowIndex: 0, fromDefinitionIndices: [] },
     ]);
 
     test('is checked from the start, and unchecking removes the row', () => {
@@ -210,7 +215,7 @@ describe('withProposedToggled', () => {
     // Wiktionary's definition of רָצָה, as a row holds it once checked there.
     const asked: Meaning[] = [{ english: 'To want.' }, { english: 'to wish', preposition: 'ל' }];
     const answer = verbMeaningsAnswer(asked, [
-      { english: 'to want', preposition: 'את', fromIndex: 0, fromDefinitions: [0] },
+      { english: 'to want', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [0] },
     ]);
 
     test('takes the row’s place when checked, and puts it back when unchecked', () => {
@@ -225,7 +230,7 @@ describe('withProposedToggled', () => {
   describe('for a new preposition', () => {
     const asked: Meaning[] = [{ english: 'to help', preposition: 'את' }];
     const answer = verbMeaningsAnswer(asked, [
-      { english: 'to help', preposition: 'ל', fromIndex: 0, fromDefinitions: [] },
+      { english: 'to help', preposition: 'ל', fromRowIndex: 0, fromDefinitionIndices: [] },
     ]);
 
     test('sets it on the row when checked, and puts the human’s back when unchecked', () => {
@@ -241,9 +246,14 @@ describe('withProposedToggled', () => {
       { english: 'to save', preposition: 'את' },
     ];
     const answer = verbMeaningsAnswer(asked, [
-      { english: 'to keep', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
-      { english: 'to guard, look after', preposition: 'על', fromIndex: 0, fromDefinitions: [] },
-      { english: 'to save', preposition: 'את', fromIndex: 1, fromDefinitions: [] },
+      { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
+      {
+        english: 'to guard, look after',
+        preposition: 'על',
+        fromRowIndex: 0,
+        fromDefinitionIndices: [],
+      },
+      { english: 'to save', preposition: 'את', fromRowIndex: 1, fromDefinitionIndices: [] },
     ]);
     const toKeep: Meaning = { english: 'to keep', preposition: 'את' };
     const toGuard: Meaning = { english: 'to guard, look after', preposition: 'על' };
@@ -265,7 +275,7 @@ describe('withProposedToggled', () => {
   describe('for a row edited after Claude answered', () => {
     const asked: Meaning[] = [{ english: 'to keep, guard' }];
     const answer = verbMeaningsAnswer(asked, [
-      { english: 'to keep', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
+      { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
     ]);
     const edited: Meaning[] = [{ english: 'to guard' }];
 
@@ -281,7 +291,7 @@ describe('withProposedToggled', () => {
   describe('for a row with the same English and no preposition', () => {
     const asked: Meaning[] = [{ english: 'to keep, guard' }];
     const answer = verbMeaningsAnswer(asked, [
-      { english: 'to keep', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
+      { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
     ]);
 
     test('gives that row the preposition, rather than adding the English again', () => {
@@ -306,7 +316,7 @@ describe('withProposedToggled', () => {
     test('adds others in the order checked, not Claude’s', () => {
       const two = verbMeaningsAnswer(
         [],
-        [toSpeak, toTalkWith].map(({ fromIndex, ...rest }) => rest),
+        [toSpeak, toTalkWith].map(({ fromRowIndex, ...rest }) => rest),
       );
       expect(toggled([{ english: '' }], two, 1, 0)).toEqual([
         { english: 'to talk with', preposition: 'עם' },

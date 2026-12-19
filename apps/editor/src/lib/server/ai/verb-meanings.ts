@@ -15,7 +15,7 @@ import type {
   VerbMeaningSuggestions,
   VerbMeaningsRequest,
 } from '@anki-hebrew/card/ai/requests.ts';
-import { type Meaning, PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
+import { holdsEnglish, type Meaning, PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
 import {
   askForStructured,
   type ClaudeMessages,
@@ -147,36 +147,65 @@ function indexOf(number: number | null, count: number): number | undefined {
   return number !== null && number >= 1 && number <= count ? number - 1 : undefined;
 }
 
+function isSameMeaning(a: SuggestedVerbMeaning, b: SuggestedVerbMeaning): boolean {
+  return holdsEnglish(a, b.english) && a.preposition === b.preposition;
+}
+
+// The editor checks a meaning while some row holds its English and preposition, so two meanings
+// alike in both would be one checkbox twice. The first keeps its place, and is drawn from the
+// definitions of both.
+function withoutRepeats(meanings: readonly SuggestedVerbMeaning[]): SuggestedVerbMeaning[] {
+  return meanings.flatMap((meaning, index) => {
+    if (meanings.slice(0, index).some((earlier) => isSameMeaning(earlier, meaning))) return [];
+    const alike = meanings.slice(index).filter((later) => isSameMeaning(later, meaning));
+    return [
+      {
+        ...meaning,
+        fromDefinitionIndices: [
+          ...new Set(alike.flatMap(({ fromDefinitionIndices }) => fromDefinitionIndices)),
+        ],
+      },
+    ];
+  });
+}
+
 /**
  * What of `answer` passes the guards, with Claude's 1-based numbers turned into indices among the
- * request's lines and definitions. A meaning whose English fails is dropped; a note that fails is
+ * request's rows and definitions. A meaning whose English fails is dropped; a note that fails is
  * left off.
  */
 export function toVerbMeaningSuggestions(
   answer: Answer,
-  { meanings: lines, dictionaryDefinitions }: VerbMeaningsRequest,
+  { meanings: rows, dictionaryDefinitions }: VerbMeaningsRequest,
 ): VerbMeaningSuggestions {
   const meanings = answer.meanings.flatMap(
     ({ from, definitions, english, preposition, note }): SuggestedVerbMeaning[] => {
       if (!isPlainLine(english) || hasHebrewLetters(english)) return [];
-      // A number that names none of the lines is a meaning Claude added.
-      const fromIndex = indexOf(from, lines.length);
-      const fromDefinitions = definitions.flatMap((number) => {
+      // A number that names none of the rows is a meaning Claude added.
+      const fromRowIndex = indexOf(from, rows.length);
+      const row = fromRowIndex === undefined ? undefined : rows[fromRowIndex];
+      const named = definitions.flatMap((number) => {
         const index = indexOf(number, dictionaryDefinitions.length);
         return index === undefined ? [] : [index];
       });
+      // A row that holds a definition word for word, as checking it fills one, brings that
+      // definition into each meaning drawn from the row, whether or not Claude names it. Otherwise
+      // the definition would be listed again below Claude's meanings, checked while the row holds it.
+      const heldByRow = dictionaryDefinitions.flatMap((definition, index) =>
+        row !== undefined && holdsEnglish(row, definition) ? [index] : [],
+      );
       return [
         {
           english: english.trim(),
           preposition,
-          ...(fromIndex === undefined ? {} : { fromIndex }),
-          fromDefinitions: [...new Set(fromDefinitions)],
+          ...(fromRowIndex === undefined ? {} : { fromRowIndex }),
+          fromDefinitionIndices: [...new Set([...named, ...heldByRow])],
           ...(note !== null && isPlainLine(note) ? { note: note.trim() } : {}),
         },
       ];
     },
   );
-  return { meanings };
+  return { meanings: withoutRepeats(meanings) };
 }
 
 export async function suggestVerbMeanings(

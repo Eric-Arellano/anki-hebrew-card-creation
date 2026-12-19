@@ -23,8 +23,13 @@ import {
 // first captured, on 2026-11-26.
 const lishmorSplit: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to keep', preposition: 'את', fromIndex: 0, fromDefinitions: [] },
-    { english: 'to guard, look after', preposition: 'על', fromIndex: 0, fromDefinitions: [] },
+    { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
+    {
+      english: 'to guard, look after',
+      preposition: 'על',
+      fromRowIndex: 0,
+      fromDefinitionIndices: [],
+    },
   ],
 };
 
@@ -35,11 +40,11 @@ const lishmorKept: VerbMeaningSuggestions = {
     {
       english: 'to keep, guard',
       preposition: 'את',
-      fromIndex: 0,
-      fromDefinitions: [],
+      fromRowIndex: 0,
+      fromDefinitionIndices: [],
       note: 'In the sense of guarding or protecting, על is as common.',
     },
-    { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
+    { english: 'to look after, protect', preposition: 'על', fromDefinitionIndices: [] },
   ],
 };
 
@@ -49,8 +54,8 @@ const laazorOverridden: VerbMeaningSuggestions = {
     {
       english: 'to help',
       preposition: 'ל',
-      fromIndex: 0,
-      fromDefinitions: [],
+      fromRowIndex: 0,
+      fromDefinitionIndices: [],
       note: 'Changed from את: לעזור takes ל before the person helped (עוזר לו).',
     },
   ],
@@ -59,8 +64,8 @@ const laazorOverridden: VerbMeaningSuggestions = {
 // As the route answers for לוֹמַר with no rows, from `tests/fixtures/claude/verb-meanings-amar.json`.
 const lomarMeanings: VerbMeaningSuggestions = {
   meanings: [
-    { english: 'to say', preposition: 'את', fromDefinitions: [0] },
-    { english: 'to tell (someone)', preposition: 'ל', fromDefinitions: [0] },
+    { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
+    { english: 'to tell (someone)', preposition: 'ל', fromDefinitionIndices: [0] },
   ],
 };
 

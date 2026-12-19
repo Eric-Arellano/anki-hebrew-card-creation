@@ -36,6 +36,8 @@ export function verbMeaningsRequest(
   { word, pointed, meanings }: { word: string; pointed: string; meanings: Meaning[] },
   pickedEntry: DictionaryCandidate | undefined,
 ): VerbMeaningsRequest {
+  // Every definition the editor lists, whatever the entry's part of speech, so the indices Claude's
+  // answer gives into them line up with that list.
   const verb = pickedEntry?.partOfSpeech === 'verb' ? pickedEntry : undefined;
   return {
     word: word.trim(),
@@ -43,7 +45,7 @@ export function verbMeaningsRequest(
     meanings: filledMeanings(meanings).map(({ english, preposition }) =>
       preposition === undefined ? { english } : { english, preposition },
     ),
-    dictionaryDefinitions: verb?.definitions ?? [],
+    dictionaryDefinitions: pickedEntry?.definitions ?? [],
     dictionaryPrepositions: verb?.verb.prepositions ?? [],
   };
 }
@@ -61,7 +63,7 @@ export type VerbMeaningChange =
 
 export type ProposedVerbMeaning = SuggestedVerbMeaning & { change: VerbMeaningChange };
 
-/** Claude's answer, with the rows as they were sent, which each meaning's `fromIndex` points into. */
+/** Claude's answer, with the rows as they were sent, which each meaning's `fromRowIndex` points into. */
 export type VerbMeaningsAnswer = {
   asked: readonly Meaning[];
   proposed: readonly ProposedVerbMeaning[];
@@ -75,9 +77,9 @@ export type VerbMeaningsAnswer = {
 
 function changeFrom(
   asked: readonly Meaning[],
-  { english, preposition, fromIndex }: SuggestedVerbMeaning,
+  { english, preposition, fromRowIndex }: SuggestedVerbMeaning,
 ): VerbMeaningChange {
-  const row = fromIndex === undefined ? undefined : asked[fromIndex];
+  const row = fromRowIndex === undefined ? undefined : asked[fromRowIndex];
   if (row === undefined) return { kind: 'added' };
   if (row.english !== english) return { kind: 'reworded', original: row.english };
   if (row.preposition === preposition) return { kind: 'unchanged' };
@@ -114,7 +116,9 @@ export function definitionsLeftOut(
   answer: VerbMeaningsAnswer,
   definitions: readonly string[],
 ): string[] {
-  const drawn = new Set(answer.proposed.flatMap(({ fromDefinitions }) => fromDefinitions));
+  const drawn = new Set(
+    answer.proposed.flatMap(({ fromDefinitionIndices }) => fromDefinitionIndices),
+  );
   return definitions.filter((_, index) => !drawn.has(index));
 }
 
@@ -123,14 +127,14 @@ function asRow({ english, preposition }: ProposedVerbMeaning): Meaning {
 }
 
 // The row sent that `meaning` was drawn from, and its index, if any.
-function originalOf(answer: VerbMeaningsAnswer, { fromIndex }: ProposedVerbMeaning) {
-  const row = fromIndex === undefined ? undefined : answer.asked[fromIndex];
-  return fromIndex === undefined || row === undefined ? undefined : { index: fromIndex, row };
+function originalOf(answer: VerbMeaningsAnswer, { fromRowIndex }: ProposedVerbMeaning) {
+  const row = fromRowIndex === undefined ? undefined : answer.asked[fromRowIndex];
+  return fromRowIndex === undefined || row === undefined ? undefined : { index: fromRowIndex, row };
 }
 
 // Whether `row` holds one of the meanings Claude drew from the row sent at `index`.
 function holdsPartOf(answer: VerbMeaningsAnswer, index: number, row: Meaning): boolean {
-  return answer.proposed.some((part) => part.fromIndex === index && isRow(row, part));
+  return answer.proposed.some((part) => part.fromRowIndex === index && isRow(row, part));
 }
 
 type Toggled = { meanings: Meaning[]; answer: VerbMeaningsAnswer };
@@ -191,10 +195,10 @@ function besideParts(
   meaning: ProposedVerbMeaning,
   index: number,
 ): Meaning[] {
-  if (meaning.fromIndex === undefined) return withMeaningAdded(meanings, asRow(meaning));
+  if (meaning.fromRowIndex === undefined) return withMeaningAdded(meanings, asRow(meaning));
   const rowsOfParts = answer.proposed
     .map((part, at) => ({ at, row: meanings.findIndex((row) => isRow(row, part)), part }))
-    .filter(({ part, row }) => part.fromIndex === meaning.fromIndex && row !== -1);
+    .filter(({ part, row }) => part.fromRowIndex === meaning.fromRowIndex && row !== -1);
   const lastEarlier = rowsOfParts.findLast(({ at }) => at < index);
   if (lastEarlier !== undefined) return meanings.toSpliced(lastEarlier.row + 1, 0, asRow(meaning));
   const firstLater = rowsOfParts.find(({ at }) => at > index);
