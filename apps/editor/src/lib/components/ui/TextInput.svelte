@@ -13,7 +13,6 @@ let {
   value = $bindable(),
   held,
   choices = [],
-  onchoose,
   oninput,
 }: {
   // For an input the save bar can name, from `inputId`.
@@ -26,8 +25,6 @@ let {
   held?: Held<string>;
   // Values the dictionary offers when it has more than one, or one that differs from a note's.
   choices?: readonly string[];
-  // Called after a choice fills the input, for an input whose choice fills another input too.
-  onchoose?: (choice: string) => void;
   // Called when the human types or restores, but not when a choice or the dictionary fills it.
   oninput?: () => void;
 } = $props();
@@ -40,11 +37,6 @@ function restore() {
   if (held === undefined) return;
   value = held;
   oninput?.();
-}
-
-function choose(choice: string) {
-  value = choice;
-  onchoose?.(choice);
 }
 </script>
 
@@ -70,7 +62,7 @@ function choose(choice: string) {
       {lang}
       options={choices}
       isChosen={(choice) => isSamePointedText(value, choice)}
-      onchoose={choose}
+      onchoose={(choice) => (value = choice)}
     />
   {/if}
 </div>

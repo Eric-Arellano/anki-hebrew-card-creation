@@ -139,7 +139,7 @@ async function askAboutAmar(page: Page) {
   await typeWordIntoNewCard(page, 'אמר');
   await pickWiktionaryEntry(page, 'to say, tell');
   await page
-    .getByRole('group', { name: 'Choices for Infinitive, with niqqud' })
+    .getByRole('region', { name: 'Word', exact: true })
     .getByRole('button', { name: 'לוֹמַר' })
     .click();
   await page.getByLabel('Infinitive, without niqqud', { exact: true }).fill('לומר');

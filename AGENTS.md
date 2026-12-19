@@ -143,8 +143,10 @@ imports allow:
   widgets no section owns. A section of one component stays beside `CardEditor`.
 
 `apps/docs/` is the learner site, published to GitHub Pages: what the app is and how to use it,
-for the classmate in § What the editor says. Its pages are Markdown in `src/content/docs/`, and the
-pictures `pnpm showcase` writes are in `src/assets/showcase/`. Developers read the README instead.
+for the classmate in § What the editor says. Its pages are Markdown in `src/content/docs/`, and a
+page becomes `.mdx` only to use a Starlight component, such as Steps. The pictures `pnpm showcase`
+writes are in `src/assets/showcase/`, and a picture taken by hand goes in `src/assets/`, in a
+folder named for its page. Developers read the README instead.
 
 ### Comments
 
@@ -222,7 +224,9 @@ follows these rules, and so does every page of the site.
   the meanings you check. Quote a deck, field or menu named in Anki the same way. A
   word is what the learner makes, even a phrase, and a card is what Anki quizzes them on. "Note"
   never appears, since a newcomer doesn't know a note makes several cards, and calling the note a
-  card would mislead a power user. The dictionary is Wiktionary, the name on its link.
+  card would mislead a power user. The dictionary is Wiktionary, the name on its link. The app is
+  the card helper, the name on its tab, since Anki has editors of its own. "Editor" is the code's
+  name only.
 - **Say what happened, then what to do.** A message that leaves the learner stuck names the next
   step. An error the learner can do nothing about is the app's bug. It says so, and offers Copy
   details for them to paste to whoever pointed them at the app.

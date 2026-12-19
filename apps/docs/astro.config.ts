@@ -1,6 +1,10 @@
 // The learner site: what the app is and how to use it, for a classmate who isn't an engineer.
 // Developers read the README instead. Starlight is changed here and in `src/styles/` only, never
 // by overriding its components, because an override is the part a Starlight upgrade breaks.
+// *Rejected: Docusaurus, because its tree is the heaviest and its built-in search is Algolia's, a
+// third-party service; VitePress, because Steps and Tabs would be Vue components of ours; a
+// SvelteKit site of our own, because a phone's menu, a table of contents that follows the scroll
+// and search are what a docs framework already gets right.*
 import { fileURLToPath } from 'node:url';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
@@ -20,12 +24,16 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Anki Hebrew Card Creation',
-      description: 'A Hebrew flashcard deck, and an editor that fills in its cards for you.',
+      description: 'A Hebrew flashcard deck, and a card helper that fills in its cards for you.',
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
       // Listed by hand, in the order a learner meets each page, which the previous and next links
       // at each page's foot follow too.
-      sidebar: [{ label: 'What it is', link: '/' }],
+      sidebar: [
+        { label: 'What it is', link: '/' },
+        { label: 'Share your deck', link: '/sharing/' },
+        { label: 'Your privacy', link: '/privacy/' },
+      ],
       customCss: ['./src/styles/theme.css'],
     }),
   ],

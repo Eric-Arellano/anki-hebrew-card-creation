@@ -106,7 +106,7 @@ and the rest still get nothing from Claude, which is what's left.
 - Add a sandbox scenario beside `tests/scenarios/claude-verb-meanings-amar.json` for a noun, with
   screenshots of its list in `e2e/meanings.screenshot.ts`. Its reply has to be recorded from the
   real API, like `tests/fixtures/claude/verb-meanings-amar.json`.
-- Update the Claude section of the site's home page, the README's Claude section and its list of what goes to
+- Update the Claude section of the site's home page, the README's Claude section, and the site's `/privacy/` list of what goes to
   Anthropic.
 
 ## Verification
