@@ -55,7 +55,7 @@ async function ask() {
         kind: 'answered',
         message:
           'You made changes while Claude was answering, so Claude filled in nothing. ' +
-          'Click Suggest with Claude to ask again.',
+          'Click “Suggest with Claude” to ask again.',
       };
       return;
     }
@@ -82,7 +82,7 @@ async function ask() {
 <div class="flex max-w-sm flex-col items-start gap-1 sm:items-end">
   <ClaudeButton
     label="Suggest with Claude"
-    title="Claude fills the blank hints and examples. Each one says Suggested until you edit it."
+    title="Claude fills the blank hints and examples. Each one is marked “Suggested” until you edit it."
     busy={asking.kind === 'asking'}
     disabled={blocker !== undefined}
     describedBy="suggest-status"

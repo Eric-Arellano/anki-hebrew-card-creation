@@ -18,7 +18,7 @@ async function forvoFilenamesIn(directory: string): Promise<Listing> {
     if (code === 'EPERM' || code === 'EACCES') {
       return {
         kind: 'unreadable',
-        message: `Can't read ${directory}. Allow your terminal, or node if the app runs at login, in System Settings, under Privacy & Security, then Files and Folders.`,
+        message: `The app can't read ${directory}. In System Settings, open Privacy & Security, then Files and Folders, and allow your terminal. If the app runs at login, allow node instead.`,
       };
     }
     if (code === 'ENOENT') {

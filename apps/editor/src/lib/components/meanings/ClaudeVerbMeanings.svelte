@@ -75,7 +75,7 @@ async function ask() {
         kind: 'notice',
         message:
           'You changed the meanings while Claude was answering. ' +
-          'Click Suggest meanings with Claude to ask about the new ones.',
+          'Click “Suggest meanings with Claude” to ask about the new ones.',
       };
       return;
     }
@@ -150,7 +150,7 @@ function use() {
       {:else if status.kind === 'notice'}
         {status.message}
       {:else if status.kind === 'proposed' && !offersChanges}
-        Claude would keep the meanings and prepositions as they are, with a note.
+        Claude would keep your meanings and prepositions as they are, and left a note below.
       {/if}
     </p>
   </div>
@@ -194,14 +194,14 @@ function use() {
       </ul>
       {#if offersChanges}
         <p class="hint">
-          Use these takes only the checked meanings.
+          The “Use these” button takes only the checked meanings.
           {#if status.askedMeanings.length > 0}
             Each meaning of yours stays as you wrote it unless you check a change to it.
           {/if}
         </p>
         {#if stale}
           <p class="text-sm text-amber-400" aria-live="polite">
-            You changed the meanings since Claude answered. Click Suggest meanings with Claude to
+            You changed the meanings since Claude answered. Click “Suggest meanings with Claude” to
             ask again.
           </p>
         {/if}

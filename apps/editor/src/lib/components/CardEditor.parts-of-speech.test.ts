@@ -516,12 +516,12 @@ describe('CardEditor', () => {
       await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'שֻׁלְחָן');
 
       const hint = screen.getByRole('region', { name: 'Irregular plural' });
-      expect(hint.textContent).toContain('a masculine noun, but its plural ends in ־ות');
+      expect(hint.textContent).toContain('the noun is masculine, but its plural ends in ־ות');
       await fireEvent.click(within(hint).getByRole('button', { name: /as Variant 2/ }));
 
       expect(noteField('Variant 2: Hebrew answer, with niqqud').value).toBe('שֻׁלְחָנוֹת טוֹבִים');
       expect(noteField('Variant 2: English prompt').value).toBe('good tables');
-      expect(hint.textContent).toContain('Variant 2 has it.');
+      expect(hint.textContent).toContain('Variant 2 already has this plural.');
     });
 
     describe('when the free variant already has a prompt', () => {

@@ -227,7 +227,7 @@ describe('CardEditor', () => {
         await choosePreposition('to be happy about', 'בְּ־');
         await clickSuggest();
         expect(status()).toBe(
-          'Claude would keep the meanings and prepositions as they are, with a note.',
+          'Claude would keep your meanings and prepositions as they are, and left a note below.',
         );
         const proposal = screen.getByRole('region', { name: 'Claude’s meanings' });
         expect(within(proposal).getByText(note)).toBeTruthy();

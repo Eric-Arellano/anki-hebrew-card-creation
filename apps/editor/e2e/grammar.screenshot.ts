@@ -36,7 +36,7 @@ test('noun-only-plural', async ({ page }) => {
 test('irregular-plural', async ({ page }) => {
   await typeWordIntoNewCard(page, 'עיר');
   await pickWiktionaryEntry(page, 'city');
-  await expect(page.getByText('It may deserve a variant card.')).toBeVisible();
+  await expect(page.getByText('A variant card could quiz you on this plural.')).toBeVisible();
   await expectScreenshots(grammar(page), 'irregular-plural');
 });
 

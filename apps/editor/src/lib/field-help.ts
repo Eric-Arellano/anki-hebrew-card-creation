@@ -42,7 +42,7 @@ export const VERB_MEANING_PREPOSITION_HELP = {
   cases: [
     '“אֶת” is one of the choices. It marks a definite object: “to see” takes “אֶת”, while “to ' +
       'help” takes “לְ־”.',
-    'None is for a meaning that never takes an object, like “to sleep”.',
+    '“None” is for a meaning that never takes an object, like “to sleep”.',
     'If a meaning takes one preposition for one thing and another for something else, split it ' +
       'into two meanings, like “to talk with” (“עִם”) and “to talk about” (“עַל”).',
     'If more than one fits, choose the one you want to practice.',
@@ -51,7 +51,7 @@ export const VERB_MEANING_PREPOSITION_HELP = {
 
 // Help for a whole group, where help on each field would repeat itself.
 export const GROUP_HELP: Partial<Record<FieldGroup, string>> = {
-  'Unusual variants': "Use these to be quizzed on a form of the word that's hard to remember.",
+  'Unusual variants': "A variant quizzes you on a form of the word that's hard to remember.",
 };
 
 // A hint that only says which sense of the English is meant belongs in the meaning, which every

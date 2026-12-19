@@ -58,7 +58,9 @@ describe('CardEditor', () => {
       await pressCmdEnter();
       expect(
         screen.getByText(
-          wholeText('Adding דג makes four cards: Reading, Production, Listening, and Variant 1.'),
+          wholeText(
+            'Adding דג will make four cards: Reading, Production, Listening, and Variant 1.',
+          ),
         ),
       ).toBeTruthy();
     });
@@ -85,14 +87,14 @@ describe('CardEditor', () => {
       await renderWithoutKey(kelev);
       await fillVariant1('female dog', 'כַּלְבָּה');
       await pressCmdEnter();
-      expect(screen.getByText('Saving also makes one card: Variant 1.')).toBeTruthy();
+      expect(screen.getByText('Saving will also make one card: Variant 1.')).toBeTruthy();
     });
 
     test('names no card when saving adds none', async () => {
       await renderWithoutKey(kelevNote());
       await typeInto(input('English meaning'), 'hound');
       await pressCmdEnter();
-      expect(screen.queryByText(/^Saving also makes/)).toBeNull();
+      expect(screen.queryByText(/^Saving will also make/)).toBeNull();
     });
   });
 

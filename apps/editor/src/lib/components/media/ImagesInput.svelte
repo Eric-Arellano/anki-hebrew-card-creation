@@ -105,7 +105,8 @@ function ondrop(event: DragEvent) {
   const files = [...(event.dataTransfer?.files ?? [])];
   if (files.length === 0) {
     // Dragging from a web page can carry only the URL, and the tool never fetches.
-    refusal = 'That drop only carried a link. Copy the image, then paste it here.';
+    refusal =
+      'The page you dragged from sent only a link, not the image. Copy the image, then paste it here.';
     return;
   }
   // Audio has a widget of its own, wherever it lands.

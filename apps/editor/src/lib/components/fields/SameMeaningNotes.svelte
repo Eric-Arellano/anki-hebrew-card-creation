@@ -27,7 +27,7 @@ function quoted(meanings: string[]): string {
           <p>
             {hintBlank
               ? 'Your deck has other words for this English, so say which one you want:'
-              : 'Make sure your hint tells it apart from:'}
+              : 'Make sure your hint tells your word apart from:'}
           </p>
           <ul class="list-disc ps-5">
             {#each notes as note (note.noteId)}

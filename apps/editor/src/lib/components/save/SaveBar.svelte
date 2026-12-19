@@ -264,7 +264,9 @@ async function storeAttachments(): Promise<ReadonlyMap<string, string>> {
       stored.push([filename, await storeMedia(filename, blob)]);
     }
   } catch (error) {
-    throw new Error(`Not saved: storing media failed. ${errorMessage(error)}`);
+    throw new Error(
+      `Not saved, because Anki couldn't store the images or audio. ${errorMessage(error)}`,
+    );
   }
   return new Map(stored);
 }
@@ -387,11 +389,11 @@ function focusUnlessOutdated(element: HTMLElement) {
     {#if heldNote === undefined}
       {#if !reviewOutdated}
         <p class="basis-full">
-          Adding <bdi lang="he">{fields.word}</bdi> makes {cardsNamed(newCards)}.
+          Adding <bdi lang="he">{fields.word}</bdi> will make {cardsNamed(newCards)}.
         </p>
       {/if}
     {:else}
-      <p class="basis-full">Saving changes these fields in Anki:</p>
+      <p class="basis-full">Saving will change these fields in Anki:</p>
       <dl class="max-h-[40vh] basis-full space-y-3 overflow-y-auto">
         {#each Object.entries(changes) as [name, after] (name)}
           {@const before = heldNote.fields[name] ?? ''}
@@ -407,7 +409,7 @@ function focusUnlessOutdated(element: HTMLElement) {
         {/each}
       </dl>
       {#if newCards.length > 0}
-        <p class="basis-full">Saving also makes {cardsNamed(newCards)}.</p>
+        <p class="basis-full">Saving will also make {cardsNamed(newCards)}.</p>
       {/if}
     {/if}
     {#if saving.withClaude && claude !== undefined}
@@ -518,13 +520,13 @@ function focusUnlessOutdated(element: HTMLElement) {
       <!-- Not focused, so adding a second note with the same Hebrew always takes a click. -->
       <p role="alert" class="text-red-400">
         {saving.message}
-        Click Add anyway if yours is a different word with the same spelling.
+        If yours is a different word with the same spelling, click “Add anyway”.
       </p>
       <button type="button" onclick={() => add({ allowDuplicate: true })}>Add anyway</button>
     {:else if saving.kind === 'stale'}
       <p role="alert" class="text-red-400">
         {saving.message}
-        Click Load again to see Anki's version. It replaces your changes here.
+        Click “Load again” to see Anki's version. Loading replaces your changes here.
       </p>
       <button type="button" onclick={loadAgain}>Load again</button>
     {:else if saving.kind === 'failed'}

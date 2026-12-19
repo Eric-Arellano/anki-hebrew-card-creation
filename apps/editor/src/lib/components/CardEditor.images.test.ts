@@ -298,7 +298,7 @@ describe('CardEditor', () => {
         await fireEvent.click(screen.getByRole('button', { name: 'Add to deck' }));
         await waitFor(() =>
           expect(screen.getByRole('alert').textContent).toBe(
-            'Not saved: storing media failed. collection is not available',
+            "Not saved, because Anki couldn't store the images or audio. collection is not available",
           ),
         );
         expect(addRequests(requests)).toEqual([]);

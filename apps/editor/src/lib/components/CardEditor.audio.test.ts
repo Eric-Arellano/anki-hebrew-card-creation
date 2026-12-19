@@ -243,12 +243,12 @@ describe('CardEditor', () => {
       [
         'both boxes are empty',
         [],
-        'Which recording is it? Drop it on Infinitive audio or Past audio.',
+        'Drop the recording on “Infinitive audio” or “Past audio”, for the form it says.',
       ],
       [
         'both boxes are full',
         [LALECHET, HALACH],
-        'Both recordings are attached. Drop it on the one it replaces.',
+        'Both recordings are attached. Drop the new recording on the one it replaces.',
       ],
     ])('refuses a drop elsewhere when %s', async (_, held, refusal) => {
       await renderConnectedEditor();

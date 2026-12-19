@@ -217,7 +217,9 @@ follows these rules, and so does every page of the site.
 - **Name what a pronoun points at.** A message is read alone, so "it", "this" and "that" open
   no message and never stand for something only the screen shows. Name the word, the field or
   the button instead: "Wiktionary has no entry for כלב", not "Wiktionary doesn't have it".
-- **Give each thing one name**, the same everywhere, and name a control by its exact label. A
+- **Give each thing one name**, the same everywhere, and name a control by its exact label in
+  curly quotes, so a label never reads as part of the sentence: The “Use these” button takes only
+  the meanings you check. Quote a deck, field or menu named in Anki the same way. A
   word is what the learner makes, even a phrase, and a card is what Anki quizzes them on. "Note"
   never appears, since a newcomer doesn't know a note makes several cards, and calling the note a
   card would mislead a power user. The dictionary is Wiktionary, the name on its link.
