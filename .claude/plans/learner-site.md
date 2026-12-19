@@ -8,8 +8,7 @@ live on a site, because GitHub shows a classmate a code browser first, and on a 
 page with no way between pages.
 
 The site exists: `apps/docs/`, built with Starlight and published to GitHub Pages by
-`.github/workflows/pages.yml`, with `ABOUT.md` moved to its home page. What's left is checking its
-links, and moving the README's sections for learners onto it. `learner-onboarding.md` writes the
+`.github/workflows/pages.yml`, with `ABOUT.md` moved to its home page. What's left is moving the README's sections for learners onto it. `learner-onboarding.md` writes the
 new pages.
 
 ### What was established
@@ -48,26 +47,22 @@ new pages.
   *Rejected: Starlight's i18n for the Spanish deck, because it serves translations of one set of
   pages, and the Spanish deck would have pages of its own.*
 - **Links inside a page are relative**, like `../studying/`, so they hold under the base path and
-  after any move to a custom domain. A check of our own reads the built HTML and fails on an
-  internal link or `#anchor` that leads nowhere. *Rejected: `starlight-links-validator`, because a
-  check over built HTML is a few dozen lines of ours, and it covers the listening pages too.*
+  after any move to a custom domain. `apps/docs/scripts/check-site-links.ts` reads the built `_site/`
+  and fails on a link, picture or `#anchor` within the site that leads nowhere, in `pnpm test` and
+  before each deploy, so the listening pages are checked too once they join. *Rejected:
+  `starlight-links-validator`, because a check over built HTML is a few dozen lines of ours, and it
+  covers the listening pages too.*
+- **Links to other sites are checked by hand**, with `pnpm site:check-external-links`, never in a
+  test or a deploy: tests stay off the network, and a site that's down for a minute shouldn't stop
+  a deploy. Only a 404 or 410 fails it, since many sites refuse a script (Forvo answers 403 to any
+  client).
 - **Code links to the site from one module per app**, such as `apps/editor/src/lib/site.ts`, so
   a URL change is one file. `learner-onboarding.md`'s first link from the editor creates it.
 - **A move is only a move.** `git mv` carries each file, and only its paths, links and title
   change, so review and `git log --follow` see a move. Bringing the moved wording in line with
   `AGENTS.md` § What the editor says is `learner-onboarding.md`'s work.
 
-## PR 1: Check the site's links
-
-- `apps/docs/scripts/`: a pure function that takes each built page's path and HTML and returns
-  every internal link, picture and `#anchor` that leads nowhere. It is tested beside it, on a
-  link to a missing page, a missing anchor, a link under the base path, and an outside link that
-  is skipped. A small CLI walks a folder and runs it.
-- The docs package's `test` builds the site, then runs the check on `_site/`.
-- `pages.yml` runs the check on the assembled `_site/` before uploading, so the listening pages
-  are checked too once they join.
-
-## PR 2: The README's sections for learners, on the site
+## PR 1: The README's sections for learners, on the site
 
 - Moved as they are, each as a page with the sidebar listing it:
   - "Sharing your deck" becomes `/sharing/`;
@@ -79,7 +74,6 @@ new pages.
 
 - `pnpm lint && pnpm check && pnpm test` for each PR.
 - `pnpm site` at a desktop's width and a phone's, in light and dark.
-- PR 1: a broken link and a broken anchor, planted and then removed, each fail `pnpm test`.
 
 ## Steps for me
 

@@ -26,7 +26,8 @@
     "test:screenshots": "pnpm --filter @anki-hebrew/editor run test:screenshots",
     "screenshots:update": "pnpm --filter @anki-hebrew/editor run screenshots:update",
     "showcase": "pnpm --filter @anki-hebrew/editor run showcase",
-    "site": "pnpm --filter @anki-hebrew/docs run dev"
+    "site": "pnpm --filter @anki-hebrew/docs run dev",
+    "site:check-external-links": "pnpm --filter @anki-hebrew/docs run check-external-links"
   },
   "devDependencies": {
     "@biomejs/biome": "catalog:"

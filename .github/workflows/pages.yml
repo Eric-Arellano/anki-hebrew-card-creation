@@ -28,6 +28,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @anki-hebrew/docs run build
+      # On the assembled `_site/`, so every app's pages are checked once they join it.
+      - run: node apps/docs/scripts/check-site-links.ts
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site/
