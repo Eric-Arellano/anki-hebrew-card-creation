@@ -3,9 +3,9 @@
 ## Context
 
 `learner-onboarding.md` gives a learner web pages for the steps where they aren't in the editor:
-the pitch and Get started before installing, then Studying, a better voice and Claude. Those pages
-live on a site, because GitHub shows a classmate a code browser first, and on a phone one long
-page with no way between pages.
+the pitch and Get started before installing, then Studying, a Hebrew keyboard, a better voice and
+Claude. Those pages live on a site, because GitHub shows a classmate a code browser first, and on
+a phone one long page with no way between pages.
 
 The site exists: `apps/docs/`, built with Starlight and published to GitHub Pages by
 `.github/workflows/pages.yml`, with `ABOUT.md` moved to its home page. What's left is moving the README's sections for learners onto it. `learner-onboarding.md` writes the
@@ -37,9 +37,9 @@ new pages.
 - **Pages are Markdown.** A page is `.md`, and becomes `.mdx` only to use a Starlight component,
   such as Steps or Tabs. Pictures taken by hand go in `src/assets/`, in a folder named for their
   page, apart from the `showcase/` that `pnpm showcase` writes.
-- **URLs are flat and named for the learner's task**, such as `/studying/`, `/voice/`,
-  `/claude/` and `/get-started/`. A short link pastes well into a class chat, and the sidebar's
-  groups give structure without nested paths.
+- **URLs are flat and named for the learner's task**, such as `/studying/`, `/keyboard/`,
+  `/voice/`, `/claude/` and `/get-started/`. A short link pastes well into a class chat, and the
+  sidebar's groups give structure without nested paths.
 - **The Hebrew pages sit at the root for now, and any URL may change until the freeze**,
   `learner-onboarding.md`'s "Freeze the site's URLs". Adding `/he/` later means moving
   `src/content/docs/` into `he/`, plus Astro `redirects` for any link already shared. If Spanish

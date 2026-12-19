@@ -318,7 +318,8 @@ add-on, give it to my partner, then to a classmate.
 
 ## PR 6: The add-on opens the editor
 
-- A Python package with a Tools menu item that opens the editor in an Anki window. The add-on
+- A Python package with a Tools menu item, “Hebrew card helper”, that opens the editor in an Anki
+  window, as `AGENTS.md` names the app for learners. The add-on
   serves the static build through Anki's web exports, and runs the allowlisted reads on Anki's
   main thread.
 - The window, as the spike found it needs to be:
@@ -366,6 +367,8 @@ add-on, give it to my partner, then to a classmate.
 - The Claude pass-through, which adds the key from `user_files/claude-key`.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
+- The last step of the site's `/claude/`, which until now has whoever set up the editor add the
+  key, becomes pasting it into the dialog.
 - A spent prepaid balance as a `ClaudeAccess` variant too, like a reached spend limit. It is a 400
   `invalid_request_error` whose message starts "Your credit balance is too low to access the
   Anthropic API". A real body, request id included, is in the error log of
