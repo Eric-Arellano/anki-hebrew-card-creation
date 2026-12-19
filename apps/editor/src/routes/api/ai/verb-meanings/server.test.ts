@@ -41,11 +41,11 @@ describe('_suggestVerbMeanings', () => {
         {
           english: 'to keep, guard',
           preposition: 'את',
-          fromIndex: 0,
-          fromDefinitions: [],
+          fromRowIndex: 0,
+          fromDefinitionIndices: [],
           note: 'In the sense of guarding or protecting, על is as common.',
         },
-        { english: 'to look after, protect', preposition: 'על', fromDefinitions: [] },
+        { english: 'to look after, protect', preposition: 'על', fromDefinitionIndices: [] },
       ],
     });
   });

@@ -54,7 +54,7 @@ export function isBlankMeaning({ english }: Meaning): boolean {
 }
 
 // Compared after NFC, since a meaning copied from Wiktionary can quote Hebrew, like `[with לְ־ ‘for’]`.
-function holdsEnglish(meaning: Meaning, english: string): boolean {
+export function holdsEnglish(meaning: Meaning, english: string): boolean {
   return isSamePointedText(meaning.english.trim(), english.trim());
 }
 
