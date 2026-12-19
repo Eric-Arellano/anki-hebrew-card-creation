@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
@@ -212,9 +213,9 @@ describe('CardEditor', () => {
 
     describe('while Anki has a problem', () => {
       test('is disabled and says why', async () => {
-        const requests = stubServer({ status: { kind: 'error', message: 'Is Anki open?' } });
+        const requests = stubServer({ anki: 'closed' });
         render(CardEditor, { claude: { kind: 'ready' } });
-        await screen.findByText('Is Anki open?');
+        await screen.findByText(closedAnkiMessage);
         await fillDag();
         await skipImage();
 

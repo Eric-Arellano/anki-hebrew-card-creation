@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { FIELD_HELP, GROUP_HELP } from '#lib/field-help.ts';
@@ -344,11 +345,15 @@ describe('CardEditor', () => {
 
     describe('with a problem', () => {
       test('says it, and checks again on Check again', async () => {
-        const requests = stubServer({ status: { kind: 'error', message: 'Is Anki open?' } });
+        const requests = stubServer({ anki: 'closed' });
         render(CardEditor, { claude: { kind: 'ready' } });
-        expect((await screen.findByRole('alert')).textContent).toBe('Is Anki open?');
+        expect((await screen.findByRole('alert')).textContent).toBe(closedAnkiMessage);
         await fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
-        expect(requests.filter((request) => request.path === '/api/anki/status')).toHaveLength(2);
+        const versionReads = requests.filter(
+          ({ path, body }) =>
+            path === '/api/anki/read' && (body as { action: string }).action === 'version',
+        );
+        expect(versionReads).toHaveLength(2);
       });
     });
   });
