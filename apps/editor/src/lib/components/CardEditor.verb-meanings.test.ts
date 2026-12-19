@@ -76,20 +76,22 @@ function status() {
   return document.getElementById('claude-meanings-status')?.textContent?.trim();
 }
 
-function list(owner: 'Claude' | 'Wiktionary') {
-  return screen.getByRole('group', { name: new RegExp(`^${owner}'s meanings of`) });
+function claudeList() {
+  return screen.getByRole('group', { name: /^Claude's meanings of/ });
 }
 
 function claudeMeaning(name: string | RegExp): HTMLInputElement {
-  return within(list('Claude')).getByRole('checkbox', { name }) as HTMLInputElement;
+  return within(claudeList()).getByRole('checkbox', { name }) as HTMLInputElement;
 }
 
-function definition(name: string): HTMLInputElement {
-  return within(list('Wiktionary')).getByRole('checkbox', { name }) as HTMLInputElement;
+const LEFT_OUT = "Wiktionary's meanings Claude left out";
+
+function leftOutList() {
+  return screen.getByRole('group', { name: LEFT_OUT });
 }
 
-function listPill(name: string) {
-  return screen.getByRole('button', { name }) as HTMLButtonElement;
+function leftOutDefinition(name: string): HTMLInputElement {
+  return within(leftOutList()).getByRole('checkbox', { name }) as HTMLInputElement;
 }
 
 async function clickSuggest() {
@@ -191,7 +193,7 @@ describe('CardEditor', () => {
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
         expect(
-          within(list('Claude'))
+          within(claudeList())
             .getAllByRole('checkbox')
             .map((checkbox) => [
               checkbox.closest('label')?.textContent?.replace(/\s+/g, ' ').trim(),
@@ -230,7 +232,7 @@ describe('CardEditor', () => {
         await choosePreposition('to help', 'אֶת');
         await clickSuggest();
         expect(claudeMeaning('to help לְ־ You chose אֶת').checked).toBe(false);
-        expect(within(list('Claude')).getByText(/לעזור takes ל before the person/)).toBeTruthy();
+        expect(within(claudeList()).getByText(/לעזור takes ל before the person/)).toBeTruthy();
 
         await fireEvent.click(claudeMeaning(/^to help/));
         expect(meaningInputs()).toEqual(['to help']);
@@ -246,7 +248,7 @@ describe('CardEditor', () => {
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
         expect(claudeMeaning('to keep, guard אֶת').checked).toBe(false);
-        expect(within(list('Claude')).getByText(/על is as common/)).toBeTruthy();
+        expect(within(claudeList()).getByText(/על is as common/)).toBeTruthy();
 
         await fireEvent.click(claudeMeaning(/^to keep, guard/));
         await fireEvent.click(claudeMeaning(/^to look after/));
@@ -298,24 +300,26 @@ describe('CardEditor', () => {
     });
 
     describe('with an entry picked', () => {
-      test('switches between the two lists, which check the same rows', async () => {
+      test('lists below Claude’s meanings only the definitions they aren’t drawn from', async () => {
         await pickAmar({ verbMeanings: () => Response.json(lomarMeanings) });
-        expect(screen.queryByRole('button', { name: "Claude's meanings" })).toBeNull();
         await clickSuggest();
-        expect(listPill("Claude's meanings").getAttribute('aria-pressed')).toBe('true');
-        await fireEvent.click(claudeMeaning(/^to tell/));
+        expect(screen.queryByRole('group', { name: /^Wiktionary's meanings of/ })).toBeNull();
+        const lines = within(leftOutList()).getAllByRole('listitem');
+        expect(lines.map((line) => line.textContent?.trim())).toEqual(['to intend', 'to mean']);
+      });
+
+      test('checks each line by its own words alone', async () => {
+        await pickAmar({ verbMeanings: () => Response.json(lomarMeanings) });
+        await clickSuggest();
         await fireEvent.click(claudeMeaning(/^to say/));
-        expect(meaningInputs()).toEqual(['to tell (someone)', 'to say']);
+        await fireEvent.click(leftOutDefinition('to mean'));
+        expect(meaningInputs()).toEqual(['to say', 'to mean']);
+        expect(leftOutDefinition('to intend').checked).toBe(false);
+        expect(claudeMeaning(/^to tell/).checked).toBe(false);
 
-        await fireEvent.click(listPill("Wiktionary's meanings"));
-        expect(screen.queryByRole('group', { name: /^Claude's meanings of/ })).toBeNull();
-        expect(definition('to say, tell').checked).toBe(true);
-        expect(definition('to mean').checked).toBe(false);
-
-        await fireEvent.click(definition('to say, tell'));
-        expect(meaningInputs()).toEqual(['']);
-        await fireEvent.click(listPill("Claude's meanings"));
-        expect(claudeMeaning(/^to say/).checked).toBe(false);
+        await fireEvent.click(claudeMeaning(/^to say/));
+        expect(meaningInputs()).toEqual(['to mean']);
+        expect(leftOutDefinition('to mean').checked).toBe(true);
       });
 
       test('drops Claude’s answer on Undo and choose another', async () => {
@@ -323,7 +327,17 @@ describe('CardEditor', () => {
         await clickSuggest();
         await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
         expect(screen.queryByRole('group', { name: /^Claude's meanings of/ })).toBeNull();
-        expect(screen.queryByRole('button', { name: "Claude's meanings" })).toBeNull();
+        expect(screen.queryByRole('group', { name: LEFT_OUT })).toBeNull();
+      });
+    });
+
+    describe('with no entry picked', () => {
+      test('shows Claude’s meanings alone', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorKept) });
+        await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
+        await clickSuggest();
+        expect(claudeMeaning(/^to look after/)).toBeTruthy();
+        expect(screen.queryByRole('group', { name: LEFT_OUT })).toBeNull();
       });
     });
 

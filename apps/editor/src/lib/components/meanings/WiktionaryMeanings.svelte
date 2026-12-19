@@ -1,38 +1,27 @@
 <script lang="ts">
-// Wiktionary's definitions of the picked entry, each checked while some row holds it word for word,
-// or holds one of Claude's meanings drawn from it. The rows stay the record: checking a definition
-// fills a row, unchecking removes it, and a row edited after checking leaves its definition
-// unchecked.
+// Wiktionary's definitions of the picked entry, or those Claude left out, each checked while some
+// row holds it word for word. The rows stay the record: checking a definition fills a row,
+// unchecking removes it, and a row edited after checking leaves its definition unchecked.
 // *Rejected: filling a row for every definition, with or without a button, because לקחת gives eight
 // rows, each asking for a preposition, and a newcomer keeps them all. A card with eight meanings is
 // hard to recall, and it costs review time every day.*
-import {
-  holdsDefinition,
-  type Meaning,
-  withDefinitionToggled,
-} from '@anki-hebrew/card/meanings.ts';
+import { holdsMeaning, type Meaning, withMeaningToggled } from '@anki-hebrew/card/meanings.ts';
+import type { Snippet } from 'svelte';
 import Checkbox from '../ui/Checkbox.svelte';
 
 let {
-  word,
+  legend,
   definitions,
-  drawn,
   meanings = $bindable(),
 }: {
-  // Pointed where Wiktionary points it.
-  word: string;
+  legend: Snippet;
   definitions: readonly string[];
-  // The English of Claude's meanings drawn from each definition, by index.
-  drawn: readonly (readonly string[])[];
   meanings: Meaning[];
 } = $props();
 </script>
 
 <fieldset class="grid gap-2">
-  <legend class="float-left mb-1 w-full">
-    Wiktionary's meanings of <bdi lang="he" class="text-lg">{word}</bdi>. Check the ones your card
-    should teach.
-  </legend>
+  <legend class="float-left mb-1 w-full">{@render legend()}</legend>
   <!-- Keyed by index, since an entry can repeat a definition. -->
   <ul class="grid gap-1.5">
     {#each definitions as definition, index (index)}
@@ -40,8 +29,8 @@ let {
         <Checkbox
           label={definition}
           bind:checked={
-            () => holdsDefinition(meanings, definition, drawn[index] ?? []),
-            () => (meanings = withDefinitionToggled(meanings, definition, drawn[index] ?? []))
+            () => holdsMeaning(meanings, definition),
+            () => (meanings = withMeaningToggled(meanings, definition))
           }
         />
       </li>

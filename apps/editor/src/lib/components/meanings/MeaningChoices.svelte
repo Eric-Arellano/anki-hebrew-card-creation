@@ -1,12 +1,16 @@
 <script lang="ts">
-// The one box of meanings to choose from: Wiktionary's definitions, or Claude's meanings once it
-// has answered, with pills to switch between them. Only one list shows at a time, and both check
-// the same rows, so the section never offers two lists that act differently.
+// The one box of meanings to choose from: Wiktionary's definitions of the picked entry, until
+// Claude answers. Then Claude's meanings, followed by the definitions none of them is drawn from,
+// so each of Wiktionary's lines shows in one place, and each checkbox checks only its own words.
 // Claude's answer lasts as long as this component, which `MeaningsSection` keys on the picked entry,
 // so Undo and choose another, or another word, drops it along with what the entry filled.
+// *Rejected: pills switching between Claude's list and Wiktionary's whole list, a definition
+// checked while a row held a Claude meaning drawn from it, because the two lists don't line up. In
+// trials Claude merged פגש's three “To meet” definitions into one meaning, and split שחק's “to play”
+// into three by preposition, so checking one line checked another.*
 import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import {
-  drawnFromDefinition,
+  definitionsLeftOut,
   type VerbMeaningsAnswer,
   verbMeaningsAnswer,
   verbMeaningsBlocker,
@@ -44,18 +48,16 @@ type Status =
 let status = $state.raw<Status>({ kind: 'idle' });
 // Claude's answer, with the word as it was asked about.
 let answered = $state.raw<{ word: string; answer: VerbMeaningsAnswer }>();
-let showing = $state<'claude' | 'wiktionary'>('claude');
 
 const blocker = $derived(claude && verbMeaningsBlocker(claude));
 // Claude's answer is shown only while Claude is still offered, as it isn't for another part of
 // speech.
 const offered = $derived(claude === undefined ? undefined : answered);
-const shown = $derived.by(() => {
-  if (offered !== undefined && (showing === 'claude' || wiktionary === undefined)) {
-    return 'claude';
-  }
-  return wiktionary === undefined ? undefined : 'wiktionary';
-});
+const leftOut = $derived(
+  offered === undefined || wiktionary === undefined
+    ? []
+    : definitionsLeftOut(offered.answer, wiktionary.definitions),
+);
 
 function toggle(index: number) {
   if (answered === undefined) return;
@@ -76,7 +78,6 @@ async function ask() {
       word: sent.pointed || sent.word,
       answer: verbMeaningsAnswer(sent.meanings, suggested),
     };
-    showing = 'claude';
   } catch (error) {
     status = { kind: 'failed', message: errorMessage(error), details: errorDetails(error) };
     const off = accessAfterFailure(error);
@@ -114,54 +115,39 @@ async function ask() {
   {/if}
 {/snippet}
 
-{#snippet listPill(list: 'claude' | 'wiktionary', label: string)}
-  <button
-    type="button"
-    class={[
-      'chip text-sm',
-      list === 'claude'
-        ? 'aria-pressed:border-violet-700 aria-pressed:bg-violet-800 aria-pressed:text-white'
-        : 'aria-pressed:border-sky-700 aria-pressed:bg-sky-700 aria-pressed:text-white',
-    ]}
-    aria-pressed={shown === list}
-    onclick={() => (showing = list)}
-  >
-    {label}
-  </button>
-{/snippet}
-
-{#if shown === undefined}
+{#if offered === undefined && wiktionary === undefined}
   {@render suggestButton()}
 {:else}
   <div
     class={[
       'grid gap-2 rounded-lg border px-4 py-3',
-      shown === 'claude' ? 'border-violet-800 bg-violet-950/30' : 'border-sky-800 bg-sky-950/40',
+      offered === undefined ? 'border-sky-800 bg-sky-950/40' : 'border-violet-800 bg-violet-950/30',
     ]}
   >
-    {#if offered !== undefined && wiktionary !== undefined}
-      <fieldset class="flex flex-wrap gap-2">
-        <legend class="sr-only">Meanings to choose from</legend>
-        {@render listPill('claude', "Claude's meanings")}
-        {@render listPill('wiktionary', "Wiktionary's meanings")}
-      </fieldset>
-    {/if}
-    {#if shown === 'claude' && offered !== undefined}
+    {#if offered !== undefined}
       <ClaudeVerbMeanings
         word={offered.word}
         answer={offered.answer}
         {meanings}
         ontoggle={toggle}
       />
+      {#if leftOut.length > 0}
+        <div class="mt-1 border-t border-violet-800/60 pt-3">
+          <WiktionaryMeanings definitions={leftOut} bind:meanings>
+            {#snippet legend()}
+              <span class="hint">Wiktionary's meanings Claude left out</span>
+            {/snippet}
+          </WiktionaryMeanings>
+        </div>
+      {/if}
     {:else if wiktionary !== undefined}
-      <WiktionaryMeanings
-        word={wiktionary.word}
-        definitions={wiktionary.definitions}
-        drawn={wiktionary.definitions.map((_, index) =>
-          offered === undefined ? [] : drawnFromDefinition(offered.answer, index),
-        )}
-        bind:meanings
-      />
+      {@const word = wiktionary.word}
+      <WiktionaryMeanings definitions={wiktionary.definitions} bind:meanings>
+        {#snippet legend()}
+          Wiktionary's meanings of <bdi lang="he" class="text-lg">{word}</bdi>. Check the ones your
+          card should teach.
+        {/snippet}
+      </WiktionaryMeanings>
     {/if}
     <details class="hint">
       <summary class="cursor-pointer">How many?</summary>

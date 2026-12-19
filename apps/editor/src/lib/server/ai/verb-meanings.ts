@@ -3,8 +3,8 @@
 //
 // Claude answers the whole list, and says which of the human's lines each meaning keeps or splits,
 // so the editor can show what changed and let the human take only part of it. It says which of the
-// dictionary's definitions each meaning is drawn from too, so Wiktionary's list checks a definition
-// whose meaning Claude's list checked, rather than offering it a second time.
+// dictionary's definitions each meaning is drawn from too, so the editor offers below Claude's
+// meanings only the definitions it left out.
 // *Rejected: a Hebrew phrase under each meaning, because it never reaches the card and is noise on
 // the hundredth one.*
 // *Rejected: asking only for the prepositions of the human's lines, because the meanings worth

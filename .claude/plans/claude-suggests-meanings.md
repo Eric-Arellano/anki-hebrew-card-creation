@@ -12,10 +12,10 @@ That ends the copying and pasting of English meanings. But the lines still need 
 can't tell which of those to keep.
 
 For a verb, Claude now does that work in the same box. `components/meanings/MeaningChoices.svelte`
-draws the box: Wiktionary's list (`WiktionaryMeanings.svelte`) or Claude's
-(`ClaudeVerbMeanings.svelte`), pills to switch once Claude has answered, and Suggest meanings with
-Claude at its foot. Both lists' checkboxes act at once on the same rows, through the pure functions
-in `packages/card/src/ai/verb-meanings.ts` and `packages/card/src/meanings.ts`. Nouns, adjectives
+draws the box: Wiktionary's list (`WiktionaryMeanings.svelte`) until Claude answers, then Claude's
+(`ClaudeVerbMeanings.svelte`) with the definitions it left out below, and Suggest meanings with
+Claude at its foot. Every checkbox acts at once on the rows, through the pure functions in
+`packages/card/src/ai/verb-meanings.ts` and `packages/card/src/meanings.ts`. Nouns, adjectives
 and the rest still get nothing from Claude, which is what's left.
 
 ## Decisions
@@ -30,9 +30,8 @@ and the rest still get nothing from Claude, which is what's left.
   The header's line about Claude is the only offer, as `AGENTS.md` § What the editor says asks.
 - **With Claude, every part of speech gets Suggest meanings with Claude, inside the box.** Claude's
   answer replaces the list in place. The legend becomes "Claude's meanings of כלב. Check the ones
-  your card should teach." Two toggle buttons above the list, "Claude's meanings" and
-  "Wiktionary's meanings", switch between the two lists. Both lists read the same rows. Only one
-  list shows at a time, so the section never offers two lists at once.
+  your card should teach." Below it, under "Wiktionary's meanings Claude left out", come the
+  definitions none of Claude's meanings is drawn from, checked as written.
   *Rejected: asking Claude as soon as an entry is picked, because Claude is asked only when the
   learner clicks a Claude button that shows the cost, and picks are often undone.*
 - **Claude writes card-ready meanings from the picked entry's definitions and the learner's
@@ -76,13 +75,20 @@ and the rest still get nothing from Claude, which is what's left.
   meaning puts its preposition in the select. Without Claude, the learner chooses, as today.
 - **One route and one prompt for every part of speech.** `verb-meanings` becomes `meanings`,
   carrying the part of speech, and the prompt adds the preposition rules only for a verb.
-- **The two lists always agree.** Claude says which of Wiktionary's definitions each of its
-  meanings came from. A definition is checked while some row holds it word for word, or holds a
-  Claude meaning drawn from it. Unchecking it removes those rows. Otherwise "to take" in a row
-  would leave "to take (grasp with the hands)" unchecked in Wiktionary's list, and checking it
-  there would add the same meaning twice.
+- **Each of Wiktionary's lines shows in one place, and each checkbox checks only its own words.**
+  Claude says which of Wiktionary's definitions each of its meanings came from, and only the
+  definitions none came from are listed below Claude's. A definition Claude merged into a meaning,
+  or split by preposition, is in that meaning, so a learner who wants its own wording types it.
+  Wiktionary's lines and a card's rarely match one to one. In trials on 2026-12-19, Claude merged
+  פגש's three "To meet" definitions, and לקחת's seven "to take (…)", into one meaning each. It
+  split שחק's one "to play" into three by preposition, and left out עבד's "to worship" and its
+  slang sense.
+  *Rejected: pills switching between Claude's list and Wiktionary's whole list, a definition checked
+  while a row held a Claude meaning drawn from it, because checking one line then checked another.*
   *Rejected: hiding Wiktionary's list once Claude answers, because a learner who wants a sense
   Claude left out would have to type it.*
+  *Rejected: Claude rewording each definition in place, one line for one, because it can't split
+  שחק's "to play" by preposition.*
 
 ## PR 1: Claude suggests meanings for every part of speech
 
@@ -109,7 +115,7 @@ and the rest still get nothing from Claude, which is what's left.
   state it adds.
 - In `pnpm sandbox`, without a key: a verb and a noun show only Wiktionary's list, and Meanings
   never mentions Claude.
-- In `pnpm sandbox` with the noun's scenario: check Claude's meanings, switch to Wiktionary's list,
-  and see the definitions they came from checked.
+- In `pnpm sandbox` with the noun's scenario: check Claude's meanings, and see below them only the
+  definitions Claude left out.
 - `pnpm eval meanings`, only after asking, since it bills the API key.
 - Recapture the showcase with `/refresh-showcase`.

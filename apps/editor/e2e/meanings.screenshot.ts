@@ -107,20 +107,13 @@ test.describe('with Claude writing the meanings of לשמור', () => {
 test.describe('with Claude writing the meanings of אמר', () => {
   test.use({ anki: { scenario: 'claude-verb-meanings-amar' } });
 
-  test('claude-meanings-beside-wiktionary', async ({ page }) => {
+  test('claude-meanings-left-out', async ({ page }) => {
     await askAboutAmar(page);
     await claudeList(page).getByRole('checkbox').first().check();
-    await expectScreenshots(meanings(page), 'claude-meanings-beside-wiktionary');
-  });
-
-  test('wiktionary-meanings-after-claude', async ({ page }) => {
-    await askAboutAmar(page);
-    await claudeList(page).getByRole('checkbox').first().check();
-    await meanings(page).getByRole('button', { name: "Wiktionary's meanings" }).click();
     await expect(
-      meanings(page).getByRole('group', { name: /^Wiktionary's meanings/ }),
+      meanings(page).getByRole('group', { name: "Wiktionary's meanings Claude left out" }),
     ).toBeVisible();
-    await expectScreenshots(meanings(page), 'wiktionary-meanings-after-claude');
+    await expectScreenshots(meanings(page), 'claude-meanings-left-out');
   });
 });
 

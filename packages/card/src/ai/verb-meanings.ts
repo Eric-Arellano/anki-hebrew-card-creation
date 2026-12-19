@@ -106,11 +106,16 @@ export function holdsProposed(meanings: readonly Meaning[], meaning: Meaning): b
   return meanings.some((row) => isRow(row, meaning));
 }
 
-/** The English of each of Claude's meanings drawn from the picked entry's definition at `index`. */
-export function drawnFromDefinition(answer: VerbMeaningsAnswer, index: number): string[] {
-  return answer.proposed
-    .filter(({ fromDefinitions }) => fromDefinitions.includes(index))
-    .map(({ english }) => english);
+/**
+ * The picked entry's `definitions` that none of Claude's meanings is drawn from, in order. One that
+ * Claude merged into a meaning or split by preposition is in that meaning instead.
+ */
+export function definitionsLeftOut(
+  answer: VerbMeaningsAnswer,
+  definitions: readonly string[],
+): string[] {
+  const drawn = new Set(answer.proposed.flatMap(({ fromDefinitions }) => fromDefinitions));
+  return definitions.filter((_, index) => !drawn.has(index));
 }
 
 function asRow({ english, preposition }: ProposedVerbMeaning): Meaning {

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Meaning } from '../meanings.ts';
 import type { SuggestedVerbMeaning } from './requests.ts';
 import {
-  drawnFromDefinition,
+  definitionsLeftOut,
   holdsProposed,
   type VerbMeaningChange,
   type VerbMeaningsAnswer,
@@ -151,18 +151,37 @@ describe('holdsProposed', () => {
   });
 });
 
-describe('drawnFromDefinition', () => {
-  test('is the English of each meaning drawn from the definition', () => {
-    const answer = verbMeaningsAnswer(
+describe('definitionsLeftOut', () => {
+  // Wiktionary's definitions of עָבַד, and Claude's meanings of לַעֲבֹד from them in a trial of the
+  // prompt on 2026-12-19.
+  const definitions = [
+    'to work, labor',
+    'to work, operate, function',
+    'to work on, convince, improve',
+    'to worship',
+    'to dupe, deceive, trick, bullshit, mess with, be played [with עַל (ál) ‘on’]',
+  ];
+  const answer = verbMeaningsAnswer(
+    [],
+    [
+      { english: 'to work, function', preposition: 'none', fromDefinitions: [0, 1] },
+      { english: 'to work on', preposition: 'על', fromDefinitions: [2] },
+    ],
+  );
+
+  test('is each definition no meaning is drawn from, leaving out those merged into one', () => {
+    expect(definitionsLeftOut(answer, definitions)).toEqual([definitions[3], definitions[4]]);
+  });
+
+  test('is none when every definition is drawn from, as by a split', () => {
+    const split = verbMeaningsAnswer(
       [],
       [
-        { english: 'to say, tell', preposition: 'את', fromDefinitions: [0] },
-        { english: 'to mean', preposition: 'את', fromDefinitions: [1, 2] },
+        { english: 'to say', preposition: 'את', fromDefinitions: [0] },
+        { english: 'to tell (someone)', preposition: 'ל', fromDefinitions: [0] },
       ],
     );
-    expect(drawnFromDefinition(answer, 0)).toEqual(['to say, tell']);
-    expect(drawnFromDefinition(answer, 2)).toEqual(['to mean']);
-    expect(drawnFromDefinition(answer, 3)).toEqual([]);
+    expect(definitionsLeftOut(split, ['to say, tell'])).toEqual([]);
   });
 });
 

@@ -63,15 +63,6 @@ export function holdsMeaning(meanings: readonly Meaning[], english: string): boo
   return meanings.some((meaning) => holdsEnglish(meaning, english));
 }
 
-/** The rows, never none, without those `isRemoved` picks. */
-function withoutMeanings(
-  meanings: readonly Meaning[],
-  isRemoved: (meaning: Meaning) => boolean,
-): Meaning[] {
-  const kept = meanings.filter((meaning) => !isRemoved(meaning));
-  return kept.length === 0 ? [blankMeaning()] : kept;
-}
-
 /** The rows with `meaning` in the first blank row, keeping its preposition, or in a new row. */
 export function withMeaningAdded(meanings: readonly Meaning[], meaning: Meaning): Meaning[] {
   const blank = meanings.findIndex(isBlankMeaning);
@@ -85,37 +76,10 @@ export function withMeaningAdded(meanings: readonly Meaning[], meaning: Meaning)
  */
 export function withMeaningToggled(meanings: readonly Meaning[], english: string): Meaning[] {
   if (holdsMeaning(meanings, english)) {
-    return withoutMeanings(meanings, (meaning) => holdsEnglish(meaning, english));
+    const kept = meanings.filter((meaning) => !holdsEnglish(meaning, english));
+    return kept.length === 0 ? [blankMeaning()] : kept;
   }
   return withMeaningAdded(meanings, { english });
-}
-
-// A definition of the picked entry, and the English of each of Claude's meanings drawn from it. A
-// row holding either holds the definition, so the two lists agree: “to take” in a row checks “to
-// take (grasp with the hands)”, rather than leaving it to be added a second time.
-
-/** Whether some row holds `definition` word for word, or one of the meanings `drawn` from it. */
-export function holdsDefinition(
-  meanings: readonly Meaning[],
-  definition: string,
-  drawn: readonly string[],
-): boolean {
-  return [definition, ...drawn].some((english) => holdsMeaning(meanings, english));
-}
-
-/** The rows without `definition` and what is `drawn` from it, if held, or else with it added. */
-export function withDefinitionToggled(
-  meanings: readonly Meaning[],
-  definition: string,
-  drawn: readonly string[],
-): Meaning[] {
-  const held = [definition, ...drawn];
-  if (held.some((english) => holdsMeaning(meanings, english))) {
-    return withoutMeanings(meanings, (meaning) =>
-      held.some((english) => holdsEnglish(meaning, english)),
-    );
-  }
-  return withMeaningAdded(meanings, { english: definition });
 }
 
 /** Each meaning with English, trimmed, leaving out blank rows. */
