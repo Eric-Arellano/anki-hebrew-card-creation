@@ -10,6 +10,9 @@ carry as comments.
   say the word. *Rejected: speaking `Answer pointed`, because a noun's also holds the agreeing
   טוב.*
 - **The variant backs always speak their answer**, since a variant never has a recording.
+- **The play button sits inside the pointed answer's line** on every back, so it reads as that
+  word's sound, and the Styling sizes it there. The Listening front wraps its button in
+  `.listen`, which makes it large, since it is that card's one control.
 - **Every `tts` tag names `voices=Apple_Carmit_(Enhanced)`.** Anki takes the first voice listed
   that the device has, and otherwise its first Hebrew voice, so naming a voice another learner
   lacks costs them nothing. Without the name, my Mac picks the plain Carmit.
