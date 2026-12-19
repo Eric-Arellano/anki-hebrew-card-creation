@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 
+import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import type { SpendLimit } from '@anki-hebrew/claude/client.ts';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
+import { MISSING_NOTE_MESSAGE } from '#lib/anki/notes.ts';
 import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
 import {
   addToDeck,
@@ -30,19 +32,7 @@ const kelev = loadedNote('כלב');
 async function renderPageFindingKelev(replies: Omit<ServerReplies, 'status'> = {}) {
   const requests = await renderPage({
     ...replies,
-    existing: {
-      exactMatches: [
-        {
-          noteId: kelev.noteId,
-          word: 'כלב',
-          wordPointed: 'כֶּלֶב',
-          partOfSpeech: '',
-          meanings: [],
-        },
-      ],
-      sameRootMatches: [],
-      relatedMatches: [],
-    },
+    foundByWord: [noteInfo('כלב')],
     notes: [kelev],
   });
   await typeInto(input('Hebrew word, without niqqud'), 'כלב');
@@ -162,24 +152,10 @@ describe('the page', () => {
 
     describe('when Anki no longer has the note', () => {
       test('says so, and keeps the draft', async () => {
-        await renderPage({
-          existing: {
-            exactMatches: [
-              {
-                noteId: kelev.noteId,
-                word: 'כלב',
-                wordPointed: 'כֶּלֶב',
-                partOfSpeech: '',
-                meanings: [],
-              },
-            ],
-            sameRootMatches: [],
-            relatedMatches: [],
-          },
-        });
+        await renderPage({ foundByWord: [noteInfo('כלב')] });
         await typeInto(input('Hebrew word, without niqqud'), 'כלב');
         await clickFoundNote();
-        expect((await screen.findByRole('alert')).textContent).toBe('Anki has no Hebrew note');
+        expect((await screen.findByRole('alert')).textContent).toBe(MISSING_NOTE_MESSAGE);
         expect(screen.queryByRole('heading', { name: /^Editing/ })).toBeNull();
       });
     });

@@ -2,7 +2,9 @@
 import { onMount, tick, untrack } from 'svelte';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
-import { readOnlyAnki, fetchNote, fetchSameMeaningNotes, type LoadedNote } from '#lib/api/anki.ts';
+import { readOnlyAnki, type LoadedNote } from '#lib/api/anki.ts';
+import { openNote } from '#lib/anki/notes.ts';
+import { findSameMeaningNotes } from '#lib/anki/same-meaning-notes.ts';
 import { type AnkiStatus, ankiStatusProblem, fieldOrder, getAnkiStatus } from '#lib/anki/status.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fetchDictionaryLookup } from '#lib/api/dictionary.ts';
@@ -173,7 +175,7 @@ const sameMeaningSearch = $derived(
         () => sameMeaningQuery,
         async () =>
           // The note being edited, with its word retyped, would otherwise list itself.
-          (await fetchSameMeaningNotes(meanings, deckWords)).filter(
+          (await findSameMeaningNotes(readOnlyAnki, meanings, deckWords)).filter(
             (found) => found.noteId !== note?.noteId,
           ),
       ),
@@ -258,7 +260,7 @@ function saved(note: LoadedNote) {
 }
 
 async function loadAgain() {
-  if (heldNote !== undefined) onopennote?.(await fetchNote(heldNote.noteId));
+  if (heldNote !== undefined) onopennote?.(await openNote(readOnlyAnki, heldNote.noteId));
 }
 
 async function checkAnki() {

@@ -10,6 +10,7 @@ import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
   amarEntry,
+  ankiSearches,
   chikaEntry,
   choosePartOfSpeech,
   chosenPreposition,
@@ -277,8 +278,11 @@ describe('CardEditor', () => {
     expect(screen.getByText(wholeText('Still needed: preposition, image'))).toBeTruthy();
     // The deck check searches the lemma too, which old notes for verbs hold, and the root.
     await vi.waitFor(() =>
-      expect(requests.map((request) => request.path)).toContain(
-        `/api/anki/existing?word=${encodeURIComponent('לחכות')}&word=${encodeURIComponent('חיכה')}&root=${encodeURIComponent('ח־כ־ה')}`,
+      expect(ankiSearches(requests)).toEqual(
+        expect.arrayContaining([
+          '"note:Hebrew" ("Word:*לחכות*" OR "Word:*חיכה*")',
+          '"note:Hebrew" "Root:ח־כ־ה"',
+        ]),
       ),
     );
   });

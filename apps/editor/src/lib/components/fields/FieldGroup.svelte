@@ -2,7 +2,7 @@
 import { inputId } from '#lib/input-ids.ts';
 import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
-import type { SameMeaningNote } from '#lib/api/anki.ts';
+import type { SameMeaningNote } from '#lib/anki/same-meaning-notes.ts';
 import { attachmentsChange, type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
 import type { CardDraft } from '@anki-hebrew/card/draft.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';

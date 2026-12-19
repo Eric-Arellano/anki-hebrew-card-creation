@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
+import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { FIELD_HELP, GROUP_HELP } from '#lib/field-help.ts';
@@ -7,6 +8,7 @@ import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
   addVariant,
+  ankiSearches,
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
@@ -171,13 +173,8 @@ describe('CardEditor', () => {
     });
 
     describe('for the production context', () => {
-      const mechonit = {
-        noteId: 1751762491688,
-        word: 'מכונית',
-        wordPointed: 'מְכוֹנִית',
-        sharedMeanings: ['car'],
-        productionContext: '',
-      };
+      const mechonit = noteInfo('מכונית');
+      const otoSearch = String.raw`"note:Hebrew" "Meanings:re:\bcar\b"`;
 
       async function fillOto() {
         await fillInputs({ word: 'אוטו', pointed: 'אוֹטוֹ', gloss: 'car' });
@@ -185,7 +182,7 @@ describe('CardEditor', () => {
       }
 
       test('asks for a hint while the deck has another word for the English', async () => {
-        const requests = await renderConnectedEditor({ sameMeaning: [mechonit] });
+        const requests = await renderConnectedEditor({ foundByMeaning: [mechonit] });
         await fillOto();
         const listed = await screen.findByText(/also means/);
         expect(listed.textContent?.replace(/\s+/g, ' ').trim()).toBe(
@@ -194,9 +191,7 @@ describe('CardEditor', () => {
         expect(
           screen.getByText(/so say which one you want/).closest('.text-amber-400'),
         ).toBeTruthy();
-        expect(requests.map((request) => request.path)).toContain(
-          `/api/anki/same-meaning?meaning=car&word=${encodeURIComponent('אוטו')}`,
-        );
+        expect(ankiSearches(requests)).toContain(otoSearch);
 
         await typeInto(noteField('Hint for remembering the Hebrew'), 'slang');
         expect(screen.getByText('Make sure your hint tells your word apart from:')).toBeTruthy();
@@ -205,7 +200,12 @@ describe('CardEditor', () => {
 
       test("shows the other word's hint", async () => {
         await renderConnectedEditor({
-          sameMeaning: [{ ...mechonit, productionContext: 'formal' }],
+          foundByMeaning: [
+            {
+              ...mechonit,
+              fields: { ...mechonit.fields, 'Production context': { value: 'formal', order: 4 } },
+            },
+          ],
         });
         await fillOto();
         expect((await screen.findByText(/also means/)).textContent).toContain(
@@ -216,11 +216,7 @@ describe('CardEditor', () => {
       test('says nothing while the deck has no other word for the English', async () => {
         const requests = await renderConnectedEditor();
         await fillOto();
-        await vi.waitFor(() =>
-          expect(requests.map((request) => request.path)).toContain(
-            `/api/anki/same-meaning?meaning=car&word=${encodeURIComponent('אוטו')}`,
-          ),
-        );
+        await vi.waitFor(() => expect(ankiSearches(requests)).toContain(otoSearch));
         // The reply lands after the request is made.
         await new Promise((resolve) => setTimeout(resolve));
         expect(screen.queryByText(/also means/)).toBeNull();
@@ -228,7 +224,7 @@ describe('CardEditor', () => {
 
       describe('when a verb meaning’s preposition is chosen', () => {
         test('keeps the notice, without searching again', async () => {
-          const requests = await renderConnectedEditor({ sameMeaning: [mechonit] });
+          const requests = await renderConnectedEditor({ foundByMeaning: [mechonit] });
           await fillInputs({ word: 'אוטו', pointed: 'אוֹטוֹ', gloss: 'car' });
           await choosePartOfSpeech('Verb');
           await screen.findByText(/also means/);
@@ -236,16 +232,16 @@ describe('CardEditor', () => {
           await choosePreposition('car', 'אֶת');
           expect(screen.getByText(/also means/)).toBeTruthy();
           await new Promise((resolve) => setTimeout(resolve, 400));
-          expect(
-            requests.filter((request) => request.path.startsWith('/api/anki/same-meaning')),
-          ).toHaveLength(1);
+          expect(ankiSearches(requests).filter((query) => query === otoSearch)).toHaveLength(1);
         });
       });
 
       test('leaves out the note being edited', async () => {
         const oto = loadedNote('אוטו');
-        const otoFound = { ...mechonit, noteId: oto.noteId, word: 'אוטו', wordPointed: 'אוֹטוֹ' };
-        await renderConnectedEditor({ sameMeaning: [otoFound, mechonit], notes: [oto] }, oto);
+        await renderConnectedEditor(
+          { foundByMeaning: [noteInfo('אוטו'), mechonit], notes: [oto] },
+          oto,
+        );
         await choosePartOfSpeech('Other');
         expect((await screen.findAllByText(/also means/)).map((item) => item.textContent)).toEqual([
           expect.stringContaining('מְכוֹנִית'),

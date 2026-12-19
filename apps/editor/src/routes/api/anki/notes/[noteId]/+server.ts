@@ -6,8 +6,6 @@ import { readNoteOr404, refuseUnknownFields } from '#lib/server/anki/notes.ts';
 import { parseJsonBody, withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = ({ params }) => _readNote(anki, params.noteId);
-
 export const POST: RequestHandler = ({ params, request }) =>
   _saveNote(anki, params.noteId, request);
 
@@ -18,10 +16,6 @@ function parseNoteId(noteIdParam: string): number {
     error(400, 'The note id must be a number');
   }
   return noteId;
-}
-
-export async function _readNote(anki: AnkiClient, noteIdParam: string): Promise<Response> {
-  return Response.json(await readNoteOr404(anki, parseNoteId(noteIdParam)));
 }
 
 // `mod` is the note's as the editor loaded it. Only the fields named change.
