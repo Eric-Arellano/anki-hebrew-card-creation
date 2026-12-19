@@ -6,10 +6,10 @@ export type Page = { path: string; html: string };
 
 export type BrokenLink = { page: string; href: string; reason: string };
 
-export type LinkReport = {
-  broken: BrokenLink[];
+export type SiteLinkReport = {
+  brokenLinks: BrokenLink[];
   // Each outside URL, without its `#anchor`, and the pages that link to it.
-  external: Map<string, string[]>;
+  externalLinks: Map<string, string[]>;
 };
 
 const OPEN_TAG =
@@ -28,7 +28,7 @@ function decodeEntities(value: string): string {
   );
 }
 
-function tags(html: string): Map<string, string>[] {
+function attributesOfEachTag(html: string): Map<string, string>[] {
   return [...html.replace(NOT_MARKUP, '$1').matchAll(OPEN_TAG)].map(
     ([tag]) =>
       new Map(
@@ -40,8 +40,8 @@ function tags(html: string): Map<string, string>[] {
   );
 }
 
-export function linksIn(html: string): string[] {
-  return tags(html).flatMap((tag) => {
+export function linkTargetsInHtml(html: string): string[] {
+  return attributesOfEachTag(html).flatMap((tag) => {
     // Starlight's 404 page names `404/` as its canonical URL, a file GitHub Pages never has. A
     // canonical URL is for search engines, and a learner never follows one.
     if (tag.get('rel') === 'canonical') return [];
@@ -53,25 +53,25 @@ export function linksIn(html: string): string[] {
   });
 }
 
-export function idsIn(html: string): Set<string> {
-  return new Set(tags(html).flatMap((tag) => tag.get('id') ?? []));
+export function elementIdsInHtml(html: string): Set<string> {
+  return new Set(attributesOfEachTag(html).flatMap((tag) => tag.get('id') ?? []));
 }
 
 // The URL a built file is served at: `studying/index.html` at `studying/`.
-function pageUrl(root: URL, path: string): URL {
-  return new URL(path.replace(/(^|\/)index\.html$/, '$1'), root);
+function urlServingFile(siteRoot: URL, path: string): URL {
+  return new URL(path.replace(/(^|\/)index\.html$/, '$1'), siteRoot);
 }
 
-// The built file a URL under the root serves, if any. GitHub Pages serves `studying/index.html` at
+// The built file a URL under the siteRoot serves, if any. GitHub Pages serves `studying/index.html` at
 // `studying/`, and redirects `studying` there.
-function fileAt(root: URL, url: URL, files: ReadonlySet<string>): string | undefined {
-  const path = decodePercent(url.pathname.slice(root.pathname.length));
+function fileServedAt(siteRoot: URL, url: URL, files: ReadonlySet<string>): string | undefined {
+  const path = decodeUriOrKeep(url.pathname.slice(siteRoot.pathname.length));
   const candidates =
     path === '' || path.endsWith('/') ? [`${path}index.html`] : [path, `${path}/index.html`];
   return candidates.find((candidate) => files.has(candidate));
 }
 
-function decodePercent(text: string): string {
+function decodeUriOrKeep(text: string): string {
   try {
     return decodeURIComponent(text);
   } catch {
@@ -79,74 +79,84 @@ function decodePercent(text: string): string {
   }
 }
 
-type Site = { root: URL; files: ReadonlySet<string>; idsByPage: ReadonlyMap<string, Set<string>> };
+type BuiltSite = {
+  siteRoot: URL;
+  files: ReadonlySet<string>;
+  elementIdsByPage: ReadonlyMap<string, Set<string>>;
+};
 
-type Classified =
-  | { kind: 'fine' }
+type LinkClassification =
+  | { kind: 'resolves' }
   | { kind: 'external'; url: string }
   | { kind: 'broken'; reason: string };
 
-function classify(site: Site, pagePath: string, href: string): Classified {
-  const { root } = site;
-  const base = pageUrl(root, pagePath);
+function classifyLink(site: BuiltSite, pagePath: string, href: string): LinkClassification {
+  const { siteRoot } = site;
+  const base = urlServingFile(siteRoot, pagePath);
   if (!URL.canParse(href, base)) return { kind: 'broken', reason: 'is not a valid URL' };
   const url = new URL(href, base);
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return { kind: 'fine' };
-  if (url.origin !== root.origin) return { kind: 'external', url: url.href.replace(/#.*/, '') };
-  if (!`${url.pathname}/`.startsWith(root.pathname)) {
-    return { kind: 'broken', reason: `leads outside the site, which is under ${root.pathname}` };
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return { kind: 'resolves' };
+  if (url.origin !== siteRoot.origin) return { kind: 'external', url: url.href.replace(/#.*/, '') };
+  if (!`${url.pathname}/`.startsWith(siteRoot.pathname)) {
+    return {
+      kind: 'broken',
+      reason: `leads outside the site, which is under ${siteRoot.pathname}`,
+    };
   }
-  const file = fileAt(root, url, site.files);
+  const file = fileServedAt(siteRoot, url, site.files);
   if (!file) return { kind: 'broken', reason: 'leads to no page or file' };
-  const anchor = decodePercent(url.hash.slice(1));
-  const ids = site.idsByPage.get(file);
+  const anchor = decodeUriOrKeep(url.hash.slice(1));
+  const ids = site.elementIdsByPage.get(file);
   if (anchor && ids && !ids.has(anchor)) {
     return { kind: 'broken', reason: `has no #${anchor} on ${file}` };
   }
-  return { kind: 'fine' };
+  return { kind: 'resolves' };
 }
 
-// `root` is the site's URL with its base path, ending in `/`. `files` is every built file's path
+// `siteRoot` is the site's URL with its base path, ending in `/`. `files` is every built file's path
 // under it, and `pages` the HTML ones, read.
-export function checkLinks(
-  root: URL,
+export function checkSiteLinks(
+  siteRoot: URL,
   files: ReadonlySet<string>,
   pages: readonly Page[],
-): LinkReport {
+): SiteLinkReport {
   const site = {
-    root,
+    siteRoot,
     files,
-    idsByPage: new Map(pages.map((page) => [page.path, idsIn(page.html)])),
+    elementIdsByPage: new Map(pages.map((page) => [page.path, elementIdsInHtml(page.html)])),
   };
   const links = pages.flatMap((page) =>
-    [...new Set(linksIn(page.html))].map((href) => ({
+    [...new Set(linkTargetsInHtml(page.html))].map((href) => ({
       page: page.path,
       href,
-      ...classify(site, page.path, href),
+      ...classifyLink(site, page.path, href),
     })),
   );
-  const broken = links.flatMap((link) =>
+  const brokenLinks = links.flatMap((link) =>
     link.kind === 'broken' ? [{ page: link.page, href: link.href, reason: link.reason }] : [],
   );
-  const external = Map.groupBy(
+  const externalLinksByUrl = Map.groupBy(
     links.flatMap((link) => (link.kind === 'external' ? [link] : [])),
     (link) => link.url,
   );
   return {
-    broken,
-    external: new Map(
-      [...external].map(([url, linking]) => [url, [...new Set(linking.map((link) => link.page))]]),
+    brokenLinks,
+    externalLinks: new Map(
+      [...externalLinksByUrl].map(([url, linking]) => [
+        url,
+        [...new Set(linking.map((link) => link.page))],
+      ]),
     ),
   };
 }
 
-export type ExternalResult = { status: number } | { error: string };
+export type ExternalResponse = { status: number } | { error: string };
 
 // Only a page that says it's gone fails the check. Many sites refuse a script (401, 403, 429) or
 // fail for a moment (5xx, a timeout), and neither means the link is wrong, so those only warn.
-export function verdict(result: ExternalResult): 'ok' | 'broken' | 'unsure' {
-  if ('error' in result) return 'unsure';
-  if (result.status < 400) return 'ok';
-  if (result.status === 404 || result.status === 410) return 'broken';
+export function judgeExternalResponse(response: ExternalResponse): 'reachable' | 'gone' | 'unsure' {
+  if ('error' in response) return 'unsure';
+  if (response.status < 400) return 'reachable';
+  if (response.status === 404 || response.status === 410) return 'gone';
   return 'unsure';
 }

@@ -1,19 +1,26 @@
 // Checks every link, picture and `#anchor` in the built site, so a moved or renamed page fails
-// before it ships. With `--external` it also asks each outside site for its page: `pnpm site:links`
+// before it ships. With `--include-external-links` it also asks each outside site for its page: `pnpm site:check-external-links`
 // runs that by hand, never in `pnpm test` or a deploy, since tests stay off the network and a site
 // that is down for a minute shouldn't stop one.
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import config from '../astro.config.ts';
-import { checkLinks, type ExternalResult, type Page, verdict } from './links.ts';
+import {
+  checkSiteLinks,
+  type ExternalResponse,
+  judgeExternalResponse,
+  type Page,
+} from './site-links.ts';
 
-const { values: flags } = parseArgs({ options: { external: { type: 'boolean', default: false } } });
+const { values: flags } = parseArgs({
+  options: { 'include-external-links': { type: 'boolean', default: false } },
+});
 
 if (!config.site || !config.base || !config.outDir) {
   throw new Error('astro.config.ts must set site, base and outDir');
 }
-const root = new URL(config.base.replace(/\/?$/, '/'), config.site);
+const siteRoot = new URL(config.base.replace(/\/?$/, '/'), config.site);
 const outDir = config.outDir;
 
 const files = new Set(
@@ -28,47 +35,54 @@ const pages: Page[] = await Promise.all(
 );
 if (pages.length === 0) throw new Error(`No pages in ${outDir}. Build the site first.`);
 
-const { broken, external } = checkLinks(root, files, pages);
-for (const { page, href, reason } of broken) console.error(`${page}: ${href} ${reason}`);
+const { brokenLinks, externalLinks } = checkSiteLinks(siteRoot, files, pages);
+for (const { page, href, reason } of brokenLinks) console.error(`${page}: ${href} ${reason}`);
 
-const externalBroken = flags.external ? await checkExternal(external) : 0;
-const failures = broken.length + externalBroken;
+const goneExternalLinks = flags['include-external-links']
+  ? await checkExternalLinks(externalLinks)
+  : 0;
+const failures = brokenLinks.length + goneExternalLinks;
 if (failures > 0) {
   console.error(`${failures} broken link(s).`);
   process.exit(1);
 }
 console.log(
   `Every link in ${pages.length} page(s) leads somewhere` +
-    (flags.external ? `, ${external.size} outside link(s) included.` : '.'),
+    (flags['include-external-links'] ? `, ${externalLinks.size} outside link(s) included.` : '.'),
 );
 
-async function checkExternal(urls: Map<string, string[]>): Promise<number> {
+async function checkExternalLinks(urls: Map<string, string[]>): Promise<number> {
   const results = await Promise.all(
-    [...urls].map(async ([url, linkedFrom]) => ({ url, linkedFrom, result: await request(url) })),
+    [...urls].map(async ([url, linkedFrom]) => ({
+      url,
+      linkedFrom,
+      response: await requestStatus(url),
+    })),
   );
-  let brokenCount = 0;
-  for (const { url, linkedFrom, result } of results) {
-    const outcome = verdict(result);
-    if (outcome === 'ok') continue;
-    const detail = 'status' in result ? `answered ${result.status}` : `failed: ${result.error}`;
+  let goneCount = 0;
+  for (const { url, linkedFrom, response } of results) {
+    const judgement = judgeExternalResponse(response);
+    if (judgement === 'reachable') continue;
+    const detail =
+      'status' in response ? `answered ${response.status}` : `failed: ${response.error}`;
     const line = `${linkedFrom.join(', ')}: ${url} ${detail}`;
-    if (outcome === 'broken') {
-      brokenCount++;
+    if (judgement === 'gone') {
+      goneCount++;
       console.error(line);
     } else {
       console.warn(`${line} (may be fine: check it in a browser)`);
     }
   }
-  return brokenCount;
+  return goneCount;
 }
 
 // HEAD first, since it skips the body, then GET, since some servers refuse or mishandle HEAD.
-async function request(url: string): Promise<ExternalResult> {
-  const head = await attempt(url, 'HEAD');
-  return 'status' in head && head.status < 400 ? head : attempt(url, 'GET');
+async function requestStatus(url: string): Promise<ExternalResponse> {
+  const head = await fetchStatus(url, 'HEAD');
+  return 'status' in head && head.status < 400 ? head : fetchStatus(url, 'GET');
 }
 
-async function attempt(url: string, method: 'HEAD' | 'GET'): Promise<ExternalResult> {
+async function fetchStatus(url: string, method: 'HEAD' | 'GET'): Promise<ExternalResponse> {
   try {
     const response = await fetch(url, {
       method,

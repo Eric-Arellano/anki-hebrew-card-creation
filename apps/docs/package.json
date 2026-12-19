@@ -7,8 +7,8 @@
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build",
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro sync && tsc",
-    "test": "vitest run && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-links.ts",
-    "links": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-links.ts --external"
+    "test": "vitest run && ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-site-links.ts",
+    "check-external-links": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/check-site-links.ts --include-external-links"
   },
   "devDependencies": {
     "@astrojs/starlight": "catalog:",
