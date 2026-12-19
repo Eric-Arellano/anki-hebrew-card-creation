@@ -106,7 +106,7 @@ test.describe('with Claude splitting the meanings of לשמור', () => {
   test('editor-verb-meanings', async ({ page }) => {
     await typeLishmor(page);
     const meanings = sectionTitled(page, 'Meanings');
-    await meanings.getByRole('button', { name: 'Suggest meanings with Claude' }).click();
+    await meanings.getByRole('button', { name: 'Choose prepositions with Claude' }).click();
     await expect(page.getByRole('region', { name: 'Claude’s meanings' })).toBeVisible();
     await captureSection(meanings, 'editor-verb-meanings');
   });

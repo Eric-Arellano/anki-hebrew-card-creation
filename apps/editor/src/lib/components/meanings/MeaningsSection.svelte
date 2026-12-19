@@ -24,7 +24,7 @@ let {
   wiktionary: { word: string; definitions: readonly string[] } | undefined;
   // Present for a verb, with any prepositions the dictionary suggests.
   prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
-  // What Suggest meanings would ask Claude, for a verb while Claude is ready.
+  // What Choose prepositions would ask Claude, for a verb while Claude is ready.
   verbMeanings: VerbMeaningsRequest | undefined;
   onclaudeoff?: (access: ClaudeAccess) => void;
 } = $props();

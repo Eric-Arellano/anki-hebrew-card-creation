@@ -47,7 +47,9 @@ const laazorOverridden: VerbMeaningSuggestions = {
 };
 
 function suggestButton() {
-  return screen.getByRole('button', { name: 'Suggest meanings with Claude' }) as HTMLButtonElement;
+  return screen.getByRole('button', {
+    name: 'Choose prepositions with Claude',
+  }) as HTMLButtonElement;
 }
 
 function useButton() {
@@ -79,7 +81,7 @@ function meaningInputs(): string[] {
 }
 
 describe('CardEditor', () => {
-  describe('suggesting a verb’s meanings', () => {
+  describe('choosing a verb’s prepositions', () => {
     test('asks with the verb, its niqqud, and each meaning with any preposition chosen', async () => {
       const requests = await renderConnectedEditor({
         verbMeanings: () => Response.json(lishmorSplit),
@@ -268,7 +270,7 @@ describe('CardEditor', () => {
         });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
-        expect(status()).toBe("Claude couldn't suggest meanings. Claude declined to answer.");
+        expect(status()).toBe("Claude couldn't choose prepositions. Claude declined to answer.");
         expect(suggestButton().disabled).toBe(false);
       });
     });
@@ -291,6 +293,15 @@ describe('CardEditor', () => {
         await choosePartOfSpeech('Verb');
         expect(suggestButton().disabled).toBe(true);
         expect(status()).toBe('Type the verb first.');
+      });
+    });
+
+    describe('before there is a meaning', () => {
+      test('is disabled, saying why', async () => {
+        await renderConnectedEditor();
+        await typeVerb('לשמור', 'לִשְׁמֹר', '');
+        expect(suggestButton().disabled).toBe(true);
+        expect(status()).toBe('Type an English meaning, or check one from Wiktionary, first.');
       });
     });
   });

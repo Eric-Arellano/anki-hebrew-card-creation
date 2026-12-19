@@ -1,4 +1,4 @@
-// What Suggest meanings asks Claude about a verb, and how its answer is shown and used.
+// What Choose prepositions asks Claude about a verb, and how its answer is shown and used.
 //
 // Claude answers the whole list, so the human sees each of their lines kept, given a preposition,
 // overridden or split, and each meaning Claude added, and takes any part of it. Taking none of
@@ -12,15 +12,11 @@ import { filledMeanings, type Meaning, type PrepositionChoice } from '../meaning
 import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 
 /** Why there is nothing to ask Claude for yet, or `undefined` once there is. */
-export function verbMeaningsBlocker({
-  word,
-  meanings,
-  dictionaryDefinitions,
-}: VerbMeaningsRequest): string | undefined {
+// Wiktionary's definitions alone don't count: the human chooses the meanings, and Claude their
+// prepositions.
+export function verbMeaningsBlocker({ word, meanings }: VerbMeaningsRequest): string | undefined {
   if (word === '') return 'Type the verb first.';
-  if (meanings.length === 0 && dictionaryDefinitions.length === 0) {
-    return 'Type a meaning, or pick the verb’s dictionary entry, first.';
-  }
+  if (meanings.length === 0) return 'Type an English meaning, or check one from Wiktionary, first.';
   return undefined;
 }
 

@@ -822,13 +822,37 @@ function verb(
   };
 }
 
+// A verb whose lines are the definitions at `checked`, as the learner checks them in Wiktionary's
+// list, word for word.
+function checkedVerb(
+  name: string,
+  word: [string, string],
+  dictionaryDefinitions: string[],
+  checked: number[],
+  expected: VerbMeaningsCase['expected'],
+  dictionaryPrepositions: GovernedPreposition[] = [],
+): VerbMeaningsCase {
+  const meanings = checked.map((index) => {
+    const english = dictionaryDefinitions[index];
+    if (english === undefined) throw new Error(`${name} checks no definition ${index}`);
+    return { english };
+  });
+  return verb(name, word, dictionaryDefinitions, meanings, expected, dictionaryPrepositions);
+}
+
 // The definitions are Wiktionary's, as the dictionary holds them.
 const LISHMOR: [string, string] = ['לשמור', 'לִשְׁמֹר'];
 const LISHMOR_DEFINITIONS = ['to guard', '(by extension) to keep', '(computing) to save'];
 const LEHISTAKEL: [string, string] = ['להסתכל', 'לְהִסְתַּכֵּל'];
 
 export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
-  verb('lishmor, blank', LISHMOR, LISHMOR_DEFINITIONS, [], [{ meaning: 'guard', takes: ['על'] }]),
+  checkedVerb(
+    'lishmor, checked',
+    LISHMOR,
+    LISHMOR_DEFINITIONS,
+    [0, 1],
+    [{ meaning: 'guard', takes: ['על'] }],
+  ),
   verb(
     'lishmor, one line to split',
     LISHMOR,
@@ -843,8 +867,8 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ english: 'to speak, talk' }],
     [{ meaning: 'speak', takes: ['עם', 'על', 'ב', 'none'] }],
   ),
-  verb(
-    'lesaper, blank',
+  checkedVerb(
+    'lesaper, checked',
     ['לספר', 'לְסַפֵּר'],
     [
       '(transitive) to tell (a story), to narrate, to recount',
@@ -852,18 +876,18 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
       '(Mishnaic, intransitive) to speak',
       '(Biblical) to declare',
     ],
-    [],
+    [0],
     [{ meaning: 'tell', takes: ['את', 'ל', 'על'] }],
   ),
-  verb(
-    'likro, blank',
+  checkedVerb(
+    'likro, checked',
     ['לקרוא', 'לִקְרֹא'],
     ['to read', 'to call', 'to crow'],
-    [],
+    [0, 1],
     [{ meaning: 'read', takes: ['את', 'ל', 'על'] }],
   ),
-  verb(
-    'laavod, blank',
+  checkedVerb(
+    'laavod, checked',
     ['לעבוד', 'לַעֲבֹד'],
     [
       'to work, labor',
@@ -872,12 +896,12 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
       'to worship',
       'to dupe, deceive, trick, bullshit, mess with, be played [with עַל (ál) ‘on’]',
     ],
-    [],
+    [0],
     [{ meaning: 'work', takes: ['none', 'על', 'עם'] }],
     ['על'],
   ),
-  verb(
-    'latet, blank',
+  checkedVerb(
+    'latet, checked',
     ['לתת', 'לָתֵת'],
     [
       'to give',
@@ -885,7 +909,7 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
       '(archaic) to put, place',
       '(archaic, Biblical) to turn into',
     ],
-    [],
+    [0, 1],
     [{ meaning: 'give', takes: ['את', 'ל'] }],
   ),
   verb(
@@ -895,18 +919,18 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ english: 'to help', preposition: 'את' }],
     [{ meaning: 'help', takes: ['ל', 'ב', 'עם'] }],
   ),
-  verb(
-    'lirtzot, blank',
+  checkedVerb(
+    'lirtzot, checked',
     ['לרצות', 'לִרְצוֹת'],
     ['To want.', '(Biblical) accept, choose'],
-    [],
+    [0],
     [{ meaning: 'want', takes: ['את', 'מ'] }],
   ),
-  verb(
-    'lachshov, blank',
+  checkedVerb(
+    'lachshov, checked',
     ['לחשוב', 'לַחְשֹׁב'],
     ['to think'],
-    [],
+    [0],
     [{ meaning: 'think', takes: ['על', 'none'] }],
   ),
   verb(
@@ -924,11 +948,11 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
       { meaning: 'from', takes: ['מ'] },
     ],
   ),
-  verb(
-    'lehistakel, blank',
+  checkedVerb(
+    'lehistakel, checked',
     LEHISTAKEL,
     ['to look at [with בְּ־]'],
-    [],
+    [0],
     [{ meaning: 'look', takes: ['ב', 'על'] }],
     ['ב'],
   ),
@@ -940,11 +964,11 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ meaning: 'look', takes: ['ב'] }],
     ['ב'],
   ),
-  verb(
-    'lefached, blank',
+  checkedVerb(
+    'lefached, checked',
     ['לפחד', 'לְפַחֵד'],
     ['To fear, to be afraid or scared.'],
-    [],
+    [0],
     [{ meaning: 'afraid of', takes: ['מ'] }],
   ),
   verb(
@@ -954,21 +978,21 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ english: 'to say, tell' }],
     [{ meaning: 'say', takes: ['את', 'ל', 'על'] }],
   ),
-  verb(
-    'lishol, blank',
+  checkedVerb(
+    'lishol, checked',
     ['לשאול', 'לִשְׁאֹל'],
     ['to ask (a question), to query', 'to borrow (an item)'],
-    [],
+    [0, 1],
     [
       { meaning: 'ask', takes: ['את', 'על'] },
       { meaning: 'borrow', takes: ['את', 'מ'] },
     ],
   ),
-  verb(
-    'lagur, blank',
+  checkedVerb(
+    'lagur, checked',
     ['לגור', 'לָגוּר'],
     ['to dwell, reside, live'],
-    [],
+    [0],
     [{ meaning: 'live', takes: ['ב', 'עם'] }],
   ),
   verb(
@@ -988,29 +1012,29 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ english: 'to see' }, { english: 'to watch' }],
     [{ meaning: 'see', takes: ['את', 'ב'] }],
   ),
-  verb(
-    'lehitkasher, blank',
+  checkedVerb(
+    'lehitkasher, checked',
     ['להתקשר', 'לְהִתְקַשֵּׁר'],
     [
       'to phone, call someone on a telephone [with לְ־]',
       'to be connected, to be tied to, to associate, to evoke.',
     ],
-    [],
+    [0],
     [{ meaning: 'call', takes: ['ל'] }],
     ['ל'],
   ),
-  verb(
-    'levakesh, blank',
+  checkedVerb(
+    'levakesh, checked',
     ['לבקש', 'לְבַקֵּשׁ'],
     ['(transitive) to ask for, request', '(formal) to seek, strive for'],
-    [],
+    [0],
     [{ meaning: 'ask', takes: ['את', 'מ'] }],
   ),
-  verb(
-    'lilmod, blank',
+  checkedVerb(
+    'lilmod, checked',
     ['ללמוד', 'לִלְמֹד'],
     ['to learn, to study'],
-    [],
+    [0],
     [{ meaning: 'learn', takes: ['את', 'על', 'מ', 'none'] }],
   ),
 ];

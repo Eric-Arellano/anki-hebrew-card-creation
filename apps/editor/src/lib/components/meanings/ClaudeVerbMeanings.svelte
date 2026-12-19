@@ -75,7 +75,7 @@ async function ask() {
         kind: 'notice',
         message:
           'You changed the meanings while Claude was answering. ' +
-          'Click Suggest meanings with Claude to ask about the new ones.',
+          'Click Choose prepositions with Claude to ask about the new ones.',
       };
       return;
     }
@@ -130,8 +130,8 @@ function use() {
 <div class="grid gap-2">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
     <ClaudeButton
-      label="Suggest meanings with Claude"
-      title="Claude drafts each meaning with its preposition. You check each one before using it."
+      label="Choose prepositions with Claude"
+      title="Claude chooses the preposition for each meaning, and splits a meaning that takes two. You check each change before using it."
       busy={status.kind === 'asking'}
       disabled={blocker !== undefined}
       describedBy="verb-meanings-status"
@@ -143,7 +143,7 @@ function use() {
       {:else if status.kind === 'asking'}
         Asking Claude…
       {:else if status.kind === 'failed'}
-        <span class="text-red-400">Claude couldn't suggest meanings. {status.message}</span>
+        <span class="text-red-400">Claude couldn't choose prepositions. {status.message}</span>
         {#if status.details !== undefined}
           <CopyDetails details={status.details} />
         {/if}
@@ -194,14 +194,12 @@ function use() {
       </ul>
       {#if offersChanges}
         <p class="hint">
-          Use these takes only the checked meanings.
-          {#if status.askedMeanings.length > 0}
-            Each meaning of yours stays as you wrote it unless you check a change to it.
-          {/if}
+          Use these takes only the checked meanings. Each meaning of yours stays as you wrote it
+          unless you check a change to it.
         </p>
         {#if stale}
           <p class="text-sm text-amber-400" aria-live="polite">
-            You changed the meanings since Claude answered. Click Suggest meanings with Claude to
+            You changed the meanings since Claude answered. Click Choose prepositions with Claude to
             ask again.
           </p>
         {/if}

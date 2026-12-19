@@ -134,9 +134,9 @@ run `install` again.
 
 ## Claude
 
-Claude suggests examples and hints, and a verb's meanings with their prepositions. It also checks
-a note before each add or save, which you can save past. The suggested examples and hints and the
-check need the dictionary index too.
+Claude suggests examples and hints, and chooses the preposition for each of a verb's meanings. It
+also checks a note before each add or save, which you can save past. The suggested examples and
+hints and the check need the dictionary index too.
 
 Claude is optional. Without an Anthropic API key, the editor hides it and adds and saves notes
 without the check; everything else works. To turn it on, create a key in the
@@ -220,7 +220,7 @@ A few things to know:
   images and audio in your media folder.
 - **To Anthropic, only when you ask for suggestions, a check or a save:** the word you're editing,
   its part of speech and its fields' text, and the dictionary's definitions of other entries
-  spelled the same. Suggesting a verb's meanings also sends its own entry's definitions and the
+  spelled the same. Choosing a verb's prepositions also sends its own entry's definitions and the
   prepositions it names. Images, audio and the rest of your deck stay on your machine.
 - **To other third-party sites:** nothing. Links to Wiktionary, Pealim, Forvo and image search are
   only opened when you click them.

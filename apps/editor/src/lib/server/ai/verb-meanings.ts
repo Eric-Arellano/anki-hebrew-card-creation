@@ -1,10 +1,12 @@
-// Claude's suggestions for a verb's meanings, each with the preposition it takes. Only the verb, the
-// human's meanings and the picked entry's definitions go in the request.
+// Claude's prepositions for a verb's meanings, splitting or adding a meaning where the preposition
+// differs. Only the verb, the human's meanings and the picked entry's definitions go in the request.
 //
 // Claude answers the whole list, and says which of the human's lines each meaning keeps or splits,
 // so the editor can show what changed and let the human take only part of it.
 // *Rejected: asking only for the prepositions of the human's lines, because the meanings worth
 // adding are the ones a learner wouldn't think to write, like “to look after” for שמר.*
+// *Rejected: Claude writing the meanings from the definitions before the human has any, because a
+// newcomer shown both Wiktionary's list and Claude's couldn't tell which to use.*
 
 import type {
   SuggestedVerbMeaning,
@@ -70,8 +72,8 @@ export const PREPOSITION_RULES =
   'or “to go away, depart” in הוא כבר הלך. A meaning with a direct object never takes none, even ' +
   'when the object is left out: “to eat” takes את, though אני אוכל has no object.';
 
-// Each rule here is one Claude broke in trials without it: the dictionary's every sense of עבד, a
-// None the human chose replaced where מ fits too, and a usage for None with מ after the verb.
+// Each rule here is one Claude broke in trials without it: a None the human chose replaced where מ
+// fits too, and a usage for None with מ after the verb.
 const SYSTEM = [
   'You help someone learning Modern Hebrew write a flashcard for one verb. The card lists the ' +
     'verb’s English meanings, each with the preposition the verb takes in that meaning, and ' +
@@ -79,7 +81,9 @@ const SYSTEM = [
     HELP,
   `Prepositions:\n${PREPOSITION_RULES}`,
   'The learner’s lines, each ending in the preposition they chose, if any:\n' +
-    '- Keep each of them, in order, with its wording, and set `from` to its number.\n' +
+    '- Keep each of them, in order, with its wording, and set `from` to its number. A line ' +
+    'copied from a dictionary definition may be long: shorten it to the deck’s style, like ' +
+    '“to take (grasp with the hands)” to “to take”.\n' +
     '- Keep a preposition they chose unless the verb never takes it in that meaning. Where ' +
     'another would fit too, keep theirs.\n' +
     '- Keep a None they chose when the meaning is often said with no object after it. If a ' +
@@ -92,11 +96,6 @@ const SYSTEM = [
     '- After them, add a meaning only when a different preposition gives it, and a beginner ' +
     'would meet it in everyday speech, like “to look after” על beside “to keep” את. Set `from` ' +
     'to null. Most verbs need none added, and never add more than two.\n' +
-    '- With no lines yet, write the meanings a beginner would meet in everyday speech, from the ' +
-    'dictionary’s definitions, most common first, and set `from` to null. Leave out a sense that ' +
-    'is formal, literary, slang, religious, archaic or rare, even when the dictionary doesn’t ' +
-    'mark it. Where the verb takes a different preposition for the person than for the thing, ' +
-    'like לספר, give each its own line.\n' +
     '- Keep the card short: shades of one sense with the same preposition share a line, and most ' +
     'verbs need one to three lines.',
   'For each meaning:\n' +
@@ -132,9 +131,7 @@ export function verbMeaningsPrompt({
           'Prepositions the dictionary names for the verb, though not for which meaning: ' +
             dictionaryPrepositions.join(', '),
         ]),
-    meanings.length === 0
-      ? 'The learner has written no lines yet.'
-      : `The learner’s lines:\n${verbMeaningLines(meanings)}`,
+    `The learner’s lines:\n${verbMeaningLines(meanings)}`,
   ].join('\n');
   return { system: SYSTEM, user, schema: answerSchema };
 }

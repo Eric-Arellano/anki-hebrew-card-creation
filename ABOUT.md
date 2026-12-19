@@ -154,7 +154,8 @@ remembering the Hebrew, Hint for reading the Hebrew".](.github/about/editor-edit
 Claude is optional; everything above works without it. With an Anthropic API key, the editor also
 offers the following, each for about a cent and only when you click:
 
-- **A verb's meanings, each with its preposition** and an example, for you to check before using.
+- **The preposition for each of a verb's meanings**, with an example. Claude also splits a meaning
+  that takes two, and you check each change before using it.
 
   ![Claude's meanings for לשמור, split from the line "to keep, guard": "to keep" with the
   preposition אֶת and "to guard, look after" with עַל, each with a Hebrew example, and Use these and

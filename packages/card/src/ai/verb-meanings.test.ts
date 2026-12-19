@@ -94,13 +94,10 @@ describe('verbMeaningsBlocker', () => {
     expect(verbMeaningsBlocker({ ...request, word: '' })).toBe('Type the verb first.');
   });
 
-  test('needs a meaning or the dictionary’s definitions', () => {
-    expect(verbMeaningsBlocker({ ...request, meanings: [] })).toBe(
-      'Type a meaning, or pick the verb’s dictionary entry, first.',
-    );
+  test('needs a meaning, even with the dictionary’s definitions', () => {
     expect(
       verbMeaningsBlocker({ ...request, meanings: [], dictionaryDefinitions: ['to speak'] }),
-    ).toBeUndefined();
+    ).toBe('Type an English meaning, or check one from Wiktionary, first.');
     expect(verbMeaningsBlocker(request)).toBeUndefined();
   });
 });
@@ -200,18 +197,6 @@ describe('verbMeaningsAfterUse', () => {
         { english: 'to talk', preposition: 'עם', fromIndex: 0 },
       ]);
       expect(verbMeaningsAfterUse(asked, unchanged, [0])).toEqual(asked);
-    });
-  });
-
-  describe('with no lines yet', () => {
-    test('is the meanings taken', () => {
-      const fromNothing = proposedVerbMeanings(
-        [],
-        [toSpeak, { english: 'to talk', preposition: 'עם' }],
-      );
-      expect(verbMeaningsAfterUse([], fromNothing, [0])).toEqual([
-        { english: 'to talk', preposition: 'עם' },
-      ]);
     });
   });
 });

@@ -83,14 +83,6 @@ describe('verbMeaningsPrompt', () => {
       expect(user).toBe('Verb: לשמור\nThe learner’s lines:\n1. to keep, guard [not chosen]');
     });
   });
-
-  describe('with no lines yet', () => {
-    test('says so', () => {
-      expect(verbMeaningsPrompt({ ...lishmor, meanings: [] }).user).toMatch(
-        /\nThe learner has written no lines yet\.$/,
-      );
-    });
-  });
 });
 
 describe('toVerbMeaningSuggestions', () => {

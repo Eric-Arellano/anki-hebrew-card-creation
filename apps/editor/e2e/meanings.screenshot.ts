@@ -107,15 +107,15 @@ test.describe('with Anthropic refusing the API key', () => {
 
   test('claude-meanings-failed', async ({ page }) => {
     await typeLishmor(page);
-    await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
-    await expect(meanings(page).getByText("Claude couldn't suggest meanings")).toBeVisible();
+    await meanings(page).getByRole('button', { name: 'Choose prepositions with Claude' }).click();
+    await expect(meanings(page).getByText("Claude couldn't choose prepositions")).toBeVisible();
     await expectScreenshots(meanings(page), 'claude-meanings-failed');
   });
 });
 
 async function askAboutLishmor(page: Page) {
   await typeLishmor(page);
-  await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
+  await meanings(page).getByRole('button', { name: 'Choose prepositions with Claude' }).click();
   await expect(page.getByRole('region', { name: 'Claude’s meanings' })).toBeVisible();
 }
 

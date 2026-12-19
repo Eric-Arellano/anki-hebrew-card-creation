@@ -64,21 +64,13 @@ describe('_suggestVerbMeanings', () => {
     );
   });
 
-  describe('with no lines, but the dictionary’s definitions', () => {
-    test('asks', async () => {
-      const messages = fakeClaude(verbMeaningsLishmor);
-      await _suggestVerbMeanings(verbMeaningsPost({ ...lishmor, meanings: [] }), messages);
-      expect(messages.create).toHaveBeenCalledOnce();
-    });
-  });
-
   describe('when the request is incomplete', () => {
     test.each([
       ['a blank verb', { ...lishmor, word: ' ' }, 'Type the verb first.'],
       [
-        'neither a meaning nor a definition',
-        { ...lishmor, meanings: [], dictionaryDefinitions: [] },
-        'Type a meaning, or pick the verb’s dictionary entry, first.',
+        'no meaning, though the dictionary has definitions',
+        { ...lishmor, meanings: [] },
+        'Type an English meaning, or check one from Wiktionary, first.',
       ],
     ])('answers 400 for %s without asking Claude', async (_, body, message) => {
       const messages = fakeClaude(verbMeaningsLishmor);
