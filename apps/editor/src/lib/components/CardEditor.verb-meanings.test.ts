@@ -96,7 +96,11 @@ function leftOutDefinition(name: string): HTMLInputElement {
 
 async function clickSuggest() {
   await fireEvent.click(suggestButton());
-  await waitFor(() => expect(suggestButton().getAttribute('aria-busy')).toBe('false'));
+  await waitFor(() => expect(status()).not.toBe('Asking Claude…'));
+}
+
+function querySuggestButton() {
+  return screen.queryByRole('button', { name: 'Suggest meanings with Claude' });
 }
 
 async function typeVerb(word: string, pointed: string, gloss: string) {
@@ -341,13 +345,26 @@ describe('CardEditor', () => {
       });
     });
 
+    describe('once Claude answers', () => {
+      test('takes the button away, even after a row is typed', async () => {
+        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorKept) });
+        await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
+        await clickSuggest();
+        expect(querySuggestButton()).toBeNull();
+        await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
+        await typeInto(input('English meaning 2'), 'to watch over');
+        expect(querySuggestButton()).toBeNull();
+      });
+    });
+
     describe('when the human types another word', () => {
-      test('drops Claude’s answer', async () => {
+      test('drops Claude’s answer, and offers the button again', async () => {
         await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
         await typeInto(input('Infinitive, without niqqud'), 'לשמר');
         expect(screen.queryByRole('group', { name: /^Claude's meanings of/ })).toBeNull();
+        expect(querySuggestButton()).not.toBeNull();
       });
     });
 

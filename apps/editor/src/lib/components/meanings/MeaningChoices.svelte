@@ -8,6 +8,8 @@
 // checked while a row held a Claude meaning drawn from it, because the two lists don't line up. In
 // trials Claude merged פגש's three “To meet” definitions into one meaning, and split שחק's “to play”
 // into three by preposition, so checking one line checked another.*
+// *Rejected: a How many? fold under the list, advising one or two meanings, because it was noise
+// on every card, and checking a line shows at once what it does.*
 import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import {
   definitionsLeftOut,
@@ -87,7 +89,10 @@ async function ask() {
 </script>
 
 {#snippet suggestButton()}
-  {#if claude !== undefined}
+  <!-- Only until Claude answers, since asking again about the same entry gives much the same list.
+  *Rejected: offering it again once a row holds English Claude hasn't seen, because shortening one
+  of Claude's lines would bring it back, and the box would grow above the row being typed in.* -->
+  {#if claude !== undefined && answered === undefined}
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
       <ClaudeButton
         label="Suggest meanings with Claude"
@@ -149,14 +154,6 @@ async function ask() {
         {/snippet}
       </WiktionaryMeanings>
     {/if}
-    <details class="hint">
-      <summary class="cursor-pointer">How many?</summary>
-      <p class="mt-1">
-        Each meaning you check fills an English meaning below, where you can shorten it. A card with
-        one or two meanings is easy to remember. Every extra meaning is more to recall at each
-        review.
-      </p>
-    </details>
     {@render suggestButton()}
   </div>
 {/if}

@@ -13,8 +13,8 @@ can't tell which of those to keep.
 
 For a verb, Claude now does that work in the same box. `components/meanings/MeaningChoices.svelte`
 draws the box: Wiktionary's list (`WiktionaryMeanings.svelte`) until Claude answers, then Claude's
-(`ClaudeVerbMeanings.svelte`) with the definitions it left out below, and Suggest meanings with
-Claude at its foot. Every checkbox acts at once on the rows, through the pure functions in
+(`ClaudeVerbMeanings.svelte`) with the definitions it left out below. Suggest meanings with Claude
+sits at its foot until Claude answers. Every checkbox acts at once on the rows, through the pure functions in
 `packages/card/src/ai/verb-meanings.ts` and `packages/card/src/meanings.ts`. Nouns, adjectives
 and the rest still get nothing from Claude, which is what's left.
 
@@ -26,7 +26,7 @@ and the rest still get nothing from Claude, which is what's left.
   *Rejected: Claude's list beside Wiktionary's, because it is the confusion on `main`.*
   *Rejected: Use these for Claude's list, because then one section has two kinds of checkbox.*
 - **Without Claude, the box is Wiktionary's definitions as written, as it is today.** The learner
-  edits a line in its row. The How many? fold stays. Nothing in Meanings says that Claude exists.
+  edits a line in its row. Nothing in Meanings says that Claude exists.
   The header's line about Claude is the only offer, as `AGENTS.md` § What the editor says asks.
 - **With Claude, every part of speech gets Suggest meanings with Claude, inside the box.** Claude's
   answer replaces the list in place. The legend becomes "Claude's meanings of כלב. Check the ones
@@ -70,7 +70,13 @@ and the rest still get nothing from Claude, which is what's left.
   word, drops the answer along with the rest the entry filled. `MeaningsSection.svelte` keys the
   box on the picked entry, or on the word while none is picked. Editing rows never makes it stale,
   since its checkboxes keep reading the rows. That removes today's "You changed the meanings…"
-  messages. Clicking the button again replaces the list.
+  messages. The button goes once Claude answers, since asking again about the same entry gives
+  much the same list, and stays after a failed call to try again.
+  *Rejected: offering the button again once a row holds English Claude hasn't seen, because
+  shortening one of Claude's lines would bring it back.*
+- **No advice on how many meanings to check.** The legend asks for the ones the card should teach,
+  and checking a line shows at once what it does.
+  *Rejected: a How many? fold under the list, because it was noise on every card.*
 - **Every verb row keeps its preposition select and the Which preposition? help.** A Claude
   meaning puts its preposition in the select. Without Claude, the learner chooses, as today.
 - **One route and one prompt for every part of speech.** `verb-meanings` becomes `meanings`,
