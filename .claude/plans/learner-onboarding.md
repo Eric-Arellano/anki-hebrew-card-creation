@@ -55,18 +55,22 @@ errors and status are left, below.
   while I watch and say nothing. A call with me is what overwhelmed them, so help I give doesn't
   count.
 - **Help lives where the learner is when they need it.** Where they are decides the medium:
-  - *Before installing* (steps 1–3), they have only a link, so it's a web page: `ABOUT.md`, the
-    pitch and then "Get started". Get started ends at opening the editor from the Tools menu.
+  - *Before installing* (steps 1–3), they have only a link, so it's a page of the site: the home
+    page, the pitch, and then Get started. Get started ends at opening the editor from the Tools
+    menu.
   - *In the editor* (steps 4–5), the editor itself shows them, in the moment: Set up, the first
     card, a missing Hebrew keyboard. No page repeats what the editor shows on screen.
   - *Away from the editor* (steps 6–7), they are in Anki, often on the phone, or in Anthropic's
-    Console, and they come back to the steps later. Each gets its own page: `guide/studying.md` and
-    `guide/claude.md`.
+    Console, and they come back to the steps later. Each gets its own page of the site:
+    `/studying/` and `/claude/`.
+  - The site is `apps/docs/`, and its pages are Markdown in `apps/docs/src/content/docs/`.
+    `apps/docs/astro.config.ts` lists the sidebar in the order of the chain below.
+    `learner-site.md` holds the rest of the site's own work.
 - **Each step is written once**, and other pages link to it rather than restating it. That is what
   stops pages from drifting, so several files are fine.
-- **Released code links to a file, never to an anchor inside one**, and those files don't move.
-  The editor and the key dialog link to `main` on GitHub, so a renamed heading would break the
-  link in every installed add-on.
+- **Released code links to a page, never to an anchor inside one**, and those pages don't move
+  once released code links to them. A renamed heading would break the link in every installed
+  add-on. Until then, any URL may change: "Freeze the site's URLs" fixes them.
 - *Rejected: one page for everything, because Studying is reread on the phone for weeks and the
   Claude steps are followed beside the Console, and buried under the showcase both are hard to find
   and to link to.*
@@ -113,16 +117,16 @@ errors and status are left, below.
 - **Anyone can ask for the prompt again** through a small "How this works" link in the header. It
   brings back the first-run prompt for the current card, and links to Studying and the Claude
   page. That one link is all a power user sees, and it remembers nothing.
-- **The path is a chain of links**, each step written once: `ABOUT.md` → Get started → the editor
-  (Set up, first card) → the message after the first add → Studying → the phone. Claude branches
-  off it: the key dialog and the no-key Claude status both link to `guide/claude.md`.
+- **The path is a chain of links**, each step written once: the home page → Get started → the
+  editor (Set up, first card) → the message after the first add → Studying → the phone. Claude
+  branches off it: the key dialog and the no-key Claude status both link to `/claude/`.
 - **The Claude page** steps through making a Console account, adding a little credit, setting a
   spend limit, creating a key and pasting it into Tools › Claude key…. It says what a click costs
   (`CLAUDE_CALL_COST`) in terms a learner can budget with, and that the editor works without
   Claude.
 - **Claude being off stays one quiet line in the header**, because most learners won't add a key
   and the editor hides what Claude would do, so that line is the one place they learn what they
-  are missing. The Claude page PR makes it link to `guide/claude.md`.
+  are missing. The Claude page PR makes it link to `/claude/`.
 - **Reporting a bug needs no account.** Copy details puts what went wrong on the clipboard, and
   the learner pastes it to whoever pointed them at the app, by whatever they already use.
 - **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
@@ -133,23 +137,25 @@ errors and status are left, below.
 
 ## PR 1: How to study the deck
 
-- `guide/studying.md`: what a day looks like (new cards and reviews, within the presets' limits),
+- `/studying/`: what a day looks like (new cards and reviews, within the presets' limits),
   the answer buttons by a link to Anki's manual, reviewing on the phone through sync, and a Hebrew
   keyboard on the phone for Production.
-- `ABOUT.md` links to it.
+- The home page links to it.
+- The home page, moved as it was from `ABOUT.md`, comes in line with `AGENTS.md` § What the editor
+  says, such as calling a note a word.
 
 ## PR 2: A better Hebrew voice
 
 - Every card reads the word aloud in the device's own Hebrew voice (`text-to-speech-fallback.md`),
   and the plain one sounds robotic. Finding the Enhanced voice in Settings took me a while, so it
-  gets a page of its own: `guide/voice.md`.
+  gets a page of its own: `/voice/`.
 - One action per step, each with a screenshot:
   - on a Mac, System Settings › Accessibility › Spoken Content › System voice › Manage Voices…,
     then the Enhanced Carmit under Hebrew;
   - on an iPhone, Settings › Accessibility › VoiceOver › Speech › Voice, adding Hebrew under Rotor
     Languages first;
   - then restarting Anki.
-- `ABOUT.md`'s line on the Enhanced voice and Studying link to it, rather than restating the
+- The home page's line on the Enhanced voice and Studying link to it, rather than restating the
   steps.
 - **Open:** the screenshots are of System Settings and the iPhone's Settings, which
   the sandbox can't show. Take them by hand.
@@ -187,19 +193,28 @@ errors and status are left, below.
   - The route 400s ("word is required") only appear when the app has a bug, so they get Copy
     details too.
 
-## PR 6: Get started
+## PR 6: Freeze the site's URLs
+
+- Lands before `anki-addon.md`'s "Packaging, licensing and the first AnkiWeb release".
+- Settle together the repo's name, whether the site moves to a custom domain, and whether the
+  Hebrew pages move under `/he/`. GitHub doesn't redirect a project site's URL when its repo is
+  renamed.
+- From then on, a published URL never goes away. The docs package's `test` checks the built site
+  against a committed list of published paths, and a moved page leaves an Astro redirect.
+
+## PR 7: Get started
 
 - Needs the AnkiWeb listing from `anki-addon.md` and Set up from
   `anki-setup-and-template-sync.md`.
-- "Get started" in `ABOUT.md`: install Anki, install the add-on by its code, and open the editor
-  from the Tools menu, which takes it from there. A link at the top of `ABOUT.md` jumps to it.
-- The AnkiWeb listing is a short pitch and a link to `ABOUT.md`, not a second copy of the steps.
+- `/get-started/`: install Anki, install the add-on by its code, and open the editor from the
+  Tools menu, which takes it from there. A link at the top of the home page leads to it.
+- The AnkiWeb listing is a short pitch and a link to the site, not a second copy of the steps.
 - `pnpm showcase` captures the editor's new screenshots. "Try it", which points at the README, goes.
 
-## PR 7: The Claude page
+## PR 8: The Claude page
 
 - Needs the key dialog from `anki-addon.md`.
-- `guide/claude.md`, with the steps under Decisions. The key dialog links to it, and so does the
+- `/claude/`, with the steps under Decisions. The key dialog links to it, and so does the
   no-key Claude status.
 - **Open:** whether to screenshot the Console. Its pages change without notice, so words and links
   may age better.
@@ -207,11 +222,12 @@ errors and status are left, below.
 
 ## Verification
 
-- `pnpm lint && pnpm check && pnpm test` for PRs 3–5, with a screenshot of each state they add.
+- `pnpm lint && pnpm check && pnpm test` for every PR, since its `test` builds the site too. PRs 3–5
+  add a screenshot of each state they add, and a page's PR a look at `pnpm site` on a phone's width.
 - After each PR, someone who hasn't seen that part does it alone while I watch and say nothing.
   Every place they stop becomes a fix before the next person. My partner for PRs 1–4; a classmate,
-  on their own computer, for PRs 6–7.
-- Once, the whole path: a classmate goes from the `ABOUT.md` link to a first review on their phone.
+  on their own computer, for PRs 7–8.
+- Once, the whole path: a classmate goes from a link to the site to a first review on their phone.
 
 ## Before anyone sees it
 
@@ -233,18 +249,14 @@ Afterwards I ask one question: what was confusing? They can stop whenever they l
 
 If they come back, the next session is a card with Claude, which is what I most hope they keep.
 It shows whether the offer in the header and the cost notices make a key seem worth getting. A
-classmate's first session, after PR 6, is the first card on their own computer.
+classmate's first session, after PR 7, is the first card on their own computer.
 
 ## Sharing it
 
-Once a classmate has made it through alone, send `ABOUT.md` to the rest of the class. Posting it
+Once a classmate has made it through alone, send the site to the rest of the class. Posting it
 where Hebrew learners on Anki gather is optional, and comes after.
 
 ## Open
 
 - **Open:** Windows. The screenshots will be macOS, so the Windows steps may need words of their
   own where the two differ.
-- **Open:** whether the guides are served from GitHub Pages, at the site's root beside the
-  listening feed's `/listening/`, rather than read as files on GitHub. A page there reads better on
-  a phone. The rule that released code links to a page that never moves holds either way, and
-  the Pages workflow arrives with `listening-feed.md`'s "Publish episodes as a podcast".

@@ -15,6 +15,11 @@ updates:
         patterns:
           - "svelte*"
           - "@sveltejs/*"
+      # Each Starlight release supports only a range of Astro releases, so they move together.
+      astro:
+        patterns:
+          - "astro"
+          - "@astrojs/*"
       # Group other non-major deps to cut down on PR noise.
       dev-dependencies:
         update-types:

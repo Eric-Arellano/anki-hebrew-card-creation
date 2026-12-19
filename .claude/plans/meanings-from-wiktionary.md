@@ -56,8 +56,8 @@ both can't tell which to use, and most classmates won't have Claude at all.
   "to take (grasp with the hands)" to "to take". The `reworded` change already shows that.
 - In `apps/editor/evals/claude/cases.ts`, turn each `blank` case into one whose lines are definitions
   checked in the list, as written.
-- Update ABOUT.md's Claude section and the README line that describes the feature. Also update
-  the `editor-verb-meanings` test in `apps/editor/e2e/showcase.ts`.
+- Update the Claude section of the site's home page and the README line that describes the
+  feature. Also update the `editor-verb-meanings` test in `apps/editor/e2e/showcase.ts`.
 
 ## Verification
 

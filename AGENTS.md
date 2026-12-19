@@ -29,6 +29,7 @@ those two facts.
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
   through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, and only when I
   click a button, Add to deck or Save changes. No test reaches the network, a real Anki or the real Anthropic API.
+  The site loads nothing from another host either: no analytics, font service or embed.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
   or from a script. Every call costs money. The sandbox's Claude replays recorded replies, so
   there a click needs no asking.
@@ -75,7 +76,7 @@ change. `svelte-kit sync` is inlined into `check` and `test` on purpose: it has 
 pnpm runs `prepare` only on install. A change under `apps/addon/` also needs
 `just lint && just check && just test`. A change to what the editor shows also needs
 `pnpm test:screenshots`; after one you meant, run `pnpm screenshots:update` and look at each image
-it rewrote.
+it rewrote. A change to the site also needs a look at `pnpm site`, at a phone's width too.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if
 something is failing or you skipped a step, say so. A test that fails and then passes unchanged
@@ -141,6 +142,10 @@ imports allow:
 - `components/` is grouped by the section of the editor a component renders, with `ui/` for
   widgets no section owns. A section of one component stays beside `CardEditor`.
 
+`apps/docs/` is the learner site, published to GitHub Pages: what the app is and how to use it,
+for the classmate in § What the editor says. Its pages are Markdown in `src/content/docs/`, and the
+pictures `pnpm showcase` writes are in `src/assets/showcase/`. Developers read the README instead.
+
 ### Comments
 
 Prefer self-documenting code: a good name beats a comment explaining a bad one. What survives
@@ -199,7 +204,7 @@ Our worry is not too few docs; it is docs that quietly stop being true.
 
 The editor is for a classmate in a Hebrew class who may never have used Anki, and who will make
 their hundredth card with the same screen as their first. Every message, label and piece of help
-follows these rules.
+follows these rules, and so does every page of the site.
 
 - **Write for the classmate.** Use no word someone new to Anki wouldn't know, unless the message
   teaches it: not AnkiConnect, `mod`, a route, a status code, a file path or an environment

@@ -1,11 +1,13 @@
 # Anki Hebrew Card Creation
 
+**New here? [The site](https://eric-arellano.github.io/anki-hebrew-card-creation/) shows what
+this does, with pictures.** This README is for running and changing the code.
+
 A Hebrew Anki deck, and a local editor that fills in its cards: type a word, and it looks it up
 offline, checks your deck for it, and adds the note to Anki when you click.
-**[What it does, with pictures](ABOUT.md).**
 
 ![The editor with the noun חתול typed in and filled in from Wiktionary: its pointed spelling, root
-and meaning.](.github/about/hero.png)
+and meaning.](apps/docs/src/assets/showcase/hero.png)
 
 ## Try it
 
@@ -104,8 +106,18 @@ The first run pulls Playwright's browser image, a couple of gigabytes, and leave
 running for the next. Writing an image needs [oxipng](https://github.com/oxipng/oxipng) too, which
 compresses it (`brew install oxipng`).
 
-`pnpm showcase` rewrites the pictures in `.github/about/` that ABOUT.md shows, from the same
-sandbox. Nothing compares them, so run it when they would mislead.
+`pnpm showcase` rewrites the pictures in `apps/docs/src/assets/showcase/` that the site shows,
+from the same sandbox. Nothing compares them, so run it when they would mislead.
+
+### The site
+
+The site's pages are Markdown in `apps/docs/src/content/docs/`, built with
+[Starlight](https://starlight.astro.build/). Each push to `main` publishes it to GitHub Pages. To
+preview a change:
+
+```sh
+pnpm site      # http://localhost:4321/anki-hebrew-card-creation/
+```
 
 ### Keep it running (macOS)
 

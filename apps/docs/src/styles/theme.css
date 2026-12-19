@@ -1,0 +1,64 @@
+/* The site wears the editor's fonts and colours, so its pages and the screenshots on them read as
+   one thing. Starlight's own rules sit in its `starlight` layer, so these unlayered ones win. */
+
+/* The editor's fonts, read from where it ships them rather than copied, under the license beside
+   them. `apps/editor/src/routes/layout.css` says why each covers what it does. */
+@font-face {
+  font-family: "Noto Sans";
+  src: url("../../../editor/static/fonts/NotoSans.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-024F, U+0259, U+02B0-02FF, U+1E00-1EFF, U+2000-206F, U+20AC, U+2122, U+2190-21FF, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Noto Sans Hebrew";
+  src: url("../../../editor/static/fonts/NotoSansHebrew.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  font-display: swap;
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
+/* Tailwind's sky, the editor's links and primary button, and its taupe, the editor's greys. */
+:root {
+  --sl-font: "Noto Sans", "Noto Sans Hebrew";
+
+  --sl-color-accent-low: oklch(29.3% 0.066 243.157); /* sky-950 */
+  --sl-color-accent: oklch(58.8% 0.158 241.966); /* sky-600 */
+  --sl-color-accent-high: oklch(82.8% 0.111 230.318); /* sky-300 */
+
+  --sl-color-white: oklch(98.6% 0.002 67.8); /* taupe-50 */
+  --sl-color-gray-1: oklch(96% 0.002 17.2); /* taupe-100 */
+  --sl-color-gray-2: oklch(92.2% 0.005 34.3); /* taupe-200 */
+  --sl-color-gray-3: oklch(71.4% 0.014 41.2); /* taupe-400 */
+  --sl-color-gray-4: oklch(43.8% 0.017 39.3); /* taupe-600 */
+  --sl-color-gray-5: oklch(36.7% 0.016 35.7); /* taupe-700 */
+  --sl-color-gray-6: oklch(21.4% 0.009 43.1); /* taupe-900 */
+  --sl-color-black: oklch(14.7% 0.004 49.3); /* taupe-950 */
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: oklch(95.1% 0.026 236.824); /* sky-100 */
+  --sl-color-accent: oklch(50% 0.134 242.749); /* sky-700 */
+  --sl-color-accent-high: oklch(39.1% 0.09 240.876); /* sky-900 */
+
+  --sl-color-white: oklch(14.7% 0.004 49.3); /* taupe-950 */
+  --sl-color-gray-1: oklch(21.4% 0.009 43.1); /* taupe-900 */
+  --sl-color-gray-2: oklch(26.8% 0.011 36.5); /* taupe-800 */
+  --sl-color-gray-3: oklch(43.8% 0.017 39.3); /* taupe-600 */
+  --sl-color-gray-4: oklch(71.4% 0.014 41.2); /* taupe-400 */
+  --sl-color-gray-5: oklch(86.8% 0.007 39.5); /* taupe-300 */
+  --sl-color-gray-6: oklch(96% 0.002 17.2); /* taupe-100 */
+  --sl-color-gray-7: oklch(98.6% 0.002 67.8); /* taupe-50 */
+  --sl-color-black: oklch(100% 0 0);
+}
+
+/* The screenshots are dark, like the editor and Anki, so a frame keeps them from bleeding into a
+   dark page or punching a hole in a light one. */
+.sl-markdown-content img {
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.5rem;
+}

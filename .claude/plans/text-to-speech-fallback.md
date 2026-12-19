@@ -7,13 +7,13 @@ reads a field aloud with the device's own voices through a `{{tts}}` tag in a ca
 the niqqud tells the voice exactly how to say the word. Learners will share the deck, so this has
 to work on whatever device each of them reviews on, not only on my Mac.
 
-My own templates already speak (below), and the editor's Audio hint and `ABOUT.md` say so. What's
-left is letting the learner hear the voice in the editor before deciding whether to attach a
-recording.
+My own templates already speak (below), and the editor's Audio hint and the site's home page say
+so. What's left is letting the learner hear the voice in the editor before deciding whether to
+attach a recording.
 
 Getting the speaking templates to new learners is the starter deck's rebuild in
 `anki-setup-and-template-sync.md`. Until then, a learner who imports `starter-deck/Hebrew.apkg`
-gets templates with no `{{tts}}` tag, and `ABOUT.md` overstates what their cards do.
+gets templates with no `{{tts}}` tag, and the home page overstates what their cards do.
 
 ### What was established
 

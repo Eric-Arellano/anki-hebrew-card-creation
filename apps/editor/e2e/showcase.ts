@@ -1,6 +1,6 @@
-// The pictures ABOUT.md and the README show, written to `.github/about/` by `pnpm showcase`. They
-// are crops chosen to explain, not to guard, so nothing compares them: rerun this when they would
-// mislead, then reread each image's alt text against what it now shows.
+// The pictures the site's home page and the README show, written to `apps/docs/src/assets/showcase/`
+// by `pnpm showcase`. They are crops chosen to explain, not to guard, so nothing compares them:
+// rerun this when they would mislead, then reread each image's alt text against what it now shows.
 //
 // Everything is the sandbox's, like the gate: its notes, the Wiktionary fixture, Claude's recorded
 // replies and the pictures of `tests/fixtures/media/`, which are ours to publish.
@@ -21,9 +21,9 @@ import {
 import { compress, fitWindowToPage } from './lib/screenshots.ts';
 import { test } from './lib/test.ts';
 
-const ABOUT = fileURLToPath(new URL('../../../.github/about/', import.meta.url));
+const SHOWCASE = fileURLToPath(new URL('../../docs/src/assets/showcase/', import.meta.url));
 
-// Narrower than the gate's desktop, so a section's text stays large beside ABOUT.md's.
+// Narrower than the gate's desktop, so a section's text stays large beside the home page's.
 const EDITOR = { width: 960, height: 800 };
 
 test('hero', async ({ page }) => {
@@ -268,7 +268,7 @@ function cardUrl(sandboxUrl: string, card: Card, side: 'front' | 'back'): string
 }
 
 async function save(target: Page | Locator, name: string) {
-  const file = `${ABOUT}${name}.png`;
+  const file = `${SHOWCASE}${name}.png`;
   await target.screenshot({ path: file });
   await compress(file);
 }
