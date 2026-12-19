@@ -47,7 +47,7 @@ the pointed גָּדוֹל, its forms, root and two example sentences.](../../as
 like כַּלְבָּה, a female dog.
 
 ![A variant card. The front says "female dog" over a photo of a puppy; the back answers
-כַּלְבָּה.](../../assets/showcase/card-variant.png)
+כַּלְבָּה, "a form of כֶּלֶב".](../../assets/showcase/card-variant.png)
 
 ## Made for Hebrew
 

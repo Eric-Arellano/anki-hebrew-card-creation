@@ -12,7 +12,12 @@ carry as comments.
 - **The variant backs always speak their answer**, since a variant never has a recording.
 - **The play button sits inside the pointed answer's line** on every back, so it reads as that
   word's sound, and the Styling sizes it there. The Listening front wraps its button in
-  `.listen`, which makes it large, since it is that card's one control.
+  `.listening-prompt`, which makes it large, since it is that card's one control.
+- **A variant's back names the word it is a form of**, from `Word pointed`, since the variant's
+  answer alone doesn't say which card it belongs with.
+- **A class names the field it shows or its role on the card.** Gender and part of speech are
+  `data-` attributes, as the binyan is. `prep`, `no-prep` and `sep` are the exceptions: the app
+  writes them into `Meanings` and `Examples`, so renaming them would need every note rewritten.
 - **Every `tts` tag names `voices=Apple_Carmit_(Enhanced)`.** Anki takes the first voice listed
   that the device has, and otherwise its first Hebrew voice, so naming a voice another learner
   lacks costs them nothing. Without the name, my Mac picks the plain Carmit.
