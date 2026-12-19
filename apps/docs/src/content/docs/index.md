@@ -19,7 +19,8 @@ This project is two things:
 
 ![The editor with the noun חתול typed in. The headline shows the pointed חָתוּל and "cat". A box
 says it was filled in from Wiktionary, with its pointed spelling, root and meaning; Noun is
-selected, and the English meaning reads "cat".](../../assets/showcase/hero.png)
+selected. A second box lists Wiktionary's meaning "cat", checked, and the English meaning reads
+"cat".](../../assets/showcase/hero.png)
 
 ## The cards
 
