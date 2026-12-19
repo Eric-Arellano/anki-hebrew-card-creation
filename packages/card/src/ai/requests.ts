@@ -46,8 +46,8 @@ export type SuggestedVerbMeaning = {
   preposition: PrepositionChoice;
   /** Which of the request's `meanings` this keeps or splits, or absent for one Claude added. */
   fromIndex?: number;
-  /** A short unpointed phrase that shows the preposition in use. */
-  usage?: string;
+  /** Which of the request's `dictionaryDefinitions` this is drawn from, by index. */
+  fromDefinitions: number[];
   /** Why Claude overrode the human's preposition, or which other one fits as well. */
   note?: string;
 };

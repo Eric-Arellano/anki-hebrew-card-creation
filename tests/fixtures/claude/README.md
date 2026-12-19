@@ -5,9 +5,12 @@ Replies from the Anthropic API, saved as the SDK's `beta.messages.create` return
 - `check-kelev-planted.json`: the check of the כלב note from `tests/fixtures/anki/`, with a
   Production context that names the word, an example with feminine adjectives, and a wrong note
   planted in it, captured on 2026-11-14.
-- `verb-meanings-lishmor.json`: the meanings for לִשְׁמֹר with the line “to keep, guard” and its
-  Wiktionary definitions, which Claude split into “to keep” את and “to guard, look after” על,
-  captured on 2026-11-26.
+- `verb-meanings-lishmor.json`: the meanings for לִשְׁמֹר with the line “to keep, guard” and no
+  Wiktionary entry, which Claude kept with את, noting that על is as common, beside an added “to
+  look after, protect” על, captured on 2026-12-19.
+- `verb-meanings-amar.json`: the meanings for לוֹמַר with no lines and the three Wiktionary
+  definitions of אָמַר, which Claude drew “to say” את and “to tell (someone)” ל from the first of,
+  captured on 2026-12-19.
 
 Error bodies, as the API answered with them:
 

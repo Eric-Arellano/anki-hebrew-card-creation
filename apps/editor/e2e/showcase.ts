@@ -60,7 +60,7 @@ test.describe('with מכונית and אוטו, two words for “car”', () => {
   });
 });
 
-test.describe('with Claude splitting the meanings of לשמור', () => {
+test.describe('with Claude writing the meanings of לשמור', () => {
   test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
 
   test('editor-verb-meanings', async ({ page }) => {

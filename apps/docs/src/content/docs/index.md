@@ -131,11 +131,11 @@ Everything above works without Claude. If you set up Claude with Anthropic, the 
 makes it, the card helper can also do these, each for about a cent when you click. Claude sees
 only the text of the word you're working on.
 
-- **Suggest a verb's meanings**, each with its preposition and an example, for you to check.
+- **Suggest a verb's meanings**, each with its preposition, for you to check.
 
-  ![Claude's meanings for לשמור, split from the line "to keep, guard": "to keep" with the
-  preposition אֶת and "to guard, look after" with עַל, each with a Hebrew example, and Use these and
-  Dismiss buttons.](../../assets/showcase/editor-verb-meanings.png)
+  ![Claude's meanings for לשמור, below the line "to keep, guard": that line with the preposition
+  אֶת and a note that עַל is as common, and an added "to look after, protect" with עַל, both
+  checked, with Use these and Dismiss buttons.](../../assets/showcase/editor-verb-meanings.png)
 
 - **Draft hints and example sentences** where you left them blank.
 - **Check your card before you save it.** You fix what you agree with, and can save anyway.
