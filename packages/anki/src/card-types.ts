@@ -17,8 +17,7 @@ function isFilled(fields: FieldValues, key: FieldKey): boolean {
 
 const SHOWS_A_FIELD: Record<CardType, (filled: (key: FieldKey) => boolean) => boolean> = {
   Reading: (filled) => filled('word') || filled('readingContext'),
-  // `Part of speech` and `Binyan` count, though the front shows them only as a class and an
-  // attribute.
+  // `Part of speech` and `Binyan` count, though the front shows them only as attributes.
   Production: (filled) =>
     (['meanings', 'productionContext', 'images', 'partOfSpeech', 'binyan', 'answer'] as const).some(
       filled,

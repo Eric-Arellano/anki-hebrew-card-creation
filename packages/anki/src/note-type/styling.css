@@ -9,37 +9,89 @@
     margin-inline: max(20px, (100% - 32em) / 2);
 }
 
-.hw      { font-size: 2.4em; }
-.pointed { font-size: 1.8em; line-height: 1.3; }
-.chunk   { font-size: 1.2em; }
-.small   { font-size: .8em; opacity: .75; }
-.context { font-size: .8em; opacity: .7; margin: .4em 0; }
-.meta    { font-size: .75em; opacity: .65; margin: .2em 0; }
+/* `.nightMode` is Anki desktop's night-mode class, and `.night_mode` AnkiDroid's. */
 
-/* What a card asks or answers in English: the meanings, and a variant's prompt. A list of meanings
-   reads down a left edge, in a block that stays centred. */
-.defs, .prompt { font-size: 1.1em; margin: .2em auto .5em; }
-.defs  { display: table; text-align: start; }
-.prompt { font-weight: 600; }
+/* Prompts */
 
-.forms { font-size: .85em; opacity: .8; margin: .3em 0; line-height: 1.5; }
+.word-to-read { font-size: 2.4em; }
+
+.reading-hint, .production-hint { font-size: .8em; opacity: .7; margin: .4em 0; }
+
+/* A list of meanings reads down a left edge, in a block that stays centred. */
+.meanings, .variant-prompt { font-size: 1.1em; margin: .2em auto .5em; }
+.meanings { display: table; text-align: start; }
+.variant-prompt { font-weight: 600; }
+
+.listening-prompt { margin: .6em 0; }
+.listening-prompt .replay-button svg { width: 72px; height: 72px; }
 
 /* A picture is a hint, not the answer, so it never pushes the answer off a phone's screen. */
 .card img { max-height: 300px; border-radius: 8px; vertical-align: middle; }
 /* On a back, the front's picture was already seen. */
 img:has(~ #answer), :has(~ #answer) img { max-height: 110px; }
 
-/* Each example line takes its direction from its first letter,
-   so Hebrew sentences keep their punctuation on the correct side. */
-.examples, .examples div, .notes, .notes div, .context { unicode-bidi: plaintext; }
+/* What a Production card's answer holds, by part of speech and binyan. */
+.what-to-type { font-size: .8em; opacity: .6; margin: .6em 0 .3em; }
+.what-to-type[data-part-of-speech="noun"]::after { content: "type the noun + the form of טוב that agrees with it"; }
+.what-to-type[data-part-of-speech="verb"]::after { content: "type the infinitive + its past for he"; }
+.what-to-type[data-part-of-speech="verb"]:is([data-binyan="pu'al"], [data-binyan="huf'al"])::after { content: "type its past for he"; }
 
-/* Gender colour, used on answer sides only */
-.g-m  { color: #2563eb; }
-.g-f  { color: #db2777; }
-.g-mf { color: #7c3aed; }
-.nightMode .g-m,  .night_mode .g-m  { color: #7aa2ff; }
-.nightMode .g-f,  .night_mode .g-f  { color: #ff7ab6; }
-.nightMode .g-mf, .night_mode .g-mf { color: #b79bff; }
+/* The typed answer and its comparison, in the card's font rather than a monospace one, which has
+   no Hebrew. */
+#typeans { border-radius: 8px; padding: .2em .5em; }
+code#typeans { font-family: inherit; font-size: 1.1em; }
+
+/* Prepositions in the meanings: a "?" on the Production front, filled in once answered. */
+
+.prep {
+  display: inline-block;
+  margin-inline-start: .35em;
+  padding: 0 .55em;
+  border: 1.5px solid #a66f00;
+  border-radius: 999px;
+  background: #fdf3dc;
+  color: #7a5200;
+  font-size: .95em;
+  line-height: 1.45;
+}
+.nightMode .prep, .night_mode .prep { border-color: #e0b44c; background: #3a2f15; color: #f0cc76; }
+.asks-prepositions .prep { border-style: dashed; background: transparent; }
+.asks-prepositions .prep bdi { display: none; }
+.asks-prepositions .prep::before { content: "?"; font-weight: 600; }
+.answered .asks-prepositions .prep { border-style: solid; background: #fdf3dc; }
+.nightMode .answered .asks-prepositions .prep, .night_mode .answered .asks-prepositions .prep { background: #3a2f15; }
+.answered .asks-prepositions .prep bdi { display: inline; }
+.answered .asks-prepositions .prep::before { content: none; }
+
+/* Answers */
+
+.answer-pointed { font-size: 1.8em; line-height: 1.3; }
+.answer-pointed .replay-button { margin-inline-start: .3em; }
+.answer-pointed .replay-button svg { width: 36px; height: 36px; }
+
+.answer-unpointed { font-size: 1.2em; }
+.answer-unpointed:is([data-part-of-speech="verb"], [data-part-of-speech="adjective"],
+  [data-part-of-speech="adverb"], [data-part-of-speech="preposition"],
+  [data-part-of-speech="phrase"], [data-part-of-speech="other"]) { display: none; }
+
+[data-gender="m"]  { color: #2563eb; }
+[data-gender="f"]  { color: #db2777; }
+[data-gender="mf"] { color: #7c3aed; }
+.nightMode [data-gender="m"],  .night_mode [data-gender="m"]  { color: #7aa2ff; }
+.nightMode [data-gender="f"],  .night_mode [data-gender="f"]  { color: #ff7ab6; }
+.nightMode [data-gender="mf"], .night_mode [data-gender="mf"] { color: #b79bff; }
+
+.variant-of { font-size: .8em; opacity: .7; margin-top: .2em; }
+.variant-of bdi { font-size: 1.3em; }
+
+.forms { font-size: .85em; opacity: .8; margin: .3em 0; line-height: 1.5; }
+.binyan-and-root { font-size: .75em; opacity: .65; margin: .2em 0; }
+
+/* Examples and notes */
+
+/* Each line takes its direction from its first letter, so a Hebrew sentence keeps its punctuation
+   on the correct side. */
+.examples, .examples div, .notes, .notes div, .reading-hint, .production-hint { unicode-bidi: plaintext; }
 
 .examples, .notes {
   margin-top: .9em;
@@ -47,51 +99,7 @@ img:has(~ #answer), :has(~ #answer) img { max-height: 110px; }
   border-top: 1px solid rgb(128 128 128 / .3);
 }
 .examples + .notes { border-top: none; margin-top: .4em; }
-.examples br,  .examples .sep { display: none; }
-.examples bdi[lang="he"] { display: block; margin-top: 0.5em; font-size: 1.05em; }
-.examples [lang="en"] { display: block; font-size: 0.8em; opacity: .65; }
+.examples br, .examples .sep { display: none; }
+.examples bdi[lang="he"] { display: block; margin-top: .5em; font-size: 1.05em; }
+.examples [lang="en"] { display: block; font-size: .8em; opacity: .65; }
 .notes { font-size: .8em; opacity: .8; }
-
-.prep {
-  display: inline-block;
-  margin-inline-start: 0.35em;
-  padding: 0 0.55em;
-  border: 1.5px solid #a66f00;
-  border-radius: 999px;
-  background: #fdf3dc;
-  color: #7a5200;
-  font-size: 0.95em;
-  line-height: 1.45;
-}
-.nightMode .prep, .night_mode .prep { border-color: #e0b44c; background: #3a2f15; color: #f0cc76; }
-.quiz .prep { border-style: dashed; background: transparent; }
-.quiz .prep bdi { display: none; }
-.quiz .prep::before { content: "?"; font-weight: 600; }
-.revealed .quiz .prep { border-style: solid; background: #fdf3dc; }
-.nightMode .revealed .quiz .prep, .night_mode .revealed .quiz .prep { background: #3a2f15; }
-.revealed .quiz .prep bdi { display: inline; }
-.revealed .quiz .prep::before { content: none; }
-
-.chunk.pos-verb, .chunk.pos-adjective, .chunk.pos-adverb,
-.chunk.pos-preposition, .chunk.pos-phrase, .chunk.pos-other { display: none; }
-
-/* The typed answer and its comparison, in the card's font rather than a monospace one, which has
-   no Hebrew. */
-#typeans { border-radius: 8px; padding: .2em .5em; }
-code#typeans { font-family: inherit; font-size: 1.1em; }
-
-.answer-shape {
-  font-size: 0.8em;
-  opacity: 0.6;
-  margin: 0.6em 0 0.3em;
-}
-.answer-shape.pos-noun::after { content: "type the noun + the form of טוב that agrees with it"; }
-.answer-shape.pos-verb::after { content: "type the infinitive + its past for he"; }
-.answer-shape.pos-verb[data-binyan="pu'al"]::after, .answer-shape.pos-verb[data-binyan="huf'al"]::after { content: "type its past for he"; }
-
-/* The play button sits beside the pointed answer. On the Listening front it is the card's one
-   control, so it is large. */
-.pointed .replay-button { margin-inline-start: .3em; }
-.pointed .replay-button svg { width: 36px; height: 36px; }
-.listen .replay-button svg { width: 72px; height: 72px; }
-.listen { margin: .6em 0; }
