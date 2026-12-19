@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { AnkiProblem, AnkiStatus } from '#lib/api/anki.ts';
+import type { AnkiProblem, AnkiStatus } from '#lib/anki/status.ts';
 import CopyDetails from '../ui/CopyDetails.svelte';
 
 let {

@@ -1,3 +1,4 @@
+import { closedAnkiMessage, type FakeActionHandlers } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
@@ -8,20 +9,17 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { vi } from 'vitest';
 import type { CheckRequest } from '#lib/api/ai.ts';
-import type { AnkiStatus, ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
+import type { ExistingNotes, LoadedNote, SameMeaningNote } from '#lib/api/anki.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import CardEditor from './CardEditor.svelte';
 
-export const connectedStatus: AnkiStatus = {
-  kind: 'connected',
-  ankiConnectVersion: 6,
-  deckFound: true,
-  noteType: {
-    found: true,
-    liveFieldNames: fieldNames,
-    drift: { missingFromAnki: [], unexpectedInAnki: [] },
-  },
+// An Anki with the deck and the note type, its fields as `note-type.ts` has them.
+const connectedAnki: FakeActionHandlers = {
+  version: () => 6,
+  deckNames: () => ['Default', 'Hebrew'],
+  modelNames: () => ['Basic', 'Hebrew'],
+  modelFieldNames: () => fieldNames,
 };
 
 /**
@@ -101,7 +99,8 @@ const notInDictionary: DictionaryLookup = {
 
 /** How the stub answers each route; a route left out answers as a connected Anki with no notes. */
 export type ServerReplies = {
-  status?: AnkiStatus;
+  // What Anki answers to each read the pass-through forwards, or `closed` for none.
+  ankiReads?: FakeActionHandlers | 'closed';
   existing?: ExistingNotes;
   sameMeaning?: SameMeaningNote[];
   // The notes Anki holds, by id, joined by each one added; any other id answers 404.
@@ -123,7 +122,7 @@ export type ServerReplies = {
 
 /** Our server, answering the editor's API calls, and recording every request. */
 export function stubServer({
-  status = connectedStatus,
+  ankiReads = connectedAnki,
   existing = { exactMatches: [], sameRootMatches: [], relatedMatches: [] },
   sameMeaning = [],
   notes = [],
@@ -142,7 +141,7 @@ export function stubServer({
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const body = init?.body === undefined ? undefined : JSON.parse(String(init.body));
     requests.push({ method: init?.method ?? 'GET', path: input, body });
-    if (input === '/api/anki/status') return Response.json(status);
+    if (input === '/api/anki/read') return answerAnkiRead(ankiReads, body);
     if (input.startsWith('/api/anki/existing')) {
       return Response.json(existing);
     }
@@ -178,6 +177,17 @@ export function stubServer({
   return requests;
 }
 
+// As `/api/anki/read` does: Anki's own envelope, or a 502 when Anki is closed.
+function answerAnkiRead(
+  ankiReads: FakeActionHandlers | 'closed',
+  { action, params }: { action: keyof FakeActionHandlers; params: unknown },
+): Response {
+  if (ankiReads === 'closed') return Response.json({ message: closedAnkiMessage }, { status: 502 });
+  const handler = ankiReads[action] as ((params: unknown) => unknown) | undefined;
+  if (handler === undefined) throw new Error(`the stub's Anki has no ${action}`);
+  return Response.json({ result: handler(params), error: null });
+}
+
 export function mediaRequests(requests: ServerRequest[]) {
   return requests.filter((request) => request.path === '/api/anki/media');
 }
@@ -193,7 +203,7 @@ export function addRequests(requests: ServerRequest[]) {
 }
 
 export async function renderConnectedEditor(
-  replies: Omit<ServerReplies, 'status'> = {},
+  replies: Omit<ServerReplies, 'ankiReads'> = {},
   note?: LoadedNote,
   claude: ClaudeAccess = { kind: 'ready' },
 ) {

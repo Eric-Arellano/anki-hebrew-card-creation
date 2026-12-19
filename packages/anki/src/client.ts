@@ -42,6 +42,32 @@ const resultSchemaByAllowedAction = {
 
 export type AllowedAction = keyof typeof resultSchemaByAllowedAction;
 
+function isAllowedAction(action: string): action is AllowedAction {
+  return Object.hasOwn(resultSchemaByAllowedAction, action);
+}
+
+// What the browser may ask for by name, through the server's pass-through and later the add-on's.
+// Writes stay out: each has its own route, whose checks a page can't skip. Listed rather than
+// derived, so an action added to the allowlist stays off this list until someone puts it here.
+const READ_ACTIONS = [
+  'version',
+  'deckNames',
+  'modelNames',
+  'modelFieldNames',
+  'modelFieldDescriptions',
+  'modelTemplates',
+  'modelStyling',
+  'findNotes',
+  'notesInfo',
+  'retrieveMediaFile',
+] as const satisfies readonly AllowedAction[];
+
+export type ReadAction = (typeof READ_ACTIONS)[number];
+
+export function isReadAction(action: string): action is ReadAction {
+  return (READ_ACTIONS as readonly string[]).includes(action);
+}
+
 export type ActionParams = {
   version: undefined;
   deckNames: undefined;
@@ -77,10 +103,16 @@ export type ActionResult<A extends AllowedAction> = z.infer<
   (typeof resultSchemaByAllowedAction)[A]
 >;
 
-export type AnkiClient = <A extends AllowedAction>(
+type Client<Allowed extends AllowedAction> = <A extends Allowed>(
   action: A,
   ...params: ActionParams[A] extends undefined ? [] : [ActionParams[A]]
 ) => Promise<ActionResult<A>>;
+
+export type AnkiClient = Client<AllowedAction>;
+export type AnkiReadClient = Client<ReadAction>;
+
+/** Sends one request and answers with the reply's JSON envelope, or throws an `AnkiError`. */
+export type AnkiTransport = (action: AllowedAction, params: unknown) => Promise<unknown>;
 
 /** Anki is closed, refused the request, or answered with something we don't understand. */
 export class AnkiError extends Error {
@@ -104,13 +136,9 @@ const responseEnvelopeSchema = z.object({ result: z.unknown(), error: z.string()
 export const UNREACHABLE_MESSAGE =
   "Anki isn't answering. Open Anki, and make sure it has the AnkiConnect add-on.";
 
-export function createAnkiClient(ankiConnectUrl: string): AnkiClient {
-  return async (action, ...[params]) => {
-    // The types already refuse other actions; this refuses them from untyped callers too.
-    if (!Object.hasOwn(resultSchemaByAllowedAction, action)) {
-      throw new AnkiError(`AnkiConnect action not allowed: ${action}`);
-    }
-
+/** AnkiConnect at `ankiConnectUrl`, as a transport. */
+export function ankiConnectTransport(ankiConnectUrl: string): AnkiTransport {
+  return async (action, params) => {
     let response: Response;
     try {
       response = await fetch(ankiConnectUrl, {
@@ -126,8 +154,30 @@ export function createAnkiClient(ankiConnectUrl: string): AnkiClient {
     if (!response.ok) {
       throw new AnkiError(`AnkiConnect answered ${response.status} to ${action}`);
     }
+    return response.json().catch(() => undefined);
+  };
+}
 
-    const envelope = responseEnvelopeSchema.safeParse(await response.json().catch(() => undefined));
+export function createAnkiClient(ankiConnectUrl: string): AnkiClient {
+  return clientOver(ankiConnectTransport(ankiConnectUrl), isAllowedAction);
+}
+
+/** A client for the reads alone, over `transport`, which answers as AnkiConnect does. */
+export function createAnkiReadClient(transport: AnkiTransport): AnkiReadClient {
+  return clientOver(transport, isReadAction);
+}
+
+function clientOver<Allowed extends AllowedAction>(
+  transport: AnkiTransport,
+  isAllowed: (action: string) => action is Allowed,
+): Client<Allowed> {
+  return async (action, ...[params]) => {
+    // The types already refuse other actions; this refuses them from untyped callers too.
+    if (!isAllowed(action)) {
+      throw new AnkiError(`AnkiConnect action not allowed: ${action}`);
+    }
+
+    const envelope = responseEnvelopeSchema.safeParse(await transport(action, params));
     if (!envelope.success) {
       throw new AnkiError(`AnkiConnect sent an unexpected reply to ${action}`);
     }

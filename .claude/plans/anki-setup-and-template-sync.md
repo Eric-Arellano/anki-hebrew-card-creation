@@ -21,7 +21,7 @@ The starter deck drifted that way once: my templates came to read a word aloud w
 recording (`text-to-speech-fallback.md`) long before `starter-deck/Hebrew.apkg` did.
 
 The editor already blocks saving when Anki's fields and `note-type.ts` disagree
-(`ankiStatusProblem` in `apps/editor/src/lib/api/anki.ts`, from `server/anki/status.ts`). That is the
+(`ankiStatusProblem` in `apps/editor/src/lib/anki/status.ts`). That is the
 dangerous divergence, because a save would write fields that don't exist. A template or styling
 difference corrupts no note, but it makes cards ask or show the wrong thing.
 
