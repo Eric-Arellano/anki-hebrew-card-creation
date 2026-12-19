@@ -6,9 +6,9 @@ import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import Section from '../ui/Section.svelte';
 import ClaudeVerbMeanings from './ClaudeVerbMeanings.svelte';
+import MeaningChoices from './MeaningChoices.svelte';
 import MeaningsInput from './MeaningsInput.svelte';
 import PrepositionHelp from './PrepositionHelp.svelte';
-import WiktionaryMeanings from './WiktionaryMeanings.svelte';
 
 let {
   meanings = $bindable(),
@@ -32,7 +32,7 @@ let {
 
 <Section title="Meanings">
   {#if wiktionary !== undefined}
-    <WiktionaryMeanings word={wiktionary.word} definitions={wiktionary.definitions} bind:meanings />
+    <MeaningChoices bind:meanings {wiktionary} />
   {/if}
   {#if prepositions !== undefined}
     <PrepositionHelp suggested={prepositions.suggested} />
