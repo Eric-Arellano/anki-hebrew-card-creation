@@ -37,12 +37,6 @@ const misspellsWord = $derived(
     inputs.wordPointed.trim() !== '' &&
     !spellsWord(inputs.wordPointed, inputs.word),
 );
-
-// An infinitive is chosen as a pair, so choosing its pointed spelling writes its unpointed one.
-function chooseInfinitive(pointed: string) {
-  const infinitive = choices.infinitives?.find((choice) => choice.pointed === pointed);
-  inputs.word = infinitive?.unpointed ?? '';
-}
 </script>
 
 <div class="space-y-4">
@@ -54,9 +48,7 @@ function chooseInfinitive(pointed: string) {
         id={inputId('wordPointed')}
         label={wordLabel(inputs, 'with')}
         lang="he"
-        choices={choices.wordPointed ??
-          choices.infinitives?.map((infinitive) => infinitive.pointed)}
-        onchoose={choices.infinitives === undefined ? undefined : chooseInfinitive}
+        choices={choices.wordPointed}
         held={held?.wordPointed}
         bind:value={inputs.wordPointed}
       />

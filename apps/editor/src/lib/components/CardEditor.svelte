@@ -69,6 +69,7 @@ import Section from './ui/Section.svelte';
 import TextInput from './ui/TextInput.svelte';
 import DeckCheck from './word/DeckCheck.svelte';
 import DictionaryEntries from './word/DictionaryEntries.svelte';
+import InfinitiveChoices from './word/InfinitiveChoices.svelte';
 
 let {
   note,
@@ -300,16 +301,27 @@ onMount(checkAnki);
        chooses the part of speech, which decides what the meanings and grammar below ask for. -->
   <Section title="Word">
     <div class="grid items-start gap-4 sm:grid-cols-2">
-      <TextInput
-        id={inputId('word')}
-        label={wordLabel(draft.inputs, 'without')}
-        lang="he"
-        takesFocus={note === undefined}
-        choices={choices.word}
-        held={marked?.inputs.word}
-        bind:value={draft.inputs.word}
-        oninput={retype}
-      />
+      <div class="grid content-start gap-1">
+        <TextInput
+          id={inputId('word')}
+          label={wordLabel(draft.inputs, 'without')}
+          lang="he"
+          takesFocus={note === undefined}
+          choices={choices.word}
+          held={marked?.inputs.word}
+          bind:value={draft.inputs.word}
+          oninput={retype}
+        />
+        {#if picked !== undefined && choices.infinitives !== undefined}
+          <InfinitiveChoices
+            label={wordLabel(draft.inputs, 'without')}
+            verb={picked.candidate.pointed ?? picked.candidate.title}
+            infinitives={choices.infinitives}
+            bind:word={draft.inputs.word}
+            bind:wordPointed={draft.inputs.wordPointed}
+          />
+        {/if}
+      </div>
     </div>
     <DeckCheck
       words={deckWords}
