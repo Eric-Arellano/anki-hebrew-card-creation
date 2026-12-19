@@ -119,6 +119,9 @@ preview a change:
 pnpm site      # http://localhost:4321/anki-hebrew-card-creation/
 ```
 
+`pnpm test` fails on a link within the site that leads nowhere. `pnpm site:links` also checks
+the links to other sites, so run it after adding one.
+
 ### Keep it running (macOS)
 
 To have the built app start at login and come back if it crashes, without a terminal open, install
