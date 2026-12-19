@@ -145,21 +145,20 @@ errors and status are left, below.
   and status wait for the add-on.
 - **A page says what is true when it lands, and the PR that changes that rewrites it.** Two
   passages name today's setup: `/claude/`'s last step, which "Claude in the add-on" in
-  `anki-addon.md` rewrites, and the home page's section on the editor, which Get started rewrites.
+  `anki-addon.md` rewrites, and the home page's "The card helper" and "Try it", which Get started
+  rewrites.
+- **Learners call the editor the card helper**, the name on its tab, since Anki's own Add and
+  Browse windows are editors too. `AGENTS.md` § What the editor says holds the rule, and the add-on's
+  Tools menu item takes the name. "Editor" stays the code's name and this plan's.
+- **The home page is a pitch, and its headings carry it.** Starlight lists them under "On this
+  page", so a reader skims by heading and needs no "skip this" or "optional reading" to steer
+  them. A screenshot shows something the prose can't, and each one shows something no other
+  picture on the page already shows. Steps belong on the task pages, and the home page links to
+  them in a line, as with the voice.
 - **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
   AnkiConnect to install, Anki closed while the editor is open, a refused key.
 
-## PR 1: The home page in the learner's words
-
-- The home page, moved as it was from `ABOUT.md`, comes in line with `AGENTS.md` § What the editor
-  says:
-  - a note becomes a word, as in "adds the note to Anki" and "Editing a note already in Anki";
-  - "tl;dr" and AnkiConnect go, since a classmate knows neither. How the editor reaches Anki is
-    Get started's to say.
-- "Try it" stays until Get started replaces it, and says plainly that setting up the editor takes
-  a terminal today.
-
-## PR 2: How to study the deck
+## PR 1: How to study the deck
 
 - `/studying/`:
   - studying the `Hebrew` deck, which brings its Production subdeck along;
@@ -169,7 +168,7 @@ errors and status are left, below.
   - typing a Production answer without niqqud, as the card's front asks.
 - The home page links to it.
 
-## PR 3: A Hebrew keyboard
+## PR 2: A Hebrew keyboard
 
 - `/keyboard/`: adding a Hebrew keyboard and switching to it, on a Mac and an iPhone in steps of
   our own, and on Windows and Android by a link to Microsoft's and Google's steps.
@@ -180,7 +179,7 @@ errors and status are left, below.
   it, because it exists only on a Mac, and a learner's phone and any Israeli keyboard use the
   standard one.*
 
-## PR 4: A better Hebrew voice
+## PR 3: A better Hebrew voice
 
 - Every card reads the word aloud in the device's own Hebrew voice (`text-to-speech-fallback.md`),
   and the plain one sounds robotic. Finding the Enhanced voice in Settings took me a while, so it
@@ -191,11 +190,11 @@ errors and status are left, below.
   - on an iPhone, Settings › Accessibility › VoiceOver › Speech › Voice, adding Hebrew under Rotor
     Languages first;
   - then restarting Anki.
-- The home page's line on the Enhanced voice and Studying link to it, rather than restating the
-  steps.
+- The home page's line on reading aloud, in "The cards", and Studying link to it, rather than
+  restating the steps.
 - **Open:** whether Windows and Android have a better Hebrew voice to point to.
 
-## PR 5: The Claude page
+## PR 4: The Claude page
 
 - `/claude/`, with the steps under Decisions, up to creating a key.
 - Until "Claude in the add-on" in `anki-addon.md`, the last step says that whoever set up the
@@ -207,12 +206,12 @@ errors and status are left, below.
   may age better.
 - A learner who wants Claude but stops at the Console is what `claude-by-copy-paste.md` waits for.
 
-## PR 6: The editor notices a missing Hebrew keyboard
+## PR 5: The editor notices a missing Hebrew keyboard
 
 - The keyboard notice from Decisions, linking to `/keyboard/`, with component tests for a Latin
   word, a Hebrew word, an empty box and mixed text.
 
-## PR 7: The first card, in the editor
+## PR 6: The first card, in the editor
 
 - The first-run prompt, the message after the first add and the "How this works" link, as under
   Decisions. Recognizing the samples is a pure function in `packages/anki/src/`, tested with the
@@ -222,7 +221,7 @@ errors and status are left, below.
   - the prompt giving way once the learner types;
   - "How this works" bringing it back when the learner has notes of their own.
 
-## PR 8: Freeze the site's URLs
+## PR 7: Freeze the site's URLs
 
 - Lands after the pages above and before the add-on, so every link to the site that the add-on
   ships points at a settled URL. `anki-addon.md`'s "Packaging, licensing and the first AnkiWeb
@@ -234,7 +233,7 @@ errors and status are left, below.
   against a committed list of published paths, and a moved page leaves an Astro redirect. A later
   page, such as Get started, adds its path to the list.
 
-## PR 9: Errors and status, after the add-on
+## PR 8: Errors and status, after the add-on
 
 - Needs "Claude in the add-on" in `anki-addon.md`, the last of the add-on PRs that change which
   failures exist.
@@ -251,15 +250,15 @@ errors and status are left, below.
   - The route 400s ("word is required") only appear when the app has a bug, so they get Copy
     details too.
 
-## PR 10: Get started
+## PR 9: Get started
 
 - Needs the AnkiWeb listing from `anki-addon.md` and Set up from
   `anki-setup-and-template-sync.md`.
 - `/get-started/`: install Anki, install the add-on by its code, and open the editor from the
   Tools menu, which takes it from there. A link at the top of the home page leads to it.
-- The home page's section on the editor comes in line with the add-on: the editor opens in an
-  Anki window rather than a browser tab, and nothing else is installed. "Try it", which points at
-  the README, goes.
+- The home page's "The card helper" comes in line with the add-on: the card helper opens in an
+  Anki window rather than a browser tab, and nothing else is installed. "Try it", which says
+  setting up takes a terminal and points at the README, goes.
 - The AnkiWeb listing is a short pitch and a link to the site, not a second copy of the steps.
 - `pnpm showcase` captures the editor's new screenshots.
 

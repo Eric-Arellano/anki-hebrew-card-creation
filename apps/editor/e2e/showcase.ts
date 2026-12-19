@@ -7,9 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
-  attachImages,
   choosePartOfSpeech,
-  openNoteFromDeck,
   pickWiktionaryEntry,
   plantKelevFaults,
   saveBar,
@@ -42,34 +40,10 @@ test('editor-lookup', async ({ page }) => {
   await captureSection(sectionTitled(page, 'Word'), 'editor-lookup');
 });
 
-test('editor-noun-grammar', async ({ page }) => {
-  await typeWordIntoNewCard(page, 'חתול');
-  await pickWiktionaryEntry(page, 'cat');
-  await captureSection(sectionTitled(page, 'Grammar'), 'editor-noun-grammar');
-});
-
 test('editor-verb-grammar', async ({ page }) => {
   await typeWordIntoNewCard(page, 'חיכה');
   await pickWiktionaryEntry(page, /^to wait/);
   await captureSection(sectionTitled(page, 'Grammar'), 'editor-verb-grammar');
-});
-
-test('editor-duplicate', async ({ page }) => {
-  // The starter deck holds כלב.
-  await typeWordIntoNewCard(page, 'כלב');
-  await expect(page.getByText('Already in your deck: edit it instead?')).toBeVisible();
-  await captureSection(sectionTitled(page, 'Word'), 'editor-duplicate');
-});
-
-test('editor-edit-diff', async ({ page }) => {
-  // The starter deck holds גדול, with a hint and examples, and no picture.
-  await openNoteFromDeck(page, 'גדול');
-  await page.getByText('No image for this word').click();
-  const hints = sectionTitled(page, 'Hints and examples');
-  await hints.getByLabel('Hint for remembering the Hebrew').fill('big in size, or important');
-  await hints.getByLabel('Hint for reading the Hebrew').fill('בית גדול');
-  await expect(saveBar(page).getByText('Will change:')).toBeVisible();
-  await captureAboveSaveBar(hints, 'editor-edit-diff');
 });
 
 test.describe('with מכונית and אוטו, two words for “car”', () => {
@@ -83,20 +57,6 @@ test.describe('with מכונית and אוטו, two words for “car”', () => {
     await hints.getByLabel('Hint for remembering the Hebrew').fill('the formal word');
     await expect(hints.getByText('Make sure your hint tells your word apart from:')).toBeVisible();
     await captureSection(hints, 'editor-same-meaning-hint');
-  });
-});
-
-test.describe('with recordings of ללכת and הלך in Downloads', () => {
-  test.use({ anki: { scenario: 'forvo-lalechet' } });
-
-  test('editor-media', async ({ page }) => {
-    await typeWordIntoNewCard(page, 'ללכת');
-    await choosePartOfSpeech(page, 'Verb');
-    await page.getByLabel('Past for “he”, without niqqud').fill('הלך');
-    const media = sectionTitled(page, 'Media');
-    await attachImages(page, 'Images', 'two-people-walking.jpg');
-    await expect(media.getByText('from Downloads')).toHaveCount(2);
-    await captureSection(media, 'editor-media');
   });
 });
 
@@ -187,27 +147,6 @@ async function addWithoutPicture(page: Page) {
 async function captureSection(section: Locator, name: string) {
   await fitWindowToPage(section.page(), EDITOR);
   await save(section, name);
-}
-
-// The window from the top of `section` to the save bar, which sticks to the window's bottom edge,
-// so a change and the save bar's summary of it show together.
-async function captureAboveSaveBar(section: Locator, name: string) {
-  const page = section.page();
-  await page.setViewportSize(EDITOR);
-  const [sectionBox, barBox] = await Promise.all([
-    section.boundingBox(),
-    saveBar(page).boundingBox(),
-  ]);
-  if (sectionBox === null || barBox === null) throw new Error(`${name}: nothing to capture`);
-  const margin = 16;
-  await page.setViewportSize({
-    width: EDITOR.width,
-    height: Math.ceil(sectionBox.height + barBox.height + 2 * margin),
-  });
-  await section.evaluate((element, margin) => {
-    window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - margin);
-  }, margin);
-  await save(page, name);
 }
 
 type Card = {

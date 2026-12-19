@@ -20,7 +20,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Anki Hebrew Card Creation',
-      description: 'A Hebrew flashcard deck, and an editor that fills in its cards for you.',
+      description: 'A Hebrew flashcard deck, and a card helper that fills in its cards for you.',
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
       // Listed by hand, in the order a learner meets each page, which the previous and next links
