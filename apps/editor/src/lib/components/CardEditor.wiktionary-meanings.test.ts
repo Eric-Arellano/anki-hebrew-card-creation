@@ -3,7 +3,7 @@
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import { input, renderConnectedEditor, typeInto } from './CardEditor.harness.ts';
+import { chikaEntry, input, renderConnectedEditor, typeInto } from './CardEditor.harness.ts';
 
 // As the lookup answers for אמר from the fixture dictionary.
 const amarEntry: DictionaryCandidate = {
@@ -38,19 +38,21 @@ function definition(name: string): HTMLInputElement {
   return within(list).getByRole('checkbox', { name }) as HTMLInputElement;
 }
 
-async function pickAmar() {
+async function pick(entry: DictionaryCandidate) {
   await renderConnectedEditor({
-    lookup: { match: 'exact', candidates: [amarEntry], titleHasEntry: true, staleIndex: false },
+    lookup: { match: 'exact', candidates: [entry], titleHasEntry: true, staleIndex: false },
   });
-  await typeInto(input('Hebrew word, without niqqud'), 'אמר');
+  await typeInto(input('Hebrew word, without niqqud'), entry.title);
   const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-  await fireEvent.click(await within(dictionary).findByRole('button', { name: /אָמַר/ }));
+  await fireEvent.click(
+    await within(dictionary).findByRole('button', { name: new RegExp(entry.pointed ?? '') }),
+  );
 }
 
 describe('CardEditor', () => {
   describe("with Wiktionary's meanings of the entry picked", () => {
     test('adds each one checked to Meanings, and removes it when unchecked', async () => {
-      await pickAmar();
+      await pick(amarEntry);
       expect(englishMeanings()).toEqual(['']);
 
       await fireEvent.click(definition('to say, tell'));
@@ -65,16 +67,30 @@ describe('CardEditor', () => {
     });
 
     test('unchecks one whose meaning is edited after adding', async () => {
-      await pickAmar();
+      await pick(amarEntry);
       await fireEvent.click(definition('to say, tell'));
       await typeInto(input('English meaning'), 'to say');
       expect(definition('to say, tell').checked).toBe(false);
     });
 
     test('hides them after choosing another', async () => {
-      await pickAmar();
+      await pick(amarEntry);
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       expect(screen.queryByRole('group', { name: /^Wiktionary's meanings of/ })).toBeNull();
+    });
+  });
+
+  describe('with an entry of one definition picked', () => {
+    test('fills Meanings with it, checked', async () => {
+      await pick(chikaEntry);
+      expect(englishMeanings()).toEqual(['to wait, wait for [with לְ־ ‘for’]']);
+      expect(definition('to wait, wait for [with לְ־ ‘for’]').checked).toBe(true);
+    });
+
+    test('empties Meanings again after choosing another', async () => {
+      await pick(chikaEntry);
+      await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
+      expect(englishMeanings()).toEqual(['']);
     });
   });
 });

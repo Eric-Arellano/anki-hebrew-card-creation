@@ -4,8 +4,8 @@
 //
 // Editing a note, `prefillBlanks` fills only what the note leaves blank instead.
 //
-// The English meaning is left alone: the human writes their own, with the definitions beside them.
-// **Open:** whether it should ever start from the definitions.
+// Meanings fill only from an entry with one definition, and only while every row is blank, so
+// what the human wrote is never replaced. Several definitions are offered as checkboxes instead.
 
 import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { DictionaryCandidate, DictionaryInfinitive } from '@anki-hebrew/dictionary/types.ts';
@@ -13,6 +13,7 @@ import { type Binyan, hasInfinitive } from '@anki-hebrew/hebrew/binyan.ts';
 import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import { isSamePointedText, toDefectiveKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { CardInputsDraft } from './inputs.ts';
+import { isBlankMeaning, type Meaning, withMeaningToggled } from './meanings.ts';
 
 // Each list holds two or more values, except where `prefillBlanks` offers the one value a note
 // already holds differently.
@@ -35,6 +36,20 @@ export type PrefillChoices = {
 };
 
 export function prefillDraft(
+  draft: CardInputsDraft,
+  candidate: DictionaryCandidate,
+): { draft: CardInputsDraft; choices: PrefillChoices } {
+  const { draft: filled, choices } = prefillForms(draft, candidate);
+  return { draft: { ...filled, meanings: prefillMeanings(draft.meanings, candidate) }, choices };
+}
+
+function prefillMeanings(meanings: Meaning[], { definitions }: DictionaryCandidate): Meaning[] {
+  const definition = onlyValue(definitions);
+  if (definition === '' || !meanings.every(isBlankMeaning)) return meanings;
+  return withMeaningToggled(meanings, definition);
+}
+
+function prefillForms(
   draft: CardInputsDraft,
   candidate: DictionaryCandidate,
 ): { draft: CardInputsDraft; choices: PrefillChoices } {
@@ -233,20 +248,6 @@ function keepInfinitive(
     offered.infinitives = [...infinitives];
   }
   return held;
-}
-
-/** `draft` with each input `prefillDraft` writes back as it was in `before`, the draft it was given. */
-export function undoPrefill(draft: CardInputsDraft, before: CardInputsDraft): CardInputsDraft {
-  return {
-    ...draft,
-    word: before.word,
-    wordPointed: before.wordPointed,
-    partOfSpeech: before.partOfSpeech,
-    root: before.root,
-    noun: before.noun,
-    adjective: before.adjective,
-    verb: before.verb,
-  };
 }
 
 // Retyping keeps the entry while the word still spells it, ignoring ו and י, as when `אוירון` is

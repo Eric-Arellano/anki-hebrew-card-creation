@@ -42,7 +42,6 @@ import {
   prefillBlanks,
   prefillDraft,
   stillSpellsEntry,
-  undoPrefill,
 } from '@anki-hebrew/card/prefill.ts';
 import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
 import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
@@ -196,20 +195,18 @@ function pick(candidate: DictionaryCandidate) {
   picked = { candidate, choices: prefill.choices, before, filledWord: prefill.draft.word };
 }
 
-// Back to the word as typed, so its entries are offered again.
+// Back to the inputs as they were before the pick, Meanings too, since one entry's definitions are
+// wrong for another. The word as typed offers its entries again.
 function unpick() {
   if (picked === undefined) return;
-  draft.inputs = undoPrefill($state.snapshot(draft.inputs), picked.before);
+  draft.inputs = picked.before;
   picked = undefined;
 }
 
 // Another word, which the entry's forms don't fit.
 function retype() {
   if (picked === undefined || stillSpellsEntry(draft.inputs.word, picked.filledWord)) return;
-  draft.inputs = {
-    ...undoPrefill($state.snapshot(draft.inputs), picked.before),
-    word: draft.inputs.word,
-  };
+  draft.inputs = { ...picked.before, word: draft.inputs.word };
   picked = undefined;
 }
 

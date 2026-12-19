@@ -3,7 +3,7 @@ import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
 import { draftFromNote } from './from-note.ts';
 import { type CardInputsDraft, emptyInputsDraft } from './inputs.ts';
-import { prefillBlanks, prefillDraft, stillSpellsEntry, undoPrefill } from './prefill.ts';
+import { prefillBlanks, prefillDraft, stillSpellsEntry } from './prefill.ts';
 
 // As the lookup answers for the fixture dictionary.
 const kelev: DictionaryCandidate = {
@@ -374,6 +374,34 @@ describe('prefillDraft', () => {
     });
   });
 
+  describe('with one definition', () => {
+    test('fills the blank meaning with it', () => {
+      const blank = { ...typed, meanings: [{ english: ' ' }] };
+      expect(prefillDraft(blank, kelev).draft.meanings).toEqual([{ english: 'dog' }]);
+    });
+
+    test('keeps a meaning typed before', () => {
+      const ownWords = { ...typed, meanings: [{ english: '' }, { english: 'hound' }] };
+      expect(prefillDraft(ownWords, kelev).draft.meanings).toEqual(ownWords.meanings);
+    });
+
+    test("keeps a blank verb meaning's preposition", () => {
+      const blank = { ...typed, meanings: [{ english: '', preposition: 'על' as const }] };
+      expect(prefillDraft(blank, diber).draft.meanings).toEqual([
+        { english: 'to speak (say words)', preposition: 'על' },
+      ]);
+    });
+  });
+
+  describe('with several definitions', () => {
+    test('leaves the meanings blank', () => {
+      const blank = emptyInputsDraft();
+      const meanings = prefillDraft(blank, { ...kelev, definitions: ['dog', 'hound'] }).draft
+        .meanings;
+      expect(meanings).toEqual(blank.meanings);
+    });
+  });
+
   describe('for another part of speech', () => {
     test.each([
       ['name', 'other', 'כלב', 'כָּלֵב'],
@@ -436,6 +464,17 @@ describe('prefillBlanks', () => {
     });
   });
 
+  test("keeps the note's meanings", () => {
+    expect(prefillBlanks(held, { ...kelev, definitions: ['hound'] }).draft.meanings).toEqual(
+      held.meanings,
+    );
+  });
+
+  test('fills the meaning a note leaves blank', () => {
+    const blankMeaning = { ...held, meanings: [{ english: '' }] };
+    expect(prefillBlanks(blankMeaning, kelev).draft.meanings).toEqual([{ english: 'dog' }]);
+  });
+
   describe('with two plurals', () => {
     test("keeps the note's plural and offers both", () => {
       const plurals = ['שָׁנִים', 'שָׁנוֹת'];
@@ -484,34 +523,6 @@ describe('prefillBlanks', () => {
       const { draft, choices } = prefillBlanks(note, dubar);
       expect([draft.word, draft.wordPointed]).toEqual(['דבר', 'דֻּבַּר']);
       expect(choices).toEqual({ word: ['דובר'] });
-    });
-  });
-});
-
-describe('undoPrefill', () => {
-  test('puts back every input the entry filled, and keeps the rest', () => {
-    const before: CardInputsDraft = {
-      ...typed,
-      wordPointed: 'כְּלָבִים',
-      verb: { ...typed.verb, future: 'יְדַבֵּר' },
-    };
-    const filled = prefillDraft(before, diber).draft;
-    const meanings = [{ english: 'to speak', preposition: 'על' as const }];
-    expect(undoPrefill({ ...filled, meanings }, before)).toEqual({ ...before, meanings });
-  });
-
-  describe('for an adjective', () => {
-    test('puts back the forms typed before', () => {
-      const before: CardInputsDraft = {
-        ...typed,
-        adjective: { ...typed.adjective, feminine: 'טוֹבָה' },
-      };
-      expect(undoPrefill(prefillDraft(before, gadol).draft, before)).toEqual(before);
-    });
-
-    test('puts back the root typed before', () => {
-      const before: CardInputsDraft = { ...typed, root: 'ג.ד.ל' };
-      expect(undoPrefill(prefillDraft(before, gadol).draft, before).root).toBe('ג.ד.ל');
     });
   });
 });

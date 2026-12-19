@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import type { VerbMeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
-import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import {
+  chikaEntry,
   choosePartOfSpeech,
   choosePreposition,
   chosenPreposition,
@@ -44,25 +44,6 @@ const laazorOverridden: VerbMeaningSuggestions = {
       note: 'Changed from את: לעזור takes ל before the person helped (עוזר לו).',
     },
   ],
-};
-
-// As the lookup answers for the fixture dictionary.
-const chika: DictionaryCandidate = {
-  id: 42,
-  title: 'חיכה',
-  pointed: 'חִכָּה',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: ['to wait, wait for [with לְ־ ‘for’]'],
-  roots: ['ח־כ־ה'],
-  alternatives: [],
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pi'el",
-    infinitives: [{ pointed: 'לְחַכּוֹת', unpointed: 'לחכות' }],
-    presents: ['מְחַכֶּה'],
-    futures: ['יְחַכֶּה'],
-    prepositions: ['ל'],
-  },
 };
 
 function suggestButton() {
@@ -141,9 +122,14 @@ describe('CardEditor', () => {
       ]);
     });
 
-    test('asks with the picked entry’s definitions and prepositions, before any meaning', async () => {
+    test('asks with the picked entry’s definitions and prepositions, and its one definition filled', async () => {
       const requests = await renderConnectedEditor({
-        lookup: { match: 'exact', candidates: [chika], titleHasEntry: true, staleIndex: false },
+        lookup: {
+          match: 'exact',
+          candidates: [chikaEntry],
+          titleHasEntry: true,
+          staleIndex: false,
+        },
       });
       await typeInto(input('Hebrew word, without niqqud'), 'חיכה');
       const dictionary = screen.getByRole('region', { name: 'Dictionary' });
@@ -153,7 +139,7 @@ describe('CardEditor', () => {
         {
           word: 'לחכות',
           pointed: 'לְחַכּוֹת',
-          meanings: [],
+          meanings: [{ english: 'to wait, wait for [with לְ־ ‘for’]' }],
           dictionaryDefinitions: ['to wait, wait for [with לְ־ ‘for’]'],
           dictionaryPrepositions: ['ל'],
         },

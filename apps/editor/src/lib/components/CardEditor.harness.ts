@@ -59,6 +59,25 @@ export const kelevEntry: DictionaryCandidate = {
   },
 };
 
+// As the lookup answers for חיכה from the fixture dictionary.
+export const chikaEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
+  id: 42,
+  title: 'חיכה',
+  pointed: 'חִכָּה',
+  wiktionaryPartOfSpeech: 'verb',
+  definitions: ['to wait, wait for [with לְ־ ‘for’]'],
+  roots: ['ח־כ־ה'],
+  alternatives: [],
+  partOfSpeech: 'verb',
+  verb: {
+    binyan: "pi'el",
+    infinitives: [{ pointed: 'לְחַכּוֹת', unpointed: 'לחכות' }],
+    presents: ['מְחַכֶּה'],
+    futures: ['יְחַכֶּה'],
+    prepositions: ['ל'],
+  },
+};
+
 export type ServerRequest = { method: string; path: string; body: unknown };
 
 type SaveBody = { fields: Record<string, string>; mod: number };

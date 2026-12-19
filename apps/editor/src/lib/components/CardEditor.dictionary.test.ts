@@ -9,6 +9,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
+  chikaEntry,
   choosePartOfSpeech,
   chosenPreposition,
   fillVerb,
@@ -22,24 +23,6 @@ import {
 } from './CardEditor.harness.ts';
 
 describe('CardEditor', () => {
-  const chika: DictionaryCandidate = {
-    id: 42,
-    title: 'חיכה',
-    pointed: 'חִכָּה',
-    wiktionaryPartOfSpeech: 'verb',
-    definitions: ['to wait, wait for [with לְ־ ‘for’]'],
-    roots: ['ח־כ־ה'],
-    alternatives: [],
-    partOfSpeech: 'verb',
-    verb: {
-      binyan: "pi'el",
-      infinitives: [{ pointed: 'לְחַכּוֹת', unpointed: 'לחכות' }],
-      presents: ['מְחַכֶּה'],
-      futures: ['יְחַכֶּה'],
-      prepositions: ['ל'],
-    },
-  };
-
   const yisraeli: DictionaryCandidate = {
     id: 53,
     title: 'ישראלי',
@@ -222,7 +205,7 @@ describe('CardEditor', () => {
   });
 
   test('fills a verb’s infinitive, forms, binyan and root, and only suggests its preposition', async () => {
-    const requests = await renderConnectedEditor({ lookup: found(chika) });
+    const requests = await renderConnectedEditor({ lookup: found(chikaEntry) });
     await pick('חיכה', 'חִכָּה');
 
     expect(input('Infinitive, without niqqud').value).toBe('לחכות');
@@ -256,9 +239,9 @@ describe('CardEditor', () => {
     test('offers both, and choosing one fills both spellings', async () => {
       await renderConnectedEditor({
         lookup: found({
-          ...chika,
+          ...chikaEntry,
           verb: {
-            ...chika.verb,
+            ...chikaEntry.verb,
             infinitives: [
               { pointed: 'לַחֲדֹר', unpointed: 'לחדור' },
               { pointed: 'לַחְדֹּר', unpointed: 'לחדור' },
@@ -278,7 +261,7 @@ describe('CardEditor', () => {
   describe('for a verb with two futures', () => {
     test('offers both, and choosing one fills the future', async () => {
       await renderConnectedEditor({
-        lookup: found({ ...chika, verb: { ...chika.verb, futures: ['יַחֲדֹר', 'יַחְדֹּר'] } }),
+        lookup: found({ ...chikaEntry, verb: { ...chikaEntry.verb, futures: ['יַחֲדֹר', 'יַחְדֹּר'] } }),
       });
       await pick('חדר', 'חִכָּה');
       expect(input('Future for “he”, with niqqud').value).toBe('');
@@ -290,7 +273,7 @@ describe('CardEditor', () => {
 
   describe('for a verb, after choosing another', () => {
     test('clears the forms it filled', async () => {
-      await renderConnectedEditor({ lookup: found(chika) });
+      await renderConnectedEditor({ lookup: found(chikaEntry) });
       await pick('חיכה', 'חִכָּה');
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       await choosePartOfSpeech('Verb');
@@ -374,7 +357,7 @@ describe('CardEditor', () => {
   describe('for an infinitive, which Wiktionary has no page for', () => {
     test('points the Wiktionary link at the past typed', async () => {
       await renderConnectedEditor({
-        lookup: { ...found(chika, kelevEntry), titleHasEntry: false },
+        lookup: { ...found(chikaEntry, kelevEntry), titleHasEntry: false },
       });
       await typeInto(input('Hebrew word, without niqqud'), 'לחכות');
       const dictionary = screen.getByRole('region', { name: 'Dictionary' });
@@ -386,7 +369,7 @@ describe('CardEditor', () => {
     });
 
     test('points the Wiktionary link at its sole lemma’s page', async () => {
-      await renderConnectedEditor({ lookup: { ...found(chika), titleHasEntry: false } });
+      await renderConnectedEditor({ lookup: { ...found(chikaEntry), titleHasEntry: false } });
       await typeInto(input('Hebrew word, without niqqud'), 'לחכות');
       const dictionary = screen.getByRole('region', { name: 'Dictionary' });
       await within(dictionary).findByRole('button', { name: /חִכָּה/ });
