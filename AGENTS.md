@@ -1,26 +1,34 @@
+<!--
+Claude Code loads this file into every session, through CLAUDE.md. Keep it to what every task
+needs, under about 200 lines: guidance for one part of the repo goes in `.claude/rules/` with a
+`paths:` glob, which loads only when a matching file is opened, and a procedure goes in a skill.
+Run `/doctor prompt-audit` now and then for instructions that have gone stale.
+-->
+
 # Agent guide
 
 How we want code written here, and the rules this project can't afford to have broken.
 
-**The code is the source of truth.** Commands are defined in [`package.json`](package.json); the
-layout is the filesystem; the note type lives in `packages/anki/src/note-type.ts`, and each
-format in the module that uses it. The README orients someone getting started and can lag
-behind — when it disagrees with the code, the code wins and the README is a bug to fix.
+**The code is the source of truth.** Commands are defined in [`package.json`](package.json) and
+the `Justfile`; the note type lives in `packages/anki/src/note-type.ts`, and each format in the
+module that uses it. When a doc disagrees with the code, the code wins and the doc is a bug to
+fix. Python, tests, plans and the site each have more guidance in `.claude/rules/`, which loads
+when you open a file it covers.
 
 ## Hard rules
 
 This tool talks to my real Anki collection and is published openly. Each rule below guards one of
 those two facts.
 
-- **Call only the allowlisted AnkiConnect actions**: `version`, `deckNames`, `modelNames`,
-  `modelFieldNames`, `modelFieldDescriptions`, `modelTemplates`, `modelStyling`, `findNotes`,
-  `notesInfo`, `retrieveMediaFile`, and `storeMediaFile` — from code and from `curl` alike — and `addNote` and
-  `updateNoteFields` from the app's buttons alone, never from `curl`. To review my scheduling,
+- **Call only the allowlisted AnkiConnect actions.** Code and `curl` may call `version`,
+  `deckNames`, `modelNames`, `modelFieldNames`, `modelFieldDescriptions`, `modelTemplates`,
+  `modelStyling`, `findNotes`, `notesInfo`, `retrieveMediaFile` and `storeMediaFile`. Only the
+  app's buttons call `addNote` and `updateNoteFields`, never `curl`. To review my scheduling,
   `curl` alone may also call `getDeckConfig`, `findCards`, `cardsInfo` and `getReviewsOfCards`,
-  which only read. Nothing here deletes a note, and a note is written only when I click Add to deck
-  or Save changes. `.claude/hooks/anki-guard.sh` enforces this list on `curl`, and
-  `packages/anki/src/client.ts` holds the app's part of it, as the sandbox's
-  `apps/addon/src/hebrew_editor/sandbox/server.py` does, so a change to it changes them too.
+  which only read. Nothing here deletes a note. The list has three more copies, changed with this
+  one: `.claude/hooks/anki-guard.sh` enforces it on `curl`, `packages/anki/src/client.ts` holds
+  the app's part, and the sandbox's `apps/addon/src/hebrew_editor/sandbox/server.py` refuses the
+  rest.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
   and Save changes edits one. The sandbox Anki that `pnpm sandbox` starts holds nothing of
@@ -28,11 +36,12 @@ those two facts.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
   through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, and only when I
-  click a button, Add to deck or Save changes. No test reaches the network, a real Anki or the real Anthropic API.
-  The site loads nothing from another host either: no analytics, font service or embed.
+  click a button, Add to deck or Save changes. No test reaches the network, a real Anki or the real
+  Anthropic API. The site loads nothing from another host either: no analytics, font service or
+  embed.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
-  or from a script. Every call costs money. The sandbox's Claude replays recorded replies, so
-  there a click needs no asking.
+  or from a script such as `pnpm eval`. Every call costs money. The sandbox's Claude replays
+  recorded replies, so there a click needs no asking.
 - **Never download the dictionary, and never load it whole.** I put the kaikki.org JSONL in
   `data/`. It is large, so stream it with `grep`, `head` or `readline`.
 - **Follow the Hebrew text rules.** Build keys through `packages/hebrew/`, never by ad hoc string
@@ -47,36 +56,16 @@ those two facts.
 - **No secrets, and no absolute home paths**, in code, config or fixtures. AnkiConnect is called
   without an API key, and the Anthropic key is only read from `ANTHROPIC_API_KEY`.
 
-## Claude Code plans
-
-`.claude/plans/` holds a plan per multi-step feature currently in flight — the design, the
-decisions behind it, and the PRs it breaks into. Each is named for its feature, so `ls` the
-directory before starting a change and read one only when its name covers what you were asked
-to do.
-
-A plan is where the work was headed, not a spec. Where the code has since moved on, the code
-wins — say so rather than following the plan into a design it already abandoned.
-
-Plans are deleted, not archived. `/plan-advance` folds each landed PR back into its plan, and
-the PR that lands the last one removes the file, so a plan here is always unfinished work.
-`/plan-adopt` brings a plan mode plan in from `~/.claude/plans`, using a name that will route
-correctly.
-
-Write a plan in the one shape `/plan-advance` edits by heading: `# Title`, `## Context`,
-`## Decisions`, then a top-level `## PR N: <title>` for each PR in landing order, each able to land
-alone, then `## Verification`. Anything else, such as steps for me to do or follow-ups, gets its
-own `##` section after the PRs. One feature per file: a plan that would hold several becomes
-several plans. Name another plan's PR by its title, never its number, since `/plan-advance`
-renumbers what's left.
-
 ## Verifying a change
 
 Run `pnpm lint && pnpm check && pnpm test` before saying a change works, however narrow the
-change. `svelte-kit sync` is inlined into `check` and `test` on purpose: it has to run first, and
-pnpm runs `prepare` only on install. A change under `apps/addon/` also needs
-`just lint && just check && just test`. A change to what the editor shows also needs
-`pnpm test:screenshots`; after one you meant, run `pnpm screenshots:update` and look at each image
-it rewrote. A change to the site also needs a look at `pnpm site`, at a phone's width too.
+change. While iterating, run one package's tests matching a file name with
+`pnpm --filter @anki-hebrew/card test to-note`. `svelte-kit sync` is inlined into `check` and
+`test` on purpose: it has to run first, and pnpm runs `prepare` only on install. A change under
+`apps/addon/` also needs `just lint && just check && just test`. A change to what the editor shows
+also needs `pnpm test:screenshots`; after one you meant, run `pnpm screenshots:update` and look at
+each image it rewrote. A change to the site also needs a look at `pnpm site`, at a phone's width
+too.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if
 something is failing or you skipped a step, say so. A test that fails and then passes unchanged
@@ -85,7 +74,16 @@ is a flake: name it in your report, but don't stop to fix it unless asked.
 Before committing, read `git status` and the diff for secrets, absolute home paths and anything
 from `data/`.
 
-## General development principles
+## Claude Code plans
+
+`.claude/plans/` holds a plan per multi-step feature in flight, named for its feature. `ls` it
+before starting a change, and read a plan only when its name covers what you were asked to do. A
+plan is where the work was headed, not a spec: where the code has since moved on, the code wins,
+so say so rather than follow the plan into a design it already abandoned. `/plan-adopt` brings a
+plan in and `/plan-advance` folds each landed PR out of it. `.claude/rules/plans.md` has the
+format, so read it before writing a plan by hand.
+
+## How we write code
 
 Context beats dogma: sometimes DRY is right, sometimes WET. Beyond that, the defaults we want
 differ from an agent's defaults:
@@ -107,27 +105,26 @@ differ from an agent's defaults:
   files directly, without Vite. `#lib/….ts` is fine there: it is a subpath import in the editor's
   `package.json`, which Node resolves itself.
 - Don't bind a local that only renames something already named; inline the access instead. A
-  local that names a computed value, or adds meaning, is fine. Tests get more slack for
-  arrange-step locals.
+  local that names a computed value, or adds meaning, is fine.
+- **Add tests with new behaviour**, through the pure functions where you can. Fixtures are real
+  data, never invented. `.claude/rules/tests.md` has the rest.
 
 ### Where code goes
 
-A package under `packages/` is shared by the apps, and its `package.json` lists the packages it
-imports:
+A package under `packages/` is shared by the apps. Imports point one way: `hebrew`, `anki` and
+`claude` import none of ours, `dictionary` imports `hebrew` and `anki`, and `card` imports those
+three.
 
 - `hebrew` knows Hebrew text, and nothing of Anki or the editor. It is pure: its `check` fails on a
   `fetch`, the DOM or a `node:` import.
-- `anki` is Anki's own formats, our note type and the allowlisted AnkiConnect client. It imports
-  none of ours.
-- `dictionary` builds the Wiktionary index and looks words up in it. It imports `hebrew`, and
-  `anki` for the part of speech.
-- `claude` asks Claude for a structured answer. It imports none of ours, and the caller passes in
-  the key and the request settings.
+- `anki` is Anki's own formats, our note type and the allowlisted AnkiConnect client.
+- `dictionary` builds the Wiktionary index and looks words up in it.
+- `claude` asks Claude for a structured answer. The caller passes in the key and the request
+  settings.
 - `card` turns the editor's inputs into fields and back, and fills them from the dictionary and
   from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, what Claude is
   asked and how its answers fill the inputs in `ai/`, and what only advises the human, never
-  filling a field, in `checks/`. It imports `hebrew`, `anki` and
-  `dictionary`, and is pure like `hebrew`.
+  filling a field, in `checks/`. It is pure like `hebrew`.
 
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
 imports allow:
@@ -144,66 +141,34 @@ imports allow:
 - `components/` is grouped by the section of the editor a component renders, with `ui/` for
   widgets no section owns. A section of one component stays beside `CardEditor`.
 
-`apps/docs/` is the learner site, published to GitHub Pages: what the app is and how to use it,
-for the classmate in § What the editor says. Its pages are Markdown in `src/content/docs/`, and a
-page becomes `.mdx` only to use a Starlight component, such as Steps. The pictures `pnpm showcase`
-writes are in `src/assets/showcase/`. A picture of Anki's own windows, which `just anki-screens`
-writes, and a picture taken by hand go in `src/assets/`, in a folder named for its page.
+`apps/addon/` is the Python half: the sandbox Anki today, the Anki add-on later. `apps/docs/` is
+the learner site, published to GitHub Pages for the classmate in § What the editor says.
 Developers read the README instead.
 
-### Comments
+### Comments and docs
 
-Prefer self-documenting code: a good name beats a comment explaining a bad one. What survives
-that is worth a great deal, because it is what the code cannot say — a security invariant, a
-subtle edge case, a quirk of Anki or of the Wiktionary data. Write those, and give them the room
-they need.
+Prefer self-documenting code: a good name beats a comment explaining a bad one. Write the comment
+the code cannot say — a security invariant, a subtle edge case, a quirk of Anki or of the
+Wiktionary data — and give it the room it needs. If a reader could recover the fact from the
+code, the types or the test name, the comment is a second copy that will drift.
 
-The test is whether a reader could recover the fact from the code, the types, or the test name.
-If not, write it. If so, the comment is a second copy of something that will drift.
-
-- **Put it on the thing it explains** — the line, or the file header when it holds across the
+- **Put it on the thing it explains**: the line, or the file header when it holds across the
   file. Not in a doc comment one level up.
-- **Do not narrate the design of a function whose signature already shows it.** The shape to
-  avoid is a summary line, a blank `*`, then a paragraph of rationale. Keep the summary; drop
-  the paragraph.
-- **Do not restate the test name above the test**, and skip prose that only reassures the
-  reader.
-
-### Docs
+- **Don't narrate the design of a function whose signature already shows it.** The shape to
+  avoid is a summary line, a blank `*`, then a paragraph of rationale. Keep the summary; drop the
+  paragraph. Don't restate the test name above the test, and skip prose that only reassures.
 
 Our worry is not too few docs; it is docs that quietly stop being true.
 
-- **A decision that one file enacts is documented on that file**, in a comment. Ask which file
-  someone would have to edit to reverse the decision, and put the reasoning there.
+- **A decision that one file enacts is documented on that file.** Ask which file someone would
+  have to edit to reverse the decision, and put the reasoning there.
 - **The README covers what someone runs**, not how the build is wired.
-- **Say it once, and briefly.** Never restate in prose what the code already states — no
-  schemas, file trees or config values. Name the file that holds the fact instead.
-- **Docs carry intent; code carries mechanism.** If a refactor that changes no behaviour would
-  force you to edit a doc, that doc is describing mechanism — fix the doc.
+- **Say it once, and briefly.** Never restate what the code already states — no schemas, file
+  trees or config values. Name the file that holds the fact instead. If a refactor that changes
+  no behaviour would force a doc edit, the doc describes mechanism: fix the doc.
 - **Record rejected alternatives as one-liners** (`*Rejected: X because Y.*`), but only when
   someone is likely to relitigate the decision. **Mark anything unresolved `**Open:**`** so it
   is greppable.
-
-### Testing philosophy
-
-- We deeply value tests to make it easier for us to maintain and extend the tool. Whenever
-  adding new functionality, you should generally add tests.
-- Keep tests fast and independent. Put the logic worth testing in pure functions, and test
-  server code through a fake AnkiConnect client, a fake `ClaudeMessages` and a mocked `fetch`.
-- Don't re-test something that already carries its own guarantee — the standard library, a
-  dependency, or a leaf module with its own exhaustive tests. Test the integration point
-  instead: does *this* code call it correctly and handle the edges it exposes.
-- **Fixtures are real data**: Anki notes as AnkiConnect returned them, and JSONL lines copied
-  from the dictionary. Never invent one. A state that needs what a learner typed or renamed in
-  Anki is a sandbox scenario's `edit` or `rename` of a real note, not a made-up fixture.
-- Prefer `toEqual` over `toMatchObject`: a full equality check catches an unexpected field a
-  partial match would silently let through. Fall back to a partial match only when the full
-  value is noisy or irrelevant to what the test is checking.
-- Cover the edge cases the source code actually branches on — empty/null/boundary inputs, error
-  paths — not just the happy path.
-- **The top-level `describe` names the subject**: the exported symbol or the component. **A
-  nested `describe` names the situation**, so the path reads as a sentence. Never spell the
-  group into the test title; two levels is the working depth.
 
 ## What the editor says
 
@@ -245,17 +210,10 @@ follows these rules, and so does every page of the site.
 - **Claude being off is an offer, not a fault**: one quiet line in the header, saying what Claude
   would do for a card and roughly what it costs.
 
-## PRs and sizing changes
+## PRs and what's off limits
 
-- We squash-merge PRs, so a PR can have as many commits as you want; it is the atomic unit of
-  change.
-- Keep PRs as small and focused as feasible. Smaller PRs are easier to review, easier to
-  understand later, and better for `git bisect`.
-- Use "prefactor" PRs where you can: they refactor the code in anticipation of a feature without
-  adding it yet.
-
-## Off limits
-
-- Do not touch CI unless that is the task.
-- Do not change the guardrails in `.claude/settings.json` unless that is the task.
-- Do not commit secrets or anything from `data/`.
+- We squash-merge, so a PR can have as many commits as you want; it is the atomic unit of change.
+  Keep PRs as small and focused as feasible, for review and for `git bisect`, and use "prefactor"
+  PRs that refactor in anticipation of a feature without adding it yet.
+- Don't touch CI, or the guardrails in `.claude/settings.json`, unless that is the task.
+- Don't commit secrets or anything from `data/`.

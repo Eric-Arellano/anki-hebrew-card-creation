@@ -40,7 +40,7 @@ Match the diff's file list against the plan's first `## PR N` section, which is 
 land. That's almost always the one this diff implements. If the diff spans two PR sections or
 only partially covers one, say so before doing anything else; don't guess silently.
 
-A plan not in the shape `AGENTS.md` § Claude Code plans defines (PRs nested under a grouping
+A plan not in the shape `.claude/rules/plans.md` defines (PRs nested under a grouping
 heading, say) is still foldable. Fold it, and say in the report that `/plan-adopt` would have
 reshaped it.
 
