@@ -405,6 +405,30 @@ describe('CardEditor', () => {
     });
   });
 
+  describe('for a word in English letters', () => {
+    test('asks for Hebrew letters, and looks nothing up', async () => {
+      const requests = await renderConnectedEditor();
+      await typeInto(input('Hebrew word, without niqqud'), 'kelev');
+      expect(
+        await screen.findByText(wholeText('Type the word in Hebrew letters, like כלב.')),
+      ).toBeTruthy();
+      // Longer than the pause in typing that a lookup waits for.
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(lookups(requests)).toEqual([]);
+      expect(ankiSearches(requests)).toEqual([]);
+    });
+  });
+
+  describe('for a word that mixes Hebrew and English letters', () => {
+    test('looks it up', async () => {
+      const requests = await renderConnectedEditor();
+      await typeInto(input('Hebrew word, without niqqud'), 'זזזז TV');
+      await screen.findByText(/Wiktionary has no entry for/);
+      expect(screen.queryByText(/Type the word in Hebrew letters/)).toBeNull();
+      expect(lookups(requests)).toHaveLength(1);
+    });
+  });
+
   describe('for a word not in it', () => {
     test('says so, and marks the Wiktionary link', async () => {
       await renderConnectedEditor();

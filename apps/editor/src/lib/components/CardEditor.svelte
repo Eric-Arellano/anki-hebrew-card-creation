@@ -50,6 +50,7 @@ import {
   VARIANT_ANSWERS,
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
+import { hasHebrewLetters, hasLatinLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import FieldGroup from './fields/FieldGroup.svelte';
 import SuggestButton from './fields/SuggestButton.svelte';
@@ -138,8 +139,15 @@ const inputsBlocker = $derived.by((): InputsBlocker | undefined => {
   return { kind: 'needed', inputs };
 });
 
+// English, or Hebrew spelled in English letters. Neither lookup could find it, and "no entry" would
+// send the learner on to make a card from it.
+const needsHebrewLetters = $derived(
+  hasLatinLetters(draft.inputs.word) && !hasHebrewLetters(draft.inputs.word),
+);
 // Once an entry is picked, the word it filled in isn't looked up again.
-const lookupWord = $derived(picked === undefined ? draft.inputs.word.trim() : '');
+const lookupWord = $derived(
+  picked === undefined && !needsHebrewLetters ? draft.inputs.word.trim() : '',
+);
 // `{#await}` shows only the latest promise, so an older lookup's reply never lands.
 const lookup = $derived(
   lookupWord === ''
@@ -318,8 +326,11 @@ onMount(checkAnki);
         {/if}
       </div>
     </div>
+    {#if needsHebrewLetters}
+      <p>Type the word in Hebrew letters, like <bdi lang="he">כלב</bdi>.</p>
+    {/if}
     <DeckCheck
-      words={deckWords}
+      words={needsHebrewLetters ? [] : deckWords}
       root={draftRoot(draft.inputs)}
       editingNoteId={note?.noteId}
       {replacesDraft}

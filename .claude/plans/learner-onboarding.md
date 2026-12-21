@@ -58,11 +58,11 @@ errors and status are left, below.
   - *Before installing* (steps 1–3), they have only a link, so it's a page of the site: the home
     page, the pitch, and then Get started. Get started ends at opening the editor from the Tools
     menu.
-  - *In the editor* (steps 4–5), the editor itself shows them, in the moment: Set up, the first
-    card, a missing Hebrew keyboard. No page repeats what the editor shows on screen.
+  - *In the editor* (steps 4–5), the editor itself shows them, in the moment: Set up and the first
+    card. No page repeats what the editor shows on screen.
   - *Away from the editor* (steps 6–7), they are in Anki, often on the phone, in their device's
     Settings, or in Anthropic's Console, and they come back to the steps later. Each task gets its
-    own page of the site: `/studying/`, `/keyboard/`, `/voice/` and `/claude/`.
+    own page of the site: `/studying/`, `/voice/` and `/claude/`.
   - The site is `apps/docs/`, and its pages are Markdown in `apps/docs/src/content/docs/`.
     `apps/docs/astro.config.ts` lists the sidebar in the order a learner meets each page.
   - A page's URL is flat and named for the learner's task, since a short link pastes well into a
@@ -74,9 +74,9 @@ errors and status are left, below.
   add-on. Until then, any URL may change: "Freeze the site's URLs" fixes them.
 - **Help that released code links to is ours**, not Apple's, Microsoft's or Anthropic's. Their
   help pages move without notice, and a fix to one of ours reaches every learner at once, while a
-  fix to the add-on waits for a release. So the editor's keyboard notice links to `/keyboard/`, and
-  the Claude status and key dialog to `/claude/`, which link onward. A link to where the learner
-  acts, such as "Raise the limit" to the Console's spend limits, isn't help and stays.
+  fix to the add-on waits for a release. So the Claude status and key dialog link to `/claude/`,
+  which links onward. A link to where the learner acts, such as "Raise the limit" to the Console's
+  spend limits, isn't help and stays.
 - *Rejected: one page for everything, because Studying is reread on the phone for weeks and the
   Claude steps are followed beside the Console, and buried under the showcase both are hard to find
   and to link to.*
@@ -86,9 +86,9 @@ errors and status are left, below.
   a page of its own.*
 - **The editor nudges only while the learner is acting, and is quiet otherwise.** A nudge appears
   only when it changes what they do next. The whole list: Set up, the first-run prompt, the
-  keyboard notice, the message after the first add, and the no-key Claude status. The "How this
-  works" link is the only help that is always on screen. Anything not on that list, such as a
-  tour, tips or a checklist, is noise.
+  message asking for Hebrew letters, the message after the first add, and the no-key Claude status.
+  The "How this works" link is the only help that is always on screen. Anything not on that list,
+  such as a tour, tips or a checklist, is noise.
 - **Anki's own manual covers Anki** (reviewing, the four answer buttons, syncing), and we link to
   it. Likewise Apple's, Microsoft's and Google's pages cover their own settings where we can't
   show them. Our pages say only what is particular to this deck.
@@ -98,13 +98,9 @@ errors and status are left, below.
   desktop app on a scratch folder holding only the starter deck, never from my collection. A new
   picture of Anki is a step in `apps/addon/src/hebrew_editor/anki_screens/capture.py`. A phone's
   screens are taken by hand, on an iPhone.
-- **The editor notices a missing Hebrew keyboard**, so Get started doesn't ask for one before the
-  learner knows why. When the word box has Latin letters and no Hebrew ones (`hasLatinLetters`,
-  `hasHebrewLetters` in `packages/hebrew/src/letters.ts`), the editor says that the box takes
-  Hebrew and links to `/keyboard/`.
-- **A Hebrew keyboard gets one page, for the computer and the phone.** The learner needs it in two
-  places: the editor's word box, and a Production card, mostly on the phone. Written once, the
-  editor's notice and Studying both link to it.
+- **A learner in a Hebrew class can add a Hebrew keyboard on their own.** Studying says they need
+  one, and the word box asks for Hebrew letters when it gets only English ones. *Rejected: a
+  `/keyboard/` page, because Apple, Microsoft and Google already document adding one.*
 - **Most reviewing happens on the phone.** Studying says to install AnkiMobile (paid, iPhone) or
   AnkiDroid (free) and sync through a free AnkiWeb account. Cards are made on the computer.
 - **The editor's first run comes from what is in Anki, not from a stored flag.** While the
@@ -131,8 +127,8 @@ errors and status are left, below.
   page. That one link is all a power user sees, and it remembers nothing.
 - **The path is a chain of links**, each step written once: the home page → Get started → the
   editor (Set up, first card) → the message after the first add → Studying → the phone. Claude
-  branches off it: the key dialog and the no-key Claude status both link to `/claude/`. The
-  keyboard and the voice branch off it too, from the editor's notice and from Studying.
+  branches off it: the key dialog and the no-key Claude status both link to `/claude/`. The voice
+  branches off it too, from the home page and from Studying.
 - **The Claude page** steps through making a Console account, adding a little credit, setting a
   spend limit, creating a key and pasting it into Tools › Claude key…. It says what a click costs
   (`CLAUDE_CALL_COST`) in terms a learner can budget with, and that the editor works without
@@ -142,10 +138,10 @@ errors and status are left, below.
   are missing. The Claude page PR makes it link to `/claude/`.
 - **Reporting a bug needs no account.** Copy details puts what went wrong on the clipboard, and
   the learner pastes it to whoever pointed them at the app, by whatever they already use.
-- **Everything that doesn't need the add-on comes before it**: the pages, the keyboard notice, the
-  first run and the freeze. I write them while working on other things, ahead of the add-on, and
-  my partner can try them on the editor I set up on their laptop. Only Get started and the errors
-  and status wait for the add-on.
+- **Everything that doesn't need the add-on comes before it**: the pages, the first run and
+  the freeze. I write them while working on other things, ahead of the add-on, and my partner can
+  try them on the editor I set up on their laptop. Only Get started and the errors and status wait
+  for the add-on.
 - **A page says what is true when it lands, and the PR that changes that rewrites it.** Two
   passages name today's setup: `/claude/`'s last step, which "Claude in the add-on" in
   `anki-addon.md` rewrites, and the home page's "The card helper" and "Try it", which Get started
@@ -161,20 +157,7 @@ errors and status are left, below.
 - **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
   AnkiConnect to install, Anki closed while the editor is open, a refused key.
 
-## PR 1: A Hebrew keyboard
-
-- `/keyboard/`: adding a Hebrew keyboard and switching to it, on a Mac and an iPhone in steps of
-  our own, and on Windows and Android by a link to Microsoft's and Google's steps.
-- Studying's "Type a Production answer" ends by telling the learner to add a Hebrew keyboard in
-  their device's settings, with no steps. That line becomes a link to `/keyboard/`. The sidebar
-  lists the page before "Study your deck", since the editor's notice can send a learner there
-  before their first card.
-- The page suggests the standard Israeli layout, the one Israeli keyboards print, on every device.
-  *Rejected: the Mac's Hebrew – QWERTY, which puts each letter on the English key that sounds like
-  it, because it exists only on a Mac, and a learner's phone and any Israeli keyboard use the
-  standard one.*
-
-## PR 2: A better Hebrew voice
+## PR 1: A better Hebrew voice
 
 - Every card reads the word aloud in the device's own Hebrew voice (`text-to-speech-fallback.md`),
   and the plain one sounds robotic. Finding the Enhanced voice in Settings took me a while, so it
@@ -189,7 +172,7 @@ errors and status are left, below.
   restating the steps.
 - **Open:** whether Windows and Android have a better Hebrew voice to point to.
 
-## PR 3: The Claude page
+## PR 2: The Claude page
 
 - `/claude/`, with the steps under Decisions, up to creating a key.
 - Until "Claude in the add-on" in `anki-addon.md`, the last step says that whoever set up the
@@ -201,12 +184,7 @@ errors and status are left, below.
   may age better.
 - A learner who wants Claude but stops at the Console is what `claude-by-copy-paste.md` waits for.
 
-## PR 4: The editor notices a missing Hebrew keyboard
-
-- The keyboard notice from Decisions, linking to `/keyboard/`, with component tests for a Latin
-  word, a Hebrew word, an empty box and mixed text.
-
-## PR 5: The first card, in the editor
+## PR 3: The first card, in the editor
 
 - The first-run prompt, the message after the first add and the "How this works" link, as under
   Decisions. Recognizing the samples is a pure function in `packages/anki/src/`, tested with the
@@ -216,7 +194,7 @@ errors and status are left, below.
   - the prompt giving way once the learner types;
   - "How this works" bringing it back when the learner has notes of their own.
 
-## PR 6: Freeze the site's URLs
+## PR 4: Freeze the site's URLs
 
 - Lands after the pages above and before the add-on, so every link to the site that the add-on
   ships points at a settled URL. `anki-addon.md`'s "Packaging, licensing and the first AnkiWeb
@@ -232,7 +210,7 @@ errors and status are left, below.
   against a committed list of published paths, and a moved page leaves an Astro redirect. A later
   page, such as Get started, adds its path to the list.
 
-## PR 7: Errors and status, after the add-on
+## PR 5: Errors and status, after the add-on
 
 - Needs "Claude in the add-on" in `anki-addon.md`, the last of the add-on PRs that change which
   failures exist.
@@ -249,7 +227,7 @@ errors and status are left, below.
   - The route 400s ("word is required") only appear when the app has a bug, so they get Copy
     details too.
 
-## PR 8: Get started
+## PR 6: Get started
 
 - Needs the AnkiWeb listing from `anki-addon.md` and Set up from
   `anki-setup-and-template-sync.md`.
@@ -286,8 +264,8 @@ landed. Two parts are left, both before my partner's first session:
 ## Watching someone use it
 
 My partner's first session is short and has one job: one card, a word they choose, without
-Claude. It comes once "The first card, in the editor" is in, so one sitting tests the keyboard
-notice, the first card and the messages. It runs before the add-on, so what it finds can still
+Claude. It comes once "The first card, in the editor" is in, so one sitting tests the first
+card and the messages. It runs before the add-on, so what it finds can still
 shape the add-on. I note which summaries they open: one opened often isn't enough on its own.
 Afterwards I ask one question: what was confusing? They can stop whenever they like.
 
