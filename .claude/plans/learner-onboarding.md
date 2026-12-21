@@ -268,9 +268,9 @@ where Hebrew learners on Anki gather is optional, and comes after.
 - **Open:** Studying's phone steps have no screenshots: installing the app, signing in to AnkiWeb
   and the first sync's choice to download. They are taken by hand on an iPhone.
 
-- **Open:** `/voice/` has no screenshots, and nobody has followed its steps on a device yet. They
-  come from Apple's and Microsoft's help pages, so check each label while taking the Mac and iPhone
-  pictures.
+- **Open:** `/voice/` has no picture of the last step, the download button beside “Carmit
+  (Enhanced)”, on the Mac or the iPhone. The step's wording comes from Apple's help, so check it
+  against the screen that opens from “Voice”.
 
 - **Open:** Windows. The screenshots will be macOS and iPhone, so the Windows and Android steps may
   need words of their own where the two differ.
