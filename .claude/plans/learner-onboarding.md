@@ -94,8 +94,9 @@ errors and status are left, below.
   show them. Our pages say only what is particular to this deck.
 - **One action per numbered step, with a screenshot wherever the learner must find something on
   screen.** The editor's screenshots come from `pnpm showcase`, so they are recaptured with the
-  others. Anki's and the devices' own screens are outside the sandbox, so they are taken by hand,
-  on a Mac and an iPhone.
+  others. Anki's own windows are outside the sandbox, so they come from the desktop app started on
+  a scratch base folder (`-b`) with the starter deck imported, never from my collection. A phone's
+  screens are taken by hand, on an iPhone.
 - **The editor notices a missing Hebrew keyboard**, so Get started doesn't ask for one before the
   learner knows why. When the word box has Latin letters and no Hebrew ones (`hasLatinLetters`,
   `hasHebrewLetters` in `packages/hebrew/src/letters.ts`), the editor says that the box takes
@@ -300,9 +301,8 @@ where Hebrew learners on Anki gather is optional, and comes after.
 
 ## Open
 
-- **Open:** Studying's steps have no screenshots yet. Anki's deck list with “Hebrew” and its
-  Production subdeck, the “Sync” button, and the phone's first sync are outside the sandbox, so
-  they are taken by hand.
+- **Open:** Studying's phone steps have no screenshots: installing the app, signing in to AnkiWeb
+  and the first sync's choice to download. They are taken by hand on an iPhone.
 
 - **Open:** Windows. The screenshots will be macOS and iPhone, so the Windows and Android steps may
   need words of their own where the two differ.
