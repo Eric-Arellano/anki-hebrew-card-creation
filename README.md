@@ -137,6 +137,9 @@ has it.
 pnpm lint && pnpm check && pnpm test
 ```
 
+A change to the Python under `apps/addon/` also needs `just lint && just check && just test`,
+which take [uv](https://docs.astral.sh/uv/).
+
 ### The sandbox
 
 To work on the editor without touching your collection, run it against a sandbox Anki: Anki's own
