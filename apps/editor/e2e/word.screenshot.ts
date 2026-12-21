@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import {
   choosePartOfSpeech,
+  openEditor,
   openNoteFromDeck,
   pickWiktionaryEntry,
   refuseClipboard,
@@ -44,6 +45,14 @@ test('no-entry', async ({ page }) => {
   await typeWordIntoNewCard(page, 'קרינג׳י');
   await expect(page.getByText('Wiktionary has no entry for')).toBeVisible();
   await expectScreenshots(wordSection(page), 'no-entry');
+});
+
+test('english-letters', async ({ page }) => {
+  // No search runs, so `typeWordIntoNewCard` would wait for an answer that never comes.
+  await openEditor(page);
+  await page.getByLabel('Hebrew word, without niqqud', { exact: true }).fill('kelev');
+  await expect(page.getByText('Type the word in Hebrew letters')).toBeVisible();
+  await expectScreenshots(wordSection(page), 'english-letters');
 });
 
 test('entry-picked', async ({ page }) => {
