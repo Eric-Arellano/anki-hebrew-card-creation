@@ -31,6 +31,7 @@ export default defineConfig({
       // at each page's foot follow too.
       sidebar: [
         { label: 'What it is', link: '/' },
+        { label: 'Study your deck', link: '/studying/' },
         { label: 'Share your deck', link: '/sharing/' },
         { label: 'Your privacy', link: '/privacy/' },
       ],
