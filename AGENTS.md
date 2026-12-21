@@ -147,8 +147,9 @@ imports allow:
 `apps/docs/` is the learner site, published to GitHub Pages: what the app is and how to use it,
 for the classmate in § What the editor says. Its pages are Markdown in `src/content/docs/`, and a
 page becomes `.mdx` only to use a Starlight component, such as Steps. The pictures `pnpm showcase`
-writes are in `src/assets/showcase/`, and a picture taken by hand goes in `src/assets/`, in a
-folder named for its page. Developers read the README instead.
+writes are in `src/assets/showcase/`. A picture of Anki's own windows, which `just anki-screens`
+writes, and a picture taken by hand go in `src/assets/`, in a folder named for its page.
+Developers read the README instead.
 
 ### Comments
 

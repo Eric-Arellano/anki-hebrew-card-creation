@@ -37,6 +37,10 @@ test *args:
 sandbox *args:
     uv run sandbox {{ args }}
 
+# Rewrite the site's pictures of Anki's own windows, from Anki desktop on a scratch folder.
+anki-screens:
+    uv run anki-screens
+
 # Rewrite starter-deck/Hebrew.apkg with the templates and Styling `pnpm snapshot-note-type` recorded.
 rebuild-starter-deck:
     uv run rebuild-starter-deck

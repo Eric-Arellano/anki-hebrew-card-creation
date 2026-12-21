@@ -14,6 +14,7 @@ dependencies = [
 [project.scripts]
 sandbox = "hebrew_editor.sandbox.__main__:main"
 rebuild-starter-deck = "hebrew_editor.sandbox.starter_deck:main"
+anki-screens = "hebrew_editor.anki_screens.__main__:main"
 
 [dependency-groups]
 dev = [
@@ -49,3 +50,7 @@ testpaths = ["tests"]
 
 [tool.ty.environment]
 python-version = "3.13"
+
+[tool.ty.src]
+# It runs inside Anki's own Python, the one place `aqt` is installed.
+exclude = ["src/hebrew_editor/anki_screens/capture.py"]
