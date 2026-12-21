@@ -1,8 +1,8 @@
-// Our `/api/lookup` endpoint: the browser's one way to call it.
+// Our `/api/dictionary/` endpoint: the browser's one way to ask the index.
 
-import type { DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
-import { getJson } from '#lib/api/http.ts';
+import type { QueryEntries } from '@anki-hebrew/dictionary/entries.ts';
+import { postJsonForReply } from '#lib/api/http.ts';
 
-export function fetchDictionaryLookup(word: string): Promise<DictionaryLookup> {
-  return getJson(`/api/lookup?word=${encodeURIComponent(word)}`);
-}
+/** The index, asked through our route, for `lookUp` to look words up in. */
+export const dictionaryIndex: QueryEntries = (query) =>
+  postJsonForReply('/api/dictionary/entries', query);

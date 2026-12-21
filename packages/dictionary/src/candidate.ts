@@ -1,4 +1,3 @@
-import type { DatabaseSync } from 'node:sqlite';
 import { toBinyan } from '@anki-hebrew/hebrew/binyan.ts';
 import {
   isSamePointedText,
@@ -7,13 +6,20 @@ import {
 } from '@anki-hebrew/hebrew/normalize.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { governedPreposition, nounGender, partOfSpeechOf } from './convert.ts';
-import { type Entry, entriesWithKey } from './entries.ts';
+import {
+  type Entry,
+  entriesWithKey,
+  type IndexRow,
+  type QueryEntries,
+  queryKeys,
+} from './entries.ts';
 import type { DictionaryCandidate } from './types.ts';
 
 // A form shared by many words, like a common possessive, shouldn't list them all.
 const MAX_CANDIDATES = 12;
 
-function toCandidate(db: DatabaseSync, lemma: Entry): DictionaryCandidate {
+// `counterpartRows` are the index's rows for the lemmas' feminines.
+function toCandidate(counterpartRows: readonly IndexRow[], lemma: Entry): DictionaryCandidate {
   const { facts } = lemma;
   const shared = {
     id: lemma.id,
@@ -39,7 +45,7 @@ function toCandidate(db: DatabaseSync, lemma: Entry): DictionaryCandidate {
           feminineSingulars: facts.feminines,
           femininePlurals: uniquePointedText([
             ...facts.femininePlurals,
-            ...counterpartPlurals(db, lemma),
+            ...counterpartPlurals(counterpartRows, lemma),
           ]),
         },
       };
@@ -80,18 +86,29 @@ function toCandidate(db: DatabaseSync, lemma: Entry): DictionaryCandidate {
   }
 }
 
-export function toCandidates(db: DatabaseSync, lemmas: readonly Entry[]): DictionaryCandidate[] {
-  return lemmas.slice(0, MAX_CANDIDATES).map((lemma) => toCandidate(db, lemma));
+export async function toCandidates(
+  index: QueryEntries,
+  lemmas: readonly Entry[],
+): Promise<DictionaryCandidate[]> {
+  const shown = lemmas.slice(0, MAX_CANDIDATES);
+  const counterpartRows = await queryKeys(
+    index,
+    'key',
+    shown
+      .filter((lemma) => partOfSpeechOf(lemma.pos) === 'noun' && lemma.pointed !== null)
+      .flatMap((lemma) => lemma.facts.feminines.map(toLookupKey)),
+  );
+  return shown.map((lemma) => toCandidate(counterpartRows, lemma));
 }
 
 // A masculine noun almost never lists its feminine counterpart's plural: that is on the
 // feminine's own entry, the one whose `m` names this noun. `חתולה` has two entries, and only
 // `חֲתוּלָה` names `חָתוּל`.
-function counterpartPlurals(db: DatabaseSync, masculine: Entry): string[] {
+function counterpartPlurals(counterpartRows: readonly IndexRow[], masculine: Entry): string[] {
   const { pointed } = masculine;
   if (pointed === null) return [];
   return masculine.facts.feminines.flatMap((feminine) =>
-    entriesWithKey(db, 'key', toLookupKey(feminine))
+    entriesWithKey(counterpartRows, 'key', toLookupKey(feminine))
       .filter(
         (entry) =>
           entry.pos === 'noun' &&

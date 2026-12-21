@@ -7,7 +7,8 @@ import { openNote } from '#lib/anki/notes.ts';
 import { findSameMeaningNotes } from '#lib/anki/same-meaning-notes.ts';
 import { type AnkiStatus, ankiStatusProblem, fieldOrder, getAnkiStatus } from '#lib/anki/status.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
-import { fetchDictionaryLookup } from '#lib/api/dictionary.ts';
+import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
+import { dictionaryIndex } from '#lib/api/dictionary.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { composeFields } from '@anki-hebrew/card/compose.ts';
 import { filledMeanings } from '@anki-hebrew/card/meanings.ts';
@@ -147,7 +148,7 @@ const lookup = $derived(
     : afterTypingPauses(
         lookupWord,
         () => lookupWord,
-        () => fetchDictionaryLookup(lookupWord),
+        () => lookUp(lookupWord, dictionaryIndex),
       ),
 );
 const choices = $derived(picked?.choices ?? {});

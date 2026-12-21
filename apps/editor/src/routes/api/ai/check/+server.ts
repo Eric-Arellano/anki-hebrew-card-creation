@@ -36,7 +36,7 @@ export async function _check(
   const { word, wordPointed = '' } = fieldTexts(body);
   if (word === undefined) error(400, 'Type the word first.');
 
-  const homographs = withDictionaryAs503(() =>
+  const homographs = await withDictionaryAs503(() =>
     lookUpHomographs(paths, word, wordPointed, body.partOfSpeech),
   );
   return Response.json(await withAiErrorsAsHttpErrors(() => checkNote(body, homographs, messages)));
