@@ -49,6 +49,8 @@ like כַּלְבָּה, a female dog.
 ![A variant card. The front says "female dog" over a photo of a puppy; the back answers
 כַּלְבָּה, "a form of כֶּלֶב".](../../assets/showcase/card-variant.png)
 
+[Study your deck](studying/) shows what to do each day, and how to study on your phone.
+
 ## Made for Hebrew
 
 ### One spelling, many words
