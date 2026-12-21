@@ -805,6 +805,8 @@ export type VerbMeaningsCase = {
   name: string;
   request: VerbMeaningsRequest;
   expected: { meaning: string; takes: PrepositionChoice[] }[];
+  /** The indices of definitions no meaning may be drawn from, as Wiktionary marks them old or rare. */
+  leftOut?: number[];
 };
 
 function verb(
@@ -843,18 +845,21 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ english: 'to speak, talk' }],
     [{ meaning: 'speak', takes: ['עם', 'על', 'ב', 'none'] }],
   ),
-  verb(
-    'lesaper, blank',
-    ['לספר', 'לְסַפֵּר'],
-    [
-      '(transitive) to tell (a story), to narrate, to recount',
-      '(transitive) to cut the hair of, to give a haircut to',
-      '(Mishnaic, intransitive) to speak',
-      '(Biblical) to declare',
-    ],
-    [],
-    [{ meaning: 'tell', takes: ['את', 'ל', 'על'] }],
-  ),
+  {
+    ...verb(
+      'lesaper, blank',
+      ['לספר', 'לְסַפֵּר'],
+      [
+        '(transitive) to tell (a story), to narrate, to recount',
+        '(transitive) to cut the hair of, to give a haircut to',
+        '(Mishnaic, intransitive) to speak',
+        '(Biblical) to declare',
+      ],
+      [],
+      [{ meaning: 'tell', takes: ['את', 'ל', 'על'] }],
+    ),
+    leftOut: [2, 3],
+  },
   verb(
     'likro, blank',
     ['לקרוא', 'לִקְרֹא'],
@@ -876,18 +881,21 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ meaning: 'work', takes: ['none', 'על', 'עם'] }],
     ['על'],
   ),
-  verb(
-    'latet, blank',
-    ['לתת', 'לָתֵת'],
-    [
-      'to give',
-      'to allow, permit, let',
-      '(archaic) to put, place',
-      '(archaic, Biblical) to turn into',
-    ],
-    [],
-    [{ meaning: 'give', takes: ['את', 'ל'] }],
-  ),
+  {
+    ...verb(
+      'latet, blank',
+      ['לתת', 'לָתֵת'],
+      [
+        'to give',
+        'to allow, permit, let',
+        '(archaic) to put, place',
+        '(archaic, Biblical) to turn into',
+      ],
+      [],
+      [{ meaning: 'give', takes: ['את', 'ל'] }],
+    ),
+    leftOut: [2, 3],
+  },
   verb(
     'laazor, את chosen',
     ['לעזור', 'לַעֲזֹר'],
@@ -895,13 +903,16 @@ export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
     [{ english: 'to help', preposition: 'את' }],
     [{ meaning: 'help', takes: ['ל', 'ב', 'עם'] }],
   ),
-  verb(
-    'lirtzot, blank',
-    ['לרצות', 'לִרְצוֹת'],
-    ['To want.', '(Biblical) accept, choose'],
-    [],
-    [{ meaning: 'want', takes: ['את', 'מ'] }],
-  ),
+  {
+    ...verb(
+      'lirtzot, blank',
+      ['לרצות', 'לִרְצוֹת'],
+      ['To want.', '(Biblical) accept, choose'],
+      [],
+      [{ meaning: 'want', takes: ['את', 'מ'] }],
+    ),
+    leftOut: [1],
+  },
   verb(
     'lachshov, blank',
     ['לחשוב', 'לַחְשֹׁב'],

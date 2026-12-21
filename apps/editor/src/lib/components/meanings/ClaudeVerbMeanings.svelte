@@ -36,7 +36,7 @@ type Status =
       kind: 'proposed';
       /** The request as sent, to tell when the inputs have moved on from it. */
       askedJson: string;
-      /** The meanings as sent, which each proposed meaning's `fromIndex` points into. */
+      /** The meanings as sent, which each proposed meaning's `fromRowIndex` points into. */
       askedMeanings: Meaning[];
       proposed: ProposedVerbMeaning[];
     };
@@ -182,9 +182,6 @@ function use() {
                 label={line}
                 bind:checked={() => !skipped.includes(index), (taken) => toggle(index, taken)}
               />
-            {/if}
-            {#if meaning.usage !== undefined}
-              <p class="ps-7"><bdi lang="he">{meaning.usage}</bdi></p>
             {/if}
             {#if meaning.note !== undefined}
               <p class="hint ps-7">{meaning.note}</p>

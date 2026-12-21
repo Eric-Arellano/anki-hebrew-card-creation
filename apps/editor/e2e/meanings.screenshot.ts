@@ -78,7 +78,7 @@ test.describe('with Claude off', () => {
   });
 });
 
-test.describe('with Claude splitting the meanings of לשמור', () => {
+test.describe('with Claude writing the meanings of לשמור', () => {
   test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
 
   test('claude-meanings', async ({ page }) => {
