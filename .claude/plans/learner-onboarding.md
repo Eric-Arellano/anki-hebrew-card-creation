@@ -159,28 +159,20 @@ errors and status are left, below.
 - **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
   AnkiConnect to install, Anki closed while the editor is open, a refused key.
 
-## PR 1: How to study the deck
-
-- `/studying/`:
-  - studying the `Hebrew` deck, which brings its Production subdeck along;
-  - what a day looks like: new cards and reviews, within the presets' limits;
-  - the answer buttons, by a link to Anki's manual;
-  - reviewing on the phone, synced through AnkiWeb;
-  - typing a Production answer without niqqud, as the card's front asks.
-- The home page links to it.
-
-## PR 2: A Hebrew keyboard
+## PR 1: A Hebrew keyboard
 
 - `/keyboard/`: adding a Hebrew keyboard and switching to it, on a Mac and an iPhone in steps of
   our own, and on Windows and Android by a link to Microsoft's and Google's steps.
-- Studying links to it for typing a Production answer on the phone. The sidebar lists it before
-  Studying, since the editor's notice can send a learner there before their first card.
+- Studying's "Type a Production answer" ends by telling the learner to add a Hebrew keyboard in
+  their device's settings, with no steps. That line becomes a link to `/keyboard/`. The sidebar
+  lists the page before "Study your deck", since the editor's notice can send a learner there
+  before their first card.
 - The page suggests the standard Israeli layout, the one Israeli keyboards print, on every device.
   *Rejected: the Mac's Hebrew – QWERTY, which puts each letter on the English key that sounds like
   it, because it exists only on a Mac, and a learner's phone and any Israeli keyboard use the
   standard one.*
 
-## PR 3: A better Hebrew voice
+## PR 2: A better Hebrew voice
 
 - Every card reads the word aloud in the device's own Hebrew voice (`text-to-speech-fallback.md`),
   and the plain one sounds robotic. Finding the Enhanced voice in Settings took me a while, so it
@@ -195,7 +187,7 @@ errors and status are left, below.
   restating the steps.
 - **Open:** whether Windows and Android have a better Hebrew voice to point to.
 
-## PR 4: The Claude page
+## PR 3: The Claude page
 
 - `/claude/`, with the steps under Decisions, up to creating a key.
 - Until "Claude in the add-on" in `anki-addon.md`, the last step says that whoever set up the
@@ -207,12 +199,12 @@ errors and status are left, below.
   may age better.
 - A learner who wants Claude but stops at the Console is what `claude-by-copy-paste.md` waits for.
 
-## PR 5: The editor notices a missing Hebrew keyboard
+## PR 4: The editor notices a missing Hebrew keyboard
 
 - The keyboard notice from Decisions, linking to `/keyboard/`, with component tests for a Latin
   word, a Hebrew word, an empty box and mixed text.
 
-## PR 6: The first card, in the editor
+## PR 5: The first card, in the editor
 
 - The first-run prompt, the message after the first add and the "How this works" link, as under
   Decisions. Recognizing the samples is a pure function in `packages/anki/src/`, tested with the
@@ -222,7 +214,7 @@ errors and status are left, below.
   - the prompt giving way once the learner types;
   - "How this works" bringing it back when the learner has notes of their own.
 
-## PR 7: Freeze the site's URLs
+## PR 6: Freeze the site's URLs
 
 - Lands after the pages above and before the add-on, so every link to the site that the add-on
   ships points at a settled URL. `anki-addon.md`'s "Packaging, licensing and the first AnkiWeb
@@ -238,7 +230,7 @@ errors and status are left, below.
   against a committed list of published paths, and a moved page leaves an Astro redirect. A later
   page, such as Get started, adds its path to the list.
 
-## PR 8: Errors and status, after the add-on
+## PR 7: Errors and status, after the add-on
 
 - Needs "Claude in the add-on" in `anki-addon.md`, the last of the add-on PRs that change which
   failures exist.
@@ -255,7 +247,7 @@ errors and status are left, below.
   - The route 400s ("word is required") only appear when the app has a bug, so they get Copy
     details too.
 
-## PR 9: Get started
+## PR 8: Get started
 
 - Needs the AnkiWeb listing from `anki-addon.md` and Set up from
   `anki-setup-and-template-sync.md`.
@@ -307,6 +299,10 @@ Once a classmate has made it through alone, send the site to the rest of the cla
 where Hebrew learners on Anki gather is optional, and comes after.
 
 ## Open
+
+- **Open:** Studying's steps have no screenshots yet. Anki's deck list with “Hebrew” and its
+  Production subdeck, the “Sync” button, and the phone's first sync are outside the sandbox, so
+  they are taken by hand.
 
 - **Open:** Windows. The screenshots will be macOS and iPhone, so the Windows and Android steps may
   need words of their own where the two differ.
