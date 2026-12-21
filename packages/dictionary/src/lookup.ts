@@ -11,7 +11,7 @@ import {
   entriesWithKey,
   type IndexRow,
   type QueryEntries,
-  queryKeys,
+  rowsFiledUnder,
 } from './entries.ts';
 import type { DictionaryLookup } from './types.ts';
 
@@ -28,7 +28,7 @@ export async function lookUp(word: string, index: QueryEntries): Promise<Diction
   if (key === '') {
     return { match: 'exact', candidates: [], titleHasEntry: false, staleIndex: false };
   }
-  const { rows, staleIndex } = await index({ by: 'key', keys: [key] });
+  const { rows, staleIndex } = await index({ lookupKeys: [key] });
   const reply = { titleHasEntry: entriesTitled(rows, key).length > 0, staleIndex };
 
   const exact = await lemmasOf(index, entriesWithKey(rows, 'key', key));
@@ -36,7 +36,7 @@ export async function lookUp(word: string, index: QueryEntries): Promise<Diction
     return { ...reply, match: 'exact', candidates: await toCandidates(index, exact) };
   }
   const defectiveKey = toDefectiveKey(word);
-  const defectiveRows = await queryKeys(index, 'defective_key', [defectiveKey]);
+  const defectiveRows = await rowsFiledUnder(index, 'defective_key', [defectiveKey]);
   const possible = await lemmasOf(
     index,
     entriesWithKey(defectiveRows, 'defective_key', defectiveKey),
@@ -54,7 +54,7 @@ async function lemmasOf(
 ): Promise<Entry[]> {
   const targetRows =
     depth < MAX_TARGET_DEPTH
-      ? await queryKeys(index, 'key', entries.flatMap(targetsOf).map(toLookupKey))
+      ? await rowsFiledUnder(index, 'key', entries.flatMap(targetsOf).map(toLookupKey))
       : [];
   const targets = entries.flatMap((entry) =>
     targetsOf(entry).flatMap((target) => entriesForTarget(targetRows, target)),

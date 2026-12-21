@@ -155,7 +155,7 @@ add-on, give it to my partner, then to a classmate.
   the bridge and HTTP carry the same ones.
 
   The dictionary works the same way, through `POST /api/dictionary/entries`. It takes
-  `{ by, keys }`, `by` being `key` or `defective_key`, and answers `{ rows, staleIndex }`: the
+  `{ lookupKeys }` or `{ defectiveKeys }`, and answers `{ rows, staleIndex }`: the
   `keys` rows filed under those keys, joined to their entries, as SQLite holds them. The SQL is
   in `packages/dictionary/src/local-index.ts`, which the add-on's Python copies. Everything a
   lookup makes of the rows is `lookUp` in `packages/dictionary/src/lookup.ts`, which takes a

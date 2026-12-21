@@ -421,20 +421,20 @@ describe('lookUp', () => {
   describe('asking the index', () => {
     test('asks for a form-of target after the form, and for a noun’s feminine after it', async () => {
       expect((await lookAsking('חתול')).asked).toEqual([
-        { by: 'key', keys: ['חתול'] },
-        { by: 'key', keys: ['חתולה'] },
+        { lookupKeys: ['חתול'] },
+        { lookupKeys: ['חתולה'] },
       ]);
       expect((await lookAsking('ערים')).asked).toEqual([
-        { by: 'key', keys: ['ערים'] },
-        { by: 'key', keys: ['עיר'] },
+        { lookupKeys: ['ערים'] },
+        { lookupKeys: ['עיר'] },
       ]);
     });
 
     test('asks by the defective key only once nothing matches exactly', async () => {
       expect((await lookAsking('חיתולה')).asked).toEqual([
-        { by: 'key', keys: ['חיתולה'] },
-        { by: 'defective_key', keys: ['חתלה'] },
-        { by: 'key', keys: ['חתולה'] },
+        { lookupKeys: ['חיתולה'] },
+        { defectiveKeys: ['חתלה'] },
+        { lookupKeys: ['חתולה'] },
       ]);
     });
 

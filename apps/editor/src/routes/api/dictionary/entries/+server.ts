@@ -9,15 +9,19 @@ import type { RequestHandler } from './$types';
 
 // The browser's one question of the index, whose rows it looks words up in. The add-on will answer
 // the same request from its own copy of the index, so the reply is the rows as SQLite holds them.
-const entryQuerySchema = z.strictObject({
-  by: z.enum(['key', 'defective_key']),
-  keys: z.array(z.string()),
-}) satisfies z.ZodType<EntryQuery>;
+const entryQuerySchema = z.union([
+  z.strictObject({ lookupKeys: z.array(z.string()) }),
+  z.strictObject({ defectiveKeys: z.array(z.string()) }),
+]) satisfies z.ZodType<EntryQuery>;
 
 export const POST: RequestHandler = ({ request }) =>
   _queryEntries(dictionaryPaths(DICTIONARY_DIR), request);
 
 export async function _queryEntries(paths: DictionaryPaths, request: Request): Promise<Response> {
-  const query = await parseJsonBody(request, entryQuerySchema, 'The body must be { by, keys }');
+  const query = await parseJsonBody(
+    request,
+    entryQuerySchema,
+    'The body must be { lookupKeys } or { defectiveKeys }',
+  );
   return json(await withDictionaryAs503(() => localIndex(paths)(query)));
 }

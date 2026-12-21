@@ -15,7 +15,7 @@ beforeAll(async () => {
 afterAll(() => index.remove());
 
 function kelevQuery(): EntryQuery {
-  return { by: 'key', keys: ['כלב'] };
+  return { lookupKeys: ['כלב'] };
 }
 
 describe('localIndex', () => {
@@ -46,7 +46,7 @@ describe('localIndex', () => {
   });
 
   test('answers for several keys at once, in the dictionary’s order', async () => {
-    const { rows } = await localIndex(index)({ by: 'key', keys: ['כלב', 'חתול'] });
+    const { rows } = await localIndex(index)({ lookupKeys: ['כלב', 'חתול'] });
     expect(rows.map(({ key, word }) => [key, word])).toEqual([
       ['כלב', 'כלב'],
       ['חתול', 'חתול'],
@@ -57,8 +57,7 @@ describe('localIndex', () => {
 
   test('answers by the defective key, once for each key that files an entry', async () => {
     const { rows } = await localIndex(index)({
-      by: 'defective_key',
-      keys: [toDefectiveKey('שולחן')],
+      defectiveKeys: [toDefectiveKey('שולחן')],
     });
     expect(rows.map(({ key, word }) => [key, word])).toEqual([
       ['שולחן', 'שולחן'],
@@ -68,7 +67,7 @@ describe('localIndex', () => {
   });
 
   test('answers with no rows for a key nothing is filed under', async () => {
-    expect((await localIndex(index)({ by: 'key', keys: ['זזזז'] })).rows).toEqual([]);
+    expect((await localIndex(index)({ lookupKeys: ['זזזז'] })).rows).toEqual([]);
   });
 
   describe('without an index', () => {

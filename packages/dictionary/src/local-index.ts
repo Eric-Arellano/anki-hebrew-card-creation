@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { INDEX_SCHEMA_VERSION } from './build.ts';
-import type { EntryQuery, IndexRow, QueryEntries } from './entries.ts';
+import type { EntryQuery, IndexRow, KeyColumn, QueryEntries } from './entries.ts';
 import { type DictionaryPaths, sourceStamp } from './paths.ts';
 
 /** The index is missing or was built by older code; the message says how to fix it. */
@@ -43,9 +43,9 @@ function withDictionary<T>(
   }
 }
 
-// `by` picks one of two fixed statements, so no part of the request reaches the SQL but the keys,
-// which are bound.
-const STATEMENTS: Record<EntryQuery['by'], string> = {
+// The query's kind of key picks one of two fixed statements, so no part of the request reaches the
+// SQL but the keys, which are bound.
+const STATEMENTS: Record<KeyColumn, string> = {
   key: rowsWhere('keys.key'),
   defective_key: rowsWhere('keys.defective_key'),
 };
@@ -58,9 +58,11 @@ function rowsWhere(column: string): string {
 }
 
 /** The index's rows for `query`. */
-function queryEntries(db: DatabaseSync, { by, keys }: EntryQuery): IndexRow[] {
+function queryEntries(db: DatabaseSync, query: EntryQuery): IndexRow[] {
+  const [column, keys]: [KeyColumn, string[]] =
+    'lookupKeys' in query ? ['key', query.lookupKeys] : ['defective_key', query.defectiveKeys];
   return db
-    .prepare(STATEMENTS[by])
+    .prepare(STATEMENTS[column])
     .all(JSON.stringify(keys))
     .map((row) => ({
       key: String(row.key),

@@ -20,7 +20,7 @@ function postRequest(body: unknown) {
 
 describe('_queryEntries', () => {
   test('answers with the rows filed under the keys', async () => {
-    const response = await _queryEntries(index, postRequest({ by: 'key', keys: ['ערים'] }));
+    const response = await _queryEntries(index, postRequest({ lookupKeys: ['ערים'] }));
     const { rows, staleIndex } = await response.json();
     expect({ staleIndex, words: rows.map(({ word }: { word: string }) => word) }).toEqual({
       staleIndex: false,
@@ -30,9 +30,9 @@ describe('_queryEntries', () => {
 
   describe('with a body that is not a query', () => {
     test.each([
-      { by: 'title', keys: ['ערים'] },
-      { by: 'key', keys: 'ערים' },
-      { by: 'key', keys: ['ערים'], limit: 1 },
+      { titles: ['ערים'] },
+      { lookupKeys: 'ערים' },
+      { lookupKeys: ['ערים'], defectiveKeys: ['ערמ'] },
     ])('answers 400 to %j', async (body) => {
       await expect(_queryEntries(index, postRequest(body))).rejects.toSatisfy((error) =>
         isHttpError(error, 400),
@@ -45,7 +45,7 @@ describe('_queryEntries', () => {
       await expect(
         _queryEntries(
           { ...index, index: `${index.index}.missing` },
-          postRequest({ by: 'key', keys: ['ערים'] }),
+          postRequest({ lookupKeys: ['ערים'] }),
         ),
       ).rejects.toSatisfy(
         (error) =>

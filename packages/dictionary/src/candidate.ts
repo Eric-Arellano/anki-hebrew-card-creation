@@ -11,7 +11,7 @@ import {
   entriesWithKey,
   type IndexRow,
   type QueryEntries,
-  queryKeys,
+  rowsFiledUnder,
 } from './entries.ts';
 import type { DictionaryCandidate } from './types.ts';
 
@@ -91,7 +91,7 @@ export async function toCandidates(
   lemmas: readonly Entry[],
 ): Promise<DictionaryCandidate[]> {
   const shown = lemmas.slice(0, MAX_CANDIDATES);
-  const counterpartRows = await queryKeys(
+  const counterpartRows = await rowsFiledUnder(
     index,
     'key',
     shown
