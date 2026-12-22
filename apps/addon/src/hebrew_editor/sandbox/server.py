@@ -159,7 +159,7 @@ def load_scenario(collection: Collection, name: str) -> Scenario:
     path = SCENARIOS / f"{name}.json"
     if not path.is_file():
         raise ValueError(f"tests/scenarios/ has no scenario {name}")
-    scenario = json.loads(path.read_text())
+    scenario = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(scenario, dict):
         raise ValueError(f"scenario {name} is not a JSON object")
     unknown_keys = scenario.keys() - {"description", "notes", "claude", "forvo", "edit", "rename"}

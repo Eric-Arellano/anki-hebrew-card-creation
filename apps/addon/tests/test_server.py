@@ -35,7 +35,7 @@ def ankiconnect_request(action: str, **params: object) -> bytes:
 
 
 def test_actions_are_the_apps_allowlist() -> None:
-    client = (REPO_ROOT / "packages/anki/src/client.ts").read_text()
+    client = (REPO_ROOT / "packages/anki/src/client.ts").read_text(encoding="utf-8")
     match = re.search(r"const resultSchemaByAllowedAction = \{\n(.*?)\n\};", client, re.S)
     assert match is not None
 
@@ -129,7 +129,7 @@ def collection_contents(collection: Collection) -> object:
 def test_load_scenario_refuses_a_claude_reply_of_another_shape(
     collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, entry: object
 ) -> None:
-    (tmp_path / "odd.json").write_text(json.dumps({"claude": [entry]}))
+    (tmp_path / "odd.json").write_text(json.dumps({"claude": [entry]}), encoding="utf-8")
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match="a Claude reply"):
@@ -148,7 +148,8 @@ def test_load_scenario_edits_a_note_then_renames_its_field(
                 "edit": [{"id": KELEV, "fields": {"Gender": "masculine", "Notes": "barks"}}],
                 "rename": {"fields": {"Notes": "Comments"}},
             }
-        )
+        ),
+        encoding="utf-8",
     )
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
@@ -170,7 +171,7 @@ def test_load_scenario_edits_a_note_then_renames_its_field(
 def test_load_scenario_refuses_an_edit_of_another_shape(
     collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, edit: object
 ) -> None:
-    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}))
+    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}), encoding="utf-8")
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match="an edit"):
@@ -191,7 +192,7 @@ def test_load_scenario_refuses_to_edit_what_the_collection_lacks(
     edit: object,
     message: str,
 ) -> None:
-    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}))
+    (tmp_path / "odd.json").write_text(json.dumps({"edit": [edit]}), encoding="utf-8")
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match=message):
@@ -210,7 +211,7 @@ def test_load_scenario_refuses_to_edit_what_the_collection_lacks(
 def test_load_scenario_refuses_a_rename_of_another_shape(
     collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rename: object
 ) -> None:
-    (tmp_path / "odd.json").write_text(json.dumps({"rename": rename}))
+    (tmp_path / "odd.json").write_text(json.dumps({"rename": rename}), encoding="utf-8")
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match="a rename"):
@@ -230,7 +231,8 @@ def test_load_scenario_renames_after_seeding_the_notes(
                     "fields": {"Notes": "Comments"},
                 },
             }
-        )
+        ),
+        encoding="utf-8",
     )
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
@@ -261,7 +263,7 @@ def test_load_scenario_refuses_to_rename_what_the_collection_lacks(
     rename: object,
     message: str,
 ) -> None:
-    (tmp_path / "odd.json").write_text(json.dumps({"rename": rename}))
+    (tmp_path / "odd.json").write_text(json.dumps({"rename": rename}), encoding="utf-8")
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match=message):
@@ -272,7 +274,7 @@ def test_load_scenario_refuses_to_rename_what_the_collection_lacks(
 def test_load_scenario_refuses_a_forvo_download_that_is_not_a_file_name(
     collection: Collection, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, filename: object
 ) -> None:
-    (tmp_path / "odd.json").write_text(json.dumps({"forvo": [filename]}))
+    (tmp_path / "odd.json").write_text(json.dumps({"forvo": [filename]}), encoding="utf-8")
     monkeypatch.setattr("hebrew_editor.sandbox.server.SCENARIOS", tmp_path)
 
     with pytest.raises(ValueError, match="a Forvo download is a file name"):
@@ -397,7 +399,9 @@ def test_server_replays_claude_where_the_sdk_asks_and_forbids_a_retry(sandbox_ur
 
     assert status == 429
     assert headers["x-should-retry"] == "false"
-    assert reply == json.loads((CLAUDE_FIXTURES / "spend-cap-reached.json").read_text())
+    assert reply == json.loads(
+        (CLAUDE_FIXTURES / "spend-cap-reached.json").read_text(encoding="utf-8")
+    )
 
 
 def test_server_answers_claude_with_an_error_once_nothing_is_queued(sandbox_url: str) -> None:
@@ -470,6 +474,7 @@ def test_server_serves_nothing_outside_the_media_folder(sandbox_url: str, name: 
     assert status == 404
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows ends the process without a SIGTERM")
 def test_main_removes_the_collection_when_stopped(tmp_path: Path) -> None:
     process = subprocess.Popen(
         [sys.executable, "-m", "hebrew_editor.sandbox"],
