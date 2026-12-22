@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { REFUSE_FRAMING_HEADERS } from './src/lib/server/request-guard.ts';
 
 // `.env` sits at the repo's root, for every app.
 const ENV_DIRECTORY = '../..';
@@ -37,11 +38,26 @@ function devApi(): Plugin {
   };
 }
 
+/** Refuses framing under `pnpm dev`, as `static-build.ts` does for the build. */
+function devRefuseFraming(): Plugin {
+  return {
+    name: 'editor-dev-refuse-framing',
+    configureServer(server) {
+      // Not Vite's `server.headers`, which SvelteKit leaves off the page.
+      server.middlewares.use((_incoming, outgoing, next) => {
+        outgoing.setHeaders(new Headers(REFUSE_FRAMING_HEADERS));
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
   // The server can add and edit notes in the human's Anki, so nothing off this machine may reach it.
   server: { host: '127.0.0.1' },
 
   plugins: [
+    devRefuseFraming(),
     devApi(),
     tailwindcss(),
     sveltekit({

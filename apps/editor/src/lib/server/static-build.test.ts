@@ -29,12 +29,13 @@ function answer(path: string, { method = 'GET', host = HOST } = {}) {
 
 describe('answerFromBuild', () => {
   test.each(['/', '/?from=bookmark'])(
-    'serves the page at %s, checked for a new build each time',
+    'serves the page at %s, checked for a new build each time and never framed',
     async (path) => {
       const response = answer(path);
       expect(await response.text()).toBe(PAGE);
       expect(Object.fromEntries(response.headers)).toEqual({
         'cache-control': 'no-cache',
+        'content-security-policy': "frame-ancestors 'none'",
         'content-type': 'text/html; charset=utf-8',
         'x-content-type-options': 'nosniff',
       });

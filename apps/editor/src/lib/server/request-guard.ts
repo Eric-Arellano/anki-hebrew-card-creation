@@ -5,6 +5,11 @@
 // server. Their requests still carry that name as the Host, so only loopback names get in.
 const LOOPBACK_HOST_HEADER = /^(127\.0\.0\.1|localhost)(:\d+)?$/;
 
+// A page on another site could show this one in an invisible frame and have the human click its
+// buttons unawares. Those clicks pass the checks below, since the framed page is really ours. Only a
+// header can refuse it: browsers ignore `frame-ancestors` in the `<meta>` tag the build has.
+export const REFUSE_FRAMING_HEADERS = { 'Content-Security-Policy': "frame-ancestors 'none'" };
+
 /** Why `request` must be refused, or `undefined` when it may go through. */
 export function whyRequestIsRefused(request: Request): string | undefined {
   const host = request.headers.get('host');
