@@ -1,13 +1,8 @@
 import type { AnkiClient } from '@anki-hebrew/anki/client.ts';
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { anki } from '#lib/server/anki/connection.ts';
 import { readNoteOr404, refuseUnknownFields } from '#lib/server/anki/notes.ts';
 import { parseJsonBody, withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';
-import type { RequestHandler } from './$types';
-
-export const POST: RequestHandler = ({ params, request }) =>
-  _saveNote(anki, params.noteId, request);
 
 function parseNoteId(noteIdParam: string): number {
   // Digits only, so the id can't carry anything else into the search it is spliced into.
@@ -24,7 +19,7 @@ const saveRequestBodySchema = z.strictObject({
   mod: z.number(),
 });
 
-export async function _saveNote(
+export async function saveNote(
   anki: AnkiClient,
   noteIdParam: string,
   request: Request,

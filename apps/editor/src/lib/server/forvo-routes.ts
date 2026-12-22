@@ -1,18 +1,13 @@
 import { DictionaryUnavailableError, localIndex } from '@anki-hebrew/dictionary/local-index.ts';
 import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
-import { type DictionaryPaths, dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
+import type { DictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
 import { spellingReadings } from '@anki-hebrew/dictionary/readings.ts';
 import { error } from '@sveltejs/kit';
 import type { ForvoDownloads } from '#lib/api/forvo.ts';
-import { findForvoDownloads } from '#lib/server/forvo-downloads.ts';
-import { DICTIONARY_DIR, FORVO_DOWNLOADS } from '$app/env/private';
-import type { RequestHandler } from './$types';
-
-export const GET: RequestHandler = ({ url }) =>
-  _findForvoDownloads(FORVO_DOWNLOADS, dictionaryPaths(DICTIONARY_DIR), url);
+import { findForvoDownloads, readForvoDownload } from '#lib/server/forvo-downloads.ts';
 
 // Here rather than in a lookup of the editor's own, so the audio box asks once per spelling.
-export async function _findForvoDownloads(
+export async function listForvoDownloads(
   directory: string,
   paths: DictionaryPaths,
   url: URL,
@@ -35,4 +30,22 @@ async function readingsOf(paths: DictionaryPaths, word: string): Promise<string[
     if (cause instanceof DictionaryUnavailableError) return [];
     throw cause;
   }
+}
+
+export async function sendForvoDownload(directory: string, url: URL): Promise<Response> {
+  const filename = url.searchParams.get('filename');
+  if (filename === null) error(400, 'filename is required');
+  const file = await readForvoDownload(directory, filename);
+  if (file.kind === 'unreadable') error(503, file.message);
+  if (file.kind === 'not-listed') error(404, `${filename} is not a Forvo download`);
+  return new Response(file.bytes, {
+    headers: {
+      'Content-Type': 'audio/mpeg',
+      'X-Content-Type-Options': 'nosniff',
+      // A GET passes the request guard, so this keeps another site's page from playing the file,
+      // and from learning which words the human has downloaded.
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      'Cache-Control': 'no-store',
+    },
+  });
 }

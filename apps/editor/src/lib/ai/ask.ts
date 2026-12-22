@@ -19,7 +19,7 @@ import { lookUpHomographs } from './homographs.ts';
 import { suggest } from './suggest.ts';
 import { suggestVerbMeanings } from './verb-meanings.ts';
 
-// Our pass-through, `routes/api/claude/`, which holds the key.
+// Our pass-through, `server/claude-pass-through.ts`, which holds the key.
 function claudeThroughOurServer(signal?: AbortSignal): ClaudeMessages {
   return passThroughMessages(`${location.origin}/api/claude`, signal);
 }

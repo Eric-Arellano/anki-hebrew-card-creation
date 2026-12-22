@@ -1,16 +1,48 @@
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { svelteTesting } from '@testing-library/svelte/vite';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+
+// `.env` sits at the repo's root, for every app.
+const ENV_DIRECTORY = '../..';
+
+/** Answers `/api/` under `pnpm dev`, as `scripts/serve.ts` does for the build. */
+function devApi(): Plugin {
+  return {
+    name: 'editor-dev-api',
+    configureServer(server) {
+      server.middlewares.use(async (incoming, outgoing, next) => {
+        if (!incoming.url?.startsWith('/api/')) return next();
+        try {
+          // Through Vite on each request, so an edit to the server's code or `.env` takes effect on
+          // the next one.
+          const [{ answerApi }, { respondWith }, { readSettings }] = (await Promise.all(
+            ['api', 'node-http', 'settings'].map((name) =>
+              server.ssrLoadModule(`/src/lib/server/${name}.ts`),
+            ),
+          )) as [
+            typeof import('./src/lib/server/api.ts'),
+            typeof import('./src/lib/server/node-http.ts'),
+            typeof import('./src/lib/server/settings.ts'),
+          ];
+          const settings = readSettings(loadEnv(server.config.mode, ENV_DIRECTORY, ''));
+          await respondWith((request) => answerApi(settings, request), incoming, outgoing);
+        } catch (error) {
+          next(error);
+        }
+      });
+    },
+  };
+}
 
 export default defineConfig({
   // The server can add and edit notes in the human's Anki, so nothing off this machine may reach it.
-  // `pnpm start` sets the same host for the built server, since adapter-node defaults to 0.0.0.0.
   server: { host: '127.0.0.1' },
-  preview: { host: '127.0.0.1' },
 
   plugins: [
+    devApi(),
     tailwindcss(),
     sveltekit({
       compilerOptions: {
@@ -22,10 +54,8 @@ export default defineConfig({
       // script that got into the page can't send the key's answers, or the learner's cards, by
       // `fetch` to anywhere else.
       csp: { directives: { 'connect-src': ['self'] } },
-      // `.env` sits at the repo's root, for every app.
-      env: { dir: '../..' },
       // `scripts/self-update.ts` builds into `build-next/` and swaps it in only once it succeeds.
-      adapter: adapter({ out: process.env.BUILD_DIR ?? 'build' }),
+      adapter: adapter({ pages: process.env.BUILD_DIR ?? 'build' }),
     }),
     // Resolves Svelte's browser build under Vitest and unmounts components after each test.
     svelteTesting(),

@@ -1,9 +1,7 @@
 import { type AnkiClient, AnkiRefusal, isReadAction } from '@anki-hebrew/anki/client.ts';
 import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { anki } from '#lib/server/anki/connection.ts';
 import { parseJsonBody, withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';
-import type { RequestHandler } from './$types';
 
 // The browser's reads of Anki, called by name. The add-on will answer the same request, so the
 // reply is AnkiConnect's own envelope: a refusal is its `error`, and only Anki being closed or
@@ -13,9 +11,7 @@ const readRequestBodySchema = z.strictObject({
   params: z.unknown().optional(),
 });
 
-export const POST: RequestHandler = ({ request }) => _forwardReadToAnki(anki, request);
-
-export async function _forwardReadToAnki(anki: AnkiClient, request: Request): Promise<Response> {
+export async function forwardReadToAnki(anki: AnkiClient, request: Request): Promise<Response> {
   const { action, params } = await parseJsonBody(
     request,
     readRequestBodySchema,
