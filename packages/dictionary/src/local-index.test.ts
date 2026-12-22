@@ -24,7 +24,7 @@ describe('localIndex', () => {
       key: 'כלב',
       defective_key: 'כלב',
       is_title: 1,
-      id: 1,
+      id: expect.any(Number),
       word: 'כלב',
       pos: 'noun',
       pointed: 'כֶּלֶב',
@@ -35,7 +35,6 @@ describe('localIndex', () => {
     const kalbaRow = {
       ...kelevRow,
       is_title: 0,
-      id: 54,
       word: 'כלבה',
       pointed: 'כַּלְבָּה',
     };

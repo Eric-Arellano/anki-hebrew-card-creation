@@ -23,48 +23,48 @@ const MAX_TARGET_DEPTH = 3;
  * The lemmas `word` may be: those with a spelling whose key is `word`'s, following a plural or
  * another form to its lemma; else, labelled possible, those whose defective key is `word`'s.
  */
-export async function lookUp(word: string, index: QueryEntries): Promise<DictionaryLookup> {
+export async function lookUp(word: string, queryEntries: QueryEntries): Promise<DictionaryLookup> {
   const key = toLookupKey(word);
   if (key === '') {
     return { match: 'exact', candidates: [], titleHasEntry: false, staleIndex: false };
   }
-  const { rows, staleIndex } = await index({ lookupKeys: [key] });
+  const { rows, staleIndex } = await queryEntries({ lookupKeys: [key] });
   const reply = { titleHasEntry: entriesTitled(rows, key).length > 0, staleIndex };
 
-  const exact = await lemmasOf(index, entriesWithKey(rows, 'key', key));
+  const exact = await lemmasOf(queryEntries, entriesWithKey(rows, 'key', key));
   if (exact.length > 0) {
-    return { ...reply, match: 'exact', candidates: await toCandidates(index, exact) };
+    return { ...reply, match: 'exact', candidates: await toCandidates(queryEntries, exact) };
   }
   const defectiveKey = toDefectiveKey(word);
-  const defectiveRows = await rowsFiledUnder(index, 'defective_key', [defectiveKey]);
+  const defectiveRows = await rowsFiledUnder(queryEntries, 'defective_key', [defectiveKey]);
   const possible = await lemmasOf(
-    index,
+    queryEntries,
     entriesWithKey(defectiveRows, 'defective_key', defectiveKey),
   );
-  return { ...reply, match: 'possible', candidates: await toCandidates(index, possible) };
+  return { ...reply, match: 'possible', candidates: await toCandidates(queryEntries, possible) };
 }
 
 // The entries that are lemmas, then the lemmas their form-of and alt-of targets lead to, so that
 // `בית`'s own homographs come before what its abbreviations stand for. Each depth asks the index
 // once, for every target at that depth.
 async function lemmasOf(
-  index: QueryEntries,
+  queryEntries: QueryEntries,
   entries: readonly Entry[],
   depth = 0,
 ): Promise<Entry[]> {
   const targetRows =
     depth < MAX_TARGET_DEPTH
-      ? await rowsFiledUnder(index, 'key', entries.flatMap(targetsOf).map(toLookupKey))
+      ? await rowsFiledUnder(queryEntries, 'key', entries.flatMap(targetsOf).map(toLookupKey))
       : [];
   const targets = entries.flatMap((entry) =>
     targetsOf(entry).flatMap((target) => entriesForTarget(targetRows, target)),
   );
   const lemmas = [
     ...entries.filter((entry) => entry.isLemma),
-    ...(targets.length > 0 ? await lemmasOf(index, targets, depth + 1) : []),
+    ...(targets.length > 0 ? await lemmasOf(queryEntries, targets, depth + 1) : []),
   ];
   return lemmas.filter(
-    (lemma, position) => lemmas.findIndex((other) => other.id === lemma.id) === position,
+    (lemma, index) => lemmas.findIndex((other) => other.id === lemma.id) === index,
   );
 }
 
@@ -75,7 +75,7 @@ function targetsOf(entry: Entry): string[] {
 // An alt-of target is a ktiv male title. A form-of target may be pointed, which tells `עִיר`
 // (city) from `עַיִר` (donkey foal), both titled `עיר`; a bare one leaves every entry so titled.
 function entriesForTarget(rows: readonly IndexRow[], target: string): Entry[] {
-  const titled = entriesTitled(rows, target);
+  const titled = entriesTitled(rows, toLookupKey(target));
   if (!hasNiqqud(target)) return titled;
   const pointedAlike = titled.filter(
     (entry) => entry.pointed !== null && isSamePointedText(entry.pointed, target),

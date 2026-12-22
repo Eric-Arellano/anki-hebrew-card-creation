@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { EntryQuery } from './entries.ts';
 import { localIndex } from './local-index.ts';
@@ -19,15 +20,15 @@ function look(word: string, paths: DictionaryPaths = index) {
   return lookUp(word, localIndex(paths));
 }
 
-/** `word`'s lookup, and each query it asked the index, in order. */
-async function lookAsking(word: string) {
-  const asked: EntryQuery[] = [];
-  const local = localIndex(index);
-  const lookup = await lookUp(word, (query) => {
-    asked.push(query);
-    return local(query);
+/** Each query looking `word` up asks the index, in order. */
+async function queriesFor(word: string): Promise<EntryQuery[]> {
+  const queries: EntryQuery[] = [];
+  const queryEntries = localIndex(index);
+  await lookUp(word, (query) => {
+    queries.push(query);
+    return queryEntries(query);
   });
-  return { lookup, asked };
+  return queries;
 }
 
 async function pointedCandidates(word: string): Promise<(string | undefined)[]> {
@@ -137,6 +138,19 @@ describe('lookUp', () => {
         titleHasEntry: true,
         candidates: [{ title: 'הרשאה', pointed: 'הַרְשָׁאָה' }],
       });
+    });
+  });
+
+  describe('for a title whose key changes when keyed again', () => {
+    test('says Wiktionary has an entry titled with it', async () => {
+      const changed = await changedIndex((db) => {
+        // Wiktionary's entry for the Morse code of פ, whose key keeps a space for each hyphen.
+        db.prepare("UPDATE keys SET key = ? WHERE key = 'כלב' AND is_title = 1").run(
+          toLookupKey('.--.'),
+        );
+      });
+      expect((await look('.--.', changed)).titleHasEntry).toBe(true);
+      changed.remove();
     });
   });
 
@@ -419,19 +433,19 @@ describe('lookUp', () => {
   });
 
   describe('asking the index', () => {
-    test('asks for a form-of target after the form, and for a noun’s feminine after it', async () => {
-      expect((await lookAsking('חתול')).asked).toEqual([
+    test('asks for a noun’s feminine after the noun', async () => {
+      expect(await queriesFor('חתול')).toEqual([
         { lookupKeys: ['חתול'] },
         { lookupKeys: ['חתולה'] },
       ]);
-      expect((await lookAsking('ערים')).asked).toEqual([
-        { lookupKeys: ['ערים'] },
-        { lookupKeys: ['עיר'] },
-      ]);
+    });
+
+    test('asks for a form-of target after the form', async () => {
+      expect(await queriesFor('ערים')).toEqual([{ lookupKeys: ['ערים'] }, { lookupKeys: ['עיר'] }]);
     });
 
     test('asks by the defective key only once nothing matches exactly', async () => {
-      expect((await lookAsking('חיתולה')).asked).toEqual([
+      expect(await queriesFor('חיתולה')).toEqual([
         { lookupKeys: ['חיתולה'] },
         { defectiveKeys: ['חתלה'] },
         { lookupKeys: ['חתולה'] },
@@ -439,7 +453,7 @@ describe('lookUp', () => {
     });
 
     test('asks nothing for a blank word', async () => {
-      expect((await lookAsking(' ')).asked).toEqual([]);
+      expect(await queriesFor(' ')).toEqual([]);
     });
 
     test('says the index is stale when the index says so', async () => {

@@ -87,12 +87,12 @@ function toCandidate(counterpartRows: readonly IndexRow[], lemma: Entry): Dictio
 }
 
 export async function toCandidates(
-  index: QueryEntries,
+  queryEntries: QueryEntries,
   lemmas: readonly Entry[],
 ): Promise<DictionaryCandidate[]> {
   const shown = lemmas.slice(0, MAX_CANDIDATES);
   const counterpartRows = await rowsFiledUnder(
-    index,
+    queryEntries,
     'key',
     shown
       .filter((lemma) => partOfSpeechOf(lemma.pos) === 'noun' && lemma.pointed !== null)

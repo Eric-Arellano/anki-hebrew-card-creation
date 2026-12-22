@@ -2,7 +2,6 @@
 // with its rows as SQLite holds them, so whatever holds the index answers the same way: the Node
 // server through `local-index.ts`, and the add-on with Python's `sqlite3`.
 
-import { toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { EntryFacts } from './source.ts';
 
 // The entries filed under any of these keys, as `toLookupKey` and `toDefectiveKey` build them.
@@ -70,21 +69,23 @@ export function entriesWithKey(rows: readonly IndexRow[], column: KeyColumn, key
   );
 }
 
-/** The entries titled `title`, by the title's key, which a maqaf or a direction control changes. */
-export function entriesTitled(rows: readonly IndexRow[], title: string): Entry[] {
-  const key = toLookupKey(title);
-  return uniqueEntries(rows.filter((row) => row.key === key && row.is_title === 1)).toSorted(
+/** The entries whose title's lookup key is `titleKey`, in the dictionary's order. */
+export function entriesTitled(rows: readonly IndexRow[], titleKey: string): Entry[] {
+  return uniqueEntries(rows.filter((row) => row.key === titleKey && row.is_title === 1)).toSorted(
     (a, b) => a.id - b.id,
   );
 }
 
 /** The rows for `keys`, asked for together, or none without asking when there are no keys. */
 export async function rowsFiledUnder(
-  index: QueryEntries,
+  queryEntries: QueryEntries,
   column: KeyColumn,
   keys: readonly string[],
 ): Promise<IndexRow[]> {
-  const asked = [...new Set(keys.filter((key) => key !== ''))];
-  if (asked.length === 0) return [];
-  return (await index(column === 'key' ? { lookupKeys: asked } : { defectiveKeys: asked })).rows;
+  const uniqueKeys = [...new Set(keys.filter((key) => key !== ''))];
+  if (uniqueKeys.length === 0) return [];
+  const { rows } = await queryEntries(
+    column === 'key' ? { lookupKeys: uniqueKeys } : { defectiveKeys: uniqueKeys },
+  );
+  return rows;
 }

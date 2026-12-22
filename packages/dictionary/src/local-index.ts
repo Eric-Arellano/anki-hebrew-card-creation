@@ -45,12 +45,12 @@ function withDictionary<T>(
 
 // The query's kind of key picks one of two fixed statements, so no part of the request reaches the
 // SQL but the keys, which are bound.
-const STATEMENTS: Record<KeyColumn, string> = {
-  key: rowsWhere('keys.key'),
-  defective_key: rowsWhere('keys.defective_key'),
+const SQL_BY_COLUMN: Record<KeyColumn, string> = {
+  key: selectRowsSql('keys.key'),
+  defective_key: selectRowsSql('keys.defective_key'),
 };
 
-function rowsWhere(column: string): string {
+function selectRowsSql(column: string): string {
   return `SELECT keys.key, keys.defective_key, keys.is_title, entries.*
     FROM keys JOIN entries ON entries.id = keys.entry_id
     WHERE ${column} IN (SELECT value FROM json_each(?))
@@ -62,7 +62,7 @@ function queryEntries(db: DatabaseSync, query: EntryQuery): IndexRow[] {
   const [column, keys]: [KeyColumn, string[]] =
     'lookupKeys' in query ? ['key', query.lookupKeys] : ['defective_key', query.defectiveKeys];
   return db
-    .prepare(STATEMENTS[column])
+    .prepare(SQL_BY_COLUMN[column])
     .all(JSON.stringify(keys))
     .map((row) => ({
       key: String(row.key),
