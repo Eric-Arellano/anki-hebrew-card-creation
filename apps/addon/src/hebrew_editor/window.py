@@ -1,17 +1,21 @@
 """The Anki window the editor runs in, and the Tools menu item that opens it."""
 
+from collections.abc import Callable
+
 import aqt
+from aqt import gui_hooks
 from aqt.qt import (
     QAction,
     QCloseEvent,
     QMainWindow,
+    QMenu,
     Qt,
     QUrl,
     QWebEnginePage,
     QWebEngineSettings,
     qconnect,
 )
-from aqt.utils import restoreGeom, saveGeom
+from aqt.utils import restoreGeom, saveGeom, tr
 from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 
 from . import bridge
@@ -28,13 +32,24 @@ def add_menu_item() -> None:
     addons.setWebExports(__name__, r"web/.*")
     # Anki then keeps to one window, and closes it before it closes the profile's collection.
     aqt.dialogs.register_dialog(WINDOW_KEY, EditorWindow)
+    gui_hooks.webview_will_show_context_menu.append(_add_paste)
 
     action = QAction(TITLE, aqt.mw)
     qconnect(action.triggered, lambda: aqt.dialogs.open(WINDOW_KEY))
     aqt.mw.form.menuTools.addAction(action)
 
 
-def _editor_url() -> QUrl:
+def _add_paste(webview: AnkiWebView, menu: QMenu) -> None:
+    # Anki calls this for each of its own pages too.
+    if not isinstance(webview, EditorWebView):
+        return
+    action = menu.addAction(tr.editing_paste())
+    assert action is not None
+    qconnect(action.triggered, webview.onPaste)
+
+
+# `just anki-dev` replaces this with its dev server's URL. Nothing a learner runs or sets can.
+def editor_url() -> QUrl:
     package = aqt.mw.addonManager.addonFromModule(__name__)
     return QUrl(f"{aqt.mw.serverURL()}_addons/{package}/web/index.html")
 
@@ -47,7 +62,7 @@ class EditorPage(AnkiWebPage):
         self, url: QUrl, navType: QWebEnginePage.NavigationType, isMainFrame: bool
     ) -> bool:
         # The editor's links each ask for a new tab, which Anki opens in the browser instead.
-        return isMainFrame and url == _editor_url()
+        return isMainFrame and url == editor_url()
 
 
 class EditorWebView(AnkiWebView):
@@ -66,27 +81,43 @@ class EditorWebView(AnkiWebView):
             lambda message: bridge.answer_message(aqt.mw.col, message), context=self
         )
 
+    def load_url(self, url: QUrl) -> None:
+        super().load_url(url)
+        # Anki discards drops unless told otherwise, and forgets it was told on each load.
+        self.allow_drops = True
+
     def onEsc(self) -> None:
-        """Do nothing, where Anki would close the window and lose the word being typed."""
+        """Do nothing, where Anki would close the window in the middle of a word."""
 
 
 class EditorWindow(QMainWindow):
-    # Tells Anki it can close this without waiting for an answer.
-    silentlyClose = True
+    """Closing this only hides it, so the menu item brings back the word in progress. Anki destroys
+    it, through `closeWithCallback`, before it closes the collection."""
 
     def __init__(self) -> None:
         super().__init__()
-        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(TITLE)
         self.web = EditorWebView(self)
         self.setCentralWidget(self.web)
         restoreGeom(self, WINDOW_KEY, default_size=DEFAULT_SIZE)
-        self.web.load_url(_editor_url())
+        self.web.load_url(editor_url())
         self.show()
         self.web.setFocus()
 
+    # Anki calls this when the menu item is chosen and the window already exists.
+    def reopen(self) -> None:
+        self.show()
+        self.activateWindow()
+        self.raise_()
+
+    # Accepts the event, since refusing it would stop macOS from quitting Anki or logging out.
     def closeEvent(self, a0: QCloseEvent | None) -> None:
         saveGeom(self, WINDOW_KEY)
-        self.web.cleanup()
-        aqt.dialogs.markClosed(WINDOW_KEY)
         super().closeEvent(a0)
+
+    def closeWithCallback(self, onsuccess: Callable[[], None]) -> None:
+        self.close()
+        self.web.cleanup()
+        self.deleteLater()
+        aqt.dialogs.markClosed(WINDOW_KEY)
+        onsuccess()

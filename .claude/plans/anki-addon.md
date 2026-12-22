@@ -24,7 +24,6 @@ the add-on has to handle:
 
 - **Anki's page refuses any top-level URL but its own pages**, including `/_addons/`, and opens
   the URL in the default browser instead. That is also why the editor's links open there.
-- **Anki's webview discards drops**, and `load_url` turns `allow_drops` off again on every load.
 - **The page's storage doesn't survive a restart.** Anki's webviews use an off-the-record
   profile, so localStorage and IndexedDB start empty each time Anki opens.
 - **Anki's `evalWithCallback` waits for a message only Anki's own pages send.** Qt's
@@ -86,7 +85,9 @@ the add-on has to handle:
 - **The editor runs in an Anki window, in Anki's webview.** The menu item opens it, and the page
   calls Python through Anki's bridge.
   - A learner new to Anki has one app to keep track of. Closing the window hides it, so the menu
-    item brings back the word in progress, and the window can't outlive Anki or its profile.
+    item brings back the word in progress, and the window can't outlive Anki or its profile. Anki
+    also destroys the window before a full sync, and the word in it is lost until the add-on
+    saves a draft.
   - Every learner gets the same engine, Anki's Chromium.
   - Nothing listens on a port, so no other site can reach the add-on's writes or the learner's
     Claude credit, and there is no request guard to port.
@@ -95,7 +96,8 @@ the add-on has to handle:
     `test_window.py` runs the bridge in Anki itself.
 - **The window loads only the editor's own URL, and only its page reaches the bridge handler**,
   since the bridge will add, save and spend Claude credit. `window.py` holds both limits, and a PR
-  that adds to the bridge keeps them.
+  that adds to the bridge keeps them. Only `just anki-dev` changes that URL, by replacing
+  `editor_url` from outside the add-on, so nothing that ships can.
 - *Rejected: a browser tab served by the add-on, because it needs a port that any site can reach,
   leaves the learner's browser untested, and loses the draft-keeping window. Its one gain, sitting
   beside the tabs the editor opens, doesn't outweigh those.*
@@ -168,13 +170,13 @@ the add-on has to handle:
 - **My own flow changes only when I choose.** Until "Retire the Node server", `pnpm dev`,
   `pnpm sandbox` and the launch agent work as they do today, and no PR migrates my deck. After it:
   - I open the editor from Anki's Tools menu, in a window rather than a browser tab.
-  - `vite dev` still hot-reloads, in a browser against the sandbox or inside a separate Anki. No
+  - `vite dev` still hot-reloads, in a browser against the sandbox or in `just anki-dev`. No
     browser tab reaches my real deck.
   - Nothing replaces `self-update`, which no one uses. I pull and rebuild by hand.
 - **The add-on imports its own modules relatively**, because AnkiWeb installs it in a folder named
   for its number. `apps/addon/tests/test_addon_imports.py` checks it.
 - **Work on the add-on's Anki side uses `just anki`**, a second Anki on its own data folder, so a bug
-  there never reaches my collection.
+  there never reaches my collection. `just anki-dev` is the same Anki with the editor hot-reloading.
 - **One way to run the app.** The Node server stays only until my real Anki runs the add-on from my
   checkout. Then "Retire the Node server" deletes it.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
@@ -224,28 +226,19 @@ the add-on has to handle:
 - *Rejected: syncing through AnkiWeb from a server, because it would hold every learner's AnkiWeb
   login and a full copy of their collection.*
 
-## PR 1: Keep the add-on's window open, and take pastes and drops
-
-- Until this lands, closing the window loses the word in progress.
-- ⌘W and closing hide the window rather than destroy it, and the menu item shows it again.
-- `allow_drops` set after each load.
-- Paste added to the right-click menu, through Anki's `webview_will_show_context_menu` hook.
-- `vite dev` inside the separate Anki, for hot reload with the bridge. Only that dev command lets
-  the window load the dev server's URL, which `EditorPage` in `window.py` otherwise refuses.
-
-## PR 2: Adding and saving from the add-on
+## PR 1: Adding and saving from the add-on
 
 - The add, save and store-media requests, with the Node server's checks: our note type, only known
   fields, the `mod` check before a save, and only `.jpg` and `.mp3` files stored,
   never over an existing one.
 - The draft, saved by the add-on to `user_files/` as the learner types and cleared on add or save,
-  so a word in progress survives quitting Anki or a crash. `install_addon` in
+  so a word in progress survives a full sync, quitting Anki or a crash. `install_addon` in
   `dev_anki/data_folder.py` replaces the add-on's folder on each `just anki`, so it has to keep
   `user_files/`, as Anki's own update does.
 - The generated `note-type.json` and its staleness test, and the shared cases in
   `tests/contract/` for the write checks, run as the reads' are.
 
-## PR 3: Wiktionary and Forvo in the add-on
+## PR 2: Wiktionary and Forvo in the add-on
 
 - The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
   reads `data/hebrew.sqlite`; the packaging PR bundles it.
@@ -260,7 +253,7 @@ the add-on has to handle:
   says the learner can drop the mp3 onto the editor instead. The smoke test checks that Downloads is
   found where Qt says it is.
 
-## PR 4: Claude in the add-on
+## PR 3: Claude in the add-on
 
 - `/api/claude/access`, from whether a key is set.
 - The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
@@ -277,7 +270,7 @@ the add-on has to handle:
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 5: Use the add-on in my own Anki, and under `pnpm dev`
+## PR 4: Use the add-on in my own Anki, and under `pnpm dev`
 
 The add-on now answers the whole contract, so what I use every day can move to it.
 
@@ -289,7 +282,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
   until the Node server goes, since the screenshot gate still runs through it.
 
-## PR 6: Packaging, licensing and the first GitHub release
+## PR 5: Packaging, licensing and the first GitHub release
 
 - The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
@@ -303,7 +296,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 7: Retire the Node server
+## PR 6: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
@@ -313,7 +306,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 8: List the add-on on AnkiWeb
+## PR 7: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -327,7 +320,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
   `just lint && just check && just test`, which CI runs on Linux and Windows.
 
-After PR 8, on a fresh macOS user account:
+After PR 7, on a fresh macOS user account:
 
 1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
 2. Make a card without a Claude key. Then set a key
@@ -345,6 +338,7 @@ After PR 8, on a fresh macOS user account:
   classmate on Windows trying a GitHub Releases build would do. Known differences, which the
   code handles and CI covers:
   - Downloads is asked of Qt (`QStandardPaths`), not assumed to be `~/Downloads`;
-  - the window's shortcuts use Qt's standard keys, so ⌘ on a Mac is Ctrl elsewhere;
+  - ⌘W, or Ctrl+W on Linux, closes the window through Anki's own shortcut, which Windows lacks, so
+    Alt+F4 does there;
   - `0600` on `user_files/claude-key` means nothing on Windows, where the user's own folder is
     what keeps other accounts out.

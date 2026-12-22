@@ -174,6 +174,9 @@ Then choose Tools → Hebrew card helper. This Anki starts from the starter deck
 in `apps/addon/.anki/`. Delete that folder to start over. Your own Anki may stay open beside it.
 After a change to the editor or the Python, quit it and run both commands again.
 
+To see each change to the editor as you save it, run `just anki-dev` instead. It opens the same Anki
+with the editor from a dev server, and needs no build. A change to the Python still needs a restart.
+
 ### Screenshot tests
 
 `apps/editor/e2e/__screenshots__/` holds an image of each state of the editor that the specs
