@@ -3,11 +3,9 @@
 // each a checkbox that opens into a row to edit once checked, and the rows the learner typed.
 // *Rejected: a box of checkboxes above the rows, because each checked meaning shows twice, and
 // editing its row leaves the two disagreeing.*
-// *Rejected: filling a row for every definition, with or without a button, because לקחת gives eight
-// rows, each asking for a preposition, and a newcomer keeps them all. A card with eight meanings is
-// hard to recall, and it costs review time every day.*
+// *Rejected: starting with nothing checked, because checking each meaning is tedious.*
 // *Rejected: a How many? fold under the list, advising one or two meanings, because it was noise
-// on every card, and checking a line shows at once what it does.*
+// on every card, and unchecking a line shows at once what it does.*
 import { inputId } from '#lib/input-ids.ts';
 import { untrack } from 'svelte';
 import { type Held, pairRows } from '@anki-hebrew/card/changed-from.ts';
@@ -20,6 +18,7 @@ import {
   isOffered,
   linesOnCard,
   type MeaningLine,
+  newFromClaude,
   type OfferedLine,
   prepositionLabel,
   swappableWording,
@@ -58,6 +57,9 @@ function labelAt(index: number) {
   return index === 0 ? 'English meaning' : `English meaning ${index + 1}`;
 }
 
+// With nothing on the card, the save bar's "English meaning" links to the first checkbox.
+const firstToCheck = $derived(rows.length === 0 ? meanings[0] : undefined);
+
 // The row whose select the save bar's "preposition" links to: the first that needs one.
 const needsPreposition = $derived(
   prepositions === undefined
@@ -85,6 +87,7 @@ const pairing = $derived(
     {label}
     {index}
     count={rows.length}
+    isOnlyLine={meanings.length === 1}
     held={pairing && (pairing.was[index] ?? blankMeaning())}
     {prepositions}
     englishId={index === 0 ? inputId('meanings') : undefined}
@@ -98,19 +101,18 @@ const pairing = $derived(
 {/snippet}
 
 <!-- `grid-cols-1` lets a row shrink below its inputs' intrinsic width, which overflows a phone. -->
-<fieldset class="grid grid-cols-1 content-start gap-2">
-  <legend class="field-label required-mark mb-1">English meaning</legend>
-  {#if offersLines}
-    <p class="hint">Check the meanings your card should teach, or type your own.</p>
-  {/if}
-  <ul class="grid grid-cols-1 gap-2">
+<fieldset class="grid grid-cols-1 content-start gap-3">
+  <!-- The section's title says as much to the eye. -->
+  <legend class="sr-only">English meaning</legend>
+  <ul class="grid grid-cols-1 gap-3">
     <!-- Keyed, since checking a line replaces it, and the checkbox keeps its focus. -->
     {#each meanings as line (line.key ?? line)}
       {@const combined = combinedDefinitions(meanings, line)}
       {@const otherWording = swappableWording(meanings, line)}
+      {@const origin = newFromClaude(meanings, line)}
       {@const note = prepositions && currentNote(line)}
       <li class="grid grid-cols-1 gap-1">
-        <div class="flex items-start gap-3">
+        <div class="flex items-start gap-2">
           {#if isOffered(line)}
             {#snippet wording()}
               {englishOrOffered(line)}
@@ -125,6 +127,7 @@ const pairing = $derived(
             <!-- As tall as the row's inputs while there is one, to sit level with them. -->
             <div class={['flex items-center', line.checked && 'h-10.5 shrink-0']} lang="en">
               <Checkbox
+                id={line === firstToCheck ? inputId('meanings') : undefined}
                 label={wording}
                 labelHidden={line.checked}
                 bind:checked={() => line.checked, (checked) => toggle(line, checked)}
@@ -138,16 +141,12 @@ const pairing = $derived(
             <div class="min-w-0 grow">{@render meaningRow(line)}</div>
           {/if}
         </div>
-        {#if combined.length > 0 || otherWording !== undefined || note !== undefined}
+        {#if combined.length > 0 || (otherWording ?? origin ?? note) !== undefined}
           <!-- Under the English, past the checkbox. -->
-          <div
-            class={[
-              line.checked === false && 'ps-7',
-              offersLines && line.checked !== false && 'ps-8',
-            ]}
-          >
+          <div class={{ 'ps-7': offersLines }}>
             <ClaudeOnMeaning
               {combined}
+              {origin}
               {otherWording}
               onswap={() => (meanings = withWordingSwapped(meanings, line))}
               {note}

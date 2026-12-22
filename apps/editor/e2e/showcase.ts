@@ -27,9 +27,6 @@ const EDITOR = { width: 960, height: 800 };
 test('hero', async ({ page }) => {
   await typeWordIntoNewCard(page, 'חתול');
   await pickWiktionaryEntry(page, 'cat');
-  const cat = page.getByRole('checkbox', { name: 'cat', exact: true });
-  await cat.check();
-  await cat.blur();
   // The top of the page as a learner first sees it, save bar and all.
   await page.setViewportSize({ width: 960, height: 1000 });
   await page.evaluate(() => window.scrollTo(0, 0));

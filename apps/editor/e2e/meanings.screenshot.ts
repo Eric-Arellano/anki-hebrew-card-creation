@@ -13,7 +13,6 @@ import { test } from './lib/test.ts';
 test('several-meanings', async ({ page }) => {
   await typeWordIntoNewCard(page, 'ספר');
   await pickWiktionaryEntry(page, 'book');
-  await meanings(page).getByRole('checkbox', { name: 'book' }).check();
   await meanings(page).getByRole('button', { name: '+ Another meaning' }).click();
   await typeEnglishMeaning(page, 'a writing', 1);
   await expectScreenshots(meanings(page), 'several-meanings');
@@ -22,13 +21,15 @@ test('several-meanings', async ({ page }) => {
 test('wiktionary-meanings-unchecked', async ({ page }) => {
   await typeWordIntoNewCard(page, 'ספר');
   await pickWiktionaryEntry(page, 'book');
+  for (const checkbox of await meanings(page).getByRole('checkbox').all()) {
+    await checkbox.uncheck();
+  }
   await expectScreenshots(meanings(page), 'wiktionary-meanings-unchecked');
 });
 
 test('eight-wiktionary-meanings', async ({ page }) => {
   await typeWordIntoNewCard(page, 'לקח');
   await pickWiktionaryEntry(page, /^to take \(grasp/);
-  await meanings(page).getByRole('checkbox', { name: 'to take (get possession of)' }).check();
   await expectScreenshots(meanings(page), 'eight-wiktionary-meanings');
 });
 
@@ -43,8 +44,6 @@ test('wiktionary-meanings-beside-a-note', async ({ page }) => {
 test('wiktionary-meanings-checked', async ({ page }) => {
   await typeWordIntoNewCard(page, 'אמר');
   await pickWiktionaryEntry(page, 'to say, tell');
-  await meanings(page).getByRole('checkbox', { name: 'to say, tell' }).check();
-  await meanings(page).getByRole('checkbox', { name: 'to mean' }).check();
   await expectScreenshots(meanings(page), 'wiktionary-meanings-checked');
 });
 
@@ -127,7 +126,6 @@ test.describe('with Claude improving the meanings of אמר', () => {
     await pickWiktionaryEntry(page, 'to say, tell');
     // אָמַר has two infinitives, so the learner chooses one.
     await page.getByLabel('Infinitive, without niqqud', { exact: true }).fill('לומר');
-    await meanings(page).getByRole('checkbox', { name: 'to say, tell' }).check();
     await improve(page);
     await expect(meanings(page).getByText('Wiktionary: “to say, tell”')).toBeVisible();
     await expectScreenshots(meanings(page), 'claude-reworded-wiktionary');

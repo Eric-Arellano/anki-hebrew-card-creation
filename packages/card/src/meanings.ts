@@ -65,6 +65,11 @@ export type OfferedLine = Meaning & {
   /** The definitions it stands for, as Wiktionary wrote them. None for a meaning Claude added. */
   definitions: readonly string[];
   checked: boolean;
+  /**
+   * There while the line is checked only because it started so. It goes once the learner checks,
+   * unchecks or moves the line, since Claude may then no longer reorder or uncheck it.
+   */
+  startedChecked?: true;
   claude?: ClaudeAnswered;
   /** There once Claude rewords a single definition, for the learner to swap with `english`. */
   otherWording?: OtherWording;
@@ -75,6 +80,7 @@ type TypedLine = Meaning & {
   key?: never;
   definitions?: never;
   checked?: never;
+  startedChecked?: never;
   claude?: ClaudeAnswered;
   otherWording?: never;
 };
@@ -126,9 +132,26 @@ export function meaningsOnCard(lines: readonly MeaningLine[]): Meaning[] {
   return linesOnCard(lines).map(toMeaning);
 }
 
-// There is always a row to type in. It goes last, so it never pushes down the line just unchecked.
-function withRowOnCard(lines: MeaningLine[]): MeaningLine[] {
-  return linesOnCard(lines).length === 0 ? [...lines, blankMeaning()] : lines;
+/** Whether the learner put the line on the card, by typing it or by checking it. */
+export function isLearnersChoice(line: MeaningLine): boolean {
+  return !isOffered(line) || (line.checked && line.startedChecked === undefined);
+}
+
+// Wiktionary's labels for Hebrew of another era, and for words that few people say today. An older
+// era's label doesn't count beside “Modern Israeli”, as in “(Medieval, Modern Israeli) France”.
+// Slang and formal words are neither, since a learner meets both.
+const OLDER_HEBREW = /\b(biblical|hapax legomenon|medieval|mishnaic|rabbinic|talmud(ic)?)\b/i;
+const SELDOM_SAID = /\b(archaic|dated|flowery|literary|obsolete|poetic|rare|uncommon)\b/i;
+
+function isRareSense(english: string): boolean {
+  const label = /^\(([^)]*)\)/.exec(english)?.[1] ?? '';
+  return SELDOM_SAID.test(label) || (OLDER_HEBREW.test(label) && !/modern israeli/i.test(label));
+}
+
+/** Which of these meanings start checked: all but the rare senses, or all if every one is rare. */
+export function startingMeanings(meanings: readonly string[]): ReadonlySet<string> {
+  const everyday = meanings.filter((english) => !isRareSense(english));
+  return new Set(everyday.length === 0 ? meanings : everyday);
 }
 
 // The wording the line is using, Claude's or Wiktionary's, before the learner edited it.
@@ -143,54 +166,61 @@ export function englishOrOffered(line: OfferedLine): string {
 }
 
 // Edits are kept for the next time it is checked, but an emptied line would leave nothing to check.
-function unchecked(line: OfferedLine): OfferedLine {
+function unchecked({ startedChecked: _, ...line }: OfferedLine): OfferedLine {
   return { ...line, english: englishOrOffered(line), checked: false };
 }
 
 /**
- * The lines with each of `definitions` that none of them holds yet, unchecked, after what the
- * learner typed. Blank rows go last, so checking a definition, which takes a blank row's place,
- * moves no other line.
+ * The lines with each of `definitions` that none of them holds yet, after what the learner typed.
+ * On a card with no meaning yet, all but the rare senses start checked. The lines replace a blank
+ * row, whose preposition an entry's only definition keeps.
  */
 export function withDefinitionsOffered(
   lines: readonly MeaningLine[],
   definitions: readonly string[],
 ): MeaningLine[] {
-  const offered = definitions.map((definition) => ({
-    english: definition,
-    key: definition,
-    definitions: [definition],
-    checked: false,
-  }));
+  const filled = lines.filter((line) => !isBlankMeaning(line));
+  const starting = startingMeanings(filled.length === 0 ? definitions : []);
+  const isOnlyMeaning = filled.length === 0 && definitions.length === 1;
+  const preposition = isOnlyMeaning
+    ? lines.find((line) => line.preposition)?.preposition
+    : undefined;
+  const offered = definitions.map(
+    (definition): OfferedLine => ({
+      english: definition,
+      ...(preposition && { preposition }),
+      key: definition,
+      definitions: [definition],
+      ...(starting.has(definition) ? { checked: true, startedChecked: true } : { checked: false }),
+    }),
+  );
   // An entry can repeat a definition.
   const unheld = offered.filter(
     ({ english }, index) => !holdsMeaning([...lines, ...offered.slice(0, index)], english),
   );
-  return [
-    ...lines.filter((line) => !isBlankMeaning(line)),
-    ...unheld,
-    ...lines.filter(isBlankMeaning),
-  ];
+  return unheld.length === 0 && filled.length === 0 ? [...lines] : [...filled, ...unheld];
 }
 
-/** The lines with `line` checked, in place of the first blank row, whose preposition it keeps. */
 export function withLineChecked(lines: readonly MeaningLine[], line: OfferedLine): MeaningLine[] {
-  const blank = lines.find((other) => !isOffered(other) && isBlankMeaning(other));
-  const preposition = line.preposition ?? blank?.preposition;
-  const checked = { ...line, ...(preposition && { preposition }), checked: true };
-  return lines
-    .filter((other) => other !== blank)
-    .map((other) => (other === line ? checked : other));
+  return lines.map((other) => (other === line ? { ...line, checked: true } : other));
 }
 
-/** The lines with `line` off the card: unchecked if it was offered, or else gone. */
+/**
+ * The lines with `line` off the card: unchecked if it was offered, or else gone. A blank row takes
+ * the place of the last line, so there is always one to check or to type in.
+ */
 export function withLineOffCard(lines: readonly MeaningLine[], line: MeaningLine): MeaningLine[] {
-  return withRowOnCard(
-    lines.flatMap((other) => {
-      if (other !== line) return [other];
-      return isOffered(other) ? [unchecked(other)] : [];
-    }),
-  );
+  const left = lines.flatMap((other) => {
+    if (other !== line) return [other];
+    return isOffered(other) ? [unchecked(other)] : [];
+  });
+  return left.length === 0 ? [blankMeaning()] : left;
+}
+
+function asLearnersChoice(line: MeaningLine): MeaningLine {
+  if (!isOffered(line)) return line;
+  const { startedChecked: _, ...chosen } = line;
+  return chosen;
 }
 
 /** The lines with `line` traded with its neighbour `by` rows away on the card, if there is one. */
@@ -203,8 +233,8 @@ export function withLineMoved(
   const neighbour = rows[rows.indexOf(line) + by];
   if (neighbour === undefined) return [...lines];
   return lines.map((other) => {
-    if (other === line) return neighbour;
-    return other === neighbour ? line : other;
+    if (other === line) return asLearnersChoice(neighbour);
+    return other === neighbour ? asLearnersChoice(line) : other;
   });
 }
 
@@ -265,8 +295,22 @@ export function combinedDefinitions(
   return speaksForItsDefinitions(lines, line) ? line.definitions : [];
 }
 
-// Where Claude made several lines of the same definitions, only one says so: the one in Wiktionary's
-// wording, or else the first. Otherwise a line could offer the wording that another already has.
+/** How a line of Claude's came to be: `from` is empty for a meaning that Wiktionary lacks. */
+export type NewFromClaude = { from: readonly string[] };
+
+/** Says that `line` is new from Claude, unless it is the one that speaks for its definitions. */
+export function newFromClaude(
+  lines: readonly MeaningLine[],
+  line: MeaningLine,
+): NewFromClaude | undefined {
+  if (!isOffered(line) || line.claude?.english === undefined) return undefined;
+  const isSplit = line.definitions.length > 0;
+  return isSplit && speaksForItsDefinitions(lines, line) ? undefined : { from: line.definitions };
+}
+
+// Where Claude made several lines of the same definitions, only one offers their wording or lists
+// them: the one in Wiktionary's wording, or else the first. Otherwise a line could offer the wording
+// that another already has.
 function speaksForItsDefinitions(lines: readonly MeaningLine[], line: OfferedLine): boolean {
   const alike = lines.filter(
     (other): other is OfferedLine =>
