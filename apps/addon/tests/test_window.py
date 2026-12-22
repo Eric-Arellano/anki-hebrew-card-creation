@@ -2,16 +2,22 @@
 
 import json
 import os
+import sys
 import time
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from types import ModuleType
 from typing import Any
 
 import pytest
 
-from hebrew_editor.dev_anki.data_folder import install_addon, make_data_folder
+from hebrew_editor.dev_anki.data_folder import ADDON_FOLDER, install_addon, make_data_folder
+from hebrew_editor.dev_anki.dev_server import dev_server, load_editor_from
+from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, TONE
 
 TIMEOUT_SECONDS = 30
+# Where the word is typed.
+FIRST_FIELD = "document.querySelector('input')"
 
 
 @pytest.fixture(scope="module")
@@ -91,6 +97,45 @@ def test_the_bridge_answers_the_page(window: Any) -> None:
     assert reply == {"status": 200, "body": {"kind": "noKey"}}
 
 
+def type_word(window: Any, word: str) -> None:
+    evaluate(
+        window,
+        f"""
+        {FIRST_FIELD}.focus();
+        document.execCommand('insertText', false, {json.dumps(word)});
+        """,
+    )
+
+
+def typed_word(window: Any) -> str:
+    return evaluate(window, f"{FIRST_FIELD}.value")
+
+
+def test_closing_the_window_keeps_the_word_in_progress(aqt: ModuleType, window: Any) -> None:
+    type_word(window, "כלב")
+
+    window.close()
+    assert not window.isVisible()
+
+    assert open_from_tools_menu(aqt) is window
+    assert window.isVisible()
+    assert typed_word(window) == "כלב"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Anki leaves closing to Alt+F4 on Windows")
+def test_the_close_shortcut_hides_the_window(aqt: ModuleType, window: Any) -> None:
+    from aqt.qt import QKeySequence
+    from PyQt6.QtTest import QTest
+
+    window.activateWindow()
+    QTest.keySequence(  # ty: ignore[no-matching-overload]
+        window.web.focusProxy(), QKeySequence(QKeySequence.StandardKey.Close)
+    )
+
+    wait_until(lambda: not window.isVisible())
+    assert aqt.dialogs.getInstance("hebrewCardHelper") is window
+
+
 def test_the_menu_item_brings_back_a_window_already_open(aqt: ModuleType, window: Any) -> None:
     assert open_from_tools_menu(aqt) is window
 
@@ -124,6 +169,81 @@ def test_a_button_on_the_page_may_copy_to_the_clipboard(window: Any) -> None:
     )
 
     wait_until(lambda: evaluate(window, "window.copied === true"))
+
+
+def test_a_right_click_can_paste_into_a_field(aqt: ModuleType, window: Any) -> None:
+    from aqt.qt import QMenu, QPoint, Qt
+    from PyQt6.QtTest import QTest
+
+    # The offscreen platform has a clipboard of its own, so this leaves the real one alone.
+    aqt.mw.app.clipboard().setText("כלב")
+    x, y = evaluate(
+        window,
+        f"""
+        const box = {FIRST_FIELD}.getBoundingClientRect();
+        [box.x + box.width / 2, box.y + box.height / 2]
+        """,
+    )
+    QTest.mouseClick(  # ty: ignore[no-matching-overload]
+        window.web.focusProxy(), Qt.MouseButton.RightButton, pos=QPoint(int(x), int(y))
+    )
+    wait_until(lambda: window.web.findChildren(QMenu))
+    [menu] = window.web.findChildren(QMenu)
+    [paste] = [action for action in menu.actions() if action.text() == "Paste"]
+    paste.trigger()
+    menu.close()
+
+    wait_until(lambda: typed_word(window) == "כלב")
+
+
+def test_a_right_click_on_ankis_own_page_gains_no_paste(aqt: ModuleType) -> None:
+    from aqt.qt import QMenu
+
+    menu = QMenu()
+    aqt.gui_hooks.webview_will_show_context_menu(aqt.mw.web, menu)
+
+    assert menu.actions() == []
+
+
+@pytest.mark.parametrize(
+    ("file", "attached"),
+    [
+        (MEDIA_FIXTURES / "school.jpg", "img[alt='Attachment 1']"),
+        (TONE, "audio[aria-label='Recording']"),
+    ],
+    ids=["picture", "recording"],
+)
+def test_a_dropped_file_is_attached(window: Any, file: Path, attached: str) -> None:
+    drop(window, file)
+
+    wait_until(lambda: evaluate(window, f'document.querySelector("{attached}") !== null'))
+
+
+def drop(window: Any, file: Path) -> None:
+    from aqt.qt import (
+        QApplication,
+        QDragEnterEvent,
+        QDragMoveEvent,
+        QDropEvent,
+        QMimeData,
+        QPoint,
+        QPointF,
+        Qt,
+        QUrl,
+    )
+
+    files = QMimeData()
+    files.setUrls([QUrl.fromLocalFile(str(file))])
+    at = QPoint(200, 200)
+    how = (Qt.DropAction.CopyAction, files, Qt.MouseButton.LeftButton)
+    no_keys = Qt.KeyboardModifier.NoModifier
+
+    evaluate(window, "addEventListener('dragover', () => (window.draggedOver = true)); 0")
+    QApplication.sendEvent(window.web, QDragEnterEvent(at, *how, no_keys))
+    QApplication.sendEvent(window.web, QDragMoveEvent(at, *how, no_keys))
+    # Chromium drops only once the page has said it takes the drag.
+    wait_until(lambda: evaluate(window, "window.draggedOver === true"))
+    QApplication.sendEvent(window.web, QDropEvent(QPointF(at), *how, no_keys))
 
 
 def test_the_window_stays_on_the_editor_when_its_page_is_sent_elsewhere(
@@ -162,6 +282,15 @@ def test_the_window_loads_no_frame(window: Any) -> None:
     assert not window.web.page().acceptNavigationRequest(window.web.url(), typed, False)
 
 
+def test_a_hidden_window_closes_with_its_profile_too(aqt: ModuleType, window: Any) -> None:
+    window.close()
+    done: list[bool] = []
+    aqt.mw.closeAllWindows(lambda: done.append(True))
+
+    assert done == [True]
+    assert aqt.dialogs.getInstance("hebrewCardHelper") is None
+
+
 def test_the_window_closes_with_its_profile_and_opens_with_the_next(
     aqt: ModuleType, window: Any
 ) -> None:
@@ -174,3 +303,26 @@ def test_the_window_closes_with_its_profile_and_opens_with_the_next(
     aqt.mw.loadProfile()
     reopened = open_from_tools_menu(aqt)
     wait_until(lambda: has_read_the_collection(reopened))
+
+
+# Vite's launcher is a shell script, which Windows can't start.
+@pytest.mark.skipif(sys.platform == "win32", reason="`just anki-dev` doesn't run on Windows")
+def test_the_dev_server_replaces_the_built_editor(
+    aqt: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from aqt.qt import QUrl, QWebEnginePage
+
+    addon_window: Any = sys.modules[f"{ADDON_FOLDER}.window"]
+    built_url = addon_window.editor_url()
+    # So the built editor is back for the next test.
+    monkeypatch.setattr(addon_window, "editor_url", addon_window.editor_url)
+
+    with dev_server() as url:
+        load_editor_from(url)
+        window = open_from_tools_menu(aqt)
+        wait_until(lambda: has_read_the_collection(window))
+
+        typed = QWebEnginePage.NavigationType.NavigationTypeTyped
+        assert window.web.url() == QUrl(url)
+        assert not window.web.page().acceptNavigationRequest(built_url, typed, True)
+        aqt.dialogs.closeAll(lambda: None)

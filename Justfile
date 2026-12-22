@@ -42,6 +42,10 @@ sandbox *args:
 anki:
     uv run python -m hebrew_editor.dev_anki
 
+# The same Anki, with the editor hot-reloading from a dev server of its own.
+anki-dev:
+    uv run python -m hebrew_editor.dev_anki --dev-server
+
 # Rewrite the site's pictures of Anki's own windows, from Anki desktop on a scratch folder.
 anki-screens:
     uv run anki-screens
