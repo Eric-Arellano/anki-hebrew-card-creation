@@ -102,6 +102,35 @@ export const amarEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> =
   },
 };
 
+// As the lookup answers for ישב from the fixture dictionary.
+export const yashavEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
+  id: 55,
+  title: 'ישב',
+  pointed: 'יָשַׁב',
+  wiktionaryPartOfSpeech: 'verb',
+  definitions: [
+    'to sit, to be in a position with the torso upright and the legs supported',
+    'to sit, to move into such a position',
+    'to settle, to establish a residence',
+  ],
+  roots: ['י־ש־ב'],
+  alternatives: [],
+  etymologyNumber: '1',
+  partOfSpeech: 'verb',
+  verb: {
+    binyan: "pa'al",
+    infinitives: [
+      {
+        pointed: 'לָשֶׁבֶת',
+        unpointed: 'לשבת',
+      },
+    ],
+    presents: ['יוֹשֵׁב'],
+    futures: ['יֵשֵׁב'],
+    prepositions: [],
+  },
+};
+
 // As the lookup answers for חיכה from the fixture dictionary.
 export const chikaEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
   id: 42,

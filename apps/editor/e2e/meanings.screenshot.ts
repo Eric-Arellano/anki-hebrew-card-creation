@@ -137,6 +137,22 @@ test.describe('with Claude improving the meanings of אמר', () => {
   });
 });
 
+test.describe('with Claude improving the meanings of ישב', () => {
+  test.use({ anki: { scenario: 'claude-verb-meanings-yashav' } });
+
+  test('claude-combined-meanings', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ישב');
+    await pickWiktionaryEntry(page, /^to sit, to be in a position/);
+    await improve(page);
+    await expect(meanings(page).getByText('Combines 2 of')).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-combined-meanings');
+
+    await meanings(page).getByRole('button', { name: 'Separate' }).click();
+    await expect(meanings(page).getByRole('button', { name: 'Combine again' })).toBeFocused();
+    await expectScreenshots(meanings(page), 'separated-meanings');
+  });
+});
+
 test.describe('with Anthropic refusing the API key', () => {
   test.use({ anki: { scenario: 'claude-key-refused' } });
 

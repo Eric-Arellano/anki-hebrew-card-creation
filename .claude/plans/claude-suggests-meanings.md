@@ -99,12 +99,15 @@ A line is **on the card** when it is checked, or when the learner typed it.
   wording, or else the first. Otherwise two lines could end up with the same wording.
 - **A combined line lists the definitions it came from, as bullets**, under: Combines 3 of
   Wiktionary's meanings · "Separate". Separating gives each definition its own line, in short
-  wording that Claude also wrote. They are checked if the combined line was.
+  wording that Claude also wrote, or Wiktionary's where Claude left one out. They are checked if the
+  combined line was, and take its preposition.
   *Rejected: separating into Wiktionary's wording, because a learner who wants the finer card would
   then have to shorten it.*
 - **Separated lines share a light frame, with the way back at its top**: Claude combined these 3 as
   "to take" · "Combine again". The frame shows which lines the link acts on. It shows only while
   those lines are next to each other, so moving another line between them hides it.
+  Combining again keeps the edits to each line's wording for the next time they are separated. The
+  line takes their preposition if they agree on one, and otherwise its own from before.
   *Rejected: "Combine again" under the last of the lines, because it reads as part of that line.*
 - **No button undoes the whole answer.** Each line can go back to its own wording, an unwanted line
   stays unchecked, and "Undo and choose another" starts the entry over.
@@ -124,25 +127,13 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
-## PR 1: Separate a combined meaning, and combine it again
+## PR 1: Rename "verb meanings" to "meanings"
 
-- Add "Separate", "Combine again" and the frame, by the rules in Decisions. Work out from the list
-  whether separated lines are still next to each other, rather than storing it.
-- Take each separated line's wording from `separately` on `SuggestedVerbMeaning`, which
-  `withVerbMeaningsImproved` drops today, so keep it on the combined line. Claude can leave one out,
-  and it is missing where `withoutRepeats` folds two meanings into one. That line falls back to
-  Wiktionary's definition.
-- Add a sandbox scenario for ישב, with screenshots of it combined and separated. Its reply is
-  already recorded, in `tests/fixtures/claude/verb-meanings-yashav.json`. The fixture dictionary has
-  no ישב yet, so copy the verb יָשַׁב's line into `tests/fixtures/kaikki/hebrew.jsonl`.
-
-## PR 2: Rename "verb meanings" to "meanings"
-
-A prefactor, so that PR 3's diff shows only new behaviour.
+A prefactor, so that PR 2's diff shows only new behaviour.
 
 - Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
-## PR 3: Have Claude improve every part of speech's meanings
+## PR 2: Have Claude improve every part of speech's meanings
 
 - Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
   prepositions and the English "to", and a meaning has no preposition.

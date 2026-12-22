@@ -7,7 +7,7 @@
 // *Rejected: a How many? fold under the list, advising one or two meanings, because it was noise
 // on every card, and unchecking a line shows at once what it does.*
 import { inputId } from '#lib/input-ids.ts';
-import { untrack } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { type Held, pairRows } from '@anki-hebrew/card/changed-from.ts';
 import {
   blankMeaning,
@@ -21,11 +21,14 @@ import {
   newFromClaude,
   type OfferedLine,
   prepositionLabel,
+  separatedLines,
   swappableWording,
   withLineChecked,
   withLineMoved,
   withLineOffCard,
   withLineRestored,
+  withLineSeparated,
+  withLinesCombined,
   withWordingSwapped,
 } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
@@ -51,6 +54,16 @@ const offersLines = $derived(meanings.some(isOffered));
 
 function toggle(line: OfferedLine, checked: boolean) {
   meanings = (checked ? withLineChecked : withLineOffCard)(meanings, line);
+}
+
+let list: HTMLUListElement | undefined = $state();
+
+// “Separate” and “Combine again” each take themselves away, so the focus goes to the other one. It is
+// on the line now at `index`, where the change began.
+async function regroup(regrouped: MeaningLine[], index: number) {
+  meanings = regrouped;
+  await tick();
+  list?.children[index]?.querySelector<HTMLElement>('[data-regroup]')?.focus();
 }
 
 function labelAt(index: number) {
@@ -104,14 +117,43 @@ const pairing = $derived(
 <fieldset class="grid grid-cols-1 content-start gap-3">
   <!-- The section's title says as much to the eye. -->
   <legend class="sr-only">English meaning</legend>
-  <ul class="grid grid-cols-1 gap-3">
+  <ul class="grid grid-cols-1 gap-3" bind:this={list}>
     <!-- Keyed, since checking a line replaces it, and the checkbox keeps its focus. -->
     {#each meanings as line (line.key ?? line)}
       {@const combined = combinedDefinitions(meanings, line)}
       {@const otherWording = swappableWording(meanings, line)}
       {@const origin = newFromClaude(meanings, line)}
       {@const note = prepositions && currentNote(line)}
-      <li class="grid grid-cols-1 gap-1">
+      {@const separated = separatedLines(meanings, line)}
+      {@const isFirst = separated[0] === line}
+      <!-- Separated lines share a frame, which each draws its part of: a list around them would make
+           a line anew, and lose the focus, whenever a move put it in or took it out. The frame
+           reaches past the list, so its lines stay level with the others. -->
+      <li
+        class={[
+          'grid grid-cols-1 gap-1',
+          separated.length > 0 && [
+            '-mx-2.25 border-x border-taupe-700 bg-white/3 px-2',
+            isFirst ? 'rounded-t-lg border-t pt-2' : '-mt-3 pt-3',
+            separated.at(-1) === line && 'rounded-b-lg border-b pb-2',
+          ],
+        ]}
+      >
+        {#if isFirst && line.combinedAs !== undefined}
+          <p class="hint mb-1">
+            Claude combined these {separated.length} as “<bdi class="break-words" lang="en"
+              >{englishOrOffered(line.combinedAs)}</bdi
+            >” ·
+            <button
+              type="button"
+              class="link border-0 bg-transparent p-0 hover:bg-transparent"
+              data-regroup
+              onclick={() => regroup(withLinesCombined(meanings, line), meanings.indexOf(line))}
+            >
+              Combine again
+            </button>
+          </p>
+        {/if}
         <div class="flex items-start gap-2">
           {#if isOffered(line)}
             {#snippet wording()}
@@ -146,6 +188,7 @@ const pairing = $derived(
           <div class={{ 'ps-7': offersLines }}>
             <ClaudeOnMeaning
               {combined}
+              onseparate={() => regroup(withLineSeparated(meanings, line), meanings.indexOf(line))}
               {origin}
               {otherWording}
               onswap={() => (meanings = withWordingSwapped(meanings, line))}
