@@ -164,6 +164,7 @@ the add-on has to handle:
   - I open the editor from Anki's Tools menu, in a window rather than a browser tab.
   - `vite dev` still hot-reloads, in a browser against the sandbox or inside a separate Anki. No
     browser tab reaches my real deck.
+  - Nothing replaces `self-update`, which no one uses. I pull and rebuild by hand.
 - **The add-on imports its own modules relatively**, because AnkiWeb installs it in a folder named
   for its number. `apps/addon/tests/test_addon_imports.py` checks it.
 - **Work on the add-on's Anki side uses its own data folder** (`anki -b <folder>`), so a bug
@@ -363,9 +364,6 @@ After PR 11, on a fresh macOS user account:
 
 ## Open
 
-- **Open:** how my real Anki gets each day's `main` once the launch agent and `self-update` go.
-  Pulling and rebuilding by hand may be enough. Otherwise a daily job pulls and rebuilds, and the
-  add-on's Python takes effect at Anki's next start. Decide before "Retire the Node server".
 - **Open:** who checks a release on Windows by hand, for what CI can't: whether Anki's webview
   lists a Hebrew voice, typing with a Hebrew keyboard, and dropping a file from Explorer. A
   classmate on Windows trying a GitHub Releases build would do. Known differences, which the
