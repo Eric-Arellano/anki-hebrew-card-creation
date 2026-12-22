@@ -37,11 +37,20 @@
       "Bash(gh api *-X*DELETE*)",
       "Bash(gh api *--method*PUT*)",
       "Bash(gh api *--method*PATCH*)",
-      "Bash(gh api *--method*DELETE*)"
+      "Bash(gh api *--method*DELETE*)",
+
+      "Bash(curl *kaikki.org*)",
+      "Bash(wget *kaikki.org*)",
+      "WebFetch(domain:kaikki.org)"
     ],
 
     "ask": [
       "Bash(rm -rf:*)",
+
+      "Bash(pnpm eval:*)",
+      "Bash(pnpm run eval*)",
+      "Bash(pnpm *run eval*)",
+      "Bash(*evals/claude/run.ts*)",
 
       "Bash(npx *-y*)",
       "Bash(npm exec *-y*)",

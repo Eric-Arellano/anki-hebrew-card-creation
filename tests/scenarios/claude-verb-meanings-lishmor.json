@@ -1,4 +1,4 @@
 {
-  "description": "The starter deck, and Claude answering the first request with the meanings of לִשְׁמֹר split from the line “to keep, guard”.",
+  "description": "The starter deck, and Claude answering the first request with the meanings of לִשְׁמֹר for the line “to keep, guard”: the line given את, and “to look after, protect” על added.",
   "claude": [{ "status": 200, "reply": "verb-meanings-lishmor.json" }]
 }

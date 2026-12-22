@@ -1,9 +1,11 @@
 ---
 name: svelte-core-bestpractices
 description: Guidance on writing fast, robust, modern Svelte code. Load this skill whenever in a Svelte project and asked to write/edit or analyze a Svelte component or module. Covers reactivity, event handling, styling, integration with libraries and more.
+# Upstream's `src/**` never matches here: the globs are relative to the repo root, and the
+# Svelte lives under `apps/`.
 paths:
-  - "src/**/*.svelte"
-  - "src/**/*.svelte.ts"
+  - "**/*.svelte"
+  - "**/*.svelte.ts"
 metadata:
   # Vendored rather than installed as the Svelte plugin, which runs an unpinned `npx` MCP server
   # and auto-updates. To refresh, copy plugins/claude/svelte/skills/svelte-core-bestpractices
