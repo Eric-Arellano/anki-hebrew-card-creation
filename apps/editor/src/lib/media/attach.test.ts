@@ -9,6 +9,7 @@ import {
   imageFieldAt,
   isAudio,
   pastedFiles,
+  playingForvoDownload,
   recordedFormAt,
   recordedFormNamedBy,
   showingAttachment,
@@ -284,5 +285,32 @@ describe('withAttached', () => {
   test('keeps an image Anki holds over a paste of it', () => {
     const held = { kind: 'stored', filename: 'paste-a.jpg' } as const;
     expect(withAttached([held], [first])).toEqual([held]);
+  });
+});
+
+describe('playingForvoDownload', () => {
+  test('plays the bytes of the file it names, until the element stops', async () => {
+    const fetch = vi.fn(async (_: string) => new Response('mp3'));
+    vi.stubGlobal('fetch', fetch);
+    URL.createObjectURL = vi.fn(() => 'blob:download');
+    URL.revokeObjectURL = vi.fn();
+    const player = document.createElement('audio');
+    const stopPlaying = playingForvoDownload('pronunciation_he_דג (1).mp3')(player);
+    await vi.waitFor(() => expect(player.getAttribute('src')).toBe('blob:download'));
+    expect(fetch.mock.calls.map(([path]) => path)).toEqual([
+      `/api/forvo/downloads/file?filename=${encodeURIComponent('pronunciation_he_דג (1).mp3')}`,
+    ]);
+    stopPlaying();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:download');
+  });
+
+  describe("when the file can't be read", () => {
+    test('leaves the player empty', async () => {
+      vi.stubGlobal('fetch', async () => Response.json({ message: 'Gone' }, { status: 404 }));
+      const player = document.createElement('audio');
+      playingForvoDownload('gone.mp3')(player);
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(player.hasAttribute('src')).toBe(false);
+    });
   });
 });

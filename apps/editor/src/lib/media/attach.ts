@@ -5,6 +5,7 @@ import { AnkiError } from '@anki-hebrew/anki/client.ts';
 import type { Attachment, NewAttachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
 import { readStoredMedia } from '#lib/anki/media.ts';
 import { readOnlyAnki } from '#lib/api/anki.ts';
+import { fetchForvoBytes } from '#lib/api/forvo.ts';
 import { forvoDownloadOf } from '#lib/media/forvo-filename.ts';
 import { encodeImage } from '#lib/media/image.ts';
 
@@ -41,15 +42,36 @@ export function audioAttachment(file: File): NewAttachment | undefined {
 export function showingAttachment(attachment: Attachment) {
   return (element: HTMLImageElement | HTMLAudioElement) => {
     if (attachment.kind === 'new') return showBlob(element, attachment.blob);
-    let stopShowing: (() => void) | undefined;
-    let shown = true;
-    void readShowableMedia(attachment.filename).then((blob) => {
-      if (shown && blob !== undefined) stopShowing = showBlob(element, blob);
-    });
-    return () => {
-      shown = false;
-      stopShowing?.();
-    };
+    return showOnceRead(element, readShowableMedia(attachment.filename));
+  };
+}
+
+/**
+ * Points an `<audio>` at the Forvo download `filename`, for as long as the element shows it. The
+ * page fetches the bytes itself, because a `src` under `/api/` is a request the browser makes,
+ * which the add-on's bridge can't carry.
+ */
+export function playingForvoDownload(filename: string) {
+  // A file that can't be read leaves the player empty, and Attach says why.
+  return (element: HTMLAudioElement) =>
+    showOnceRead(
+      element,
+      fetchForvoBytes(filename).catch(() => undefined),
+    );
+}
+
+function showOnceRead(
+  element: HTMLImageElement | HTMLAudioElement,
+  reading: Promise<Blob | undefined>,
+) {
+  let stopShowing: (() => void) | undefined;
+  let shown = true;
+  void reading.then((blob) => {
+    if (shown && blob !== undefined) stopShowing = showBlob(element, blob);
+  });
+  return () => {
+    shown = false;
+    stopShowing?.();
   };
 }
 
