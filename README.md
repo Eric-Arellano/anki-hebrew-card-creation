@@ -138,7 +138,7 @@ pnpm lint && pnpm check && pnpm test
 ```
 
 A change to the Python under `apps/addon/` also needs `just lint && just check && just test`,
-which take [uv](https://docs.astral.sh/uv/).
+which take [uv](https://docs.astral.sh/uv/). The tests open the last `pnpm build` in Anki.
 
 ### The sandbox
 
@@ -158,6 +158,21 @@ In the sandbox, Claude replays replies recorded from real calls, which a scenari
 `claude-suggest-sefer` queues. Nothing bills your key, even with one in `.env`. To see the editor
 as it is without a key, run `SANDBOX_CLAUDE=off pnpm sandbox`. The sandbox's pictures are from
 Wikimedia Commons, and every recording is the same tone.
+
+### The Anki add-on
+
+The editor is moving into an Anki add-on. So far, the add-on opens the editor and reads your deck,
+but can't add, save, look a word up in Wiktionary or ask Claude. To try it, open a second Anki that
+has it installed:
+
+```sh
+pnpm build
+just anki
+```
+
+Then choose Tools → Hebrew card helper. This Anki starts from the starter deck and keeps what you do
+in `apps/addon/.anki/`. Delete that folder to start over. Your own Anki may stay open beside it.
+After a change to the editor or the Python, quit it and run both commands again.
 
 ### Screenshot tests
 

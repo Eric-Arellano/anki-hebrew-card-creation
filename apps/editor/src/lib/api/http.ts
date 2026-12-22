@@ -1,5 +1,6 @@
 import { AiError } from '@anki-hebrew/claude/client.ts';
 import { z } from 'zod';
+import { askAnki, type BridgeRequest, isInsideAnki } from './bridge.ts';
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -40,28 +41,28 @@ async function failure(response: Response): Promise<RouteError> {
   );
 }
 
-export async function getJson<T>(path: string, fetch = globalThis.fetch): Promise<T> {
-  const response = await fetch(path);
+// Every request the page makes under `/api/`, except Claude's, which the SDK sends.
+function send(path: string, init?: BridgeRequest, fetch = globalThis.fetch): Promise<Response> {
+  return isInsideAnki() ? askAnki(path, init) : fetch(path, init);
+}
+
+export async function getJson<T>(path: string, fetch?: typeof globalThis.fetch): Promise<T> {
+  const response = await send(path, undefined, fetch);
   if (!response.ok) throw await failure(response);
   return (await response.json()) as T;
 }
 
 export async function getBlob(path: string): Promise<Blob> {
-  const response = await fetch(path);
+  const response = await send(path);
   if (!response.ok) throw await failure(response);
   return response.blob();
 }
 
-export async function postJsonForReply<T>(
-  path: string,
-  body: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
-  const response = await fetch(path, {
+export async function postJsonForReply<T>(path: string, body: unknown): Promise<T> {
+  const response = await send(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal,
   });
   if (!response.ok) throw await failure(response);
   return (await response.json()) as T;

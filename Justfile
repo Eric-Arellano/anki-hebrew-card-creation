@@ -37,6 +37,11 @@ test *args:
 sandbox *args:
     uv run sandbox {{ args }}
 
+# With `-m`, because macOS has Anki open a script named on the command line as a file to import.
+# Open Anki desktop with this checkout's add-on and last `pnpm build`, on a data folder of its own.
+anki:
+    uv run python -m hebrew_editor.dev_anki
+
 # Rewrite the site's pictures of Anki's own windows, from Anki desktop on a scratch folder.
 anki-screens:
     uv run anki-screens

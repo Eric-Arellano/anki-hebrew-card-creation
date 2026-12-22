@@ -1,12 +1,6 @@
 import ast
-from pathlib import Path
 
-import hebrew_editor
-
-PACKAGE = Path(hebrew_editor.__file__).parent
-
-# Run from this checkout alone, and never shipped in the add-on.
-DEV_ONLY = {"sandbox", "anki_screens"}
+from hebrew_editor.dev_anki.data_folder import DEV_ONLY, PACKAGE
 
 
 # AnkiWeb installs an add-on in a folder named for its number, not `hebrew_editor`. So an import by

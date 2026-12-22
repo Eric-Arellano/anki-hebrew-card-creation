@@ -11,6 +11,9 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# The data folder of the Anki that `just anki` opens.
+apps/addon/.anki/
+
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*

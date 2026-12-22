@@ -62,10 +62,10 @@ Run `pnpm lint && pnpm check && pnpm test` before saying a change works, however
 change. While iterating, run one package's tests matching a file name with
 `pnpm --filter @anki-hebrew/card test to-note`. `svelte-kit sync` is inlined into `check` and
 `test` on purpose: it has to run first, and pnpm runs `prepare` only on install. A change under
-`apps/addon/` also needs `just lint && just check && just test`. A change to what the editor shows
-also needs `pnpm test:screenshots`; after one you meant, run `pnpm screenshots:update` and look at
-each image it rewrote. A change to the site also needs a look at `pnpm site`, at a phone's width
-too.
+`apps/addon/` also needs `just lint && just check && just test`, after a `pnpm build`, since the
+tests open the last build in Anki. A change to what the editor shows also needs
+`pnpm test:screenshots`; after one you meant, run `pnpm screenshots:update` and look at each image
+it rewrote. A change to the site also needs a look at `pnpm site`, at a phone's width too.
 
 A change that typechecks but has not been run is not verified. Report what you actually ran; if
 something is failing or you skipped a step, say so. A test that fails and then passes unchanged
@@ -142,7 +142,7 @@ imports allow:
 - `components/` is grouped by the section of the editor a component renders, with `ui/` for
   widgets no section owns. A section of one component stays beside `CardEditor`.
 
-`apps/addon/` is the Python half: the sandbox Anki today, the Anki add-on later. `apps/docs/` is
+`apps/addon/` is the Python half: the Anki add-on, and the sandbox Anki. `apps/docs/` is
 the learner site, published to GitHub Pages for the classmate in § What the editor says.
 Developers read the README instead.
 
