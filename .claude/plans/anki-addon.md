@@ -273,8 +273,8 @@ add-on, give it to my partner, then to a classmate.
 - **CI builds releases, and the index is built once per dictionary refresh.** A refresh is rare
   and manual: a CI workflow downloads the 57 MB dictionary, builds `hebrew.sqlite`, and attaches
   it to a GitHub Release named for the dump date. A tag then makes CI build the editor, fetch that
-  4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft, and
-  upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
+  4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft and,
+  from PR 8, upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
 - *Rejected: downloading the dictionary for each release, because a release would then change
   whenever kaikki.org does, and the index asset names the dump it was built from.*
 - **The index stays built from kaikki.org's postprocessed file while it exists.** It gives 90
@@ -283,7 +283,8 @@ add-on, give it to my partner, then to a classmate.
 - *Rejected: moving to the raw extract now, because it loses roots, and a CI refresh would
   download 2.9 GB rather than 57 MB.*
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
-  `.ankiaddon` on GitHub Releases is enough to try a build with my partner before listing it.
+  `.ankiaddon` on GitHub Releases is enough for my partner and a few testers, so the listing is
+  its own PR, last.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
 - **When the add-on lands, rewrite these hard rules in `AGENTS.md`:**
   - the allowlist's home: the add-on's contract for the editor, including the setup and template
@@ -383,7 +384,7 @@ add-on, give it to my partner, then to a classmate.
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 6: Packaging, licensing and the first AnkiWeb release
+## PR 6: Packaging, licensing and the first GitHub release
 
 - The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
@@ -392,9 +393,8 @@ add-on, give it to my partner, then to a classmate.
   from and its dump date as the source.
 - The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
-- Try the file with my partner from GitHub Releases, then list it on AnkiWeb as "Hebrew Card
-  Helper". A release for a classmate waits for "Set up Anki for me" in
-  `anki-setup-and-template-sync.md` and the guide in `learner-onboarding.md`.
+- Give the file to my partner from GitHub Releases. Nothing updates it until PR 8, so each new
+  version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
 ## PR 7: Retire the Node server
@@ -407,13 +407,22 @@ add-on, give it to my partner, then to a classmate.
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
+## PR 8: List the add-on on AnkiWeb
+
+- Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
+  waits.
+- Upload the `.ankiaddon` from the latest GitHub Release as "Hebrew Card Helper". Anyone who
+  installed from GitHub Releases installs the AnkiWeb copy once, in its place, to get updates.
+- A release for a classmate waits for this listing, for "Set up Anki for me" in
+  `anki-setup-and-template-sync.md` and for the guide in `learner-onboarding.md`.
+
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
   `just lint && just check && just test` from PR 2, which CI also runs on Windows and Linux. The
   screenshots show that PR 1 changes nothing on screen.
 
-After the add-on, on a fresh macOS user account:
+After PR 8, on a fresh macOS user account:
 
 1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
 2. Make a card without a Claude key. Then set a key
