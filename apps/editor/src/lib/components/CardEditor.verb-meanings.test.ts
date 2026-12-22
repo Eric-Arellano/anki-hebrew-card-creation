@@ -8,6 +8,7 @@ import {
   choosePartOfSpeech,
   choosePreposition,
   chosenPreposition,
+  descriptions,
   fillInputs,
   heldReply,
   input,
@@ -61,7 +62,7 @@ function useButton() {
 }
 
 function status() {
-  return document.getElementById('verb-meanings-status')?.textContent?.trim();
+  return descriptions(suggestButton()).at(-1);
 }
 
 async function clickSuggest() {
