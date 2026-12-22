@@ -12,7 +12,7 @@ import {
   askForStructured as askWith,
   type ClaudeMessages,
   claudeAccess,
-  PASS_THROUGH_ERROR,
+  PASS_THROUGH_ERROR_TYPE,
   type RequestSettings,
   SpendLimitError,
   type StructuredRequest,
@@ -134,7 +134,7 @@ describe('askForStructured', () => {
     test('rejects a pass-through’s own error in its words', async () => {
       const error = Anthropic.APIError.generate(
         502,
-        { type: 'error', error: { type: PASS_THROUGH_ERROR, message: 'Are you online?' } },
+        { type: 'error', error: { type: PASS_THROUGH_ERROR_TYPE, message: 'Are you online?' } },
         undefined,
         new Headers(),
       );
