@@ -223,9 +223,9 @@ pnpm site      # http://localhost:4321/anki-language-card-helper/he/
 `pnpm test` fails on a link within the site that leads nowhere. After you add a link to another
 site, run `pnpm site:check-external-links` too.
 
-`pnpm showcase` rewrites the pictures in `apps/docs/src/assets/showcase/` from the sandbox, and
-`just anki-screens` the pictures of Anki's own windows, from Anki desktop on a scratch folder.
-Nothing compares them, so run them when they would mislead, as after an Anki update.
+`pnpm showcase` rewrites the pictures, clip, and cards in `apps/docs/src/assets/showcase/` from the
+sandbox, and `just anki-screens` the pictures of Anki's own windows, from Anki desktop on a scratch
+folder. Nothing compares them, so run them when they would mislead, as after an Anki update.
 
 ## Privacy and security
 

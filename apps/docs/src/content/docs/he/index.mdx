@@ -1,0 +1,117 @@
+---
+title: Hebrew Card Helper
+description: Type a Hebrew word, and get flashcards for it to study in Anki.
+tableOfContents: false
+# The links at the page's end lead there.
+next: false
+hero:
+  title: Hebrew flashcards without the busywork
+  tagline: Type a word, and the card helper looks up the niqqud, gender, and forms. The cards drill what’s hard about Hebrew. Anki, a flashcard app, shows you each card just before you would forget it.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import CardBack from '../../../components/CardBack.astro';
+import Clip from '../../../components/Clip.astro';
+import Tiles from '../../../components/Tiles.astro';
+import TryCards from '../../../components/TryCards.astro';
+import YearOfOneCard from '../../../components/YearOfOneCard.astro';
+
+<TryCards />
+
+## Anki knows when you’ll forget
+
+[Anki](https://apps.ankiweb.net/) is a flashcard app for your computer and phone. Anki predicts
+when you’re about to forget a card, and shows you the card that day. Each time you remember, the
+next wait is longer. So a few minutes a day is enough to remember thousands of words.
+
+<YearOfOneCard />
+
+## Make a card in a few clicks
+
+<Clip
+  name="make-a-card"
+  label="A silent clip of the card helper. חתול is typed, and “cat” is picked from Wiktionary’s two entries. The gender, plural, and root fill in. A photo of a cat is added. Then the word goes into the deck, and one of its cards is answered in Anki."
+/>
+
+## Made for what’s hard about Hebrew
+
+<Tiles columns={3}>
+<div>
+
+**A noun’s gender.** עיר, a city, is feminine, but doesn’t look feminine. So the card asks for “a good
+city”, עיר טובה.
+
+<CardBack word="ir" />
+
+</div>
+<div>
+
+**A verb’s infinitive.** You may know that “he sat” is ישב. But “to sit” is לשבת, without the י. The
+card asks for both forms.
+
+<CardBack word="lashevet" />
+
+</div>
+<div>
+
+**A word with several meanings.** Without niqqud, ספר can be a book, a barber, or “he counted”. The
+card shows a phrase that fits only one meaning.
+
+<CardBack word="sefer" />
+
+</div>
+</Tiles>
+
+[See every kind of card](cards/)
+
+## Add context yourself, or ask AI
+
+A good card often benefits from more context:
+
+- **A hint** tells two similar words apart.
+- **An example sentence** shows how a word is used.
+- **A preposition** shows how a verb connects to the next word, like “wait **for**”.
+
+You can write the context yourself. But writing takes time, and it’s hard to know whether your own
+Hebrew is right. If you like, an AI called Claude can help:
+
+<Tiles columns={2}>
+<div>
+
+**Claude writes for you.** Claude suggests all three, in simple Hebrew that suits a beginner. You change or delete anything you don’t like.
+
+![Three examples Claude wrote for ספר, a book, marked “Suggested”: אני קורא ספר מעניין, “I’m reading an
+interesting book”; ספר בישול, “cookbook”; and הספרים על המדף, “the books are on the
+shelf”.](../../../assets/showcase/editor-claude-examples.png)
+
+</div>
+<div>
+
+**Claude checks what you write.** Say you write הכלב שלי גדולה ונחמדה, “my dog is big and nice”. Claude
+explains that כלב is masculine, so the adjectives should be masculine too.
+
+![What Claude found: “The adjectives are feminine (גדולה ונחמדה) but כלב is masculine, so they must agree
+as masculine.” Below, it suggests הכלב שלי גדול ונחמד, “My dog is big and
+nice.”](../../../assets/showcase/editor-claude-check.png)
+
+</div>
+</Tiles>
+
+The card helper works without AI. Claude stays off until you set it up. Anthropic, the company that
+makes Claude, charges you about two cents each time you ask Claude for help. Claude sees [only the text of the
+word you’re working on](privacy/).
+
+## Try the cards in your own Anki
+
+**Study sample cards.** Import the starter deck,
+[`Hebrew.apkg`](https://github.com/Eric-Arellano/anki-language-card-helper/raw/main/starter-deck/Hebrew.apkg).
+The deck has three words with pictures.
+
+**Make your own cards.** The card helper runs on your computer. For now, setting up the card helper
+takes a terminal.
+The [README](https://github.com/Eric-Arellano/anki-language-card-helper#readme) has the steps.
+
+<CardGrid>
+  <LinkCard title="The cards" href="cards/" description="Every kind of card, and what each one drills." />
+  <LinkCard title="Study your deck" href="studying/" description="What to do each day, and how to study on your phone." />
+</CardGrid>

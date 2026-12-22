@@ -1,6 +1,7 @@
 // The learner site: what the app is and how to use it, for a classmate who isn't an engineer.
-// Developers read the README instead. Starlight is changed here and in `src/styles/` only, never
-// by overriding its components, because an override is the part a Starlight upgrade breaks.
+// Developers read the README instead. Starlight is changed here and in `src/styles/`. A component
+// of ours may add to one of Starlight's, as `Footer.astro` does, but never replaces one, because a
+// replacement is the part a Starlight upgrade breaks.
 // *Rejected: Docusaurus, because its tree is the heaviest and its built-in search is Algolia's, a
 // third-party service; VitePress, because Steps and Tabs would be Vue components of ours; a
 // SvelteKit site of our own, because a phone's menu, a table of contents that follows the scroll
@@ -29,19 +30,21 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Hebrew Card Helper',
-      description: 'A Hebrew flashcard deck, and a card helper that fills in its cards for you.',
+      description: 'Hebrew flashcards, and a card helper that fills them in for you.',
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
       // Listed by hand, in the order a learner meets each page, which the previous and next links
       // at each page's foot follow too.
       sidebar: [
         { label: 'What it is', link: '/he/' },
+        { label: 'The cards', link: '/he/cards/' },
         { label: 'Study your deck', link: '/he/studying/' },
         { label: 'Get a better Hebrew voice', link: '/he/voice/' },
         { label: 'Share your deck', link: '/he/sharing/' },
         { label: 'Your privacy', link: '/he/privacy/' },
       ],
       customCss: ['./src/styles/theme.css'],
+      components: { Footer: './src/components/Footer.astro' },
     }),
   ],
 });

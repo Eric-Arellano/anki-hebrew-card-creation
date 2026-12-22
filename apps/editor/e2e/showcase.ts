@@ -1,4 +1,4 @@
-// The pictures the site's home page and the README show, written to `apps/docs/src/assets/showcase/`
+// The pictures the site and the README show, written to `apps/docs/src/assets/showcase/`
 // by `pnpm showcase`. They are crops chosen to explain, not to guard, so nothing compares them:
 // rerun this when they would mislead, then reread each image's alt text against what it now shows.
 //
@@ -8,12 +8,11 @@ import { fileURLToPath } from 'node:url';
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
   choosePartOfSpeech,
+  openNoteFromDeck,
   pickWiktionaryEntry,
-  plantKelevFaults,
   saveBar,
   sectionTitled,
   typeEnglishMeaning,
-  typeLishmor,
   typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { compress, fitWindowToPage } from './lib/screenshots.ts';
@@ -21,7 +20,7 @@ import { test } from './lib/test.ts';
 
 const SHOWCASE = fileURLToPath(new URL('../../docs/src/assets/showcase/', import.meta.url));
 
-// Narrower than the gate's desktop, so a section's text stays large beside the home page's.
+// Narrower than the gate's desktop, so a section's text stays large beside the site's.
 const EDITOR = { width: 960, height: 800 };
 
 test('hero', async ({ page }) => {
@@ -31,17 +30,6 @@ test('hero', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 1000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await save(page, 'hero');
-});
-
-test('editor-lookup', async ({ page }) => {
-  await typeWordIntoNewCard(page, 'ספר');
-  await captureSection(sectionTitled(page, 'Word'), 'editor-lookup');
-});
-
-test('editor-verb-grammar', async ({ page }) => {
-  await typeWordIntoNewCard(page, 'חיכה');
-  await pickWiktionaryEntry(page, /^to wait/);
-  await captureSection(sectionTitled(page, 'Grammar'), 'editor-verb-grammar');
 });
 
 test.describe('with מכונית and אוטו, two words for “car”', () => {
@@ -58,26 +46,45 @@ test.describe('with מכונית and אוטו, two words for “car”', () => {
   });
 });
 
-test.describe('with Claude improving the meanings of לשמור', () => {
-  test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
+// Claude's two pictures sit side by side on the home page, so they are of the card helper in a narrow
+// window, whose text stays readable there.
+const HALF = { width: 480, height: 800 };
 
-  test('editor-verb-meanings', async ({ page }) => {
-    await typeLishmor(page);
-    const meanings = sectionTitled(page, 'Meanings');
-    await meanings.getByRole('button', { name: 'Improve with Claude' }).click();
-    await expect(meanings.getByRole('checkbox', { name: 'to look after' })).toBeVisible();
-    await captureSection(meanings, 'editor-verb-meanings');
+test.describe('with Claude suggesting for ספר', () => {
+  test.use({ anki: { scenario: 'claude-suggest-sefer' }, deviceScaleFactor: 2 });
+
+  test('editor-claude-examples', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await pickWiktionaryEntry(page, 'book');
+    await typeEnglishMeaning(page, 'book');
+    const hints = sectionTitled(page, 'Hints and examples');
+    await hints.getByRole('button', { name: 'Suggest with Claude' }).click();
+    await expect(hints.getByText('Suggested').first()).toBeVisible();
+    await fitWindowToPage(page, HALF);
+    await saveBetween(
+      page.locator('#label-examples'),
+      hints.getByLabel('Example 3 in English'),
+      'editor-claude-examples',
+    );
   });
 });
 
-test.describe('with Claude finding faults in כלב', () => {
-  test.use({ anki: { scenario: 'claude-check-kelev' } });
+test.describe('with Claude finding a fault in כלב', () => {
+  test.use({ anki: { scenario: 'claude-check-kelev' }, deviceScaleFactor: 2 });
 
+  // One of the faults the recorded check found, which is the easiest to follow. The card helper
+  // leaves out what Claude found in the fields that are blank here.
   test('editor-claude-check', async ({ page }) => {
-    await plantKelevFaults(page);
+    await openNoteFromDeck(page, 'כלב');
+    await choosePartOfSpeech(page, 'Noun');
+    await page.getByLabel('Example 1 in Hebrew').fill('הכלב שלי גדולה ונחמדה.');
+    await page.getByLabel('Example 1 in English').fill('My dog is big and nice.');
     await saveBar(page).getByRole('button', { name: 'Check only' }).click();
-    await expect(saveBar(page).getByText('Claude found these.')).toBeVisible();
-    await captureSection(saveBar(page), 'editor-claude-check');
+    const check = saveBar(page).getByRole('region', { name: "Claude's check" });
+    await expect(check.getByText('Claude found these.')).toBeVisible();
+    await expect(check.getByRole('listitem')).toHaveCount(1);
+    await fitWindowToPage(page, HALF);
+    await saveBetween(check, check, 'editor-claude-check');
   });
 });
 
@@ -94,23 +101,37 @@ test('card-production-noun', async ({ page, sandbox }) => {
 });
 
 test('card-listening', async ({ page, sandbox }) => {
-  await captureCard(page, sandbox.url, 'card-listening', { word: 'גדול', cardType: 'Listening' });
+  await captureCard(page, sandbox.url, 'card-listening', { word: 'כלב', cardType: 'Listening' });
 });
 
-test('card-variant', async ({ page, sandbox }) => {
-  await captureCard(page, sandbox.url, 'card-variant', { word: 'כלב', cardType: 'Variant 1' });
-});
-
+// The starter deck holds none of the words below, so each is added in the editor first, as a learner
+// would.
 test('card-production-verb', async ({ page, sandbox }) => {
+  await typeWordIntoNewCard(page, 'חיכה');
+  await pickWiktionaryEntry(page, /^to wait/);
+  await typeEnglishMeaning(page, 'to wait for');
+  await sectionTitled(page, 'Meanings')
+    .getByRole('combobox', { name: /^Preposition/ })
+    .selectOption('לְ־');
+  await page.getByLabel('Example 1 in Hebrew').fill('אני מחכה לאוטובוס.');
+  await page.getByLabel('Example 1 in English').fill("I'm waiting for the bus.");
+  await addWithoutPicture(page);
   await captureCard(page, sandbox.url, 'card-production-verb', {
-    word: 'ללכת',
+    word: 'לחכות',
     cardType: 'Production',
-    typed: 'ללכת הלך',
+    typed: 'לחכות חיכה',
   });
 });
 
-// The starter deck holds neither ספר nor עיר, so each is added in the editor first, as a learner
-// would.
+test('card-variant', async ({ page, sandbox }) => {
+  await typeWordIntoNewCard(page, 'שולחן');
+  await pickWiktionaryEntry(page, /^table/);
+  await typeEnglishMeaning(page, 'table');
+  await page.getByRole('button', { name: /^Use .+ as Variant 1$/ }).click();
+  await addWithoutPicture(page);
+  await captureCard(page, sandbox.url, 'card-variant', { word: 'שולחן', cardType: 'Variant 1' });
+});
+
 test('card-reading-homograph', async ({ page, sandbox }) => {
   await typeWordIntoNewCard(page, 'ספר');
   await pickWiktionaryEntry(page, 'book');
@@ -145,6 +166,25 @@ async function addWithoutPicture(page: Page) {
 async function captureSection(section: Locator, name: string) {
   await fitWindowToPage(section.page(), EDITOR);
   await save(section, name);
+}
+
+/** Saves the page's width from the top of `first` to the bottom of `last`, with a little room. */
+async function saveBetween(first: Locator, last: Locator, name: string) {
+  const page = first.page();
+  const [top, bottom] = [await first.boundingBox(), await last.boundingBox()];
+  if (!top || !bottom) throw new Error(`Nothing to show in ${name}`);
+  const margin = 7;
+  const file = `${SHOWCASE}${name}.png`;
+  await page.screenshot({
+    path: file,
+    clip: {
+      x: 17,
+      y: top.y - margin,
+      width: HALF.width - 34,
+      height: bottom.y + bottom.height - top.y + 2 * margin,
+    },
+  });
+  await compress(file);
 }
 
 type Card = {

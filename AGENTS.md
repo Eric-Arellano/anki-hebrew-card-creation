@@ -183,7 +183,8 @@ follows these rules, and so does every page of the site.
   them.
 - **Write plain sentences.** One idea per sentence, in the active voice, with a named subject:
   you, Claude, Anki or Wiktionary. Lead with the point. Avoid chains of commas, stacked colons and
-  clauses tacked on at the end. Read it aloud, and if you would say it differently, write that. A
+  clauses tacked on at the end. Start a new sentence rather than join two ideas with a comma, and use
+  the Oxford comma in a list. Read it aloud, and if you would say it differently, write that. A
   label or a status may be a fragment, like "Not in the deck yet.", but an instruction may not.
 - **Name what a pronoun points at.** A message is read alone, so "it", "this" and "that" open
   no message and never stand for something only the screen shows. Name the word, the field or

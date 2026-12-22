@@ -9,10 +9,23 @@ paths:
 for the classmate in `AGENTS.md` § What the editor says, whose rules every page follows.
 Developers read the README instead.
 
+- The home page, `he/index.mdx`, is a pitch with one idea: Hebrew flashcards without the busywork.
+  A visitor tries the cards before reading about them. How the cards are designed goes on
+  `he/cards.md`. The card helper shows its own features, so a new one goes on the home page only if
+  it changes the pitch, and on no other page.
+- Lead with the learner's problem, not with the tool that solves it, and say what Anki and Claude are
+  where a page first names them. Many visitors have used neither.
+- A link's words say what the reader gets, like "See every kind of card". A page's title isn't the
+  subject of a sentence, as in "The cards shows every kind of card".
+- Say "past tense", not "past". A learner often knows a verb's past tense and not its infinitive, so
+  an example starts from the past tense.
+- Say what the learner need not know how to do. Where the card helper asks for something hard,
+  such as a hint or a preposition, the page says it's optional or that Claude can write it.
 - Its pages are Markdown in `src/content/docs/`, in a folder per language. A page becomes
-  `.mdx` only to use a Starlight component, such as Steps.
-- The pictures `pnpm showcase` writes are in `src/assets/showcase/`; the `/refresh-showcase`
-  skill says when and how to retake them. A picture of Anki's own windows, which
+  `.mdx` only to use a component: Starlight's, such as Steps, or ours in `src/components/`. The
+  logic of one of ours goes in a `.ts` file beside it, since `pnpm check` doesn't read `.astro`.
+- The pictures, clip, and cards `pnpm showcase` writes are in `src/assets/showcase/`; the
+  `/refresh-showcase` skill says when and how to retake them. A picture of Anki's own windows, which
   `just anki-screens` writes, and a picture taken by hand go in `src/assets/`, in a folder named
   for its page.
 - A published URL never goes away. `scripts/published-paths.ts` lists them, and `pnpm test` fails

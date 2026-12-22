@@ -146,7 +146,7 @@ A prefactor, so that PR 2's diff shows only new behaviour.
   - an adjective.
 - Add a sandbox scenario and screenshots for a noun. Its reply has to come from the real API, so ask
   first.
-- Update the site's home page, the README, and the privacy page's list of what goes to Anthropic.
+- Update the README, and the privacy page's list of what goes to Anthropic.
 
 ## Verification
 

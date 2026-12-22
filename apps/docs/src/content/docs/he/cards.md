@@ -1,0 +1,85 @@
+---
+title: The cards
+description: The five kinds of card a word becomes, and how they drill what’s hard about Hebrew.
+---
+
+Each word you add becomes up to five cards, and each card quizzes you in a different way. Anki reads
+the Hebrew aloud in your computer's or phone's own voice. If the voice sounds robotic,
+[see whether your device has a better one](../voice/).
+
+## The kinds of card
+
+**Reading** shows the Hebrew without niqqud, as in a book or on a sign. You recall the English.
+
+![A Reading card. The front shows כלב alone. The back adds "dog", a photo of a dog, כֶּלֶב טוֹב
+with niqqud in blue for masculine beside a play button that reads it aloud, and its other forms.](../../../assets/showcase/card-reading.png)
+
+**Production** shows the English. You type the Hebrew, and Anki marks any mistakes.
+
+![A Production card for כלב. The front shows "dog", a photo and the prompt "type the noun + the
+form of טוב that agrees with it" over a text box. The back shows כלב טוב typed correctly, then
+כֶּלֶב טוֹב in blue beside a play button, and its other forms.](../../../assets/showcase/card-production-noun.png)
+
+**Listening** plays the Hebrew aloud and shows nothing else. You recall the English.
+
+![A Listening card for כלב. The front is a play button alone. The back adds "dog", a photo of a dog,
+כֶּלֶב טוֹב in blue with and without niqqud, and its other forms.](../../../assets/showcase/card-listening.png)
+
+**Variants** quiz you on up to two more forms of a word. Add a variant when a form is easy to get
+wrong. For example, שולחן (table) is masculine, but the plural שולחנות ends in ־ות, like most feminine
+plurals. So "good tables" is שולחנות טובים, not שולחנות טובות.
+
+![A variant card for שולחן. The front says "good tables". The back answers שֻׁלְחָנוֹת טוֹבִים, "a form of
+שֻׁלְחָן".](../../../assets/showcase/card-variant.png)
+
+Next, see [how to study your deck](../studying/) each day, on your computer or your phone.
+
+## A noun's gender
+
+A noun's ending doesn't always tell you the noun's gender. עִיר (city) is feminine without a feminine
+ending, and the plural עָרִים even looks masculine. So a noun's Production card asks you to type the
+noun with the form of טוב (good) that matches: כלב טוב, but עיר טובה. You can't answer correctly
+without knowing the gender.
+
+![A Production card for עיר. The front shows "city" and the prompt "type the noun + the form of טוב
+that agrees with it". The back shows עיר טובה typed correctly, then עִיר טוֹבָה in pink and the
+plural עָרִים.](../../../assets/showcase/card-production-feminine.png)
+
+The back of every card colors a noun by its gender: blue for masculine, pink for feminine, and
+purple for a noun that can be either.
+
+## A verb's infinitive, past tense, and prepositions
+
+A verb's past tense doesn't always tell you the infinitive. "He waited" is חיכה, but "to wait" is
+לחכות, without the י. So a verb's Production card asks you to type both: לחכות חיכה. The card calls
+"to wait" the infinitive, and "he waited" the past for "he".
+
+The Hebrew preposition isn't always the one you'd expect from English either. You wait "for" a bus in
+English, but Hebrew uses לְ־, which usually means "to". The Production card hides the preposition
+behind a "?", so you recall the preposition along with the verb. If you don't know which preposition a
+verb takes, [an AI called Claude](../#add-context-yourself-or-ask-ai) can fill it in.
+
+![A Production card for לחכות. The front shows "to wait for" with a dashed "?" pill, the prompt "type
+the infinitive + its past for he", and a text box. The back fills the pill with לְ־, shows לחכות חיכה
+typed correctly, then לְחַכּוֹת חִכָּה with niqqud, the present and future, pi'el and the root, and an
+example sentence, "I'm waiting for the bus."](../../../assets/showcase/card-production-verb.png)
+
+## Words with the same Hebrew spelling
+
+The Reading card leaves out niqqud, and one spelling can then be several words. ספר can be a
+book, a barber, or "he counted". For a word like ספר, you give the Reading card a short Hebrew phrase that
+fits only one meaning. The phrase hints at the meaning without translating the word: only a book fits
+קראתי ספר, "I read a \_\_\_".
+
+![A Reading card for ספר. The front shows ספר with "Context: קראתי ספר". The back adds "book",
+סֵפֶר טוֹב in blue and its plural.](../../../assets/showcase/card-reading-homograph.png)
+
+## Words with the same English meaning
+
+מכונית and אוטו both mean "car", so a Production card that asks for "car" could take either answer. You
+give each card a hint that tells the two words apart without giving away the answer. When a new word
+means the same as a word in your deck, the card helper shows you the other word.
+
+![The card helper's hints section for רכב, a new word meaning "car". The recall hint reads "the
+formal word", and below it: "Make sure your hint tells your word apart from:" מְכוֹנִית and אוֹטוֹ, which
+also mean "car" and have no hint yet.](../../../assets/showcase/editor-same-meaning-hint.png)

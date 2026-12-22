@@ -1,18 +1,25 @@
 ---
 name: refresh-showcase
-description: Recapture the screenshots in `apps/docs/src/assets/showcase/` that the site's home page and the README show, from the sandbox
+description: Recapture the screenshots, the silent clip, and the cards to try in `apps/docs/src/assets/showcase/`, which the site and the README show, from the sandbox
 ---
 
-The images in `apps/docs/src/assets/showcase/` go stale silently when the editor or the card
-templates change. They are illustrative, so refresh them when they would mislead, not on every
-change.
+Everything in `apps/docs/src/assets/showcase/` goes stale silently when the editor or the card
+templates change. It is illustrative, so refresh it when it would mislead, not on every change.
 
 1. Run `pnpm showcase`. It needs what `pnpm test:screenshots` needs, Docker and `oxipng`, and
-   rewrites every image from the sandbox, with Claude's recorded replies, so it costs nothing and
-   asks nothing of the human. `apps/editor/e2e/showcase.ts` says how each image is reached.
-2. Look at each image it rewrote.
-3. Reread each image's alt text in the site's home page, `apps/docs/src/content/docs/he/index.md`, and
-   in the README against what it now shows, and the prose around it.
+   rewrites everything from the sandbox, with Claude's recorded replies, so it costs nothing and
+   asks nothing of the human. To rewrite one kind, name its spec, as in
+   `pnpm showcase showcase-clips`:
+   - `apps/editor/e2e/showcase.ts` takes the screenshots.
+   - `apps/editor/e2e/showcase-clips.ts` records the clip, with its still.
+   - `apps/editor/e2e/showcase-cards.ts` saves the home page's cards.
+2. Look at each image it rewrote, and play the clip. If the clip shows nothing new, restore it with
+   `git restore`, since each recording differs a little and adds a few megabytes to the repo.
+3. Reread what the site says against what each now shows: the alt text and labels, and the prose
+   around them, in `apps/docs/src/content/docs/he/index.mdx` and `cards.md`, and in the
+   README. `apps/docs/src/components/try-cards.ts` holds what the home page says about each card.
+4. Open `pnpm site`, and answer each card on the home page, at a phone's width too.
 
 A new image comes from a state the sandbox reaches. If it needs a Claude reply that
-`tests/fixtures/claude/` lacks, recording one costs a call: ask first.
+`tests/fixtures/claude/` lacks, recording one costs a call: ask first. A new word to try needs an
+entry in the fixture dictionary, `tests/fixtures/kaikki/`.
