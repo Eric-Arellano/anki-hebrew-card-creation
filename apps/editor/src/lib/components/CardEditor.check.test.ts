@@ -14,7 +14,6 @@ import {
   CARDS_FOR_DAG,
   checkRequests,
   claudeAnswered,
-  declined,
   descriptions,
   fillDag,
   heldReply,
@@ -25,6 +24,7 @@ import {
   type ServerReplies,
   saveRequests,
   skipImage,
+  throwClaudeDeclined,
   typeExample,
   typeInto,
   wholeText,
@@ -134,7 +134,7 @@ describe('CardEditor', () => {
     describe('when the check fails', () => {
       test('says why, and still adds', async () => {
         const requests = await renderWithClaude({
-          check: declined,
+          check: throwClaudeDeclined,
         });
         await fillDagReady();
         await pressCmdEnter();
@@ -271,7 +271,7 @@ describe('CardEditor', () => {
       });
 
       test('waits when the check fails', async () => {
-        const requests = await reviewThenFix(declined);
+        const requests = await reviewThenFix(throwClaudeDeclined);
         await pressCmdEnter();
         await screen.findByText("Claude couldn't check this word. Claude declined to answer.");
         expect(addRequests(requests)).toEqual([]);
@@ -460,7 +460,7 @@ describe('CardEditor', () => {
       let replies = 0;
       await renderWithClaude(
         {
-          check: () => (++replies === 1 ? declined() : wrongGender),
+          check: () => (++replies === 1 ? throwClaudeDeclined() : wrongGender),
           notes: [kelevNote()],
         },
         kelevNote(),

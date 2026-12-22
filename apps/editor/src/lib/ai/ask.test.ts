@@ -23,7 +23,7 @@ import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meaning
 };
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { RouteError } from '#lib/api/http.ts';
-import { passThrough } from '#lib/server/claude-pass-through.ts';
+import { forwardToAnthropic } from '#lib/server/claude-pass-through.ts';
 import {
   accessAfterFailure,
   askForNoteCheck,
@@ -31,7 +31,7 @@ import {
   askForVerbMeanings,
 } from './ask.ts';
 
-const PAGE = 'http://127.0.0.1:5173';
+const PAGE_ORIGIN = 'http://127.0.0.1:5173';
 
 let index: Awaited<ReturnType<typeof buildFixtureIndex>>;
 
@@ -50,34 +50,37 @@ const sefer: SuggestRequest = {
 };
 
 // With the Notes that `check-kelev-planted.json`'s request planted, which Claude faulted.
-const kelev = {
+const kelevWithPlantedNotes = {
   partOfSpeech: 'noun',
   fields: { ...fromAnkiFields(realNote('כלב')), notes: 'כלב is feminine in spoken Hebrew.' },
 } as const;
 
-/** Our server, with `reply` as what Anthropic answers, and the messages Anthropic is sent. */
-function stubAnthropic(reply: unknown, status = 200) {
-  const messages: string[] = [];
-  vi.stubGlobal('location', { origin: PAGE });
+/** Our server, with `reply` as what Anthropic answers, and the prompts Anthropic is sent. */
+function stubServerAndAnthropic(reply: unknown, status = 200) {
+  const promptsSent: string[] = [];
+  vi.stubGlobal('location', { origin: PAGE_ORIGIN });
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (url === '/api/dictionary/entries') {
       return Response.json(await localIndex(index)(JSON.parse(String(init.body))));
     }
-    if (url === `${PAGE}/api/claude/v1/messages`) {
-      return passThrough(new Request(url, init), { apiKey: 'sk-ant-key', baseURL: undefined });
+    if (url === `${PAGE_ORIGIN}/api/claude/v1/messages`) {
+      return forwardToAnthropic(new Request(url, init), {
+        apiKey: 'sk-ant-key',
+        baseURL: undefined,
+      });
     }
     if (url === 'https://api.anthropic.com/v1/messages') {
-      messages.push(JSON.parse(String(init.body)).messages[0].content);
+      promptsSent.push(JSON.parse(String(init.body)).messages[0].content);
       return Response.json(reply, { status });
     }
     throw new Error(`the page asked for ${url}`);
   });
-  return messages;
+  return promptsSent;
 }
 
 describe('askForSuggestions', () => {
   test('answers with Claude’s suggestions, asking with the homographs', async () => {
-    const messages = stubAnthropic(suggestSefer);
+    const promptsSent = stubServerAndAnthropic(suggestSefer);
     expect(await askForSuggestions(sefer)).toEqual({
       examples: [
         { hebrew: 'אני קורא ספר מעניין', english: "I'm reading an interesting book" },
@@ -86,7 +89,7 @@ describe('askForSuggestions', () => {
       ],
       readingContext: 'קראתי ספר',
     });
-    expect(messages).toEqual([
+    expect(promptsSent).toEqual([
       expect.stringContaining(
         'Forms:\n- plural: סְפָרִים\nWithout niqqud, its spelling could also be:\n' +
           '- סַפָּר (noun): barber',
@@ -96,30 +99,30 @@ describe('askForSuggestions', () => {
 
   describe('when the dictionary can’t be asked', () => {
     test('fails with why, without asking Claude', async () => {
-      const claude = vi.fn();
-      vi.stubGlobal('location', { origin: PAGE });
+      const claudeFetch = vi.fn();
+      vi.stubGlobal('location', { origin: PAGE_ORIGIN });
       vi.stubGlobal('fetch', async (url: string) =>
         url === '/api/dictionary/entries'
           ? Response.json({ message: 'No index.', details: 'Run it.' }, { status: 503 })
-          : claude(url),
+          : claudeFetch(url),
       );
       await expect(askForSuggestions(sefer)).rejects.toThrow(
         new RouteError({ message: 'No index.', details: 'Run it.' }, 503),
       );
-      expect(claude).not.toHaveBeenCalled();
+      expect(claudeFetch).not.toHaveBeenCalled();
     });
   });
 
   describe('when the account reached its spend limit', () => {
     test('fails as a spend limit', async () => {
-      stubAnthropic(spendLimitReached, 400);
+      stubServerAndAnthropic(spendLimitReached, 400);
       await expect(askForSuggestions(sefer)).rejects.toEqual(new SpendLimitError('own'));
     });
   });
 
   describe('when Anthropic refuses the key', () => {
     test('fails with details for whoever set up the app', async () => {
-      stubAnthropic(invalidApiKey, 401);
+      stubServerAndAnthropic(invalidApiKey, 401);
       await expect(askForSuggestions(sefer)).rejects.toHaveProperty(
         'details',
         expect.stringContaining('invalid x-api-key'),
@@ -130,7 +133,7 @@ describe('askForSuggestions', () => {
 
 describe('askForVerbMeanings', () => {
   test('answers with Claude’s meanings', async () => {
-    const messages = stubAnthropic(verbMeaningsLishmor);
+    const promptsSent = stubServerAndAnthropic(verbMeaningsLishmor);
     const { meanings } = await askForVerbMeanings({
       word: 'לשמור',
       pointed: 'לִשְׁמֹר',
@@ -142,27 +145,27 @@ describe('askForVerbMeanings', () => {
       ['to keep, guard', 'את'],
       ['to look after, protect', 'על'],
     ]);
-    expect(messages).toHaveLength(1);
+    expect(promptsSent).toHaveLength(1);
   });
 });
 
 describe('askForNoteCheck', () => {
   test('answers with findings, sending none of the note’s media', async () => {
-    const messages = stubAnthropic(checkKelevPlanted);
-    const { findings } = await askForNoteCheck(kelev);
+    const promptsSent = stubServerAndAnthropic(checkKelevPlanted);
+    const { findings } = await askForNoteCheck(kelevWithPlantedNotes);
     expect(findings.map(({ field }) => field)).toEqual(['notes']);
-    expect(messages).toEqual([expect.stringContaining('Variant 1 prompt: female dog\n')]);
-    expect(messages[0]).not.toMatch(/\.jpg|\.mp3|sound:|<img/);
+    expect(promptsSent).toEqual([expect.stringContaining('Variant 1 prompt: female dog\n')]);
+    expect(promptsSent[0]).not.toMatch(/\.jpg|\.mp3|sound:|<img/);
   });
 
   describe('when abandoned during the lookup', () => {
     test('never asks Claude', async () => {
-      const messages = stubAnthropic(checkKelevPlanted);
+      const promptsSent = stubServerAndAnthropic(checkKelevPlanted);
       const controller = new AbortController();
-      const check = askForNoteCheck(kelev, controller.signal);
+      const check = askForNoteCheck(kelevWithPlantedNotes, controller.signal);
       controller.abort();
       await expect(check).rejects.toBeInstanceOf(AiError);
-      expect(messages).toEqual([]);
+      expect(promptsSent).toEqual([]);
     });
   });
 });

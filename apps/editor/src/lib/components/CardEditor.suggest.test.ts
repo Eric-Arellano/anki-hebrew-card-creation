@@ -9,7 +9,6 @@ import {
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
-  declined,
   descriptions,
   exampleRows,
   fillInputs,
@@ -19,6 +18,7 @@ import {
   renderConnectedEditor,
   type ServerReplies,
   suggestRequests,
+  throwClaudeDeclined,
   typeExample,
   typeInto,
 } from './CardEditor.harness.ts';
@@ -162,7 +162,7 @@ describe('CardEditor', () => {
     describe('when the call fails', () => {
       test('says why, and fills nothing', async () => {
         await renderWithSuggestions({
-          suggest: declined,
+          suggest: throwClaudeDeclined,
         });
         await fillSefer();
         await clickSuggest();

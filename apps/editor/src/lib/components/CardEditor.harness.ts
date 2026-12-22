@@ -485,7 +485,7 @@ export async function fillDag() {
 }
 
 /** Claude declining, as `ServerReplies`' answers from Claude may. */
-export function declined(): never {
+export function throwClaudeDeclined(): never {
   throw new AiError('Claude declined to answer.');
 }
 

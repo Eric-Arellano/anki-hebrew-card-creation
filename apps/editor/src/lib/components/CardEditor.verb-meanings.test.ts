@@ -8,11 +8,11 @@ import {
   choosePartOfSpeech,
   choosePreposition,
   chosenPreposition,
-  declined,
   fillInputs,
   heldReply,
   input,
   renderConnectedEditor,
+  throwClaudeDeclined,
   typeInto,
   verbMeaningsRequests,
 } from './CardEditor.harness.ts';
@@ -275,7 +275,7 @@ describe('CardEditor', () => {
     describe('when the call fails', () => {
       test('says why', async () => {
         await renderConnectedEditor({
-          verbMeanings: declined,
+          verbMeanings: throwClaudeDeclined,
         });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();

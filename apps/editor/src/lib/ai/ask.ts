@@ -20,7 +20,7 @@ import { suggest } from './suggest.ts';
 import { suggestVerbMeanings } from './verb-meanings.ts';
 
 // Our pass-through, `routes/api/claude/`, which holds the key.
-function claude(signal?: AbortSignal): ClaudeMessages {
+function claudeThroughOurServer(signal?: AbortSignal): ClaudeMessages {
   return passThroughMessages(`${location.origin}/api/claude`, signal);
 }
 
@@ -32,11 +32,11 @@ export async function askForSuggestions(request: SuggestRequest): Promise<Sugges
     request.pointed,
     request.partOfSpeech,
   );
-  return suggest(request, homographs, claude());
+  return suggest(request, homographs, claudeThroughOurServer());
 }
 
 export function askForVerbMeanings(request: VerbMeaningsRequest): Promise<VerbMeaningSuggestions> {
-  return suggestVerbMeanings(request, claude());
+  return suggestVerbMeanings(request, claudeThroughOurServer());
 }
 
 export async function askForNoteCheck(
@@ -50,7 +50,7 @@ export async function askForNoteCheck(
     wordPointed,
     request.partOfSpeech,
   );
-  return checkNote(request, homographs, claude(signal));
+  return checkNote(request, homographs, claudeThroughOurServer(signal));
 }
 
 /** Claude's access once asking failed with `error`, or `undefined` when it is unchanged. */
