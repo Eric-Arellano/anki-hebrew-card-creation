@@ -93,12 +93,10 @@ gets templates with no `{{tts}}` tag, and the home page overstates what their ca
 
 - **Share the deck** as the site's `/sharing/` page says, so my partner gets the templates.
 
-## Later
-
-- A page with screenshots for getting the Enhanced voice is "A better Hebrew voice" in
-  `learner-onboarding.md`.
-
 ## Open
 
 - **Open:** AnkiDroid and Windows aren't named in `voices=`, so they use their first Hebrew voice.
-  Check once a learner reviews there.
+  Windows has only one, Asaf. On Android 14 and older, AnkiDroid finds no voice for `he_IL` before
+  its 2.26 release ([ankidroid/Anki-Android#23162](https://github.com/ankidroid/Anki-Android/pull/23162)),
+  so drop that line from the site's `/voice/` page once 2.26 is out. Check both once a learner
+  reviews there.

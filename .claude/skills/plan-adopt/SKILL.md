@@ -35,7 +35,7 @@ not resolve it by appending a number.
 
 ## Shape it, keeping every word that matters
 
-`AGENTS.md` § Claude Code plans defines the shape. `/plan-advance` finds the next PR, and what to
+`.claude/rules/plans.md` defines the shape: read it first. `/plan-advance` finds the next PR, and what to
 carry forward, by those headings alone, so a plan in any other shape breaks the lifecycle on its
 first fold. Plan mode writes in whatever shape its conversation suggested, so restructure; don't
 rewrite. Move and retitle sections, but keep their prose, decisions and `*Rejected:*` lines as

@@ -23,7 +23,8 @@ selected. A second box lists Wiktionary's meaning "cat", checked, and the Englis
 ## The cards
 
 Each word you add becomes up to five cards, and each card asks something different. Every card
-can read the word aloud in your computer's or phone's Hebrew voice.
+can read the word aloud in your computer's or phone's Hebrew voice. If it sounds robotic, you may be
+able to [get a better one](voice/).
 
 **Reading** shows the Hebrew without niqqud, as you'd see it in a book or on a sign. You recall
 what it means.
@@ -48,6 +49,8 @@ like כַּלְבָּה, a female dog.
 
 ![A variant card. The front says "female dog" over a photo of a puppy; the back answers
 כַּלְבָּה, "a form of כֶּלֶב".](../../assets/showcase/card-variant.png)
+
+[Study your deck](studying/) shows what to do each day, and how to study on your phone.
 
 ## Made for Hebrew
 
