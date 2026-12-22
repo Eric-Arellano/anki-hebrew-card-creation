@@ -9,25 +9,25 @@ import suggestSefer from '@anki-hebrew/tests/fixtures/claude/suggest-sefer.json'
   type: 'json',
 };
 import { describe, expect, test, vi } from 'vitest';
-import { passThrough } from './claude-pass-through.ts';
+import { forwardToAnthropic } from './claude-pass-through.ts';
 
-type Case = {
+type ContractCase = {
   name: string;
   apiKey?: null;
   request?: { headers?: Record<string, string>; body?: Record<string, unknown> };
-  anthropic?:
+  anthropicReply?:
     | 'unreachable'
-    | { status: number; headers: Record<string, string>; reply: string | null };
-  answer: { status: number; headers?: Record<string, string>; error?: string };
+    | { status: number; headers: Record<string, string>; bodyFixture: string | null };
+  expectedAnswer: { status: number; headers?: Record<string, string>; error?: string };
 };
 
-const REPLIES: Record<string, unknown> = {
+const REPLY_FIXTURES: Record<string, unknown> = {
   'invalid-api-key.json': invalidApiKey,
   'spend-cap-reached.json': spendCapReached,
   'suggest-sefer.json': suggestSefer,
 };
 
-const SHARED_CASES = contract.cases as Case[];
+const SHARED_CASES = contract.cases as ContractCase[];
 
 function pageRequest(headers: Record<string, string>, body: string): Request {
   return new Request('http://127.0.0.1:5173/api/claude/v1/messages', {
@@ -37,11 +37,12 @@ function pageRequest(headers: Record<string, string>, body: string): Request {
   });
 }
 
-function anthropicAnswering(anthropic: Case['anthropic']) {
+function stubAnthropicFetch(anthropicReply: ContractCase['anthropicReply']) {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => {
-    if (anthropic === undefined || anthropic === 'unreachable') throw new TypeError('fetch failed');
-    const { status, headers, reply } = anthropic;
-    return new Response(reply === null ? null : JSON.stringify(REPLIES[reply]), {
+    if (anthropicReply === undefined || anthropicReply === 'unreachable')
+      throw new TypeError('fetch failed');
+    const { status, headers, bodyFixture } = anthropicReply;
+    return new Response(bodyFixture === null ? null : JSON.stringify(REPLY_FIXTURES[bodyFixture]), {
       status,
       headers,
     });
@@ -50,46 +51,54 @@ function anthropicAnswering(anthropic: Case['anthropic']) {
   return fetch;
 }
 
-describe('passThrough', () => {
+describe('forwardToAnthropic', () => {
   describe('by the contract it shares with the add-on', () => {
-    test.each(SHARED_CASES)('$name', async ({ apiKey, request, anthropic, answer }) => {
-      const fetch = anthropicAnswering(anthropic);
-      const body = { ...contract.request.body, ...request?.body };
-      const response = await passThrough(
-        pageRequest({ ...contract.request.headers, ...request?.headers }, JSON.stringify(body)),
-        { apiKey: apiKey === null ? undefined : contract.apiKey, baseURL: undefined },
-      );
+    test.each(SHARED_CASES)(
+      '$name',
+      async ({ apiKey, request, anthropicReply, expectedAnswer }) => {
+        const fetch = stubAnthropicFetch(anthropicReply);
+        const body = { ...contract.request.body, ...request?.body };
+        const response = await forwardToAnthropic(
+          pageRequest({ ...contract.request.headers, ...request?.headers }, JSON.stringify(body)),
+          { apiKey: apiKey === null ? undefined : contract.apiKey, baseURL: undefined },
+        );
 
-      expect(response.status).toBe(answer.status);
-      if (answer.error !== undefined) {
-        expect(await response.json()).toEqual({
-          type: 'error',
-          error: { type: answer.error, message: expect.any(String) },
-        });
-      } else {
-        expect(Object.fromEntries(response.headers)).toEqual(answer.headers);
-        const reply = typeof anthropic === 'object' ? anthropic.reply : null;
-        expect(await response.text()).toBe(reply === null ? '' : JSON.stringify(REPLIES[reply]));
-      }
+        expect(response.status).toBe(expectedAnswer.status);
+        if (expectedAnswer.error !== undefined) {
+          expect(await response.json()).toEqual({
+            type: 'error',
+            error: { type: expectedAnswer.error, message: expect.any(String) },
+          });
+        } else {
+          expect(Object.fromEntries(response.headers)).toEqual(expectedAnswer.headers);
+          const bodyFixture =
+            typeof anthropicReply === 'object' ? anthropicReply.bodyFixture : null;
+          expect(await response.text()).toBe(
+            bodyFixture === null ? '' : JSON.stringify(REPLY_FIXTURES[bodyFixture]),
+          );
+        }
 
-      if (anthropic === undefined) {
-        expect(fetch).not.toHaveBeenCalled();
-        return;
-      }
-      expect(fetch).toHaveBeenCalledOnce();
-      const [url, init] = fetch.mock.calls[0] ?? [];
-      expect(url).toBe(contract.forwarded.url);
-      expect(init?.method).toBe('POST');
-      expect(init?.redirect).toBe('manual');
-      expect(Object.fromEntries(new Headers(init?.headers))).toEqual(contract.forwarded.headers);
-      expect(JSON.parse(String(init?.body))).toEqual(body);
-    });
+        if (anthropicReply === undefined) {
+          expect(fetch).not.toHaveBeenCalled();
+          return;
+        }
+        expect(fetch).toHaveBeenCalledOnce();
+        const [url, init] = fetch.mock.calls[0] ?? [];
+        expect(url).toBe(contract.expectedForwarded.url);
+        expect(init?.method).toBe('POST');
+        expect(init?.redirect).toBe('manual');
+        expect(Object.fromEntries(new Headers(init?.headers))).toEqual(
+          contract.expectedForwarded.headers,
+        );
+        expect(JSON.parse(String(init?.body))).toEqual(body);
+      },
+    );
   });
 
   describe('when the body is not JSON', () => {
     test('refuses, sending nothing', async () => {
-      const fetch = anthropicAnswering(undefined);
-      const response = await passThrough(pageRequest(contract.request.headers, '{'), {
+      const fetch = stubAnthropicFetch(undefined);
+      const response = await forwardToAnthropic(pageRequest(contract.request.headers, '{'), {
         apiKey: contract.apiKey,
         baseURL: undefined,
       });
@@ -100,13 +109,13 @@ describe('passThrough', () => {
 
   describe('when the page gives up', () => {
     test('has Anthropic stop too', async () => {
-      const fetch = anthropicAnswering('unreachable');
+      const fetch = stubAnthropicFetch('unreachable');
       const controller = new AbortController();
       const request = new Request(
         pageRequest(contract.request.headers, JSON.stringify(contract.request.body)),
         { signal: controller.signal },
       );
-      await passThrough(request, { apiKey: contract.apiKey, baseURL: undefined });
+      await forwardToAnthropic(request, { apiKey: contract.apiKey, baseURL: undefined });
       controller.abort();
       expect(fetch.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     });
