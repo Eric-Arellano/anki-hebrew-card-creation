@@ -9,32 +9,37 @@ import { fileURLToPath } from 'node:url';
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 
-const REPO = 'https://github.com/Eric-Arellano/anki-hebrew-card-creation';
+const REPO = 'https://github.com/Eric-Arellano/anki-language-card-helper';
+// GitHub Pages serves the repo's site under its name. Renaming the repo moves every URL, with no
+// redirect from GitHub, so it keeps its name once a released add-on links here.
+const BASE = '/anki-language-card-helper';
 
 export default defineConfig({
-  // GitHub Pages serves the repo's site under its name. A page links to another relatively, as
-  // `../studying/`, since Starlight adds this base to its own links but not to those in a page.
-  // Renaming the repo moves every URL, with no redirect from GitHub.
   site: 'https://eric-arellano.github.io',
-  base: '/anki-hebrew-card-creation',
+  // A page links to another relatively, as `../studying/`, since Starlight adds this base to its own
+  // links but not to those in a page.
+  base: BASE,
+  // Each language's pages sit under its code. A page that moves leaves a redirect here, since a
+  // published URL never goes away. Astro doesn't add the base to a redirect's destination.
+  redirects: { '/': `${BASE}/he/` },
   // The root's `_site/` is the whole Pages site, which the listening feed joins at `/listening/`.
   outDir: fileURLToPath(new URL('../../_site/', import.meta.url)),
   // Its menu fetches from astro.build, and the site reaches no host but its own.
   devToolbar: { enabled: false },
   integrations: [
     starlight({
-      title: 'Anki Hebrew Card Creation',
+      title: 'Hebrew Card Helper',
       description: 'A Hebrew flashcard deck, and a card helper that fills in its cards for you.',
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: REPO }],
       // Listed by hand, in the order a learner meets each page, which the previous and next links
       // at each page's foot follow too.
       sidebar: [
-        { label: 'What it is', link: '/' },
-        { label: 'Study your deck', link: '/studying/' },
-        { label: 'Get a better Hebrew voice', link: '/voice/' },
-        { label: 'Share your deck', link: '/sharing/' },
-        { label: 'Your privacy', link: '/privacy/' },
+        { label: 'What it is', link: '/he/' },
+        { label: 'Study your deck', link: '/he/studying/' },
+        { label: 'Get a better Hebrew voice', link: '/he/voice/' },
+        { label: 'Share your deck', link: '/he/sharing/' },
+        { label: 'Your privacy', link: '/he/privacy/' },
       ],
       customCss: ['./src/styles/theme.css'],
     }),

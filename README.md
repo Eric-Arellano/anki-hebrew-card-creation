@@ -1,6 +1,6 @@
-# Anki Hebrew Card Creation
+# Hebrew Card Helper
 
-**New here? [The site](https://eric-arellano.github.io/anki-hebrew-card-creation/) shows what
+**New here? [The site](https://eric-arellano.github.io/anki-language-card-helper/he/) shows what
 this does, with pictures.** This README is for running and changing the code.
 
 A Hebrew Anki deck, and a card helper that fills in its cards. You type a word, and the card
@@ -116,7 +116,7 @@ For someone else to make cards for their own deck on their own Mac:
    the app is.
 2. Set up their Anki as in [Set up Anki](#set-up-anki). To start them from your notes instead of
    the samples, have them import your deck as
-   [the site's sharing page](https://eric-arellano.github.io/anki-hebrew-card-creation/sharing/)
+   [the site's sharing page](https://eric-arellano.github.io/anki-language-card-helper/he/sharing/)
    says, then do steps 2 and 3.
 3. Install Node and pnpm with Homebrew. Clone this folder, download the dictionary and set up
    `.env` as above, then follow [Keep it running](#keep-it-running-macos). Afterwards,
@@ -199,7 +199,7 @@ The site is for learners. Its pages are Markdown in `apps/docs/src/content/docs/
 To preview a change:
 
 ```sh
-pnpm site      # http://localhost:4321/anki-hebrew-card-creation/
+pnpm site      # http://localhost:4321/anki-language-card-helper/he/
 ```
 
 `pnpm test` fails on a link within the site that leads nowhere. After you add a link to another
@@ -211,7 +211,7 @@ Nothing compares them, so run them when they would mislead, as after an Anki upd
 
 ## Privacy and security
 
-[The site's privacy page](https://eric-arellano.github.io/anki-hebrew-card-creation/privacy/) says
+[The site's privacy page](https://eric-arellano.github.io/anki-language-card-helper/he/privacy/) says
 what the editor reads and what it sends to Anthropic. Two more things matter to whoever runs it:
 
 - **The server listens only on `127.0.0.1`.** Don't expose it. Anything that can reach it can

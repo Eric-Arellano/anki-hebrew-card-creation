@@ -62,19 +62,37 @@ errors and status are left, below.
     card. No page repeats what the editor shows on screen.
   - *Away from the editor* (steps 6–7), they are in Anki, often on the phone, in their device's
     Settings, or in Anthropic's Console, and they come back to the steps later. Each task gets its
-    own page of the site: `/studying/`, `/voice/` and `/claude/`.
-  - The site is `apps/docs/`, and its pages are Markdown in `apps/docs/src/content/docs/`.
+    own page of the site: `/he/studying/`, `/he/voice/` and `/he/claude/`.
+  - The site is `apps/docs/`, and its Hebrew pages are Markdown in
+    `apps/docs/src/content/docs/he/`.
     `apps/docs/astro.config.ts` lists the sidebar in the order a learner meets each page.
-  - A page's URL is flat and named for the learner's task, since a short link pastes well into a
-    class chat and the sidebar's groups give structure without nested paths.
+  - A page's URL is its language's code and the learner's task, with nothing nested deeper, since a
+    short link pastes well into a class chat and the sidebar's groups give structure.
+- **One repo and one site serve every language, and each language has its own plain name.** The repo
+  is `anki-language-card-helper`. A Hebrew learner sees "Hebrew Card Helper" on the site and on
+  AnkiWeb, and “Hebrew card helper” in the Tools menu and on the tab. Spanish, if it comes, swaps
+  in its own language. *Rejected: a coined name, such as Headword or Kelev, because a plain name
+  says what the app does.*
+- **Each language's pages sit under its code**: `/he/` now, and `/es/` if Spanish comes. The front
+  page goes straight to `/he/` while Hebrew is the only language, and would ask which language once
+  there are two. The add-on, and any link I share, name the language, so a learner who follows one
+  is never asked.
+  - *Rejected: Hebrew at the front page for good, because a Spanish learner who lands there would
+    have to find their way out.*
+  - *Rejected: Starlight's i18n for the Spanish deck, because it serves translations of one set of
+    pages, and the Spanish deck would have pages of its own.*
+- **The site stays on github.io**, which is free and never lapses. GitHub doesn't redirect a
+  project site's URL when its repo is renamed, so once released code links to the site, the repo
+  keeps its name. *Rejected: a domain of our own, because it costs money every year, and if it
+  lapsed, every installed add-on would link to whoever bought it.*
 - **Each step is written once**, and other pages link to it rather than restating it. That is what
   stops pages from drifting, so several files are fine.
-- **Released code links to a page, never to an anchor inside one**, and those pages don't move
-  once released code links to them. A renamed heading would break the link in every installed
-  add-on. Until then, any URL may change: "Freeze the site's URLs" fixes them.
+- **Released code links to a page, never to an anchor inside one**, since a renamed heading would
+  break the link in every installed add-on. A published page's URL never goes away: each new page
+  adds its path to `apps/docs/scripts/published-paths.ts`, and one that moves leaves a redirect.
 - **Help that released code links to is ours**, not Apple's, Microsoft's or Anthropic's. Their
   help pages move without notice, and a fix to one of ours reaches every learner at once, while a
-  fix to the add-on waits for a release. So the Claude status and key dialog link to `/claude/`,
+  fix to the add-on waits for a release. So the Claude status and key dialog link to `/he/claude/`,
   which links onward. A link to where the learner acts, such as "Raise the limit" to the Console's
   spend limits, isn't help and stays.
 - *Rejected: one page for everything, because Studying is reread on the phone for weeks and the
@@ -127,7 +145,7 @@ errors and status are left, below.
   page. That one link is all a power user sees, and it remembers nothing.
 - **The path is a chain of links**, each step written once: the home page → Get started → the
   editor (Set up, first card) → the message after the first add → Studying → the phone. Claude
-  branches off it: the key dialog and the no-key Claude status both link to `/claude/`. The voice
+  branches off it: the key dialog and the no-key Claude status both link to `/he/claude/`. The voice
   branches off it too, from the home page and from Studying.
 - **The Claude page** steps through making a Console account, adding a little credit, setting a
   spend limit, creating a key and pasting it into Tools › Claude key…. It says what a click costs
@@ -135,15 +153,15 @@ errors and status are left, below.
   Claude.
 - **Claude being off stays one quiet line in the header**, because most learners won't add a key
   and the editor hides what Claude would do, so that line is the one place they learn what they
-  are missing. The Claude page PR makes it link to `/claude/`.
+  are missing. The Claude page PR makes it link to `/he/claude/`.
 - **Reporting a bug needs no account.** Copy details puts what went wrong on the clipboard, and
   the learner pastes it to whoever pointed them at the app, by whatever they already use.
-- **Everything that doesn't need the add-on comes before it**: the pages, the first run and
-  the freeze. I write them while working on other things, ahead of the add-on, and my partner can
+- **Everything that doesn't need the add-on comes before it**: the pages and the first
+  run. I write them while working on other things, ahead of the add-on, and my partner can
   try them on the editor I set up on their laptop. Only Get started and the errors and status wait
   for the add-on.
 - **A page says what is true when it lands, and the PR that changes that rewrites it.** Two
-  passages name today's setup: `/claude/`'s last step, which "Claude in the add-on" in
+  passages name today's setup: `/he/claude/`'s last step, which "Claude in the add-on" in
   `anki-addon.md` rewrites, and the home page's "The card helper" and "Try it", which Get started
   rewrites.
 - **Learners call the editor the card helper**, the name on its tab, since Anki's own Add and
@@ -159,7 +177,7 @@ errors and status are left, below.
 
 ## PR 1: The Claude page
 
-- `/claude/`, with the steps under Decisions, up to creating a key.
+- `/he/claude/`, with the steps under Decisions, up to creating a key.
 - Until "Claude in the add-on" in `anki-addon.md`, the last step says that whoever set up the
   editor on the learner's computer adds the key there. That PR replaces it with Tools › Claude
   key….
@@ -179,23 +197,7 @@ errors and status are left, below.
   - the prompt giving way once the learner types;
   - "How this works" bringing it back when the learner has notes of their own.
 
-## PR 3: Freeze the site's URLs
-
-- Lands after the pages above and before the add-on, so every link to the site that the add-on
-  ships points at a settled URL. `anki-addon.md`'s "Packaging, licensing and the first AnkiWeb
-  release" is the latest it can land.
-- Settle together the repo's name, whether the site moves to a custom domain, and whether the
-  Hebrew pages move under `/he/`. GitHub doesn't redirect a project site's URL when its repo is
-  renamed, and its advice is a custom domain. Moving to `/he/` means moving
-  `apps/docs/src/content/docs/` into `he/`. If Spanish comes, whether it gets `/es/` here or a site
-  of its own is `spanish-addon.md`'s call. *Rejected: Starlight's i18n for the Spanish deck,
-  because it serves translations of one set of pages, and the Spanish deck would have pages of its
-  own.*
-- From then on, a published URL never goes away. The docs package's `test` checks the built site
-  against a committed list of published paths, and a moved page leaves an Astro redirect. A later
-  page, such as Get started, adds its path to the list.
-
-## PR 4: Errors and status, after the add-on
+## PR 3: Errors and status, after the add-on
 
 - Needs "Claude in the add-on" in `anki-addon.md`, the last of the add-on PRs that change which
   failures exist.
@@ -212,11 +214,11 @@ errors and status are left, below.
   - The route 400s ("word is required") only appear when the app has a bug, so they get Copy
     details too.
 
-## PR 5: Get started
+## PR 4: Get started
 
 - Needs the AnkiWeb listing from `anki-addon.md` and Set up from
   `anki-setup-and-template-sync.md`.
-- `/get-started/`: install Anki, install the add-on by its code, and open the editor from the
+- `/he/get-started/`: install Anki, install the add-on by its code, and open the editor from the
   Tools menu, which takes it from there. A link at the top of the home page leads to it.
 - The home page's "The card helper" comes in line with the add-on: the card helper opens in an
   Anki window rather than a browser tab, and nothing else is installed. "Try it", which says
@@ -268,7 +270,7 @@ where Hebrew learners on Anki gather is optional, and comes after.
 - **Open:** Studying's phone steps have no screenshots: installing the app, signing in to AnkiWeb
   and the first sync's choice to download. They are taken by hand on an iPhone.
 
-- **Open:** `/voice/` has no picture of the last step, the download button beside “Carmit
+- **Open:** `/he/voice/` has no picture of the last step, the download button beside “Carmit
   (Enhanced)”, on the Mac or the iPhone. The step's wording comes from Apple's help, so check it
   against the screen that opens from “Voice”.
 

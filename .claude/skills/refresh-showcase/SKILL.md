@@ -11,7 +11,7 @@ change.
    rewrites every image from the sandbox, with Claude's recorded replies, so it costs nothing and
    asks nothing of the human. `apps/editor/e2e/showcase.ts` says how each image is reached.
 2. Look at each image it rewrote.
-3. Reread each image's alt text in the site's home page, `apps/docs/src/content/docs/index.md`, and
+3. Reread each image's alt text in the site's home page, `apps/docs/src/content/docs/he/index.md`, and
    in the README against what it now shows, and the prose around it.
 
 A new image comes from a state the sandbox reaches. If it needs a Claude reply that

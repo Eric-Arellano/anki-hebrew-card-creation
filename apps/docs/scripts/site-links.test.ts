@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { checkSiteLinks, judgeExternalResponse } from './site-links.ts';
+import {
+  checkSiteLinks,
+  comparePublishedPaths,
+  judgeExternalResponse,
+  servedPagePaths,
+} from './site-links.ts';
 
-const siteRoot = new URL('https://eric-arellano.github.io/anki-hebrew-card-creation/');
+const siteRoot = new URL('https://eric-arellano.github.io/anki-language-card-helper/');
 
 const studying = {
   path: 'studying/index.html',
@@ -23,10 +28,10 @@ describe('checkSiteLinks', () => {
     it('passes when written relatively, under the base path, or without its slash', () => {
       const html = `
         <a href="../studying/">a</a>
-        <a href="/anki-hebrew-card-creation/studying/">b</a>
+        <a href="/anki-language-card-helper/studying/">b</a>
         <a href="../studying">c</a>
-        <a href="https://eric-arellano.github.io/anki-hebrew-card-creation/">d</a>
-        <link rel="icon" href="/anki-hebrew-card-creation/favicon.svg">`;
+        <a href="https://eric-arellano.github.io/anki-language-card-helper/">d</a>
+        <link rel="icon" href="/anki-language-card-helper/favicon.svg">`;
       expect(checkPage('voice/index.html', html).brokenLinks).toEqual([]);
     });
 
@@ -40,7 +45,7 @@ describe('checkSiteLinks', () => {
       expect(brokenLinksIn('voice/index.html', '<a href="/studying/">Studying</a>')).toEqual([
         {
           href: '/studying/',
-          reason: 'leads outside the site, which is under /anki-hebrew-card-creation/',
+          reason: 'leads outside the site, which is under /anki-language-card-helper/',
         },
       ]);
     });
@@ -108,7 +113,7 @@ describe('checkSiteLinks', () => {
   describe('markup that is no link', () => {
     it('skips scripts, comments and the canonical URL', () => {
       const html = `
-        <link rel="canonical" href="https://eric-arellano.github.io/anki-hebrew-card-creation/404/">
+        <link rel="canonical" href="https://eric-arellano.github.io/anki-language-card-helper/404/">
         <script>const a = '<a href="gone/">';</script>
         <!-- <a href="gone/"> -->`;
       expect(checkPage('404.html', html).brokenLinks).toEqual([]);
@@ -118,6 +123,22 @@ describe('checkSiteLinks', () => {
       expect(
         checkPage('index.html', '<a href="https://example.com/?a=1&amp;b=2">a</a>').externalLinks,
       ).toEqual(new Map([['https://example.com/?a=1&b=2', ['index.html']]]));
+    });
+  });
+});
+
+describe('servedPagePaths', () => {
+  it('names each page by its URL, without the 404 page or other files', () => {
+    const files = ['index.html', 'he/index.html', 'he/voice/index.html', '404.html', 'favicon.svg'];
+    expect(servedPagePaths(files)).toEqual(['', 'he/', 'he/voice/']);
+  });
+});
+
+describe('comparePublishedPaths', () => {
+  it('finds a published page that is gone and a new one not listed', () => {
+    expect(comparePublishedPaths(['', 'he/voice/'], ['', 'he/claude/'])).toEqual({
+      missing: ['he/voice/'],
+      unlisted: ['he/claude/'],
     });
   });
 });

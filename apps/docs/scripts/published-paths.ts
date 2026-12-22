@@ -1,0 +1,11 @@
+// Every URL the site has published, under its base path, with '' for the front page. Released add-ons
+// and links learners share lead to these, so a path is added here and never removed. A page that
+// moves leaves a redirect in `astro.config.ts`.
+export const PUBLISHED_PATHS: readonly string[] = [
+  '',
+  'he/',
+  'he/privacy/',
+  'he/sharing/',
+  'he/studying/',
+  'he/voice/',
+];
