@@ -40,7 +40,7 @@ async function failure(response: Response): Promise<RouteError> {
   );
 }
 
-export async function getJson<T>(path: string): Promise<T> {
+export async function getJson<T>(path: string, fetch = globalThis.fetch): Promise<T> {
   const response = await fetch(path);
   if (!response.ok) throw await failure(response);
   return (await response.json()) as T;

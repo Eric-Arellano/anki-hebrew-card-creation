@@ -3,8 +3,11 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
+import { fileURLToPath } from 'node:url';
 import { test as base } from '@playwright/test';
 import { type SandboxAnki, startSandboxAnki } from '../../scripts/sandbox-anki.ts';
+
+const SERVE = fileURLToPath(new URL('../../scripts/serve.ts', import.meta.url));
 
 type Anki =
   // The sandbox holding the starter deck alone, or the starter deck and a scenario's notes from
@@ -116,12 +119,11 @@ async function startEditor(
   const dictionaries: Record<Dictionary, string> = JSON.parse(
     fromSetup('SCREENSHOTS_DICTIONARIES'),
   );
-  const child = spawn(process.execPath, [fromSetup('SCREENSHOTS_EDITOR')], {
+  const child = spawn(process.execPath, [SERVE], {
     env: {
       ...process.env,
-      HOST: '127.0.0.1',
       PORT: '0',
-      BODY_SIZE_LIMIT: '8M',
+      BUILD_DIR: fromSetup('SCREENSHOTS_EDITOR'),
       SANDBOX_URL: anki,
       DICTIONARY_DIR: dictionaries[dictionary],
       FORVO_DOWNLOADS: forvoDownloads,

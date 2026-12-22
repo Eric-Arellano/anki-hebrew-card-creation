@@ -3,7 +3,7 @@ import { fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import { noteInfo, realNote } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { _saveNote } from './+server.ts';
+import { saveNote } from './save-note.ts';
 
 const kelev = noteInfo('כלב');
 
@@ -37,11 +37,11 @@ function ankiHolding(note: NoteInfo, update: () => null = () => null) {
   });
 }
 
-describe('_saveNote', () => {
+describe('saveNote', () => {
   test('writes only the fields sent, then answers with the note as Anki holds it', async () => {
     const { anki, calls } = ankiHolding(kelev);
     const body = { fields: { 'Part of speech': 'noun' }, mod: kelev.mod };
-    const response = await _saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body)));
+    const response = await saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body)));
     expect(await response.json()).toEqual({
       noteId: 1751686072898,
       mod: 1793575635,
@@ -64,7 +64,7 @@ describe('_saveNote', () => {
       const { anki, calls } = ankiHolding(kelev);
       const body = { fields: { 'Part of speech': 'noun' }, mod: kelev.mod - 1 };
       await expect(
-        _saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body))),
+        saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body))),
       ).rejects.toSatisfy((error) => isHttpError(error, 409));
       expect(calls.map(({ action }) => action)).not.toContain('updateNoteFields');
     });
@@ -75,7 +75,7 @@ describe('_saveNote', () => {
       const { anki, calls } = fakeAnki({ findNotes: () => [] });
       const body = { fields: { 'Part of speech': 'noun' }, mod: kelev.mod };
       await expect(
-        _saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body))),
+        saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body))),
       ).rejects.toSatisfy((error) => isHttpError(error, 404));
       expect(calls.map(({ action }) => action)).toEqual(['findNotes']);
     });
@@ -91,7 +91,7 @@ describe('_saveNote', () => {
       ['a body that is not JSON', 'Hebrew=כלב'],
     ])('answers 400 to %s without calling Anki', async (_, body) => {
       const { anki, calls } = ankiHolding(kelev);
-      await expect(_saveNote(anki, String(kelev.noteId), postRequest(body))).rejects.toSatisfy(
+      await expect(saveNote(anki, String(kelev.noteId), postRequest(body))).rejects.toSatisfy(
         (error) => isHttpError(error, 400),
       );
       expect(calls).toEqual([]);
@@ -110,7 +110,7 @@ describe('_saveNote', () => {
     ])('answers 400 to %s without calling Anki', async (_, noteId) => {
       const { anki, calls } = ankiHolding(kelev);
       const body = { fields: { 'Part of speech': 'noun' }, mod: kelev.mod };
-      await expect(_saveNote(anki, noteId, postRequest(JSON.stringify(body)))).rejects.toSatisfy(
+      await expect(saveNote(anki, noteId, postRequest(JSON.stringify(body)))).rejects.toSatisfy(
         (error) => isHttpError(error, 400),
       );
       expect(calls).toEqual([]);
@@ -124,7 +124,7 @@ describe('_saveNote', () => {
       });
       const body = { fields: { 'Part of speech': 'noun' }, mod: kelev.mod };
       await expect(
-        _saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body))),
+        saveNote(anki, String(kelev.noteId), postRequest(JSON.stringify(body))),
       ).rejects.toSatisfy(
         (error) =>
           isHttpError(error, 502) &&

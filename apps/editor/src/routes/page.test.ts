@@ -20,7 +20,7 @@ import Page from './+page.svelte';
 
 async function renderPage(replies: Omit<ServerReplies, 'status'> = {}) {
   const requests = stubServer(replies);
-  render(Page, { data: { claude: { kind: 'ready' } }, params: {}, form: undefined });
+  render(Page, { data: { claude: { kind: 'ready' } }, params: {} });
   await screen.findByText('Connected to Anki');
   return requests;
 }

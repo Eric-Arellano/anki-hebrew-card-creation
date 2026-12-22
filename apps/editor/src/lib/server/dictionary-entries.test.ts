@@ -1,7 +1,7 @@
 import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { _queryEntries } from './+server.ts';
+import { queryEntries } from './dictionary-entries.ts';
 
 let index: Awaited<ReturnType<typeof buildFixtureIndex>>;
 
@@ -18,9 +18,9 @@ function postRequest(body: unknown) {
   });
 }
 
-describe('_queryEntries', () => {
+describe('queryEntries', () => {
   test('answers with the rows filed under the keys', async () => {
-    const response = await _queryEntries(index, postRequest({ lookupKeys: ['ערים'] }));
+    const response = await queryEntries(index, postRequest({ lookupKeys: ['ערים'] }));
     const { rows, staleIndex } = await response.json();
     expect({ staleIndex, words: rows.map(({ word }: { word: string }) => word) }).toEqual({
       staleIndex: false,
@@ -34,7 +34,7 @@ describe('_queryEntries', () => {
       { lookupKeys: 'ערים' },
       { lookupKeys: ['ערים'], defectiveKeys: ['ערמ'] },
     ])('answers 400 to %j', async (body) => {
-      await expect(_queryEntries(index, postRequest(body))).rejects.toSatisfy((error) =>
+      await expect(queryEntries(index, postRequest(body))).rejects.toSatisfy((error) =>
         isHttpError(error, 400),
       );
     });
@@ -43,7 +43,7 @@ describe('_queryEntries', () => {
   describe('without an index', () => {
     test('answers 503, with how to build one in its details', async () => {
       await expect(
-        _queryEntries(
+        queryEntries(
           { ...index, index: `${index.index}.missing` },
           postRequest({ lookupKeys: ['ערים'] }),
         ),

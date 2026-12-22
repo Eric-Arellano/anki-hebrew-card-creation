@@ -4,6 +4,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, rm, utimes } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -45,9 +46,7 @@ async function dictionaries(indexed: string): Promise<Record<Dictionary, string>
 
 /** The production build, as a learner runs it. */
 async function buildEditor(): Promise<string> {
-  // In the worktree, since the build finds a dependency by walking up to the root's `node_modules`
-  // (`publicHoistPattern` in `pnpm-workspace.yaml`).
-  const build = await mkdtemp(join(EDITOR, '.svelte-kit', 'screenshots-'));
+  const build = await mkdtemp(join(tmpdir(), 'anki-hebrew-editor-'));
   // Every build in a worktree passes through its `.svelte-kit/output`, so two at once would mix.
   const worktree = createHash('sha256').update(EDITOR).digest('hex').slice(0, 12);
   await withLock(`anki-hebrew-editor-build-${worktree}.lock`, async () => {

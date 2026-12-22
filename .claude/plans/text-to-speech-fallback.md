@@ -78,9 +78,8 @@ gets templates with no `{{tts}}` tag, and the home page overstates what their ca
 - **Open:** where the pure function lives. `media/` is about attachments, so maybe a file of its
   own beside the top-level `apps/editor/src/lib/*.ts`.
 - **Open:** whether the variants' answers get a Listen button too.
-- If the add-on opens the editor in Anki's own window, whether that window lists the Mac's voices
-  is for the spike in `anki-addon.md`. With none, there is no button, as in any browser without
-  one.
+- The window the add-on opens the editor in lists the Mac's Hebrew voices too (`anki-addon.md`), so
+  the button works there.
 
 ## Verification
 

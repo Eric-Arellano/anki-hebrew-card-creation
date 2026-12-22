@@ -3,7 +3,7 @@ import { closedAnki, fakeAnki } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import { noteInfo, realNote } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { isHttpError } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { _addNote } from './+server.ts';
+import { addNote } from './add-note.ts';
 
 const kelev = noteInfo('כלב');
 
@@ -20,11 +20,11 @@ function ankiAddingKelev(add: () => number = () => kelev.noteId) {
   });
 }
 
-describe('_addNote', () => {
+describe('addNote', () => {
   test('adds the note to the deck, then answers with it as Anki holds it', async () => {
     const { anki, calls } = ankiAddingKelev();
     const fields = realNote('כלב');
-    const response = await _addNote(
+    const response = await addNote(
       anki,
       postRequest(JSON.stringify({ fields, allowDuplicate: false })),
     );
@@ -50,7 +50,7 @@ describe('_addNote', () => {
   test('passes on that a duplicate is allowed', async () => {
     const { anki, calls } = ankiAddingKelev();
     const body = { fields: { Word: 'כלב' }, allowDuplicate: true };
-    await _addNote(anki, postRequest(JSON.stringify(body)));
+    await addNote(anki, postRequest(JSON.stringify(body)));
     expect(calls[0]?.params).toMatchObject({ note: { options: { allowDuplicate: true } } });
   });
 
@@ -60,7 +60,7 @@ describe('_addNote', () => {
         throw new AnkiRefusal('addNote', 'cannot create note because it is a duplicate');
       });
       const body = { fields: { Word: 'כלב' }, allowDuplicate: false };
-      await expect(_addNote(anki, postRequest(JSON.stringify(body)))).rejects.toSatisfy((error) =>
+      await expect(addNote(anki, postRequest(JSON.stringify(body)))).rejects.toSatisfy((error) =>
         isHttpError(error, 409),
       );
       expect(calls.map(({ action }) => action)).toEqual(['addNote']);
@@ -73,7 +73,7 @@ describe('_addNote', () => {
         throw new AnkiRefusal('addNote', 'cannot create note because it is empty');
       });
       const body = { fields: { Word: '' }, allowDuplicate: false };
-      await expect(_addNote(anki, postRequest(JSON.stringify(body)))).rejects.toSatisfy(
+      await expect(addNote(anki, postRequest(JSON.stringify(body)))).rejects.toSatisfy(
         (error) =>
           isHttpError(error, 502) &&
           error.body.message ===
@@ -98,7 +98,7 @@ describe('_addNote', () => {
       ['a body that is not JSON', 'Hebrew=כלב'],
     ])('answers 400 to %s without calling Anki', async (_, body) => {
       const { anki, calls } = ankiAddingKelev();
-      await expect(_addNote(anki, postRequest(body))).rejects.toSatisfy((error) =>
+      await expect(addNote(anki, postRequest(body))).rejects.toSatisfy((error) =>
         isHttpError(error, 400),
       );
       expect(calls).toEqual([]);
@@ -108,7 +108,7 @@ describe('_addNote', () => {
   describe('when Anki is closed', () => {
     test('answers 502', async () => {
       const body = { fields: { Word: 'כלב' }, allowDuplicate: false };
-      await expect(_addNote(closedAnki, postRequest(JSON.stringify(body)))).rejects.toSatisfy(
+      await expect(addNote(closedAnki, postRequest(JSON.stringify(body)))).rejects.toSatisfy(
         (error) => isHttpError(error, 502),
       );
     });

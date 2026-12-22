@@ -1,9 +1,7 @@
 import type { AnkiClient } from '@anki-hebrew/anki/client.ts';
 import { json } from '@sveltejs/kit';
 import { z } from 'zod';
-import { anki } from '#lib/server/anki/connection.ts';
 import { parseJsonBody, withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';
-import type { RequestHandler } from './$types';
 
 // Card webviews load from the media folder, so a stored `.html` or `.svg` could run script there.
 // These are the two kinds the editor sends: images re-encoded as JPEG, and MP3s as they came.
@@ -15,13 +13,9 @@ const storeMediaRequestBodySchema = z.strictObject({
   data: z.base64().min(1),
 });
 
-export const POST: RequestHandler = ({ request }) => _storeMedia(anki, request);
-
-// The bytes arrive as base64 inside JSON because `request-guard.ts` refuses anything else. That
-// inflates them by a third, and adapter-node refuses bodies over 512K, so `pnpm start` raises its
-// `BODY_SIZE_LIMIT`. `vite dev` and `vite preview` have no limit, so only `pnpm start` can test it.
-// A body over the limit fails in `request.json()`, so it gets the same 400, which says so.
-export async function _storeMedia(anki: AnkiClient, request: Request): Promise<Response> {
+// The bytes arrive as base64 inside JSON because `request-guard.ts` refuses anything else. A body over
+// `MAX_BODY_BYTES` in `node-http.ts` fails in `request.json()`, so it gets the same 400, which says so.
+export async function storeMedia(anki: AnkiClient, request: Request): Promise<Response> {
   const { filename, data } = await parseJsonBody(
     request,
     storeMediaRequestBodySchema,

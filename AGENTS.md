@@ -134,8 +134,8 @@ imports allow:
 - `anki/` is what the browser makes of Anki's reads, which it asks for by name through
   `api/anki.ts`'s `readOnlyAnki`. The add-on will answer the same reads.
 - `ai/` is what the browser asks Claude and makes of the answers, through our pass-through.
-- `server/` is whatever reaches AnkiConnect, Anthropic or the disk. Nothing the browser loads
-  imports it.
+- `server/` is whatever reaches AnkiConnect, Anthropic or the disk. `api.ts` there answers every
+  request the page makes. Nothing the browser loads imports it, and SvelteKit serves none of it.
 - The top-level `src/lib/*.ts` files are pure editor copy and config with no narrower home, which
   the prompts in `ai/` may read too (`field-help.ts`).
 - A component wires these together. Logic worth a unit test moves out into one of them.
