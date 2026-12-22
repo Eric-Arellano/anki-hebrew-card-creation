@@ -4,9 +4,13 @@
 //
 // Everything is the sandbox's, like the gate: its notes, the Wiktionary fixture, Claude's recorded
 // replies and the pictures of `tests/fixtures/media/`, which are ours to publish.
+//
+// *Rejected: a silent clip of a card being made, because it was awkward to play and pause on a phone,
+// and a visitor couldn't skim it.*
 import { fileURLToPath } from 'node:url';
 import { expect, type Locator, type Page } from '@playwright/test';
 import {
+  attachImages,
   choosePartOfSpeech,
   openNoteFromDeck,
   pickWiktionaryEntry,
@@ -30,6 +34,46 @@ test('hero', async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 1000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await save(page, 'hero');
+});
+
+// The home page's three steps, side by side or on a phone, so they are of the narrowest window, whose
+// text stays readable at either size. Each is only the part of a section its step is about.
+test.describe('making a card for חתול', () => {
+  const STEP = { width: 360, height: 800 };
+  test.use({ deviceScaleFactor: 2 });
+
+  test.beforeEach(async ({ page }) => {
+    await typeWordIntoNewCard(page, 'חתול');
+  });
+
+  test('step-pick-word', async ({ page }) => {
+    const entries = sectionTitled(page, 'Dictionary').getByRole('button');
+    await expect(entries).toHaveCount(2);
+    await fitWindowToPage(page, STEP);
+    await saveBetween(
+      page.getByText('Hebrew word, without niqqud'),
+      entries.last(),
+      'step-pick-word',
+    );
+  });
+
+  test('step-grammar', async ({ page }) => {
+    await pickWiktionaryEntry(page, 'cat');
+    await fitWindowToPage(page, STEP);
+    await saveBetween(
+      page.getByRole('group', { name: /^Gender\b/ }),
+      page.getByLabel('Masculine plural, with niqqud'),
+      'step-grammar',
+    );
+  });
+
+  test('step-picture', async ({ page }) => {
+    await pickWiktionaryEntry(page, 'cat');
+    await attachImages(page, 'Images', 'tabby-cat.jpg');
+    await fitWindowToPage(page, STEP);
+    const images = page.getByRole('group', { name: 'Images', exact: true });
+    await saveBetween(images, images, 'step-picture');
+  });
 });
 
 test.describe('with מכונית and אוטו, two words for “car”', () => {
@@ -171,8 +215,9 @@ async function captureSection(section: Locator, name: string) {
 /** Saves the page's width from the top of `first` to the bottom of `last`, with a little room. */
 async function saveBetween(first: Locator, last: Locator, name: string) {
   const page = first.page();
+  const window = page.viewportSize();
   const [top, bottom] = [await first.boundingBox(), await last.boundingBox()];
-  if (!top || !bottom) throw new Error(`Nothing to show in ${name}`);
+  if (!window || !top || !bottom) throw new Error(`Nothing to show in ${name}`);
   const margin = 7;
   const file = `${SHOWCASE}${name}.png`;
   await page.screenshot({
@@ -180,7 +225,7 @@ async function saveBetween(first: Locator, last: Locator, name: string) {
     clip: {
       x: 17,
       y: top.y - margin,
-      width: HALF.width - 34,
+      width: window.width - 34,
       height: bottom.y + bottom.height - top.y + 2 * margin,
     },
   });

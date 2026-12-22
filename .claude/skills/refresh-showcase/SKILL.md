@@ -1,6 +1,6 @@
 ---
 name: refresh-showcase
-description: Recapture the screenshots, the silent clip, and the cards to try in `apps/docs/src/assets/showcase/`, which the site and the README show, from the sandbox
+description: Recapture the screenshots and the cards to try in `apps/docs/src/assets/showcase/`, which the site and the README show, from the sandbox
 ---
 
 Everything in `apps/docs/src/assets/showcase/` goes stale silently when the editor or the card
@@ -9,12 +9,10 @@ templates change. It is illustrative, so refresh it when it would mislead, not o
 1. Run `pnpm showcase`. It needs what `pnpm test:screenshots` needs, Docker and `oxipng`, and
    rewrites everything from the sandbox, with Claude's recorded replies, so it costs nothing and
    asks nothing of the human. To rewrite one kind, name its spec, as in
-   `pnpm showcase showcase-clips`:
+   `pnpm showcase showcase-cards`:
    - `apps/editor/e2e/showcase.ts` takes the screenshots.
-   - `apps/editor/e2e/showcase-clips.ts` records the clip, with its still.
    - `apps/editor/e2e/showcase-cards.ts` saves the home page's cards.
-2. Look at each image it rewrote, and play the clip. If the clip shows nothing new, restore it with
-   `git restore`, since each recording differs a little and adds a few megabytes to the repo.
+2. Look at each image it rewrote.
 3. Reread what the site says against what each now shows: the alt text and labels, and the prose
    around them, in `apps/docs/src/content/docs/he/index.mdx` and `cards.md`, and in the
    README. `apps/docs/src/components/try-cards.ts` holds what the home page says about each card.
