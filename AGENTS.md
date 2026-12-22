@@ -35,10 +35,10 @@ those two facts.
   mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
-  through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, and only when I
-  click a button, Add to deck or Save changes. No test reaches the network, a real Anki or the real
-  Anthropic API. The site loads nothing from another host either: no analytics, font service or
-  embed.
+  through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, or through the
+  pass-through beside it, `claude-pass-through.ts`, and only when I click a button, Add to deck or
+  Save changes. No test reaches the network, a real Anki or the real Anthropic API. The site loads
+  nothing from another host either: no analytics, font service or embed.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
   or from a script such as `pnpm eval`. Every call costs money. The sandbox's Claude replays
   recorded replies, so there a click needs no asking.

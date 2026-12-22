@@ -14,6 +14,10 @@ export type ClaudeAccess =
   | { kind: 'noKey' }
   | { kind: 'spendLimit'; limit: SpendLimit };
 
+// The error type of an answer the editor's pass-through gives itself, rather than Anthropic. Its
+// message is already in words the editor can show.
+export const PASS_THROUGH_ERROR_TYPE = 'pass_through_error';
+
 // Everything but the prompt, such as the model and the effort.
 export type RequestSettings = Omit<
   Anthropic.Beta.MessageCreateParamsNonStreaming,
@@ -130,8 +134,16 @@ function reachedSpendLimit(error: AnthropicError): SpendLimit | undefined {
   return own ? 'own' : undefined;
 }
 
+// Widened, since the SDK types only the types Anthropic answers with.
+function isFromPassThrough({ type }: { type: string | null }): boolean {
+  return type === PASS_THROUGH_ERROR_TYPE;
+}
+
 // Most specific first: the timeout and status classes all extend `APIError`.
 function sdkErrorMessage(error: AnthropicError): string {
+  if (error instanceof Anthropic.APIError && isFromPassThrough(error)) {
+    return error.apiMessage ?? error.message;
+  }
   if (error instanceof Anthropic.APIConnectionTimeoutError)
     return 'Claude took too long to answer.';
   if (error instanceof Anthropic.APIConnectionError) {
