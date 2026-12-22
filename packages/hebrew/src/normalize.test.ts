@@ -140,6 +140,7 @@ describe('toLookupKey', () => {
   test('drops a maqaf at either end', () => {
     expect(toLookupKey('שְׁנַת־')).toBe('שנת');
     expect(toLookupKey('לְ־')).toBe('ל');
+    expect(toLookupKey('מחשבי לוח ־')).toBe('מחשבי לוח');
   });
 
   test.each(['בֵּית־קָפֶה', 'בית קפה', 'בית-קפה', 'בֵּית ־קָפֶה'])(

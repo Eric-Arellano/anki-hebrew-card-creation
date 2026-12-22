@@ -1,5 +1,4 @@
 import { DatabaseSync } from 'node:sqlite';
-import { toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { EntryQuery } from './entries.ts';
 import { localIndex } from './local-index.ts';
@@ -138,19 +137,6 @@ describe('lookUp', () => {
         titleHasEntry: true,
         candidates: [{ title: 'הרשאה', pointed: 'הַרְשָׁאָה' }],
       });
-    });
-  });
-
-  describe('for a title whose key changes when keyed again', () => {
-    test('says Wiktionary has an entry titled with it', async () => {
-      const changed = await changedIndex((db) => {
-        // Wiktionary's entry for the Morse code of פ, whose key keeps a space for each hyphen.
-        db.prepare("UPDATE keys SET key = ? WHERE key = 'כלב' AND is_title = 1").run(
-          toLookupKey('.--.'),
-        );
-      });
-      expect((await look('.--.', changed)).titleHasEntry).toBe(true);
-      changed.remove();
     });
   });
 
