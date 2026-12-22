@@ -1,0 +1,192 @@
+{
+  "description": "What a Claude pass-through forwards, refuses and answers. Each case's `request` replaces parts of the shared one, by header and by key of the body. With an `anthropic` answer, whose `reply` is in tests/fixtures/claude/, the pass-through sends `forwarded` with the request's body, follows no redirect, and answers with `answer`. Without one, it sends nothing.",
+  "apiKey": "sk-ant-the-learners-key",
+  "request": {
+    "headers": {
+      "content-type": "application/json",
+      "anthropic-version": "2026-10-21",
+      "anthropic-beta": "server-side-fallback-2026-07-01",
+      "authorization": "Bearer placeholder",
+      "x-api-key": "placeholder",
+      "cookie": "session=1",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    "body": {
+      "model": "claude-opus-5-5",
+      "max_tokens": 16000,
+      "fallbacks": "default",
+      "output_config": {
+        "effort": "medium",
+        "format": {
+          "type": "json_schema",
+          "schema": {
+            "type": "object",
+            "properties": { "gender": { "type": "string", "enum": ["m", "f"] } },
+            "required": ["gender"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "system": "Answer with the word’s gender.",
+      "messages": [{ "role": "user", "content": "ספר" }]
+    }
+  },
+  "forwarded": {
+    "url": "https://api.anthropic.com/v1/messages",
+    "headers": {
+      "content-type": "application/json",
+      "anthropic-version": "2026-10-21",
+      "anthropic-beta": "server-side-fallback-2026-07-01",
+      "x-api-key": "sk-ant-the-learners-key"
+    }
+  },
+  "cases": [
+    {
+      "name": "forwards the app's request with the key in place of the page's credentials",
+      "anthropic": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json",
+          "request-id": "req_1",
+          "set-cookie": "a=1",
+          "anthropic-organization-id": "org"
+        },
+        "reply": "suggest-sefer.json"
+      },
+      "answer": {
+        "status": 200,
+        "headers": { "content-type": "application/json", "request-id": "req_1" }
+      }
+    },
+    {
+      "name": "forwards a request for fewer tokens",
+      "request": { "body": { "max_tokens": 1000 } },
+      "anthropic": {
+        "status": 200,
+        "headers": { "content-type": "application/json" },
+        "reply": "suggest-sefer.json"
+      },
+      "answer": { "status": 200, "headers": { "content-type": "application/json" } }
+    },
+    {
+      "name": "answers with Anthropic's refusal of the key",
+      "anthropic": {
+        "status": 401,
+        "headers": { "content-type": "application/json", "x-should-retry": "false" },
+        "reply": "invalid-api-key.json"
+      },
+      "answer": {
+        "status": 401,
+        "headers": { "content-type": "application/json", "x-should-retry": "false" }
+      }
+    },
+    {
+      "name": "answers with Anthropic's word on when to try again",
+      "anthropic": {
+        "status": 429,
+        "headers": {
+          "content-type": "application/json",
+          "retry-after": "30",
+          "retry-after-ms": "30000"
+        },
+        "reply": "spend-cap-reached.json"
+      },
+      "answer": {
+        "status": 429,
+        "headers": {
+          "content-type": "application/json",
+          "retry-after": "30",
+          "retry-after-ms": "30000"
+        }
+      }
+    },
+    {
+      "name": "follows no redirect, and doesn't say where it led",
+      "anthropic": {
+        "status": 307,
+        "headers": { "location": "https://example.com/v1/messages" },
+        "reply": null
+      },
+      "answer": { "status": 307, "headers": {} }
+    },
+    {
+      "name": "says when Anthropic can't be reached",
+      "anthropic": "unreachable",
+      "answer": { "status": 502, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses without a key",
+      "apiKey": null,
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses another model",
+      "request": { "body": { "model": "claude-fable-5-2" } },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses more tokens than the app asks for",
+      "request": { "body": { "max_tokens": 16001 } },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses a fallback to a model the request names",
+      "request": { "body": { "fallbacks": [{ "model": "claude-fable-5-2" }] } },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses a higher effort",
+      "request": {
+        "body": {
+          "output_config": {
+            "effort": "max",
+            "format": { "type": "json_schema", "schema": { "type": "object" } }
+          }
+        }
+      },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses a tool",
+      "request": { "body": { "tools": [{ "type": "web_search_20250305", "name": "web_search" }] } },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses a message that isn't text alone",
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image",
+                  "source": { "type": "url", "url": "https://example.com/cat.png" }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses more than one message",
+      "request": {
+        "body": {
+          "messages": [{ "role": "user", "content": "ספר" }, { "role": "user", "content": "כלב" }]
+        }
+      },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    },
+    {
+      "name": "refuses a beta the app doesn't use",
+      "request": {
+        "headers": {
+          "anthropic-beta": "server-side-fallback-2026-07-01,token-counting-2024-11-01"
+        }
+      },
+      "answer": { "status": 400, "error": "pass_through_error" }
+    }
+  ]
+}

@@ -15,7 +15,7 @@ import { ANTHROPIC_API_KEY, SANDBOX_CLAUDE, SANDBOX_URL } from '$app/env/private
 // key is never read there, so nothing done in the sandbox can bill it, even with the key in `.env`.
 // The placeholder must stay a string: the SDK reads `ANTHROPIC_API_KEY` itself when given no key.
 // `SANDBOX_CLAUDE=off` leaves the key out instead, as most learners run the editor.
-const CLAUDE =
+export const CLAUDE =
   SANDBOX_URL === undefined
     ? { apiKey: ANTHROPIC_API_KEY, baseURL: undefined }
     : {
