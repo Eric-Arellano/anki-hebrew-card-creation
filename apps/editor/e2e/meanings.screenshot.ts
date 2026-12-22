@@ -131,6 +131,11 @@ test.describe('with Claude improving the meanings of אמר', () => {
     await improve(page);
     await expect(meanings(page).getByText('Wiktionary: “to say, tell”')).toBeVisible();
     await expectScreenshots(meanings(page), 'claude-reworded-wiktionary');
+
+    await typeEnglishMeaning(page, 'to say aloud');
+    await meanings(page).getByRole('button', { name: 'Use this' }).click();
+    await expect(meanings(page).getByText('Claude, with your edits')).toBeVisible();
+    await expectScreenshots(meanings(page), 'swapped-to-wiktionarys-wording');
   });
 });
 
