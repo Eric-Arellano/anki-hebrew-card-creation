@@ -27,8 +27,8 @@ those two facts.
   `curl` alone may also call `getDeckConfig`, `findCards`, `cardsInfo` and `getReviewsOfCards`,
   which only read. Nothing here deletes a note. The list has three more copies, changed with this
   one: `.claude/hooks/anki-guard.sh` enforces it on `curl`, `packages/anki/src/client.ts` holds
-  the app's part, and the sandbox's `apps/addon/src/hebrew_editor/sandbox/server.py` refuses the
-  rest.
+  the app's part, and `ankiconnect.py` and `sandbox/server.py` under
+  `apps/addon/src/hebrew_editor/` hold Python's.
 - **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
   real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
   and Save changes edits one. The sandbox Anki that `pnpm sandbox` starts holds nothing of

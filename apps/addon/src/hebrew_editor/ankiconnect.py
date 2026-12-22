@@ -6,7 +6,9 @@ text.
 """
 
 import base64
+import inspect
 import unicodedata
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
@@ -109,6 +111,42 @@ def retrieve_media_file(collection: Collection, filename: str) -> str | bool:
     if not path.is_file():
         return False
     return base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+# The reads the page may ask for by name, `READ_ACTIONS` in `packages/anki/src/client.ts`, which a
+# test checks them against. Change both with the other copies of the allowlist, listed there.
+READ_ACTIONS: Mapping[str, Callable[..., object]] = {
+    "version": version,
+    "deckNames": deck_names,
+    "modelNames": model_names,
+    "modelFieldNames": model_field_names,
+    "modelFieldDescriptions": model_field_descriptions,
+    "modelTemplates": model_templates,
+    "modelStyling": model_styling,
+    "findNotes": find_notes,
+    "notesInfo": notes_info,
+    "retrieveMediaFile": retrieve_media_file,
+}
+
+
+def run_action(
+    collection: Collection,
+    actions: Mapping[str, Callable[..., object]],
+    action_name: str,
+    params: object,
+) -> object:
+    """Run the action of `actions` named `action_name`, or refuse params it doesn't take."""
+    params = params or {}
+    if not isinstance(params, dict):
+        raise Refusal("params must be an object")
+    action_function = actions[action_name]
+    # Stricter than AnkiConnect, which ignores a param it doesn't know. That is what refuses
+    # `storeMediaFile`'s `url` and `path`.
+    try:
+        bound = inspect.signature(action_function).bind(collection, **params)
+    except TypeError as error:
+        raise Refusal(f"{action_name}: {error}") from None
+    return action_function(*bound.args, **bound.kwargs)
 
 
 def add_note(collection: Collection, note: NewNote) -> int:
