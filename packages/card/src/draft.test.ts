@@ -122,6 +122,16 @@ describe('changedBeyondWord', () => {
     expect(changedBeyondWord(start, now)).toBe(false);
   });
 
+  test('ignores a definition until it is checked', () => {
+    const now = emptyCardDraft();
+    const definition = { english: 'fish', definition: 'fish' };
+    now.inputs.meanings.push({ ...definition, checked: false });
+    expect(changedBeyondWord(emptyCardDraft(), now)).toBe(false);
+    expect(changedBeyondWord(now, emptyCardDraft())).toBe(false);
+    now.inputs.meanings = [{ ...definition, checked: true }];
+    expect(changedBeyondWord(emptyCardDraft(), now)).toBe(true);
+  });
+
   describe('after a change', () => {
     test.each<[string, (draft: CardDraft) => void]>([
       ['to an input', (draft) => (draft.inputs.meanings = [{ english: 'fish' }])],

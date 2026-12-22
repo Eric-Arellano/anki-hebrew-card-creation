@@ -86,7 +86,8 @@ describe('CardEditor', () => {
     await pick('כלבים', 'כֶּלֶב');
 
     expect(input('Hebrew word, without niqqud').value).toBe('כלב');
-    expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'dog' }).checked).toBe(true);
+    // The meaning typed already says it.
+    expect(screen.queryByRole('checkbox', { name: 'dog' })).toBeNull();
     expect(
       screen.getByRole<HTMLInputElement>('checkbox', { name: '(derogatory) scoundrel, bitch' })
         .checked,

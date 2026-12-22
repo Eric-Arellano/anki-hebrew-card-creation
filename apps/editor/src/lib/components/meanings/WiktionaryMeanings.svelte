@@ -1,37 +1,40 @@
 <script lang="ts">
-// Wiktionary's definitions of the picked entry, each checked while some row holds it word for word.
-// The rows stay the record: checking a definition fills a row, unchecking removes it, and a row
-// edited after checking leaves its definition unchecked.
+// Wiktionary's definitions of the picked entry, each checked while its line is on the card.
 // *Rejected: filling a row for every definition, with or without a button, because לקחת gives eight
 // rows, each asking for a preposition, and a newcomer keeps them all. A card with eight meanings is
 // hard to recall, and it costs review time every day.*
-import { holdsMeaning, type Meaning, withMeaningToggled } from '@anki-hebrew/card/meanings.ts';
+import {
+  isOffered,
+  type MeaningLine,
+  type OfferedLine,
+  withLineChecked,
+  withLineOffCard,
+} from '@anki-hebrew/card/meanings.ts';
 import type { Snippet } from 'svelte';
 import Checkbox from '../ui/Checkbox.svelte';
 
 let {
   legend,
-  definitions,
   meanings = $bindable(),
 }: {
   legend: Snippet;
-  definitions: readonly string[];
-  meanings: Meaning[];
+  meanings: MeaningLine[];
 } = $props();
+
+function toggle(line: OfferedLine, checked: boolean) {
+  meanings = (checked ? withLineChecked : withLineOffCard)(meanings, line);
+}
 </script>
 
 <fieldset class="grid gap-2">
   <legend class="float-left mb-1 w-full">{@render legend()}</legend>
-  <!-- Keyed by index, since an entry can repeat a definition. -->
+  <!-- Keyed by definition, since checking a line replaces it, and the checkbox keeps its focus. -->
   <ul class="grid gap-1.5">
-    {#each definitions as definition, index (index)}
+    {#each meanings.filter(isOffered) as line (line.definition)}
       <li lang="en">
         <Checkbox
-          label={definition}
-          bind:checked={
-            () => holdsMeaning(meanings, definition),
-            () => (meanings = withMeaningToggled(meanings, definition))
-          }
+          label={line.definition}
+          bind:checked={() => line.checked, (checked) => toggle(line, checked)}
         />
       </li>
     {/each}

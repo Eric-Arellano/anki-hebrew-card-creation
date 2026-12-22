@@ -38,6 +38,15 @@ export function prepositionLabel(choice: PrepositionChoice): string {
 // switching back to a verb loses nothing, and never writes it.
 export type Meaning = { english: string; preposition?: PrepositionChoice };
 
+// One of Wiktionary's definitions, which the learner checks to put on the card. `definition` is as
+// Wiktionary wrote it, while the English may be edited, and keeps the edits while unchecked.
+export type OfferedLine = Meaning & { definition: string; checked: boolean };
+
+// A line of the draft's meanings. One the learner typed has no `checked`, since it is always on the
+// card. The draft holds unchecked lines too, so undoing a pick drops all that the entry offered, and
+// no code has to match a row to its checkbox by comparing English.
+export type MeaningLine = (Meaning & { definition?: never; checked?: never }) | OfferedLine;
+
 type Lines<T> = readonly [T, ...T[]];
 
 // Each meaning trimmed, in the order the human typed them. There is always a first one.
@@ -58,40 +67,153 @@ export function holdsEnglish(meaning: Meaning, english: string): boolean {
   return isSamePointedText(meaning.english.trim(), english.trim());
 }
 
-/** Whether some row holds `english` exactly, give or take the spaces around it. */
-export function holdsMeaning(meanings: readonly Meaning[], english: string): boolean {
-  return meanings.some((meaning) => holdsEnglish(meaning, english));
+/** Whether some line holds `english` exactly, give or take the spaces around it. */
+export function holdsMeaning(lines: readonly Meaning[], english: string): boolean {
+  return lines.some((line) => holdsEnglish(line, english));
 }
 
-/** The rows with `meaning` in the first blank row, keeping its preposition, or in a new row. */
-export function withMeaningAdded(meanings: readonly Meaning[], meaning: Meaning): Meaning[] {
-  const blank = meanings.findIndex(isBlankMeaning);
-  if (blank === -1) return [...meanings, meaning];
-  return meanings.with(blank, { ...meanings[blank], ...meaning });
+export function isOffered(line: MeaningLine): line is OfferedLine {
+  return line.definition !== undefined;
+}
+
+/** The lines on the card: each one typed or checked. A blank one counts, as a row to type in. */
+export function linesOnCard(lines: readonly MeaningLine[]): MeaningLine[] {
+  return lines.filter((line) => !isOffered(line) || line.checked);
+}
+
+function toMeaning({ english, preposition }: MeaningLine): Meaning {
+  return preposition === undefined ? { english } : { english, preposition };
+}
+
+/** What each line on the card says, without where it came from. */
+export function meaningsOnCard(lines: readonly MeaningLine[]): Meaning[] {
+  return linesOnCard(lines).map(toMeaning);
+}
+
+// There is always a row to type in.
+function withRowOnCard(lines: MeaningLine[]): MeaningLine[] {
+  return linesOnCard(lines).length === 0 ? [blankMeaning(), ...lines] : lines;
+}
+
+// Edits are kept for the next time it is checked, but an emptied line would leave nothing to check.
+function unchecked(line: OfferedLine): OfferedLine {
+  return {
+    ...line,
+    english: isBlankMeaning(line) ? line.definition : line.english,
+    checked: false,
+  };
+}
+
+/** The lines with each of `definitions` that none of them holds yet, unchecked, at the end. */
+export function withDefinitionsOffered(
+  lines: readonly MeaningLine[],
+  definitions: readonly string[],
+): MeaningLine[] {
+  const offered = definitions.map((definition) => ({
+    english: definition,
+    definition,
+    checked: false,
+  }));
+  // An entry can repeat a definition.
+  const unheld = offered.filter(
+    ({ definition }, index) => !holdsMeaning([...lines, ...offered.slice(0, index)], definition),
+  );
+  return [...lines, ...unheld];
+}
+
+/** The lines with `line` checked, in place of the first blank row, whose preposition it keeps. */
+export function withLineChecked(lines: readonly MeaningLine[], line: OfferedLine): MeaningLine[] {
+  const blank = lines.find((other) => !isOffered(other) && isBlankMeaning(other));
+  const preposition = line.preposition ?? blank?.preposition;
+  const checked = { ...line, ...(preposition && { preposition }), checked: true };
+  return lines
+    .filter((other) => other !== blank)
+    .map((other) => (other === line ? checked : other));
+}
+
+/** The lines with `line` off the card: unchecked if Wiktionary offered it, or else gone. */
+export function withLineOffCard(lines: readonly MeaningLine[], line: MeaningLine): MeaningLine[] {
+  return withRowOnCard(
+    lines.flatMap((other) => {
+      if (other !== line) return [other];
+      return isOffered(other) ? [unchecked(other)] : [];
+    }),
+  );
+}
+
+/** The lines with `line` traded with its neighbour `by` rows away on the card, if there is one. */
+export function withLineMoved(
+  lines: readonly MeaningLine[],
+  line: MeaningLine,
+  by: -1 | 1,
+): MeaningLine[] {
+  const rows = linesOnCard(lines);
+  const neighbour = rows[rows.indexOf(line) + by];
+  if (neighbour === undefined) return [...lines];
+  return lines.map((other) => {
+    if (other === line) return neighbour;
+    return other === neighbour ? line : other;
+  });
 }
 
 /**
- * The rows without `english`, if some row holds it, or else with it in the first blank row, or in
- * a new row when none is blank.
+ * The lines with `row`, which Anki holds, back as the card's row `at`. It checks its definition
+ * again where that is still offered, so the definition never shows twice.
  */
-export function withMeaningToggled(meanings: readonly Meaning[], english: string): Meaning[] {
-  if (holdsMeaning(meanings, english)) {
-    const kept = meanings.filter((meaning) => !holdsEnglish(meaning, english));
-    return kept.length === 0 ? [blankMeaning()] : kept;
-  }
-  return withMeaningAdded(meanings, { english });
+export function withLineRestored(
+  lines: readonly MeaningLine[],
+  row: MeaningLine,
+  at: number,
+): MeaningLine[] {
+  const offered = lines.find(
+    (line) => isOffered(line) && !line.checked && line.definition === row.definition,
+  );
+  const others = lines.filter((line) => line !== offered);
+  const next = linesOnCard(others)[at];
+  return others.toSpliced(
+    next === undefined ? others.length : others.indexOf(next),
+    0,
+    offered === undefined ? toMeaning(row) : { ...row },
+  );
 }
 
-/** Each meaning with English, trimmed, leaving out blank rows. */
-export function filledMeanings(meanings: readonly Meaning[]): Meaning[] {
-  return meanings
+/**
+ * The lines with `meanings` as the card's rows. An offered line that says the same as one of them
+ * is checked, and the rest stay offered.
+ */
+export function withMeaningsReplaced(
+  lines: readonly MeaningLine[],
+  meanings: readonly Meaning[],
+): MeaningLine[] {
+  const offered = lines.filter(isOffered);
+  const sources = meanings.map(({ english }, index) =>
+    // Of two meanings that say the same, as with two prepositions, only the first checks the line.
+    holdsMeaning(meanings.slice(0, index), english)
+      ? undefined
+      : offered.find((line) => holdsEnglish(line, english)),
+  );
+  const rows = meanings.map((meaning, index): MeaningLine => {
+    const source = sources[index];
+    return source === undefined
+      ? toMeaning(meaning)
+      : { ...toMeaning(meaning), definition: source.definition, checked: true };
+  });
+  return withRowOnCard([
+    ...rows,
+    ...offered.filter((line) => !sources.includes(line)).map(unchecked),
+  ]);
+}
+
+/** Each meaning on the card with English, trimmed, leaving out blank rows. */
+export function filledMeanings(lines: readonly MeaningLine[]): Meaning[] {
+  return meaningsOnCard(lines)
     .filter((meaning) => !isBlankMeaning(meaning))
     .map((meaning) => ({ ...meaning, english: meaning.english.trim() }));
 }
 
 /** The filled meanings' English alone, or `undefined` while there is none. */
-export function completeMeanings(meanings: readonly Meaning[]): Meanings | undefined {
-  const [first, ...rest] = filledMeanings(meanings).map(({ english }) => ({ english }));
+export function completeMeanings(lines: readonly MeaningLine[]): Meanings | undefined {
+  const [first, ...rest] = filledMeanings(lines).map(({ english }) => ({ english }));
   return first && [first, ...rest];
 }
 
@@ -100,8 +222,8 @@ function isPrepositionChosen(meaning: Meaning): meaning is VerbMeanings[number] 
 }
 
 /** The filled meanings, or `undefined` while there is none or one's preposition is unchosen. */
-export function completeVerbMeanings(meanings: readonly Meaning[]): VerbMeanings | undefined {
-  const filled = filledMeanings(meanings);
+export function completeVerbMeanings(lines: readonly MeaningLine[]): VerbMeanings | undefined {
+  const filled = filledMeanings(lines);
   if (!filled.every(isPrepositionChosen)) return undefined;
   const [first, ...rest] = filled.map(({ english, preposition }) => ({ english, preposition }));
   return first && [first, ...rest];

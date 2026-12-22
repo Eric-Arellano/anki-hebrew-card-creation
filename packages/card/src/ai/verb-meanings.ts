@@ -8,7 +8,12 @@
 // than a card wants, and the reasons it gives for each are gone once the answer is used.*
 
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
-import { filledMeanings, type Meaning, type PrepositionChoice } from '../meanings.ts';
+import {
+  filledMeanings,
+  type Meaning,
+  type MeaningLine,
+  type PrepositionChoice,
+} from '../meanings.ts';
 import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 
 /** Why there is nothing to ask Claude for yet, or `undefined` once there is. */
@@ -25,7 +30,7 @@ export function verbMeaningsBlocker({
 }
 
 export function verbMeaningsRequest(
-  { word, pointed, meanings }: { word: string; pointed: string; meanings: Meaning[] },
+  { word, pointed, meanings }: { word: string; pointed: string; meanings: readonly MeaningLine[] },
   pickedEntry: DictionaryCandidate | undefined,
 ): VerbMeaningsRequest {
   // Every definition the editor lists, whatever the entry's part of speech, so the indices Claude's
@@ -34,9 +39,7 @@ export function verbMeaningsRequest(
   return {
     word: word.trim(),
     pointed: pointed.trim(),
-    meanings: filledMeanings(meanings).map(({ english, preposition }) =>
-      preposition === undefined ? { english } : { english, preposition },
-    ),
+    meanings: filledMeanings(meanings),
     dictionaryDefinitions: pickedEntry?.definitions ?? [],
     dictionaryPrepositions: verb?.verb.prepositions ?? [],
   };

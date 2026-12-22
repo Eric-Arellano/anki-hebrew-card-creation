@@ -6,7 +6,7 @@ import {
   completeMeanings,
   completeVerbMeanings,
   filledMeanings,
-  type Meaning,
+  type MeaningLine,
   type Meanings,
   type VerbMeanings,
 } from './meanings.ts';
@@ -40,10 +40,10 @@ export type CardInputs = WordInputs &
 
 // The inputs as the editor holds them while the human types: the part of speech starts unchosen,
 // so the editor never guesses it. Each part of speech keeps its inputs under its own key while
-// another is chosen, so switching back loses nothing. A meaning row may be blank, and the root is
-// as the human typed it.
+// another is chosen, so switching back loses nothing. A meaning may be blank, or an unchecked
+// definition, and the root is as the human typed it.
 export type CardInputsDraft = WordInputs & {
-  meanings: Meaning[];
+  meanings: MeaningLine[];
   partOfSpeech: PartOfSpeech | undefined;
   root: string;
   noun: NounDraft;
@@ -142,7 +142,7 @@ function missingVerbInputs({ binyan, unpointedPast }: VerbDraft): RequiredInput[
   ];
 }
 
-function missingPrepositions(meanings: readonly Meaning[]): RequiredInput[] {
+function missingPrepositions(meanings: readonly MeaningLine[]): RequiredInput[] {
   return filledMeanings(meanings).some(({ preposition }) => preposition === undefined)
     ? ['preposition']
     : [];

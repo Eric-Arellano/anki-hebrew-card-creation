@@ -12,6 +12,7 @@ import {
   missingInputs,
   type RequiredInput,
 } from './inputs.ts';
+import { meaningsOnCard } from './meanings.ts';
 
 // A recording of each form the note quizzes: the word, and a verb's past, since neither form
 // predicts the other. Either may be blank.
@@ -107,9 +108,14 @@ function withoutFoundAudio(start: Recordings, now: Recordings): Recordings {
   return { word: kept('word'), verbPast: kept('verbPast') };
 }
 
+// A definition Wiktionary offers counts as nothing typed until it is checked.
+function withoutUnchecked(inputs: CardInputsDraft) {
+  return { ...inputs, meanings: meaningsOnCard(inputs.meanings) };
+}
+
 /** Whether nothing has been typed, chosen or attached since `draft` was empty. */
 export function isUntouched(draft: CardDraft): boolean {
-  return isSameValue(draft, emptyCardDraft());
+  return isSameValue({ ...draft, inputs: withoutUnchecked(draft.inputs) }, emptyCardDraft());
 }
 
 /** Whether `now` differs from `start`, the draft the editor began with, in more than its word. */
@@ -117,9 +123,9 @@ export function changedBeyondWord(start: CardDraft, now: CardDraft): boolean {
   return !isSameValue(
     {
       ...now,
-      inputs: { ...now.inputs, word: start.inputs.word },
+      inputs: { ...withoutUnchecked(now.inputs), word: start.inputs.word },
       media: { ...now.media, audio: withoutFoundAudio(start.media.audio, now.media.audio) },
     },
-    start,
+    { ...start, inputs: withoutUnchecked(start.inputs) },
   );
 }

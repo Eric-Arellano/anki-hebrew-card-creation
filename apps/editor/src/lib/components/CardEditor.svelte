@@ -359,12 +359,7 @@ onMount(checkAnki);
   <MeaningsSection
     bind:meanings={draft.inputs.meanings}
     held={marked?.inputs.meanings}
-    wiktionary={picked !== undefined && picked.candidate.definitions.length > 0
-      ? {
-          word: picked.candidate.pointed ?? picked.candidate.title,
-          definitions: picked.candidate.definitions,
-        }
-      : undefined}
+    entryWord={picked && (picked.candidate.pointed ?? picked.candidate.title)}
     {prepositions}
     verbMeanings={prepositions !== undefined && claudeReady
       ? verbMeaningsRequest(

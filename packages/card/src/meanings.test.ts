@@ -2,12 +2,20 @@ import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { describe, expect, test } from 'vitest';
 import {
   completeVerbMeanings,
+  filledMeanings,
   holdsMeaning,
   type Meaning,
+  type MeaningLine,
   meaningsFromHtml,
   meaningsToAnkiFieldHtml,
+  type OfferedLine,
   prepositionLabel,
-  withMeaningToggled,
+  withDefinitionsOffered,
+  withLineChecked,
+  withLineMoved,
+  withLineOffCard,
+  withLineRestored,
+  withMeaningsReplaced,
 } from './meanings.ts';
 
 const LISHMOR_HTML =
@@ -121,42 +129,171 @@ describe('prepositionLabel', () => {
 // Wiktionary's definitions, as the dictionary gives them for חִכָּה, אָמַר and דַּבֵּר.
 const TO_WAIT = 'to wait, wait for [with לְ־ ‘for’]';
 const TO_SAY = 'to say, tell';
+const TO_MEAN = 'to mean';
 const SPEAK_IMPERATIVE = 'Masculine singular imperative of דיבר / דִּבֵּר (dibér)';
 
-describe('withMeaningToggled', () => {
-  describe('while no row holds the meaning', () => {
-    test('fills the first blank row, keeping its preposition', () => {
-      expect(
-        withMeaningToggled(
-          [{ english: 'to tell' }, { english: ' ', preposition: 'ל' }, { english: '' }],
-          TO_WAIT,
-        ),
-      ).toEqual([{ english: 'to tell' }, { english: TO_WAIT, preposition: 'ל' }, { english: '' }]);
-    });
+function offered(definition: string, line: Partial<OfferedLine> = {}): OfferedLine {
+  return { english: definition, definition, checked: false, ...line };
+}
 
-    test('adds a row when none is blank', () => {
-      expect(withMeaningToggled([{ english: 'to tell', preposition: 'את' }], TO_SAY)).toEqual([
-        { english: 'to tell', preposition: 'את' },
-        { english: TO_SAY },
-      ]);
-    });
+describe('filledMeanings', () => {
+  test('leaves out blank rows and unchecked definitions, and what a definition was', () => {
+    expect(
+      filledMeanings([
+        { english: ' to tell ' },
+        { english: ' ' },
+        offered(TO_SAY),
+        offered(TO_MEAN, { checked: true, preposition: 'none' }),
+      ]),
+    ).toStrictEqual([{ english: 'to tell' }, { english: TO_MEAN, preposition: 'none' }]);
+  });
+});
+
+describe('withDefinitionsOffered', () => {
+  test('adds each definition no line holds, once, unchecked', () => {
+    expect(withDefinitionsOffered([{ english: TO_SAY }], [TO_SAY, TO_MEAN, TO_MEAN])).toEqual([
+      { english: TO_SAY },
+      offered(TO_MEAN),
+    ]);
+  });
+});
+
+describe('withLineChecked', () => {
+  const toWait = offered(TO_WAIT);
+
+  test('takes the place of the first blank row, keeping its preposition', () => {
+    const lines: MeaningLine[] = [
+      { english: 'to tell' },
+      { english: ' ', preposition: 'ל' },
+      { english: '' },
+      toWait,
+    ];
+    expect(withLineChecked(lines, toWait)).toEqual([
+      { english: 'to tell' },
+      { english: '' },
+      offered(TO_WAIT, { checked: true, preposition: 'ל' }),
+    ]);
   });
 
-  describe('while a row holds the meaning', () => {
-    test('removes each row that holds it', () => {
-      expect(
-        withMeaningToggled(
-          [{ english: TO_SAY }, { english: 'to mean' }, { english: ` ${TO_SAY} ` }],
-          TO_SAY,
-        ),
-      ).toEqual([{ english: 'to mean' }]);
-    });
+  test('checks the line where it is when no row is blank', () => {
+    expect(withLineChecked([toWait, { english: 'to tell' }], toWait)).toEqual([
+      offered(TO_WAIT, { checked: true }),
+      { english: 'to tell' },
+    ]);
+  });
 
-    test('leaves one blank row when it was the only one', () => {
-      expect(withMeaningToggled([{ english: TO_SAY, preposition: 'את' }], TO_SAY)).toEqual([
-        { english: '' },
-      ]);
-    });
+  test('keeps the preposition chosen before it was unchecked', () => {
+    const line = offered(TO_WAIT, { preposition: 'ל' });
+    expect(withLineChecked([{ english: '', preposition: 'את' }, line], line)).toEqual([
+      offered(TO_WAIT, { checked: true, preposition: 'ל' }),
+    ]);
+  });
+});
+
+describe('withLineOffCard', () => {
+  test('removes a line the learner typed', () => {
+    const typed = { english: 'to tell' };
+    expect(withLineOffCard([typed, { english: TO_MEAN }], typed)).toEqual([{ english: TO_MEAN }]);
+  });
+
+  test('unchecks a definition, keeping its edits', () => {
+    const edited = offered(TO_SAY, { english: 'to say', preposition: 'ל', checked: true });
+    expect(withLineOffCard([{ english: 'to tell' }, edited], edited)).toEqual([
+      { english: 'to tell' },
+      { ...edited, checked: false },
+    ]);
+  });
+
+  test("gives an emptied definition Wiktionary's wording back", () => {
+    const emptied = offered(TO_SAY, { english: ' ', checked: true });
+    expect(withLineOffCard([{ english: 'to tell' }, emptied], emptied)).toEqual([
+      { english: 'to tell' },
+      offered(TO_SAY),
+    ]);
+  });
+
+  test('leaves a blank row when none is left on the card', () => {
+    const only = offered(TO_SAY, { checked: true });
+    expect(withLineOffCard([only, offered(TO_MEAN)], only)).toEqual([
+      { english: '' },
+      offered(TO_SAY),
+      offered(TO_MEAN),
+    ]);
+  });
+});
+
+describe('withLineMoved', () => {
+  const first = { english: 'to tell' };
+  const between = offered(TO_SAY);
+  const last = offered(TO_MEAN, { checked: true });
+
+  test('trades places with the next line on the card, past an unchecked one', () => {
+    expect(withLineMoved([first, between, last], last, -1)).toEqual([last, between, first]);
+  });
+
+  test('changes nothing at the end of the card', () => {
+    expect(withLineMoved([first, last, between], last, 1)).toEqual([first, last, between]);
+  });
+});
+
+describe('withLineRestored', () => {
+  const held = offered(TO_SAY, { english: 'to say', checked: true });
+
+  test('checks its definition again, as Anki holds it, where it is still offered', () => {
+    expect(withLineRestored([{ english: 'to tell' }, offered(TO_SAY)], held, 0)).toEqual([
+      held,
+      { english: 'to tell' },
+    ]);
+  });
+
+  test('adds a typed line once its entry is no longer picked', () => {
+    expect(withLineRestored([{ english: 'to tell' }], held, 1)).toStrictEqual([
+      { english: 'to tell' },
+      { english: 'to say' },
+    ]);
+  });
+
+  test('counts its place among the lines on the card', () => {
+    const lines = [offered(TO_MEAN), { english: 'to tell' }, { english: 'to order' }];
+    expect(withLineRestored(lines, { english: 'to say' }, 1)).toEqual([
+      offered(TO_MEAN),
+      { english: 'to tell' },
+      { english: 'to say' },
+      { english: 'to order' },
+    ]);
+  });
+});
+
+describe('withMeaningsReplaced', () => {
+  test('checks the definitions the meanings hold, and leaves the rest offered', () => {
+    expect(
+      withMeaningsReplaced(
+        [{ english: 'to tell' }, offered(TO_SAY, { checked: true }), offered(TO_MEAN)],
+        [
+          { english: TO_MEAN, preposition: 'none' },
+          { english: 'to say to', preposition: 'ל' },
+        ],
+      ),
+    ).toEqual([
+      offered(TO_MEAN, { checked: true, preposition: 'none' }),
+      { english: 'to say to', preposition: 'ל' },
+      offered(TO_SAY),
+    ]);
+  });
+
+  test('checks a definition once for two meanings that say the same', () => {
+    expect(
+      withMeaningsReplaced(
+        [offered(TO_SAY)],
+        [
+          { english: TO_SAY, preposition: 'ל' },
+          { english: TO_SAY, preposition: 'את' },
+        ],
+      ),
+    ).toEqual([
+      offered(TO_SAY, { checked: true, preposition: 'ל' }),
+      { english: TO_SAY, preposition: 'את' },
+    ]);
   });
 });
 
@@ -171,7 +308,7 @@ describe('holdsMeaning', () => {
     expect(holdsMeaning([{ english: typed }], SPEAK_IMPERATIVE)).toBe(true);
   });
 
-  test('tells a row edited after adding from the meaning', () => {
+  test('tells an edited row from the meaning', () => {
     expect(holdsMeaning([{ english: 'to say' }], TO_SAY)).toBe(false);
   });
 });
