@@ -1,0 +1,39 @@
+---
+// One side of a flashcard, as Anki rendered it for `try-cards.json`.
+//
+// It sits in a shadow root, so the site's styles and Anki's never meet. *Rejected: an iframe for
+// each, because it needs a page of its own at a URL the site would have to keep, and a height set by
+// hand.*
+//
+// The play buttons are hidden, since nothing plays yet: `.claude/plans/text-to-speech-fallback.md`
+// has the PR that has them speak.
+import { CARD_STYLING } from './try-cards.ts';
+
+type Props = { html: string };
+
+const pictures = import.meta.glob<{ default: ImageMetadata }>('../assets/showcase/try-*.jpg', {
+  eager: true,
+});
+
+const styling = `${CARD_STYLING}
+  .card { padding-block: 20px; }
+  .replay-button { display: none; }
+  #typeans { background: white; }`;
+
+// A picture's file name in the card becomes the URL the build gives it. The answer box is only there
+// to look at.
+const html = Astro.props.html
+  .replace(/src="(try-[^"]+)"/, (_, name) => {
+    const picture = pictures[`../assets/showcase/${name}`];
+    if (!picture) throw new Error(`No picture named ${name}. Run pnpm showcase.`);
+    return `src="${picture.default.src}" alt=""`;
+  })
+  .replace('<input ', '<input disabled aria-label="Your answer" ');
+---
+
+<div>
+  <template shadowrootmode="open">
+    <style set:html={styling} />
+    <div class="card" set:html={html} />
+  </template>
+</div>

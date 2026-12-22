@@ -7,13 +7,13 @@ reads a field aloud with the device's own voices through a `{{tts}}` tag in a ca
 the niqqud tells the voice exactly how to say the word. Learners will share the deck, so this has
 to work on whatever device each of them reviews on, not only on my Mac.
 
-My own templates already speak (below), and the editor's Audio hint and the site's home page say
-so. What's left is letting the learner hear the voice in the editor before deciding whether to
-attach a recording.
+My own templates already speak (below), and the editor's Audio hint and the site's page The cards
+say so. What's left is letting the learner hear the voice in the editor before deciding whether to
+attach a recording, and letting a visitor to the site hear the cards they try there.
 
 Getting the speaking templates to new learners is the starter deck's rebuild in
 `anki-setup-and-template-sync.md`. Until then, a learner who imports `starter-deck/Hebrew.apkg`
-gets templates with no `{{tts}}` tag, and the home page overstates what their cards do.
+gets templates with no `{{tts}}` tag, and The cards overstates what theirs do.
 
 ### What was established
 
@@ -81,12 +81,26 @@ gets templates with no `{{tts}}` tag, and the home page overstates what their ca
 - The window the add-on opens the editor in lists the Mac's Hebrew voices too (`anki-addon.md`), so
   the button works there.
 
+## PR 2: The site's cards speak
+
+- On the home page's cards to try, the play buttons say the word, in the visitor's own Hebrew voice,
+  as Anki would. `TryCards.astro` hides them until then. They are in the cards already, since Anki
+  renders them.
+- A press plays, and nothing plays by itself.
+- The same rule for the voice as PR 1, and the same pure function, since the site loads nothing from
+  another host. With no such voice, the buttons stay hidden. Both apps then use the function, so it
+  moves to a package.
+- `pnpm showcase` saves what each button says, `Word pointed`, with the cards in `try-cards.json`. A
+  verb's says its past too, as its template does.
+- **Open:** whether to add the Listening card to the ones a visitor tries, once it can be heard. A
+  visitor with no Hebrew voice would have to not be offered it.
+
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test`, and a screenshot of the Listen button. The screenshot
   stubs the browser's voice list, since the gate's Linux browser has no Hebrew voice.
 - The Listen button speaks in Chrome and Safari on my Mac, and is absent with no local Hebrew
-  voice.
+  voice. So do the site's cards, and in Safari on my iPhone.
 
 ## Steps for me in Anki
 

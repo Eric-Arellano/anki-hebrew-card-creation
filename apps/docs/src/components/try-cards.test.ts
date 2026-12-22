@@ -1,0 +1,55 @@
+import { describe, expect, test } from 'vitest';
+import { facesOf, filledInFor, firstFaceId, WORDS } from './try-cards.ts';
+
+describe('facesOf', () => {
+  const faces = facesOf(WORDS);
+
+  test('gives each face an ID of its own', () => {
+    expect(new Set(faces.map((face) => face.id)).size).toBe(faces.length);
+  });
+
+  test('has every button lead to a face', () => {
+    const ids = faces.map((face) => face.id);
+    const targets = [
+      ...WORDS.map(firstFaceId),
+      ...faces.flatMap((face) => face.buttons.map((button) => button.shows)),
+    ];
+    expect(targets.filter((target) => !ids.includes(target))).toEqual([]);
+  });
+
+  test('offers each answer, and only “Show answer” where there is one', () => {
+    const labels = Object.fromEntries(
+      faces
+        .filter((face) => face.id.endsWith('-front'))
+        .map((face) => [face.id, face.buttons.map((button) => button.label)]),
+    );
+    expect(labels).toEqual({
+      'chatul-front': ['חתול טוב', 'חתול טובה'],
+      'lashevet-front': ['Show answer'],
+      'sefer-front': ['barber', 'book'],
+    });
+  });
+
+  // The words here and the answers `showcase-cards.ts` typed are written apart, so check they agree.
+  test('shows the card Anki marked for the answer its button names', () => {
+    const typed = faces
+      .map((face) => ({ id: face.id, typed: typedAnswer(face.card) }))
+      .filter((face) => face.typed !== undefined);
+    expect(typed).toEqual([
+      { id: 'chatul-right', typed: 'חתול טוב' },
+      { id: 'chatul-wrong', typed: 'חתול טובה' },
+      { id: 'lashevet-right', typed: 'לשבת ישב' },
+    ]);
+  });
+});
+
+describe('filledInFor', () => {
+  test('finds every field the page names', () => {
+    expect(WORDS.map((word) => filledInFor(word).length)).toEqual([5, 6, 3]);
+  });
+});
+
+// The first line of Anki's comparison.
+function typedAnswer(card: string): string | undefined {
+  return /<code id="typeans">(.*?)(?:<br>|<\/code>)/s.exec(card)?.[1].replace(/<[^>]+>/g, '');
+}

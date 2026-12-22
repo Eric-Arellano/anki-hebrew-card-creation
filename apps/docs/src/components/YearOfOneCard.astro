@@ -1,0 +1,57 @@
+---
+// What Anki's scheduling buys, in one picture: a year of days, and the few a card comes back on.
+//
+// The days are Anki 26.9's own, not an illustration. FSRS with its default settings, and “Good”
+// pressed each time a new card fell due, gave gaps of 2, 13, 49 and 179 days in a throwaway
+// collection. The next, 530, is past the year.
+const REVIEW_GAPS = [2, 13, 49, 179];
+const REVIEW_DAYS = REVIEW_GAPS.map((_, index) =>
+  REVIEW_GAPS.slice(0, index + 1).reduce((total, gap) => total + gap, 0),
+);
+const SEEN_ON = new Set([0, ...REVIEW_DAYS]);
+
+// A column per week, as calendars on the web draw a year.
+const DAYS = Array.from({ length: 365 }, (_, day) => ({
+  x: Math.floor(day / 7) * 10,
+  y: (day % 7) * 10,
+  seen: SEEN_ON.has(day),
+}));
+---
+
+<figure class="not-content">
+  <svg
+    viewBox="0 0 528 68"
+    role="img"
+    aria-label="A year of days, with five of them marked: the first day, and days 2, 15, 64 and 243."
+  >
+    {DAYS.map(({ x, y, seen }) => (
+      <rect x={x} y={y} width="8" height="8" rx="1.5" class:list={{ seen }} />
+    ))}
+  </svg>
+  <figcaption>
+    A card’s first year, with a square for each day. If you remember the card each time, you see the
+    card on only the five blue days.
+  </figcaption>
+</figure>
+
+<style>
+figure {
+  margin-block: 1.5rem 0;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+rect {
+  fill: var(--sl-color-gray-5);
+}
+.seen {
+  fill: var(--sl-color-text-accent);
+}
+figcaption {
+  margin-top: 0.75rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+</style>

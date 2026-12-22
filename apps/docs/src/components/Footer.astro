@@ -1,0 +1,28 @@
+---
+// Starlight's own footer, with the credit that Wiktionary's license asks for under it, on every page.
+// Astro drops a line break before a link, so each space there is written out.
+import StarlightFooter from '@astrojs/starlight/components/Footer.astro';
+---
+
+<StarlightFooter />
+<p>
+  The dictionary is <a href="https://en.wiktionary.org/">Wiktionary</a>’s, by way of{' '}
+  <a href="https://kaikki.org/dictionary/Hebrew/">kaikki.org</a>, under{' '}
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+</p>
+
+<style>
+p {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--sl-color-hairline-light);
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}
+a {
+  color: inherit;
+}
+a:hover {
+  color: var(--sl-color-white);
+}
+</style>

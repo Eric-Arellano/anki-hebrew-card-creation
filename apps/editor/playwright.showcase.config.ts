@@ -5,5 +5,5 @@ import config from './playwright.config.ts';
 
 export default defineConfig({
   ...config,
-  testMatch: 'showcase.ts',
+  testMatch: 'showcase*.ts',
 });

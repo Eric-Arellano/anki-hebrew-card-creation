@@ -62,3 +62,22 @@
   border: 1px solid var(--sl-color-hairline-light);
   border-radius: 0.5rem;
 }
+
+/* Starlight leaves room for a tall picture beside the home page's title. Without one, the title
+   takes the whole width, and the cards to try should show on the first screen. */
+.hero {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 1.5rem;
+}
+.hero h1 {
+  font-size: clamp(var(--sl-text-3xl), 3.5vw, 2.75rem);
+}
+.hero .tagline {
+  max-width: 46rem;
+}
+
+/* Beside the menu, Starlight keeps a page as narrow as a column of text, and the home page puts a
+   card or a clip next to its text. */
+:root[data-has-hero] {
+  --sl-content-width: 67.5rem;
+}

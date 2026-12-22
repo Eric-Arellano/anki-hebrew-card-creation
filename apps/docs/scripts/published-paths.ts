@@ -4,6 +4,7 @@
 export const PUBLISHED_PATHS: readonly string[] = [
   '',
   'he/',
+  'he/cards/',
   'he/privacy/',
   'he/sharing/',
   'he/studying/',
