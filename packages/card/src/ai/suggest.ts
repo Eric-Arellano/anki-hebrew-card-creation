@@ -11,7 +11,7 @@ function isBlankHint(edits: FieldValues, field: FieldKey): boolean {
   return (edits[field] ?? '').trim() === '';
 }
 
-/** What the suggest route refuses, or `undefined` once the request can be asked. */
+/** Why `request` can't be asked, or `undefined` once the request can be asked. */
 export function suggestRequestBlocker({
   word,
   partOfSpeech,

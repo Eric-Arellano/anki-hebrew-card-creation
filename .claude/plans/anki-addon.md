@@ -105,7 +105,7 @@ add-on, give it to my partner, then to a classmate.
 - **Claude is optional, and Claude being off is a state, not an error.** A learner without a key
   can do everything except ask Claude. Why Claude is off is a `ClaudeAccess` variant
   (`packages/claude/src/client.ts`), which `ClaudeStatus.svelte` says once in the header; the
-  comments there and in `apps/editor/src/lib/api/ai.ts` carry how a reached spend limit becomes
+  comments there and in `apps/editor/src/lib/ai/ask.ts` carry how a reached spend limit becomes
   one. A refused key is one more variant, reached the same way, and its branch in
   `ClaudeStatus.svelte` names where the key is set.
 - **Until the add-on, the key stays `ANTHROPIC_API_KEY` in `.env`.** Whoever installs the app
@@ -118,10 +118,10 @@ add-on, give it to my partner, then to a classmate.
   GitHub Releases keeps that small until strangers are involved.
 - *Rejected: posting the site's home page as a demand test before the add-on, because the people
   who would want an add-on can't try today's setup, so a weak response would mean nothing.*
-- **PRs 1–2 land in a row, after the reads and the dictionary lookups moved into the browser.**
-  Each moves logic out of the server and adds a pass-through the Node server doesn't need, so a
-  half-finished move leaves seams with no reason to exist. The screenshot tests cover every state
-  of the editor, so they show that each move changed nothing on screen.
+- **PR 1 lands soon, now that the reads, the dictionary lookups and Claude moved into the browser.**
+  Each left a pass-through that the Node server doesn't need for itself, so stopping here leaves
+  seams with no reason to exist. The screenshot tests cover every state of the editor, so they show
+  that a move changed nothing on screen.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
   to build, and a browser engine gives it Hebrew text input, pasting and dropping files for free.
 - **The editor runs in an Anki window, in Anki's webview.** The menu item opens it, and the page
@@ -160,10 +160,9 @@ add-on, give it to my partner, then to a classmate.
   in `packages/dictionary/src/local-index.ts`, which the add-on's Python copies. Everything a
   lookup makes of the rows is `lookUp` in `packages/dictionary/src/lookup.ts`, which takes a
   `QueryEntries` and runs in the browser over the route (`apps/editor/src/lib/api/dictionary.ts`)
-  and in Node over `localIndex`, for the Forvo readings, Claude's homographs until they move,
-  and the listening feed. A lookup asks the index a few times, once per depth of form-of
-  targets, so the contract is the query, not the lookup. The add-on has no dictionary file to
-  compare, so its `staleIndex` is always false.
+  and in Node over `localIndex`, for the Forvo readings and the listening feed. A lookup asks the
+  index a few times, once per depth of form-of targets, so the contract is the query, not the
+  lookup. The add-on has no dictionary file to compare, so its `staleIndex` is always false.
 
   The reads already work this way, through `POST /api/anki/read`. It takes `{ action, params }`
   and answers with AnkiConnect's own envelope, so the sandbox's handlers can answer it as they
@@ -197,24 +196,28 @@ add-on, give it to my partner, then to a classmate.
   scheduling, `pnpm snapshot-note-type` (`anki-setup-and-template-sync.md`) and the listening
   feed (`listening-feed.md`). So `packages/anki/src/client.ts` and `.claude/hooks/anki-guard.sh`
   stay, for reads alone, once the editor no longer writes through AnkiConnect.
-- **The key never reaches the page.** The prompts and parsing move to the browser, but the
-  request goes to a local pass-through that forwards only `POST /v1/messages` to
-  `api.anthropic.com` and adds the `x-api-key` header itself. The page's SDK holds a placeholder
-  key, and no request anywhere answers with the key. In Anki, the SDK's `fetch` option carries
-  the request over the bridge, so there is no port for another site to reach. Under the Node
-  server, the SDK's `baseURL` is the pass-through, behind `request-guard.ts`.
+- **The key never reaches the page.** The page builds the prompts and reads the answers
+  (`apps/editor/src/lib/ai/`), but its request goes to a local pass-through that forwards only
+  `POST /v1/messages` to `api.anthropic.com` and adds the `x-api-key` header itself. The page's SDK
+  holds a placeholder key, and no request anywhere answers with the key. In Anki, the SDK's `fetch`
+  option carries the request over the bridge, so there is no port for another site to reach. Under
+  the Node server, the SDK's `baseURL` is the pass-through, behind `request-guard.ts`.
+  `passThroughMessages` in `packages/claude/src/client.ts` is where the two would part.
 - **The Claude pass-through forwards only what the app sends.** The guard in front of it keeps
-  other sites out. These rules bound what the page itself, or a bug or script in it, can spend:
-  - it forwards to a fixed `https://api.anthropic.com/v1/messages`, never a path built from the
-    request, and follows no redirect;
-  - it takes only `POST`, and only the models the app's settings name, with `max_tokens` no
-    higher than the app asks for;
-  - it forwards only `anthropic-version` and the content type, so a key, `authorization` or
-    cookie from the page never reaches Anthropic beside the one it adds;
-  - it answers with Anthropic's status, body and request id, and logs no header.
+  other sites out. Its rules bound what the page itself, or a bug or script in it, can spend. The
+  Node server's is `apps/editor/src/lib/server/claude-pass-through.ts`, and PR 5's Python one keeps
+  the same rules, which the shared cases in `tests/contract/claude-pass-through.json` hold both to:
+  - it forwards to a fixed address, never a path built from the request, and follows no redirect;
+  - it takes exactly the body the app sends, and refuses any other key, since tools, a named
+    fallback model, a higher effort and images all cost more than a cap on the model and
+    `max_tokens` bounds;
+  - it forwards `anthropic-version`, and `anthropic-beta` only as the app's own settings have it,
+    which `fallbacks` needs. A key, `authorization` or cookie from the page goes nowhere;
+  - it answers with Anthropic's status, body and request id, and the headers by which the page's
+    SDK decides whether to try again, and it logs nothing;
+  - an answer of its own, such as Anthropic being out of reach, has Anthropic's error shape with
+    the type `pass_through_error`, whose message the editor shows as it is.
 
-  These rules aren't temporary hardening for the Node server. PR 6's Python pass-through keeps the
-  same list, and shared cases in `tests/contract/` hold both to it, as they do the write checks.
   The spend limit still bounds whatever gets past them.
 - *Rejected: serving the key to the page and calling `api.anthropic.com` from the browser, because
   any script or bug in the page could then read it, and a route would exist whose answer is the
@@ -253,7 +256,7 @@ add-on, give it to my partner, then to a classmate.
 - **Work on the add-on's Anki side uses its own data folder** (`anki -b <folder>`), so a bug
   there never reaches my collection.
 - **One way to run the app.** The Node server serves the same contract only until the add-on can
-  replace it. Once my real Anki runs the add-on from my checkout, PR 8 deletes the Node server.
+  replace it. Once my real Anki runs the add-on from my checkout, PR 7 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
 - **CI tests the add-on on Windows, Linux and macOS**, so a change can't break a platform I
@@ -271,7 +274,7 @@ add-on, give it to my partner, then to a classmate.
   and manual: a CI workflow downloads the 57 MB dictionary, builds `hebrew.sqlite`, and attaches
   it to a GitHub Release named for the dump date. A tag then makes CI build the editor, fetch that
   4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft and,
-  from PR 9, upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
+  from PR 8, upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
 - *Rejected: downloading the dictionary for each release, because a release would then change
   whenever kaikki.org does, and the index asset names the dump it was built from.*
 - **The index stays built from kaikki.org's postprocessed file while it exists.** It gives 90
@@ -289,7 +292,7 @@ add-on, give it to my partner, then to a classmate.
     `.claude/hooks/anki-guard.sh`, reads only, for my own AnkiConnect;
   - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
     `user_files/claude-key`;
-  - that Claude is reached only through `packages/claude/`, now from the pass-through, plus the
+  - that Claude is reached only through the Node server's pass-through, now the add-on's, plus the
     dialog's key check;
   - "never download the dictionary", now that the index ships to learners;
   - the comment on `server/anki/connection.ts` that card contents may only go to this machine,
@@ -308,23 +311,7 @@ add-on, give it to my partner, then to a classmate.
 - *Rejected: a Safari Web Extension, because it needs an Xcode app and an App Store developer
   account.*
 
-## PR 1: Claude from the browser through a pass-through
-
-- A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
-  `ANTHROPIC_API_KEY` as `x-api-key`, keeps `request-guard.ts`, and follows the pass-through's
-  rules under Decisions, with a shared case in `tests/contract/` for each. It is the only code that
-  reaches Anthropic now, so rewrite the `AGENTS.md` rule naming `packages/claude/`.
-- Move the rest of `server/ai/` into a browser-side `apps/editor/src/lib/ai/`, and name it in
-  `AGENTS.md` § Where code goes. The SDK client gets the pass-through as its `baseURL`, a
-  placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any browser.
-  `homographs.ts` looks words up with `lookUp` over the browser's `dictionaryIndex`, as the
-  editor already does.
-- Add a CSP: `connect-src 'self'`.
-- Point `apps/editor/evals/claude/` at the moved modules.
-- Under `SANDBOX_URL`, the pass-through forwards to the sandbox's recorded
-  replies instead, with its placeholder key, never mine.
-
-## PR 2: A static build
+## PR 1: A static build
 
 - Build the editor as a single-page app with SvelteKit's static adapter. That adapter is a new
   dev dependency and needs approval.
@@ -332,7 +319,7 @@ add-on, give it to my partner, then to a classmate.
   pass-through, the dictionary query and the Claude pass-through.
   `vite dev` forwards `/api` to it.
 
-## PR 3: The add-on opens the editor
+## PR 2: The add-on opens the editor
 
 - A Python package with a Tools menu item, “Hebrew card helper”, that opens the editor in an Anki
   window, as `AGENTS.md` names the app for learners. The add-on
@@ -354,14 +341,14 @@ add-on, give it to my partner, then to a classmate.
 - The Python project, its tooling, and the handlers that work on a collection already exist, from
   the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
   the sandbox serves this contract over HTTP too, which is how `vite dev` in a browser reaches
-  a backend. The sandbox keeps speaking AnkiConnect until PR 8, since the Node server's add and
+  a backend. The sandbox keeps speaking AnkiConnect until PR 7, since the Node server's add and
   save routes, and the screenshot gate through them, still do.
 - The script that installs my checkout's add-on into my real Anki, and the dev setup: the
   separate data folder and how `vite dev` reaches the add-on.
-- Until PRs 4–6, the editor the add-on opens reads Anki but can't add, save, look a word up in
+- Until PRs 3–5, the editor the add-on opens reads Anki but can't add, save, look a word up in
   Wiktionary or ask Claude. My real Anki keeps the Node server until then, so that is fine.
 
-## PR 4: Adding and saving from the add-on
+## PR 3: Adding and saving from the add-on
 
 - The add and save requests, with the same checks as the Node routes: our note type, only known
   fields, and the `mod` check before a save.
@@ -371,20 +358,20 @@ add-on, give it to my partner, then to a classmate.
 - The generated `note-type.json` and its staleness test, and the shared cases in
   `tests/contract/`, run by vitest against the Node routes and by pytest against the add-on.
 
-## PR 5: Wiktionary and Forvo in the add-on
+## PR 4: Wiktionary and Forvo in the add-on
 
 - The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
-  reads `data/hebrew.sqlite`; PR 7 bundles it.
+  reads `data/hebrew.sqlite`; PR 6 bundles it.
 - Listing and reading Forvo downloads. The listing runs off the main thread, through
   `mw.taskman.run_in_background`, since it needs no collection, and macOS's first-read prompt
   blocks whichever thread reads. A refused read is the listing's `unreadable` state, whose message
   names Anki under System Settings → Privacy & Security → Files & Folders, and says the learner can
   drop the mp3 onto the editor instead.
 
-## PR 6: Claude in the add-on
+## PR 5: Claude in the add-on
 
 - The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
-  cases PR 1's does.
+  cases the Node server's does.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
 - The last step of the site's `/he/claude/`, which until now has whoever set up the editor add the
@@ -397,7 +384,7 @@ add-on, give it to my partner, then to a classmate.
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 7: Packaging, licensing and the first GitHub release
+## PR 6: Packaging, licensing and the first GitHub release
 
 - The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
@@ -406,11 +393,11 @@ add-on, give it to my partner, then to a classmate.
   from and its dump date as the source.
 - The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
-- Give the file to my partner from GitHub Releases. Nothing updates it until PR 9, so each new
+- Give the file to my partner from GitHub Releases. Nothing updates it until PR 8, so each new
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 8: Retire the Node server
+## PR 7: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend.
@@ -420,7 +407,7 @@ add-on, give it to my partner, then to a classmate.
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 9: List the add-on on AnkiWeb
+## PR 8: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -432,10 +419,10 @@ add-on, give it to my partner, then to a classmate.
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
-  `just lint && just check && just test` from PR 3, which CI also runs on Windows and Linux. The
-  screenshots show that PRs 1–2 change nothing on screen.
+  `just lint && just check && just test` from PR 2, which CI also runs on Windows and Linux. The
+  screenshots show that PR 1 changes nothing on screen.
 
-After PR 9, on a fresh macOS user account:
+After PR 8, on a fresh macOS user account:
 
 1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
 2. Make a card without a Claude key. Then set a key

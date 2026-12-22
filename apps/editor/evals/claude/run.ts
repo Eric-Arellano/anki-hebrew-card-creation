@@ -4,15 +4,15 @@
 // two runs cost about $3. Set EVAL_VERBOSE to print every answer, not just the wrong ones, and
 // EVAL_ONLY to run only the cases whose name holds it.
 //
-// It calls the same functions as the app's routes, so it grades what the editor would show,
+// It calls the same functions as the editor, so it grades what the editor would show,
 // guards included. Only the effort is swapped, on its way to the API.
 
 import type { FieldKey } from '@anki-hebrew/anki/note-type.ts';
 import type { ClaudeMessages } from '@anki-hebrew/claude/client.ts';
 import Anthropic from '@anthropic-ai/sdk';
-import { checkNote } from '#lib/server/ai/check.ts';
-import { suggest } from '#lib/server/ai/suggest.ts';
-import { suggestVerbMeanings } from '#lib/server/ai/verb-meanings.ts';
+import { checkNote } from '#lib/ai/check.ts';
+import { suggest } from '#lib/ai/suggest.ts';
+import { suggestVerbMeanings } from '#lib/ai/verb-meanings.ts';
 import {
   CHECK_CASES,
   type CheckCase,

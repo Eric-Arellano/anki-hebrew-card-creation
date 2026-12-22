@@ -6,12 +6,13 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import type { NoteCheck } from '#lib/api/ai.ts';
+import type { NoteCheck } from '#lib/ai/check.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import {
   addRequests,
   CARDS_FOR_DAG,
+  checkRequests,
   claudeAnswered,
   descriptions,
   fillDag,
@@ -21,9 +22,9 @@ import {
   pressCmdEnter,
   renderConnectedEditor,
   type ServerReplies,
-  type ServerRequest,
   saveRequests,
   skipImage,
+  throwClaudeDeclined,
   typeExample,
   typeInto,
   wholeText,
@@ -39,16 +40,12 @@ const wrongGender: NoteCheck = {
   ],
 };
 
-function checkRequests(requests: ServerRequest[]) {
-  return requests.filter((request) => request.path === '/api/ai/check');
-}
-
 function checkSection() {
   return screen.getByRole('region', { name: "Claude's check" });
 }
 
 async function renderWithClaude(replies: Omit<ServerReplies, 'status'> = {}, note?: LoadedNote) {
-  return renderConnectedEditor({ check: () => Response.json(wrongGender), ...replies }, note);
+  return renderConnectedEditor({ check: () => wrongGender, ...replies }, note);
 }
 
 // דג, ready to add.
@@ -81,25 +78,21 @@ describe('CardEditor', () => {
       await pressCmdEnter();
       expect(screen.getByText(wholeText(CARDS_FOR_DAG))).toBeTruthy();
       expect(addRequests(requests)).toEqual([]);
-      expect(checkRequests(requests)).toEqual([
+      expect(checkRequests()).toEqual([
         {
-          method: 'POST',
-          path: '/api/ai/check',
-          body: {
-            partOfSpeech: 'other',
-            fields: fromAnkiFields({
-              ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
-              Word: 'דג',
-              'Word pointed': 'דָּג',
-              Meanings: 'fish',
-              Answer: 'דג',
-              'Answer pointed': 'דָּג',
-              'Part of speech': 'other',
-              Examples:
-                '<bdi lang="he"><b>הדג</b> גדולה.</bdi><span class="sep"> — </span>' +
-                '<span lang="en">The fish is big.</span>',
-            }),
-          },
+          partOfSpeech: 'other',
+          fields: fromAnkiFields({
+            ...Object.fromEntries(fieldNames.map((name) => [name, ''])),
+            Word: 'דג',
+            'Word pointed': 'דָּג',
+            Meanings: 'fish',
+            Answer: 'דג',
+            'Answer pointed': 'דָּג',
+            'Part of speech': 'other',
+            Examples:
+              '<bdi lang="he"><b>הדג</b> גדולה.</bdi><span class="sep"> — </span>' +
+              '<span lang="en">The fish is big.</span>',
+          }),
         },
       ]);
 
@@ -122,10 +115,9 @@ describe('CardEditor', () => {
     test('shows a rewrite of an English field left to right, even when it starts in Hebrew', async () => {
       const rewrite = 'דג is masculine.';
       await renderWithClaude({
-        check: () =>
-          Response.json({
-            findings: [{ field: 'notes', problem: 'The gender is wrong.', rewrite }],
-          }),
+        check: () => ({
+          findings: [{ field: 'notes', problem: 'The gender is wrong.', rewrite }],
+        }),
       });
       await fillDagReady();
       await fireEvent.click(screen.getByRole('button', { name: 'Check and add' }));
@@ -133,7 +125,7 @@ describe('CardEditor', () => {
     });
 
     test('says so when Claude finds nothing', async () => {
-      await renderWithClaude({ check: () => Response.json({ findings: [] }) });
+      await renderWithClaude({ check: () => ({ findings: [] }) });
       await fillDagReady();
       await pressCmdEnter();
       expect(await screen.findByText('Claude found no problems.')).toBeTruthy();
@@ -142,7 +134,7 @@ describe('CardEditor', () => {
     describe('when the check fails', () => {
       test('says why, and still adds', async () => {
         const requests = await renderWithClaude({
-          check: () => Response.json({ message: 'Claude declined to answer.' }, { status: 502 }),
+          check: throwClaudeDeclined,
         });
         await fillDagReady();
         await pressCmdEnter();
@@ -200,7 +192,7 @@ describe('CardEditor', () => {
       await pressCmdEnter();
       expect(screen.getByText('Saving will change these fields in Anki:')).toBeTruthy();
       await within(checkSection()).findByText(/should be גדול/);
-      expect(checkRequests(requests)[0]?.body).toMatchObject({
+      expect(checkRequests()[0]).toMatchObject({
         partOfSpeech: 'noun',
         fields: { meanings: 'hound' },
       });
@@ -215,13 +207,10 @@ describe('CardEditor', () => {
     const OUTDATED = 'You changed this word after Claude checked it.';
 
     // Claude finds the wrong gender, then answers the fix with `recheck`.
-    async function reviewThenFix(
-      recheck: NonNullable<ServerReplies['check']> = () => Response.json(wrongGender),
-    ) {
+    async function reviewThenFix(recheck: NonNullable<ServerReplies['check']> = () => wrongGender) {
       let replies = 0;
       const requests = await renderWithClaude({
-        check: (body, signal) =>
-          ++replies === 1 ? Response.json(wrongGender) : recheck(body, signal),
+        check: (body, signal) => (++replies === 1 ? wrongGender : recheck(body, signal)),
       });
       await fillDagReady();
       await typeExample(1, { hebrew: 'הדג גדולה.', english: 'The fish is big.' });
@@ -260,10 +249,10 @@ describe('CardEditor', () => {
 
     describe('checking and adding', () => {
       test('adds on Cmd+Enter once Claude finds no problems', async () => {
-        const requests = await reviewThenFix(() => Response.json({ findings: [] }));
+        const requests = await reviewThenFix(() => ({ findings: [] }));
         await pressCmdEnter();
         await screen.findByText('Added to the deck.');
-        expect(checkRequests(requests)).toHaveLength(2);
+        expect(checkRequests()).toHaveLength(2);
         expect(addRequests(requests)).toHaveLength(1);
       });
 
@@ -271,7 +260,7 @@ describe('CardEditor', () => {
         const requests = await reviewThenFix();
         await fireEvent.click(screen.getByRole('button', { name: 'Check and add' }));
         await claudeAnswered();
-        expect(checkRequests(requests)).toHaveLength(2);
+        expect(checkRequests()).toHaveLength(2);
         expect(addRequests(requests)).toEqual([]);
         expect(buttonNames()).toEqual(['Add to deck ⌘↵', 'Cancel']);
         expect(screen.queryByText(OUTDATED)).toBeNull();
@@ -282,9 +271,7 @@ describe('CardEditor', () => {
       });
 
       test('waits when the check fails', async () => {
-        const requests = await reviewThenFix(() =>
-          Response.json({ message: 'Claude declined to answer.' }, { status: 502 }),
-        );
+        const requests = await reviewThenFix(throwClaudeDeclined);
         await pressCmdEnter();
         await screen.findByText("Claude couldn't check this word. Claude declined to answer.");
         expect(addRequests(requests)).toEqual([]);
@@ -309,7 +296,7 @@ describe('CardEditor', () => {
         const requests = await renderWithClaude(
           {
             notes: [kelevNote()],
-            check: () => Response.json(++replies === 1 ? wrongGender : { findings: [] }),
+            check: () => (++replies === 1 ? wrongGender : { findings: [] }),
           },
           kelevNote(),
         );
@@ -327,7 +314,7 @@ describe('CardEditor', () => {
 
         await fireEvent.click(screen.getByRole('button', { name: 'Check only' }));
         await within(checkSection()).findByText('Claude found no problems.');
-        expect(checkRequests(requests)).toHaveLength(2);
+        expect(checkRequests()).toHaveLength(2);
         expect(saveRequests(requests)).toEqual([]);
         expect(buttonNames()).toEqual(['Save changes ⌘↵', 'Cancel']);
       });
@@ -339,7 +326,7 @@ describe('CardEditor', () => {
         await fireEvent.click(screen.getByRole('button', { name: 'Add without check' }));
         await screen.findByText('Added to the deck.');
         expect(addRequests(requests)).toHaveLength(1);
-        expect(checkRequests(requests)).toHaveLength(1);
+        expect(checkRequests()).toHaveLength(1);
       });
 
       test('abandons a check of an earlier version', async () => {
@@ -375,7 +362,7 @@ describe('CardEditor', () => {
       await fireEvent.click(screen.getByRole('button', { name: 'Add to deck' }));
       await screen.findByText('Added to the deck.');
       expect(addRequests(requests)).toHaveLength(1);
-      expect(checkRequests(requests)).toEqual([]);
+      expect(checkRequests()).toEqual([]);
     });
 
     test('saves an edit on confirming, without asking Claude', async () => {
@@ -390,7 +377,7 @@ describe('CardEditor', () => {
       await pressCmdEnter();
       await screen.findByText('Saved to Anki.');
       expect(saveRequests(requests)).toHaveLength(1);
-      expect(checkRequests(requests)).toEqual([]);
+      expect(checkRequests()).toEqual([]);
     });
 
     test('hides an earlier check, and abandons one still running', async () => {
@@ -421,7 +408,7 @@ describe('CardEditor', () => {
       ).toBe(true);
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
-      expect(checkRequests(requests)[0]?.body).toMatchObject({
+      expect(checkRequests()[0]).toMatchObject({
         partOfSpeech: 'noun',
         fields: { word: 'כלב', meanings: 'dog' },
       });
@@ -430,13 +417,13 @@ describe('CardEditor', () => {
 
     describe('when nothing changed since the last check', () => {
       test('shows the last answer rather than asking again', async () => {
-        const requests = await renderWithClaude({ notes: [kelevNote()] }, kelevNote());
+        await renderWithClaude({ notes: [kelevNote()] }, kelevNote());
         await screen.findByRole('button', { name: 'Suggest with Claude' });
         await fireEvent.click(checkOnly());
         await within(checkSection()).findByText(/should be גדול/);
         await fireEvent.click(checkOnly());
         await within(checkSection()).findByText(/should be גדול/);
-        expect(checkRequests(requests)).toHaveLength(1);
+        expect(checkRequests()).toHaveLength(1);
       });
 
       test('reviews with the last answer, and saves without waiting', async () => {
@@ -451,12 +438,12 @@ describe('CardEditor', () => {
         await pressCmdEnter();
         await screen.findByText('Saved to Anki.');
         expect(saveRequests(requests)).toHaveLength(1);
-        expect(checkRequests(requests)).toHaveLength(1);
+        expect(checkRequests()).toHaveLength(1);
       });
     });
 
     test('asks again once a field changes', async () => {
-      const requests = await renderWithClaude({ notes: [kelevNote()] }, kelevNote());
+      await renderWithClaude({ notes: [kelevNote()] }, kelevNote());
       await screen.findByRole('button', { name: 'Suggest with Claude' });
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
@@ -466,17 +453,14 @@ describe('CardEditor', () => {
       ).toBeTruthy();
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
-      expect(checkRequests(requests)).toHaveLength(2);
+      expect(checkRequests()).toHaveLength(2);
     });
 
     test('asks again after a check fails', async () => {
       let replies = 0;
-      const requests = await renderWithClaude(
+      await renderWithClaude(
         {
-          check: () =>
-            ++replies === 1
-              ? Response.json({ message: 'Claude declined to answer.' }, { status: 502 })
-              : Response.json(wrongGender),
+          check: () => (++replies === 1 ? throwClaudeDeclined() : wrongGender),
           notes: [kelevNote()],
         },
         kelevNote(),
@@ -486,7 +470,7 @@ describe('CardEditor', () => {
       await screen.findByText("Claude couldn't check this word. Claude declined to answer.");
       await fireEvent.click(checkOnly());
       await within(checkSection()).findByText(/should be גדול/);
-      expect(checkRequests(requests)).toHaveLength(2);
+      expect(checkRequests()).toHaveLength(2);
     });
   });
 });

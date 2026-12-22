@@ -1,3 +1,4 @@
+import { AiError } from '@anki-hebrew/claude/client.ts';
 import { z } from 'zod';
 
 export function errorMessage(error: unknown): string {
@@ -6,6 +7,7 @@ export function errorMessage(error: unknown): string {
 
 /** What only whoever set up the app can act on, for Copy details, if `error` carries any. */
 export function errorDetails(error: unknown): string | undefined {
+  if (error instanceof AiError) return error.details;
   return error instanceof RouteError ? error.body.details : undefined;
 }
 
@@ -15,7 +17,6 @@ export type ErrorBody = Omit<App.Error, 'status'>;
 const errorBodySchema = z.object({
   message: z.string(),
   details: z.string().optional(),
-  spendLimit: z.enum(['own', 'tier', 'contract']).optional(),
 }) satisfies z.ZodType<ErrorBody>;
 
 /** A route refused the request, with what SvelteKit answered and the status. */

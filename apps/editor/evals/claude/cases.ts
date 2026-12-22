@@ -12,8 +12,8 @@ import {
   type PrepositionChoice,
 } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
-import type { CheckRequest } from '#lib/api/ai.ts';
-import type { Homograph } from '#lib/server/ai/homographs.ts';
+import type { CheckRequest } from '#lib/ai/check.ts';
+import type { Homograph } from '#lib/ai/homographs.ts';
 
 /** A note to review, and the fields a right review faults: none when the note is clean. */
 export type CheckCase = {

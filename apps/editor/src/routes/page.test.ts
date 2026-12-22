@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
 
 import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
-import type { SpendLimit } from '@anki-hebrew/claude/client.ts';
+import { type SpendLimit, SpendLimitError } from '@anki-hebrew/claude/client.ts';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { MISSING_NOTE_MESSAGE } from '#lib/anki/notes.ts';
-import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
 import {
   addToDeck,
   fillDag,
@@ -164,11 +163,9 @@ describe('the page', () => {
   describe('once Claude reaches the spend limit', () => {
     async function addWithCheckAtLimit(spendLimit: SpendLimit = 'own') {
       const requests = await renderPage({
-        check: () =>
-          Response.json(
-            { message: 'Claude reached the Anthropic account’s spend limit.', spendLimit },
-            { status: SPEND_LIMIT_STATUS },
-          ),
+        check: () => {
+          throw new SpendLimitError(spendLimit);
+        },
       });
       await fillDag();
       await skipImage();

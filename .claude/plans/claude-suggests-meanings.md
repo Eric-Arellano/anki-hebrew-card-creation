@@ -100,7 +100,7 @@ A line is **on the card** when it is checked, or when the learner typed it.
   Claude answers, and comes back if the learner types another verb meaning.
 - **Only a click asks Claude**, never picking an entry, because every call costs money and picks are
   often undone. With Claude off, Meanings never mentions it.
-- **One route and one prompt serve every part of speech.** The prompt adds the preposition rules
+- **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
 ## PR 1: Draw each meaning's row in a component of its own
@@ -201,7 +201,7 @@ definition Claude skips shows as Wiktionary wrote it.
 
 A prefactor, so that PR 10's diff shows only new behaviour.
 
-- Rename the route, its types, the server module, the pure functions, the eval and the fixtures.
+- Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
 ## PR 10: Have Claude improve every part of speech's meanings
 

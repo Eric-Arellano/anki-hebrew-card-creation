@@ -1,4 +1,4 @@
-import { CLAUDE_TARGET } from '#lib/server/ai/claude.ts';
+import { CLAUDE_TARGET } from '#lib/server/claude.ts';
 import { forwardToAnthropic } from '#lib/server/claude-pass-through.ts';
 import type { RequestHandler } from './$types';
 

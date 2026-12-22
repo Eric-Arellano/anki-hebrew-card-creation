@@ -9,7 +9,7 @@ import {
   suggestRequestBlocker,
 } from './suggest.ts';
 
-// As `/api/ai/suggest` answers for סֵפֶר, from the captured reply in `tests/fixtures/claude/`.
+// As Claude's suggestions come back for סֵפֶר, from the captured reply in `tests/fixtures/claude/`.
 const seferSuggestions: Suggestions = {
   examples: [
     { hebrew: 'אני קורא ספר מעניין', english: "I'm reading an interesting book" },
