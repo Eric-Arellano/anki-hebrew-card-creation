@@ -2,7 +2,7 @@
 // while `scripts/self-update.ts` swaps the build keeps serving the one it started with.
 import { readdir, readFile } from 'node:fs/promises';
 import { extname, join, relative, sep } from 'node:path';
-import { whyRequestIsRefused } from './request-guard.ts';
+import { REFUSE_FRAMING_HEADERS, whyRequestIsRefused } from './request-guard.ts';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
@@ -45,6 +45,7 @@ export function answerFromBuild(build: StaticBuild, request: Request): Response 
   }
   return new Response(request.method === 'HEAD' ? null : file.bytes, {
     headers: {
+      ...REFUSE_FRAMING_HEADERS,
       'Content-Type': file.contentType,
       'X-Content-Type-Options': 'nosniff',
       // SvelteKit names these for their contents. Anything else may change with the next build.
