@@ -50,11 +50,33 @@ describe('CardEditor', () => {
       expect(definition('to say, tell').checked).toBe(false);
     });
 
-    test('unchecks one whose meaning is edited after adding', async () => {
+    test('keeps one checked after its meaning is edited, and the edit after unchecking', async () => {
       await pick(amarEntry);
       await fireEvent.click(definition('to say, tell'));
       await typeInto(input('English meaning'), 'to say');
+      expect(definition('to say, tell').checked).toBe(true);
+
+      await fireEvent.click(definition('to say, tell'));
+      expect(englishMeanings()).toEqual(['']);
+      await fireEvent.click(definition('to say, tell'));
+      expect(englishMeanings()).toEqual(['to say']);
+    });
+
+    test('unchecks one whose row is removed', async () => {
+      await pick(amarEntry);
+      await fireEvent.click(definition('to say, tell'));
+      await fireEvent.click(definition('to mean'));
+      await fireEvent.click(screen.getByRole('button', { name: 'Remove English meaning' }));
+      expect(englishMeanings()).toEqual(['to mean']);
       expect(definition('to say, tell').checked).toBe(false);
+    });
+
+    test('keeps the focus on a checkbox as it is checked', async () => {
+      await pick(amarEntry);
+      const checkbox = definition('to mean');
+      checkbox.focus();
+      await fireEvent.click(checkbox);
+      expect(document.activeElement).toBe(definition('to mean'));
     });
 
     test('hides them after choosing another', async () => {

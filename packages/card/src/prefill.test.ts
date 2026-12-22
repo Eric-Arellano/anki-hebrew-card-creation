@@ -198,6 +198,10 @@ describe('prefillDraft', () => {
       expect(prefillDraft(draft, diber)).toEqual({
         draft: {
           ...draft,
+          meanings: [
+            ...draft.meanings,
+            { english: 'to speak (say words)', definition: 'to speak (say words)', checked: false },
+          ],
           word: 'לדבר',
           wordPointed: 'לְדַבֵּר',
           partOfSpeech: 'verb',
@@ -244,6 +248,10 @@ describe('prefillDraft', () => {
         expect(prefillDraft(typed, dubar)).toEqual({
           draft: {
             ...typed,
+            meanings: [
+              ...typed.meanings,
+              { english: 'to be spoken', definition: 'to be spoken', checked: false },
+            ],
             word: 'דובר',
             wordPointed: 'דֻּבַּר',
             partOfSpeech: 'verb',
@@ -327,6 +335,10 @@ describe('prefillDraft', () => {
       expect(prefillDraft(typed, gadol)).toEqual({
         draft: {
           ...typed,
+          meanings: [
+            ...typed.meanings,
+            { english: 'big, large', definition: 'big, large', checked: false },
+          ],
           word: 'גדול',
           wordPointed: 'גָּדוֹל',
           partOfSpeech: 'adjective',
@@ -375,30 +387,44 @@ describe('prefillDraft', () => {
   });
 
   describe('with one definition', () => {
-    test('fills the blank meaning with it', () => {
+    test('checks it in place of the blank meaning', () => {
       const blank = { ...typed, meanings: [{ english: ' ' }] };
-      expect(prefillDraft(blank, kelev).draft.meanings).toEqual([{ english: 'dog' }]);
+      expect(prefillDraft(blank, kelev).draft.meanings).toEqual([
+        { english: 'dog', definition: 'dog', checked: true },
+      ]);
     });
 
-    test('keeps a meaning typed before', () => {
+    test('offers it, unchecked, beside a meaning typed before', () => {
       const ownWords = { ...typed, meanings: [{ english: '' }, { english: 'hound' }] };
-      expect(prefillDraft(ownWords, kelev).draft.meanings).toEqual(ownWords.meanings);
+      expect(prefillDraft(ownWords, kelev).draft.meanings).toEqual([
+        ...ownWords.meanings,
+        { english: 'dog', definition: 'dog', checked: false },
+      ]);
     });
 
     test("keeps a blank verb meaning's preposition", () => {
       const blank = { ...typed, meanings: [{ english: '', preposition: 'על' as const }] };
       expect(prefillDraft(blank, diber).draft.meanings).toEqual([
-        { english: 'to speak (say words)', preposition: 'על' },
+        {
+          english: 'to speak (say words)',
+          preposition: 'על',
+          definition: 'to speak (say words)',
+          checked: true,
+        },
       ]);
     });
   });
 
   describe('with several definitions', () => {
-    test('leaves the meanings blank', () => {
+    test('offers each, unchecked', () => {
       const blank = emptyInputsDraft();
       const meanings = prefillDraft(blank, { ...kelev, definitions: ['dog', 'hound'] }).draft
         .meanings;
-      expect(meanings).toEqual(blank.meanings);
+      expect(meanings).toEqual([
+        ...blank.meanings,
+        { english: 'dog', definition: 'dog', checked: false },
+        { english: 'hound', definition: 'hound', checked: false },
+      ]);
     });
   });
 
@@ -464,15 +490,17 @@ describe('prefillBlanks', () => {
     });
   });
 
-  test("keeps the note's meanings", () => {
-    expect(prefillBlanks(held, { ...kelev, definitions: ['hound'] }).draft.meanings).toEqual(
-      held.meanings,
+  test("keeps the note's meanings, offering a definition they lack", () => {
+    expect(prefillBlanks(held, { ...kelev, definitions: ['dog', 'hound'] }).draft.meanings).toEqual(
+      [...held.meanings, { english: 'hound', definition: 'hound', checked: false }],
     );
   });
 
   test('fills the meaning a note leaves blank', () => {
     const blankMeaning = { ...held, meanings: [{ english: '' }] };
-    expect(prefillBlanks(blankMeaning, kelev).draft.meanings).toEqual([{ english: 'dog' }]);
+    expect(prefillBlanks(blankMeaning, kelev).draft.meanings).toEqual([
+      { english: 'dog', definition: 'dog', checked: true },
+    ]);
   });
 
   describe('with two plurals', () => {

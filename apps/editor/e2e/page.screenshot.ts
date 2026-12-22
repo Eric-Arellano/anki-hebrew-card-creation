@@ -6,7 +6,6 @@ import {
   pickWiktionaryEntry,
   saveBar,
   sectionTitled,
-  typeEnglishMeaning,
   typeWordIntoNewCard,
 } from './lib/editor.ts';
 import { expectScreenshots } from './lib/screenshots.ts';
@@ -23,7 +22,7 @@ test.describe('with Claude suggesting for סֵפֶר', () => {
   test('finished-card', async ({ page }) => {
     await typeWordIntoNewCard(page, 'ספר');
     await pickWiktionaryEntry(page, 'book');
-    await typeEnglishMeaning(page, 'book');
+    await sectionTitled(page, 'Meanings').getByRole('checkbox', { name: 'book' }).check();
     await page.getByRole('button', { name: 'Suggest with Claude' }).click();
     await expect(page.getByText('Suggested').first()).toBeVisible();
     await attachImages(page, 'Images', 'tabby-cat.jpg');

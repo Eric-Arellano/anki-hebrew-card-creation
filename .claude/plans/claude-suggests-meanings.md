@@ -103,42 +103,25 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
-## PR 1: Hold Wiktionary's definitions as lines of the draft
-
-The layout stays the same, but a checkbox and its row become one line.
-
-- In `packages/card/src/meanings.ts`, give the draft's meanings two kinds of line: one the learner
-  typed, and one Wiktionary offers, which is checked or not. The type should leave no way to write
-  an unchecked typed line.
-- In `prefill.ts`, add the entry's definitions as offered lines, for a new word and for a note being
-  edited.
-- Have `filledMeanings` return only the lines on the card, since most code already reads meanings
-  through it. The markers in `MeaningsInput.svelte` and the comparisons in `draft.ts` don't, so
-  make them skip unchecked lines too.
-- The box draws the offered lines, and the rows draw the lines on the card. A definition edited
-  after checking now stays checked, so the test that says it unchecks has to change.
-- "Use these" replaces every row today. Make it leave the offered lines in the list.
-
-## PR 2: Make Meanings one list
+## PR 1: Make Meanings one list
 
 - Draw all the lines in one list, with each line on the card as its `MeaningRow`. Remove
   `MeaningChoices.svelte` and `WiktionaryMeanings.svelte`. Move the preposition help below the list.
-- The arrows skip unchecked lines, and trade places with the next line on the card.
 - Keep keyboard focus on the checkbox when checking it changes its line. Name each checkbox after
   its meaning, checked or not.
 - Take screenshots, at both widths, of: nothing checked, some checked, לקחת's eight definitions, and
   a note being edited with an entry picked.
 
-## PR 3: Share one Claude button and its status line
+## PR 2: Share one Claude button and its status line
 
 A prefactor, except that the verb's button moves.
 
 - `SuggestButton.svelte` and `ClaudeVerbMeanings.svelte` each draw the same things: the button, why
   it is disabled, "Asking Claude…", and a failure with its details to copy. Move those into one
   component in `ui/`.
-- Move the verb's button to the Meanings title line. Claude's list stays where it is until PR 4.
+- Move the verb's button to the Meanings title line. Claude's list stays where it is until PR 3.
 
-## PR 4: Have Claude improve a verb's list in place
+## PR 3: Have Claude improve a verb's list in place
 
 - Replace `proposedVerbMeanings` and the functions around it with one pure function that applies
   Claude's answer to the list, by the rules in Decisions. Most of the tests go here:
@@ -147,30 +130,30 @@ A prefactor, except that the verb's button moves.
   - a line edited or removed while Claude answers;
   - a chosen preposition that Claude disagrees with;
   - the order of the checked lines.
-- Remove `ClaudeVerbMeanings.svelte`, and with it "Use these", "Dismiss" and the messages about
-  changed meanings. Rename the button "Improve with Claude".
+- Remove `ClaudeVerbMeanings.svelte`, and with it "Use these", `withMeaningsReplaced`, "Dismiss" and
+  the messages about changed meanings. Rename the button "Improve with Claude".
 - Under each line, show its other wording, or the bullets for a combined line. The links to act on
-  them come later: "Use this" in PR 5, and "Separate" in PR 7.
+  them come later: "Use this" in PR 4, and "Separate" in PR 6.
 - Update what names the old controls: the example label in `AGENTS.md` § What the editor says, the
   message `learner-onboarding.md` quotes, the site's home page and the README. Recapture the
   showcase with `/refresh-showcase`.
 - Take the אמר scenario from the `claude-meanings-in-one-list` branch. Its recorded reply is already
   on `main`.
 
-## PR 5: Swap a line between Wiktionary's wording and Claude's
+## PR 4: Swap a line between Wiktionary's wording and Claude's
 
 - Each reworded line holds both wordings, and which one it is using. "Use this" swaps the English,
   and leaves the preposition and the check alone.
 - An edit belongs to the wording it was made in, so swapping away and back keeps it.
 
-## PR 6: Ask Claude to keep every meaning
+## PR 5: Ask Claude to keep every meaning
 
 This changes the prompt, what Claude answers with, and the eval, but no component. Until it lands, a
 definition Claude skips shows as Wiktionary wrote it.
 
 - Ask for every definition, everyday ones first. Uncommon ones keep their label, or get one where
   Wiktionary gives none.
-- Say when to combine definitions, and ask for a short wording of each one combined, which PR 7
+- Say when to combine definitions, and ask for a short wording of each one combined, which PR 6
   shows.
 - For a line the learner wrote, ask only for its preposition, any line another preposition deserves,
   and a note.
@@ -183,20 +166,20 @@ definition Claude skips shows as Wiktionary wrote it.
   because recording and the eval both cost money.
 - The new replies are longer, so check the cost shown on the button against them.
 
-## PR 7: Separate a combined meaning, and combine it again
+## PR 6: Separate a combined meaning, and combine it again
 
 - Add "Separate", "Combine again" and the frame, by the rules in Decisions. Work out from the list
   whether separated lines are still next to each other, rather than storing it.
 - Add a sandbox scenario for a verb with a true repeat, with screenshots of it combined and
-  separated. Its reply has to come from the real API, so ask first, and record it with PR 6's.
+  separated. Its reply has to come from the real API, so ask first, and record it with PR 5's.
 
-## PR 8: Rename "verb meanings" to "meanings"
+## PR 7: Rename "verb meanings" to "meanings"
 
-A prefactor, so that PR 9's diff shows only new behaviour.
+A prefactor, so that PR 8's diff shows only new behaviour.
 
 - Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
-## PR 9: Have Claude improve every part of speech's meanings
+## PR 8: Have Claude improve every part of speech's meanings
 
 - Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
   prepositions and the English "to", and a meaning has no preposition.

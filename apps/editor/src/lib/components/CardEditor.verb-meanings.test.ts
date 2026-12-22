@@ -144,6 +144,38 @@ describe('CardEditor', () => {
       ]);
     });
 
+    test('leaves the picked entry’s definition to check again after its row is replaced', async () => {
+      await renderConnectedEditor({
+        lookup: {
+          match: 'exact',
+          candidates: [chikaEntry],
+          titleHasEntry: true,
+          staleIndex: false,
+        },
+        verbMeanings: () => ({
+          meanings: [
+            {
+              english: 'to wait for',
+              preposition: 'ל',
+              fromRowIndex: 0,
+              fromDefinitionIndices: [0],
+            },
+          ],
+        }),
+      });
+      await typeInto(input('Hebrew word, without niqqud'), 'חיכה');
+      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
+      await fireEvent.click(await within(dictionary).findByRole('button', { name: /חִכָּה/ }));
+      await clickSuggest();
+      await fireEvent.click(useButton());
+      expect(meaningInputs()).toEqual(['to wait for']);
+      expect(
+        screen.getByRole<HTMLInputElement>('checkbox', {
+          name: 'to wait, wait for [with לְ־ ‘for’]',
+        }).checked,
+      ).toBe(false);
+    });
+
     describe('when Claude splits a line', () => {
       test('shows where each part came from, and uses them with their prepositions', async () => {
         await renderConnectedEditor({ verbMeanings: () => lishmorSplit });

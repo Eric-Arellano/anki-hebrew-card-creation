@@ -2,7 +2,7 @@ import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { type IrregularPlural, irregularPlural } from '@anki-hebrew/hebrew/plural.ts';
 import { englishPlural } from '../english-plural.ts';
-import { filledMeanings, type Meaning } from '../meanings.ts';
+import { filledMeanings, type MeaningLine } from '../meanings.ts';
 import type { NounDraft } from '../parts-of-speech/noun.ts';
 import { pluralVariantAnswers } from '../parts-of-speech/tov.ts';
 
@@ -19,7 +19,7 @@ type PluralHint = {
 export function pluralHints(
   noun: NounDraft,
   pointed: string,
-  meanings: readonly Meaning[],
+  meanings: readonly MeaningLine[],
 ): PluralHint[] {
   if (noun.gender === undefined || noun.pluralOnly) return [];
   // The first meaning is the one the card leads with.

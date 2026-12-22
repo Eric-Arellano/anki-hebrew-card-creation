@@ -4,8 +4,8 @@
 //
 // Editing a note, `prefillBlanks` fills only what the note leaves blank instead.
 //
-// Meanings fill only from an entry with one definition, and only while every row is blank, so
-// what the human wrote is never replaced. Several definitions are offered as checkboxes instead.
+// Meanings gain a line for each of the entry's definitions, for the human to check. An entry's only
+// definition starts checked while every row is blank, so what the human wrote is never added to.
 
 import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { DictionaryCandidate, DictionaryInfinitive } from '@anki-hebrew/dictionary/types.ts';
@@ -13,7 +13,13 @@ import { type Binyan, hasInfinitive } from '@anki-hebrew/hebrew/binyan.ts';
 import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import { isSamePointedText, toDefectiveKey } from '@anki-hebrew/hebrew/normalize.ts';
 import type { CardInputsDraft } from './inputs.ts';
-import { isBlankMeaning, type Meaning, withMeaningToggled } from './meanings.ts';
+import {
+  isBlankMeaning,
+  isOffered,
+  type MeaningLine,
+  withDefinitionsOffered,
+  withLineChecked,
+} from './meanings.ts';
 
 // Each list holds two or more values, except where `prefillBlanks` offers the one value a note
 // already holds differently.
@@ -43,10 +49,15 @@ export function prefillDraft(
   return { draft: { ...filled, meanings: prefillMeanings(draft.meanings, candidate) }, choices };
 }
 
-function prefillMeanings(meanings: Meaning[], { definitions }: DictionaryCandidate): Meaning[] {
-  const definition = onlyValue(definitions);
-  if (definition === '' || !meanings.every(isBlankMeaning)) return meanings;
-  return withMeaningToggled(meanings, definition);
+function prefillMeanings(
+  meanings: readonly MeaningLine[],
+  { definitions }: DictionaryCandidate,
+): MeaningLine[] {
+  const lines = withDefinitionsOffered(meanings, definitions);
+  const [only, ...others] = lines.filter(isOffered);
+  return only !== undefined && others.length === 0 && meanings.every(isBlankMeaning)
+    ? withLineChecked(lines, only)
+    : lines;
 }
 
 function prefillForms(

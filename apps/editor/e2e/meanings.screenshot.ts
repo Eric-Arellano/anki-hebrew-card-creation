@@ -13,7 +13,7 @@ import { test } from './lib/test.ts';
 test('several-meanings', async ({ page }) => {
   await typeWordIntoNewCard(page, 'ספר');
   await pickWiktionaryEntry(page, 'book');
-  await typeEnglishMeaning(page, 'book');
+  await meanings(page).getByRole('checkbox', { name: 'book' }).check();
   await meanings(page).getByRole('button', { name: '+ Another meaning' }).click();
   await typeEnglishMeaning(page, 'a writing', 1);
   await expectScreenshots(meanings(page), 'several-meanings');

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { pluralHints } from '@anki-hebrew/card/checks/plural-hints.ts';
-import type { Meaning } from '@anki-hebrew/card/meanings.ts';
+import type { MeaningLine } from '@anki-hebrew/card/meanings.ts';
 import type { NounDraft } from '@anki-hebrew/card/parts-of-speech/noun.ts';
 import { includesPointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import type { IrregularPlural } from '@anki-hebrew/hebrew/plural.ts';
@@ -34,7 +34,7 @@ let {
 }: {
   noun: NounDraft;
   pointed: string;
-  meanings: readonly Meaning[];
+  meanings: readonly MeaningLine[];
   edits: FieldValues;
   // A hidden variant is never offered.
   shownFields: readonly FieldKey[];
