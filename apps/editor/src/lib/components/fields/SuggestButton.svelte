@@ -10,8 +10,7 @@ import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import { filledBlanks } from '@anki-hebrew/card/ai/suggest.ts';
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
-import ClaudeButton from '../ui/ClaudeButton.svelte';
-import CopyDetails from '../ui/CopyDetails.svelte';
+import ClaudeButton, { type Asking } from '../ui/ClaudeButton.svelte';
 
 let {
   request,
@@ -35,12 +34,6 @@ let {
   // What Claude last wrote into each field, which the field's badge compares with what it holds.
   suggested: Suggestions;
 } = $props();
-
-type Asking =
-  | { kind: 'idle' }
-  | { kind: 'asking' }
-  | { kind: 'answered'; message: string }
-  | { kind: 'failed'; message: string; details: string | undefined };
 
 let asking: Asking = $state.raw({ kind: 'idle' });
 
@@ -78,28 +71,11 @@ async function ask() {
 }
 </script>
 
-<!-- In its section's header, so the status line stacks under the button, kept narrow. -->
-<div class="flex max-w-sm flex-col items-start gap-1 sm:items-end">
-  <ClaudeButton
-    label="Suggest with Claude"
-    title="Claude fills the blank hints and examples. Each one is marked “Suggested” until you edit it."
-    busy={asking.kind === 'asking'}
-    disabled={blocker !== undefined}
-    describedBy="suggest-status"
-    onclick={ask}
-  />
-  <p id="suggest-status" class="hint sm:text-right" aria-live="polite">
-    {#if blocker !== undefined}
-      {blocker}
-    {:else if asking.kind === 'asking'}
-      Asking Claude…
-    {:else if asking.kind === 'failed'}
-      <span class="text-red-400">Claude couldn't suggest hints and examples. {asking.message}</span>
-      {#if asking.details !== undefined}
-        <CopyDetails details={asking.details} />
-      {/if}
-    {:else if asking.kind === 'answered'}
-      {asking.message}
-    {/if}
-  </p>
-</div>
+<ClaudeButton
+  label="Suggest with Claude"
+  title="Claude fills the blank hints and examples. Each one is marked “Suggested” until you edit it."
+  {blocker}
+  {asking}
+  failure="Claude couldn't suggest hints and examples."
+  onclick={ask}
+/>
