@@ -2,6 +2,8 @@
 // open. `scripts/launch-agent.ts` fills in this machine's paths at install time, so the plist is
 // never committed: every path in it is absolute, and most sit under the home folder.
 
+// The repo's old name. Installed agents go by this label, so changing it would make their next
+// self-update fail at its restart.
 export const LAUNCH_AGENT_LABEL = 'local.anki-hebrew-card-creation';
 export const SELF_UPDATE_LABEL = `${LAUNCH_AGENT_LABEL}.self-update`;
 

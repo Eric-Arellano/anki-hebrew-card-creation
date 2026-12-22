@@ -1,5 +1,5 @@
 ---
-title: Anki Hebrew Card Creation
+title: Hebrew Card Helper
 description: A Hebrew flashcard deck, and a card helper that fills in its cards for you.
 ---
 
@@ -18,7 +18,7 @@ by hand is slow, and this project does most of the work:
 ![The card helper with the noun חתול typed in. The headline shows the pointed חָתוּל and "cat". A box
 says it was filled in from Wiktionary, with its pointed spelling, root and meaning; Noun is
 selected. A second box lists Wiktionary's meaning "cat", checked, and the English meaning reads
-"cat".](../../assets/showcase/hero.png)
+"cat".](../../../assets/showcase/hero.png)
 
 ## The cards
 
@@ -30,25 +30,25 @@ able to [get a better one](voice/).
 what it means.
 
 ![A Reading card. The front shows כלב alone. The back adds "dog", a photo of a dog, כֶּלֶב טוֹב
-with niqqud in blue for masculine beside a play button that reads it aloud, and its other forms.](../../assets/showcase/card-reading.png)
+with niqqud in blue for masculine beside a play button that reads it aloud, and its other forms.](../../../assets/showcase/card-reading.png)
 
 **Production** shows the English, and you type the Hebrew. Anki marks what you typed against the
 answer.
 
 ![A Production card for כלב. The front shows "dog", a photo and the prompt "type the noun + the
 form of טוב that agrees with it" over a text box. The back shows כלב טוב typed correctly, then
-כֶּלֶב טוֹב in blue beside a play button, and its other forms.](../../assets/showcase/card-production-noun.png)
+כֶּלֶב טוֹב in blue beside a play button, and its other forms.](../../../assets/showcase/card-production-noun.png)
 
 **Listening** plays the word aloud and shows nothing else. You recall what it means.
 
 ![A Listening card for גדול. The front is a play button alone. The back shows its two meanings,
-the pointed גָּדוֹל, its forms, root and two example sentences.](../../assets/showcase/card-listening.png)
+the pointed גָּדוֹל, its forms, root and two example sentences.](../../../assets/showcase/card-listening.png)
 
 **Variants** are up to two cards of your own, for forms of the word that are hard to remember,
 like כַּלְבָּה, a female dog.
 
 ![A variant card. The front says "female dog" over a photo of a puppy; the back answers
-כַּלְבָּה, "a form of כֶּלֶב".](../../assets/showcase/card-variant.png)
+כַּלְבָּה, "a form of כֶּלֶב".](../../../assets/showcase/card-variant.png)
 
 [Study your deck](studying/) shows what to do each day, and how to study on your phone.
 
@@ -62,13 +62,13 @@ which one you mean:
 
 ![The card helper after typing ספר, asking "Which ספר do you mean? Pick one to start from
 Wiktionary." with four choices: סֵפֶר, book; סַפָּר, barber; סָפַר, to count; and סְפָר,
-border.](../../assets/showcase/editor-lookup.png)
+border.](../../../assets/showcase/editor-lookup.png)
 
 For a word like ספר, you give the Reading card a short Hebrew phrase that fits only one meaning.
 The phrase doesn't translate the word: only a book fits קראתי ספר, "I read a \_\_\_".
 
 ![A Reading card for ספר. The front shows ספר with "Context: קראתי ספר". The back adds "book",
-סֵפֶר טוֹב in blue and its plural.](../../assets/showcase/card-reading-homograph.png)
+סֵפֶר טוֹב in blue and its plural.](../../../assets/showcase/card-reading-homograph.png)
 
 ### A noun's gender
 
@@ -79,7 +79,7 @@ right without knowing the gender.
 
 ![A Production card for עיר. The front shows "city" and the prompt "type the noun + the form of טוב
 that agrees with it". The back shows עיר טובה typed correctly, then עִיר טוֹבָה in pink and the
-plural עָרִים.](../../assets/showcase/card-production-feminine.png)
+plural עָרִים.](../../../assets/showcase/card-production-feminine.png)
 
 The back of every card colours a noun by its gender: blue for masculine, pink for feminine, and
 purple for a noun that can be either.
@@ -96,7 +96,7 @@ preposition behind a "?", so you recall it along with the verb.
 ![A Production card for ללכת. The front lists four meanings, two with a dashed "?" pill, a picture
 of two people walking, the prompt "type the infinitive + its past for he" and a text box. The back
 fills the pills with לְ־ and מִ־, shows ללכת הלך typed correctly, then לָלֶכֶת הָלַךְ with
-niqqud, the present and future, pa'al and the root, and four example sentences.](../../assets/showcase/card-production-verb.png)
+niqqud, the present and future, pa'al and the root, and four example sentences.](../../../assets/showcase/card-production-verb.png)
 
 ### Words with the same meaning
 
@@ -106,7 +106,7 @@ helper notices when two of your words share a meaning and names the other word.
 
 ![The card helper's hints section for רכב, a new word meaning "car". The recall hint reads "the
 formal word", and below it: "Make sure your hint tells your word apart from:" מְכוֹנִית and אוֹטוֹ, which
-also mean "car" and have no hint yet.](../../assets/showcase/editor-same-meaning-hint.png)
+also mean "car" and have no hint yet.](../../../assets/showcase/editor-same-meaning-hint.png)
 
 ## The card helper
 
@@ -119,7 +119,7 @@ Claude, as [Your privacy](privacy/) explains.
 
   ![The grammar section for חיכה, "to wait", filled in: the infinitive לְחַכּוֹת, its past חִכָּה
   with and without niqqud, its present and future, the binyan pi'el and the root
-  ח־כ־ה.](../../assets/showcase/editor-verb-grammar.png)
+  ח־כ־ה.](../../../assets/showcase/editor-verb-grammar.png)
 
 - **It links to Wiktionary, Pealim, Forvo and image search** for your word, so checking a form or
   finding a picture takes one click.
@@ -138,23 +138,23 @@ only the text of the word you're working on.
 
   ![Claude's meanings for לשמור, below the line "to keep, guard": that line with the preposition
   אֶת and a note that עַל is as common, and an added "to look after, protect" with עַל, both
-  checked, with Use these and Dismiss buttons.](../../assets/showcase/editor-verb-meanings.png)
+  checked, with Use these and Dismiss buttons.](../../../assets/showcase/editor-verb-meanings.png)
 
 - **Draft hints and example sentences** where you left them blank.
 - **Check your card before you save it.** You fix what you agree with, and can save anyway.
 
   ![The save bar after a check of כלב: "Claude found these. Fix what you agree with:" The recall
   hint gives away the answer, the example's adjectives are feminine though כלב is masculine, and
-  the notes field calls כלב feminine. Each finding links to its field and has a fix to try.](../../assets/showcase/editor-claude-check.png)
+  the notes field calls כלב feminine. Each finding links to its field and has a fix to try.](../../../assets/showcase/editor-claude-check.png)
 
 ## Try it
 
 To see the cards in your own Anki, import the starter deck,
-[`Hebrew.apkg`](https://github.com/Eric-Arellano/anki-hebrew-card-creation/raw/main/starter-deck/Hebrew.apkg).
+[`Hebrew.apkg`](https://github.com/Eric-Arellano/anki-language-card-helper/raw/main/starter-deck/Hebrew.apkg).
 It has three sample words with pictures.
 
 Setting up the card helper takes a terminal for now. The
-[README](https://github.com/Eric-Arellano/anki-hebrew-card-creation#readme) has the steps.
+[README](https://github.com/Eric-Arellano/anki-language-card-helper#readme) has the steps.
 
 The dictionary is [Wiktionary](https://en.wiktionary.org/)'s, by way of
 [kaikki.org](https://kaikki.org/dictionary/Hebrew/), under

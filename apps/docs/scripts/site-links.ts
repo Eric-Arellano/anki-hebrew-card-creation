@@ -150,6 +150,24 @@ export function checkSiteLinks(
   };
 }
 
+// A page's path as the site serves it, such as `he/studying/`, with `` for the front page. The 404
+// page has no URL of its own.
+export function servedPagePaths(files: Iterable<string>): string[] {
+  return [...files]
+    .filter((file) => file.endsWith('.html') && file !== '404.html')
+    .map((file) => file.replace(/(^|\/)index\.html$/, '$1'));
+}
+
+export function comparePublishedPaths(
+  published: readonly string[],
+  built: readonly string[],
+): { missing: string[]; unlisted: string[] } {
+  return {
+    missing: published.filter((path) => !built.includes(path)),
+    unlisted: built.filter((path) => !published.includes(path)),
+  };
+}
+
 export type ExternalResponse = { status: number } | { error: string };
 
 // Only a page that says it's gone fails the check. Many sites refuse a script (401, 403, 429) or

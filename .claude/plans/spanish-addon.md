@@ -57,6 +57,8 @@ through AnkiConnect on 2026-12-17:
   so a fix to it covers both add-ons. Shipping it twice is my cost, not theirs.
   *Rejected: one add-on with several languages, because it bundles every index or downloads one,
   and adds a choice to the first screen.*
+- **It shares the repo and the site, under a name of its own**: "Spanish Card Helper", with its
+  pages under `/es/`. `learner-onboarding.md` settled this along with the site's URLs.
 - **Curated languages only: ones I can check.** *Rejected: a generic any-language add-on, because
   it keeps only the language-neutral layer that many AnkiWeb add-ons already offer, and filling
   grammar for a language I can't read breaks "never guess" and real fixtures.* A plain
@@ -106,6 +108,8 @@ through AnkiConnect on 2026-12-17:
 ## PR 7: The first Spanish release
 
 - To my three friends from GitHub Releases, then AnkiWeb.
+- The site gains its `/es/` pages, and its front page asks which language instead of going to
+  `/he/`.
 
 ## Verification
 
@@ -208,4 +212,6 @@ grammar and Claude writes the prose, so the learner types neither.
 ## Open
 
 - **Open:** whether the Spanish index fits in an add-on at a reasonable size, or needs trimming.
-- **Open:** what to name the add-ons and the repo once it isn't only Hebrew.
+- **Open:** how the site gives each language its own title, sidebar and search: a Starlight build
+  per language, joined in `_site/`, or one build whose route middleware picks them by path. The
+  URLs are the same either way.

@@ -386,7 +386,7 @@ add-on, give it to my partner, then to a classmate.
   cases PR 1's does.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
-- The last step of the site's `/claude/`, which until now has whoever set up the editor add the
+- The last step of the site's `/he/claude/`, which until now has whoever set up the editor add the
   key, becomes pasting it into the dialog.
 - A spent prepaid balance as a `ClaudeAccess` variant too, like a reached spend limit. It is a 400
   `invalid_request_error` whose message starts "Your credit balance is too low to access the
@@ -405,9 +405,9 @@ add-on, give it to my partner, then to a classmate.
   from and its dump date as the source.
 - The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
-- Try the file with my partner from GitHub Releases, then list it on AnkiWeb. A release for a
-  classmate waits for "Set up Anki for me" in `anki-setup-and-template-sync.md` and the guide in
-  `learner-onboarding.md`.
+- Try the file with my partner from GitHub Releases, then list it on AnkiWeb as "Hebrew Card
+  Helper". A release for a classmate waits for "Set up Anki for me" in
+  `anki-setup-and-template-sync.md` and the guide in `learner-onboarding.md`.
 - Rewrite the README for developers only: learners start from the site.
 
 ## PR 8: Retire the Node server

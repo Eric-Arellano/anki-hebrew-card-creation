@@ -236,7 +236,8 @@ reason is under Decisions.
 
   Pure, with tests on committed episodes.
 - `.github/workflows/pages.yml` gains a step that builds into `_site/listening/`, after the docs
-  build and before the upload.
+  build and before the upload. The link check that runs there fails on a page that
+  `apps/docs/scripts/published-paths.ts` doesn't list, so it has to let episodes' pages through.
 
 ## PR 7: An eval for the review
 
