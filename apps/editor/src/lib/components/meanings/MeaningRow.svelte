@@ -10,6 +10,7 @@ let {
   label,
   index,
   count,
+  isOnlyLine,
   held,
   prepositions,
   englishId,
@@ -24,6 +25,8 @@ let {
   // Where the row sits among the `count` meanings of the card.
   index: number;
   count: number;
+  // Whether nothing else is listed, checked or not, so removing the row would only leave a blank one.
+  isOnlyLine: boolean;
   // The meaning Anki holds for this row, blank for a row Anki lacks.
   held: Held<Meaning>;
   // Present for a verb, whose every meaning takes a preposition, with any the dictionary suggests.
@@ -70,6 +73,7 @@ async function move(by: -1 | 1) {
         class="w-full text-2xl"
         lang="en"
         aria-label={label}
+        placeholder="English meaning"
         required={index === 0}
         bind:value={english}
       >
@@ -111,8 +115,8 @@ async function move(by: -1 | 1) {
     <button
       type="button"
       class="w-8 shrink-0 px-0 py-2"
-      aria-label="{count === 1 ? 'Clear' : 'Remove'} {label}"
-      disabled={count === 1 && blank}
+      aria-label="{isOnlyLine ? 'Clear' : 'Remove'} {label}"
+      disabled={isOnlyLine && blank}
       onclick={onremove}
     >
       ×

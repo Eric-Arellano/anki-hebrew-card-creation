@@ -405,7 +405,7 @@ describe('prefillDraft', () => {
     test('checks it in place of the blank meaning', () => {
       const blank = { ...typed, meanings: [{ english: ' ' }] };
       expect(prefillDraft(blank, kelev).draft.meanings).toEqual([
-        { english: 'dog', key: 'dog', definitions: ['dog'], checked: true },
+        { english: 'dog', key: 'dog', definitions: ['dog'], checked: true, startedChecked: true },
       ]);
     });
 
@@ -414,7 +414,6 @@ describe('prefillDraft', () => {
       expect(prefillDraft(ownWords, kelev).draft.meanings).toEqual([
         { english: 'hound' },
         { english: 'dog', key: 'dog', definitions: ['dog'], checked: false },
-        { english: '' },
       ]);
     });
 
@@ -427,20 +426,8 @@ describe('prefillDraft', () => {
           key: 'to speak (say words)',
           definitions: ['to speak (say words)'],
           checked: true,
+          startedChecked: true,
         },
-      ]);
-    });
-  });
-
-  describe('with several definitions', () => {
-    test('offers each, unchecked', () => {
-      const blank = emptyInputsDraft();
-      const meanings = prefillDraft(blank, { ...kelev, definitions: ['dog', 'hound'] }).draft
-        .meanings;
-      expect(meanings).toEqual([
-        { english: 'dog', key: 'dog', definitions: ['dog'], checked: false },
-        { english: 'hound', key: 'hound', definitions: ['hound'], checked: false },
-        ...blank.meanings,
       ]);
     });
   });
@@ -519,7 +506,7 @@ describe('prefillBlanks', () => {
   test('fills the meaning a note leaves blank', () => {
     const blankMeaning = { ...held, meanings: [{ english: '' }] };
     expect(prefillBlanks(blankMeaning, kelev).draft.meanings).toEqual([
-      { english: 'dog', key: 'dog', definitions: ['dog'], checked: true },
+      { english: 'dog', key: 'dog', definitions: ['dog'], checked: true, startedChecked: true },
     ]);
   });
 

@@ -1,5 +1,6 @@
 <script lang="ts">
 import {
+  type NewFromClaude,
   type PrepositionNote,
   prepositionLabel,
   type swappableWording,
@@ -7,12 +8,15 @@ import {
 
 let {
   combined,
+  origin,
   otherWording,
   onswap,
   note,
 }: {
   // The definitions of Wiktionary's that Claude combined into the meaning, if it did.
   combined: readonly string[];
+  // Where the meaning came from, if Claude made a new line for it.
+  origin: NewFromClaude | undefined;
   otherWording: ReturnType<typeof swappableWording>;
   onswap: () => void;
   note: PrepositionNote | undefined;
@@ -29,6 +33,19 @@ let {
       {/each}
     </ul>
   </div>
+{/if}
+{#if origin !== undefined}
+  <p class="hint">
+    <span class="chip claude-tag"
+      >{origin.from.length > 0 ? 'Split by Claude' : 'Added by Claude'}</span
+    >
+    {#if origin.from.length > 0}
+      from
+      {#each origin.from as definition, index (definition)}
+        {index > 0 ? 'and ' : ''}“<bdi class="break-words" lang="en">{definition}</bdi>”
+      {/each}
+    {/if}
+  </p>
 {/if}
 {#if otherWording !== undefined}
   <p class="hint">

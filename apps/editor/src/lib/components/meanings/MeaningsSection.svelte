@@ -79,13 +79,19 @@ async function replaceLines(improved: MeaningLine[]) {
 }
 </script>
 
-<Section title="Meanings">
+<Section
+  title="Meanings"
+  required
+  description={meanings.some(isOffered)
+    ? 'Your Anki card will teach the meanings you check or type.'
+    : undefined}
+>
   {#snippet actions()}
     {#if verbMeanings !== undefined &&
       (asking.kind === 'asking' || canImproveVerbMeanings(meanings))}
       <ClaudeButton
         label="Improve with Claude"
-        title="Claude shortens the wording and fills in the prepositions. You choose which meanings to use."
+        title="Claude shortens the wording, fills in the prepositions and may add meanings. You choose which ones to keep."
         blocker={verbMeanings.word === '' ? 'Type the verb first.' : undefined}
         {asking}
         failure="Claude couldn't improve the meanings."

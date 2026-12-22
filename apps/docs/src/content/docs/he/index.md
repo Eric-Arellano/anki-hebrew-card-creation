@@ -133,11 +133,11 @@ Everything above works without Claude. If you set up Claude with Anthropic, the 
 makes it, the card helper can also do these, each for about two cents when you click. Claude sees
 only the text of the word you're working on.
 
-- **Improve a verb's meanings**: shorten the wording and fill in each preposition. You check the
-  ones your card should teach.
+- **Improve a verb's meanings**: shorten the wording, fill in each preposition and add meanings that
+  Wiktionary lacks. You uncheck any you don't want.
 
   ![The meanings of לשמור after Claude improves them: "to keep, guard" with the preposition אֶת and
-  a note that עַל is at least as common for "guard". Below, unchecked, are two meanings Claude added:
+  a note that עַל is at least as common for "guard". Below, checked and tagged, are two Claude added:
   "to look after, protect, guard" with עַל, and "to save, keep (for someone)" with לְ־.](../../../assets/showcase/editor-verb-meanings.png)
 
 - **Draft hints and example sentences** where you left them blank.

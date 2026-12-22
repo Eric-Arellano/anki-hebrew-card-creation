@@ -162,6 +162,9 @@ const toTell: SuggestedVerbMeaning = {
   fromDefinitionIndices: [0],
 };
 
+const STARTED = { checked: true, startedChecked: true } as const;
+const UNCHECKED = { checked: false } as const;
+
 function offered(definition: string, line: Partial<OfferedLine> = {}): OfferedLine {
   return {
     english: definition,
@@ -197,6 +200,7 @@ function reworded(
 function added(
   { english, preposition }: SuggestedVerbMeaning,
   definitions: string[] = [],
+  check: Partial<OfferedLine> = STARTED,
 ): OfferedLine {
   const [only, ...others] = definitions;
   return {
@@ -205,6 +209,7 @@ function added(
     key: `${english} ${preposition}`,
     definitions,
     checked: false,
+    ...check,
     claude: { english },
     ...(only !== undefined &&
       others.length === 0 && { otherWording: { source: 'wiktionary', english: only } }),
@@ -237,28 +242,66 @@ describe('withVerbMeaningsImproved', () => {
   const blank: MeaningLine = { english: '' };
 
   describe('with a definition Claude makes several lines of', () => {
-    test('lists them in its place, unchecked, and keeps the definitions Claude skips', () => {
+    test('lists them in its place, unchecked like it, and keeps the definitions Claude skips', () => {
       expect(improve([say, intend, mean, blank], [toSay, toTell], AMAR)).toEqual([
         reworded(toSay, 'to say, tell'),
-        added(toTell, ['to say, tell']),
+        added(toTell, ['to say, tell'], UNCHECKED),
         answered('to intend'),
         answered('to mean'),
         blank,
       ]);
     });
 
-    test('checks only the first, if the definition was checked', () => {
+    test('checks each, if the definition was checked', () => {
       expect(improve([{ ...say, checked: true }], [toSay, toTell], AMAR)).toEqual([
         reworded(toSay, 'to say, tell', { checked: true }),
         added(toTell, ['to say, tell']),
       ]);
     });
 
-    test('checks the one with the preposition the learner chose', () => {
+    test('checks no rare sense among them', () => {
+      const toUtter = { ...toTell, english: '(literary) to utter' };
+      expect(improve([{ ...say, checked: true }], [toSay, toUtter], AMAR)).toEqual([
+        reworded(toSay, 'to say, tell', { checked: true }),
+        added(toUtter, ['to say, tell'], UNCHECKED),
+      ]);
+    });
+
+    test('keeps the definition’s line for the preposition the learner chose', () => {
       const checked: OfferedLine = { ...say, checked: true, preposition: 'ל' };
       expect(improve([checked], [toSay, toTell], AMAR)).toEqual([
         added(toSay, ['to say, tell']),
         reworded(toTell, 'to say, tell', { checked: true }),
+      ]);
+    });
+  });
+
+  describe('with a definition Claude labels rare', () => {
+    // As Claude labelled it in `tests/fixtures/claude/verb-meanings-amar.json`.
+    const toIntend: SuggestedVerbMeaning = {
+      english: '(literary) to intend',
+      preposition: 'none',
+      fromDefinitionIndices: [1],
+    };
+
+    test('unchecks it, if it only started checked', () => {
+      const lines = [
+        { ...say, ...STARTED },
+        { ...intend, ...STARTED },
+      ];
+      expect(improve(lines, [toSay, toIntend], AMAR)).toEqual([
+        reworded(toSay, 'to say, tell', STARTED),
+        reworded(toIntend, 'to intend'),
+      ]);
+    });
+
+    test.each<[string, Partial<OfferedLine>]>([
+      ['the learner checked it', { checked: true }],
+      ['the learner chose its preposition', { ...STARTED, preposition: 'none' }],
+    ])('leaves it checked, if %s', (_, line) => {
+      expect(improve([say, { ...intend, ...line }], [toSay, toIntend], AMAR)).toEqual([
+        reworded(toSay, 'to say, tell'),
+        reworded(toIntend, 'to intend', line),
       ]);
     });
   });
@@ -309,7 +352,7 @@ describe('withVerbMeaningsImproved', () => {
       ];
       expect(improve(lines, [toSay, toSayOrMean], AMAR)).toEqual([
         reworded(toSay, 'to say, tell', { checked: true }),
-        { ...added(toSayOrMean, ['to say, tell', 'to mean']), checked: true },
+        added(toSayOrMean, ['to say, tell', 'to mean'], { checked: true }),
       ]);
     });
   });
@@ -379,8 +422,12 @@ describe('withVerbMeaningsImproved', () => {
       fromDefinitionIndices: [],
     };
 
-    test('offers it unchecked', () => {
-      expect(improve([], [toOrder])).toEqual([added(toOrder)]);
+    test('starts it checked, but for a rare sense', () => {
+      const toCommand = { ...toOrder, english: '(archaic) to command' };
+      expect(improve([], [toOrder, toCommand])).toEqual([
+        added(toOrder),
+        added(toCommand, [], UNCHECKED),
+      ]);
     });
 
     test('leaves it out where the list has it already', () => {
@@ -468,7 +515,17 @@ describe('withVerbMeaningsImproved', () => {
     });
   });
 
-  test('puts meanings in Claude’s order, but keeps the order of those on the card', () => {
+  test('puts meanings that only started checked in Claude’s order', () => {
+    const lines = [say, intend, mean].map((line) => ({ ...line, ...STARTED }));
+    const toMean = { ...toTell, english: 'to mean', fromDefinitionIndices: [2] };
+    expect(improve(lines, [toMean, toSay], AMAR).map(({ english }) => english)).toEqual([
+      'to mean',
+      'to say',
+      'to intend',
+    ]);
+  });
+
+  test('puts meanings in Claude’s order, but keeps the order of those the learner chose', () => {
     const lines: MeaningLine[] = [
       { ...say, checked: true },
       intend,

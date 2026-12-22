@@ -3,11 +3,14 @@ import type { Snippet } from 'svelte';
 
 let {
   title,
+  required = false,
   description,
   actions,
   children,
 }: {
   title: string;
+  /** Marks the title, where it stands in for the label of the section's one required input. */
+  required?: boolean;
   description?: string;
   actions?: Snippet;
   children: Snippet;
@@ -22,7 +25,10 @@ const id = $props.id();
 >
   <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
     <div class="space-y-1">
-      <h2 id="{id}-title">{title}</h2>
+      <!-- The mark stays out of the heading, which names the section. -->
+      <div class={{ 'required-mark': required }}>
+        <h2 id="{id}-title" class={{ inline: required }}>{title}</h2>
+      </div>
       {#if description !== undefined}
         <p class="hint">{description}</p>
       {/if}

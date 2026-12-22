@@ -10,8 +10,10 @@ import {
   type MeaningLine,
   meaningsFromHtml,
   meaningsToAnkiFieldHtml,
+  newFromClaude,
   type OfferedLine,
   prepositionLabel,
+  startingMeanings,
   swappableWording,
   withDefinitionsOffered,
   withLineChecked,
@@ -135,6 +137,8 @@ const TO_SAY = 'to say, tell';
 const TO_MEAN = 'to mean';
 const SPEAK_IMPERATIVE = 'Masculine singular imperative of דיבר / דִּבֵּר (dibér)';
 
+const STARTED = { checked: true, startedChecked: true } as const;
+
 function offered(definition: string, line: Partial<OfferedLine> = {}): OfferedLine {
   return {
     english: definition,
@@ -158,52 +162,65 @@ describe('filledMeanings', () => {
   });
 });
 
+describe('startingMeanings', () => {
+  // Wiktionary's, for רחוב, לקח, צרפת, אבר, גולם and ארץ.
+  test.each<[string, boolean]>([
+    ['(Biblical) open square, market', false],
+    ['(archaic) to take as a wife', false],
+    ['(literary) pinion, wing', false],
+    ['(Medieval, Modern Israeli) France', true],
+    ['(colloquial) a fool, a clod, an oaf, an awkward person', true],
+    ['(formal)Earth', true],
+    ['to take (last or expend an amount of time)', true],
+  ])('with “%s” beside an everyday meaning: %s', (meaning, expected) => {
+    expect(startingMeanings(['street', meaning]).has(meaning)).toBe(expected);
+  });
+
+  test('is every meaning where all are rare', () => {
+    const rare = ['(Biblical) darling, beloved', '(archaic) friend'];
+    expect([...startingMeanings(rare)]).toEqual(rare);
+  });
+});
+
 describe('withDefinitionsOffered', () => {
-  test('adds each definition no line holds, once, unchecked', () => {
+  test('starts all but the rare senses checked, in place of a blank row', () => {
+    const wife = '(archaic) to take as a wife';
+    expect(withDefinitionsOffered([{ english: '' }], [TO_SAY, wife, TO_MEAN])).toEqual([
+      offered(TO_SAY, STARTED),
+      offered(wife),
+      offered(TO_MEAN, STARTED),
+    ]);
+  });
+
+  test('keeps the blank row where there is no definition', () => {
+    expect(withDefinitionsOffered([{ english: '' }], [])).toEqual([{ english: '' }]);
+  });
+
+  test('adds each definition no line holds, once, unchecked beside a typed meaning', () => {
     expect(withDefinitionsOffered([{ english: TO_SAY }], [TO_SAY, TO_MEAN, TO_MEAN])).toEqual([
       { english: TO_SAY },
       offered(TO_MEAN),
     ]);
   });
 
-  test('keeps blank rows last', () => {
+  test('keeps a preposition chosen before the pick only for an only definition', () => {
     const blank = { english: '', preposition: 'ל' as const };
-    expect(withDefinitionsOffered([blank, { english: 'to tell' }], [TO_SAY])).toEqual([
-      { english: 'to tell' },
-      offered(TO_SAY),
-      blank,
+    expect(withDefinitionsOffered([blank], [TO_WAIT])).toEqual([
+      offered(TO_WAIT, { ...STARTED, preposition: 'ל' }),
+    ]);
+    expect(withDefinitionsOffered([blank], [TO_SAY, TO_MEAN])).toEqual([
+      offered(TO_SAY, STARTED),
+      offered(TO_MEAN, STARTED),
     ]);
   });
 });
 
 describe('withLineChecked', () => {
-  const toWait = offered(TO_WAIT);
-
-  test('takes the place of the first blank row, keeping its preposition', () => {
-    const lines: MeaningLine[] = [
-      { english: 'to tell' },
-      { english: ' ', preposition: 'ל' },
-      { english: '' },
-      toWait,
-    ];
-    expect(withLineChecked(lines, toWait)).toEqual([
-      { english: 'to tell' },
-      { english: '' },
-      offered(TO_WAIT, { checked: true, preposition: 'ל' }),
-    ]);
-  });
-
-  test('checks the line where it is when no row is blank', () => {
-    expect(withLineChecked([toWait, { english: 'to tell' }], toWait)).toEqual([
-      offered(TO_WAIT, { checked: true }),
-      { english: 'to tell' },
-    ]);
-  });
-
-  test('keeps the preposition chosen before it was unchecked', () => {
+  test('checks the line where it is, leaving a blank row the learner added', () => {
     const line = offered(TO_WAIT, { preposition: 'ל' });
-    expect(withLineChecked([{ english: '', preposition: 'את' }, line], line)).toEqual([
+    expect(withLineChecked([line, { english: '' }], line)).toEqual([
       offered(TO_WAIT, { checked: true, preposition: 'ל' }),
+      { english: '' },
     ]);
   });
 });
@@ -214,11 +231,13 @@ describe('withLineOffCard', () => {
     expect(withLineOffCard([typed, { english: TO_MEAN }], typed)).toEqual([{ english: TO_MEAN }]);
   });
 
-  test('unchecks a definition, keeping its edits', () => {
-    const edited = offered(TO_SAY, { english: 'to say', preposition: 'ל', checked: true });
-    expect(withLineOffCard([{ english: 'to tell' }, edited], edited)).toEqual([
-      { english: 'to tell' },
-      { ...edited, checked: false },
+  test('unchecks a definition, keeping its edits, and that the learner did so', () => {
+    const edits = { english: 'to say', preposition: 'ל' } as const;
+    const edited = offered(TO_SAY, { ...edits, ...STARTED });
+    const [unchecked] = withLineOffCard([edited], edited) as [OfferedLine];
+    expect(unchecked).toStrictEqual(offered(TO_SAY, edits));
+    expect(withLineChecked([unchecked], unchecked)).toStrictEqual([
+      offered(TO_SAY, { ...edits, checked: true }),
     ]);
   });
 
@@ -235,13 +254,17 @@ describe('withLineOffCard', () => {
     expect(withLineOffCard([emptied], emptied)[0]).toEqual(swap(toSay));
   });
 
-  test('adds a blank row at the end when none is left on the card', () => {
+  test('adds no blank row while there is a line to check', () => {
     const only = offered(TO_SAY, { checked: true });
     expect(withLineOffCard([only, offered(TO_MEAN)], only)).toEqual([
       offered(TO_SAY),
       offered(TO_MEAN),
-      { english: '' },
     ]);
+  });
+
+  test('leaves a blank row in place of the last line', () => {
+    const typed = { english: 'to tell' };
+    expect(withLineOffCard([typed], typed)).toEqual([{ english: '' }]);
   });
 });
 
@@ -252,6 +275,14 @@ describe('withLineMoved', () => {
 
   test('trades places with the next line on the card, past an unchecked one', () => {
     expect(withLineMoved([first, between, last], last, -1)).toEqual([last, between, first]);
+  });
+
+  test('makes the order of both the learner’s choice', () => {
+    const lines = [offered(TO_SAY, STARTED), offered(TO_MEAN, STARTED)] as const;
+    expect(withLineMoved(lines, lines[1], -1)).toStrictEqual([
+      offered(TO_MEAN, { checked: true }),
+      offered(TO_SAY, { checked: true }),
+    ]);
   });
 
   test('changes nothing at the end of the card', () => {
@@ -388,6 +419,25 @@ describe('combinedDefinitions', () => {
     ['the learner typed', { english: 'to say' }],
   ])('is nothing for a line %s', (_, line) => {
     expect(combinedDefinitions([line], line)).toEqual([]);
+  });
+});
+
+describe('newFromClaude', () => {
+  test('is a meaning Claude added, from no definition', () => {
+    const toOrder = offered(TO_SAY, { definitions: [], claude: { english: TO_SAY } });
+    expect(newFromClaude([toOrder], toOrder)).toEqual({ from: [] });
+  });
+
+  test('is each line Claude split from a definition, but the one that offers its wording', () => {
+    expect(newFromClaude([toSay, toTell], toTell)).toEqual({ from: [TO_SAY] });
+    expect(newFromClaude([toSay, toTell], toSay)).toBeUndefined();
+  });
+
+  test.each<[string, MeaningLine]>([
+    ['the learner typed', { english: 'to say', claude: {} }],
+    ['Claude hasn’t reworded', offered(TO_SAY, { claude: {} })],
+  ])('is nothing for a line %s', (_, line) => {
+    expect(newFromClaude([line], line)).toBeUndefined();
   });
 });
 

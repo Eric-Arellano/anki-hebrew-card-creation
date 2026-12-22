@@ -1,7 +1,10 @@
 // What “Improve with Claude” asks about a verb's meanings, and how the answer improves the list.
 //
 // Claude edits the list, and the learner chooses from it. So an answer never takes a definition out
-// of the list, checks a meaning, or changes what the learner typed or chose.
+// of the list, or changes what the learner typed, checked or unchecked. A line Claude adds starts
+// checked, as Wiktionary's do, but for a rare sense or part of a definition the learner unchecked.
+// *Rejected: leaving Claude's new lines unchecked, because a card then quietly loses half of a
+// meaning that Claude split.*
 // *Rejected: replacing the meanings with the answer whole, because which meanings to learn is the
 // learner's choice, and Claude guesses it wrong.*
 // *Rejected: swapping the learner's row for Claude's, and giving it back on unchecking, because the
@@ -13,6 +16,7 @@ import {
   filledMeanings,
   holdsEnglish,
   isBlankMeaning,
+  isLearnersChoice,
   isOffered,
   linesOnCard,
   type MeaningLine,
@@ -20,6 +24,7 @@ import {
   type OtherWording,
   type PrepositionChoice,
   type PrepositionNote,
+  startingMeanings,
 } from '../meanings.ts';
 import type { DefinitionAsked, SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 
@@ -94,6 +99,7 @@ export function withVerbMeaningsImproved(
   const placed = suggested.map((suggestion) => place(suggestion, lines, asked));
   const used = placed.filter((each) => isUsed(each, placed, lines));
   const reworked = new Set(used.map(({ about }) => about));
+  const starting = startingMeanings(suggested.map(({ english }) => english));
   const improved = used.map((each, rank) => {
     const { about, suggestion } = each;
     const isKept = about !== undefined && keptOn(about, used) === each;
@@ -101,7 +107,10 @@ export function withVerbMeaningsImproved(
       (line): line is OfferedLine =>
         !reworked.has(line) && combinesInto(line, each, isKept ? about : undefined),
     );
-    const line = isKept ? improvedLine(about, suggestion, combined) : addedLine(each, combined);
+    const starts = starting.has(suggestion.english);
+    const line = isKept
+      ? improvedLine(about, suggestion, combined, starts)
+      : addedLine(each, combined, starts);
     const from = isKept ? about : (combined.find(({ checked }) => checked) ?? about);
     return { line, rank, was: from === undefined ? lines.length : lines.indexOf(from), combined };
   });
@@ -218,6 +227,7 @@ function improvedLine(
   line: MeaningLine,
   suggestion: SuggestedVerbMeaning,
   combined: readonly OfferedLine[],
+  starts: boolean,
 ): MeaningLine {
   const preposition = line.preposition ?? suggestion.preposition;
   const note = noteOn(preposition, suggestion) ?? line.claude?.note;
@@ -226,13 +236,36 @@ function improvedLine(
   const { english } = suggestion;
   const definitions = [...line.definitions, ...combined.flatMap((other) => other.definitions)];
   return {
-    ...line,
+    ...withoutCheck(line),
+    ...checkAmong([line, ...combined], starts),
     english,
     preposition,
     definitions,
     claude: { ...claude, english },
     ...wiktionarysWording(definitions, english),
   };
+}
+
+type Check = Pick<OfferedLine, 'checked' | 'startedChecked'>;
+
+function withoutCheck({
+  checked: _,
+  startedChecked: __,
+  ...line
+}: OfferedLine): Omit<OfferedLine, keyof Check> {
+  return line;
+}
+
+const UNCHECKED: Check = { checked: false };
+const STARTS_CHECKED: Check = { checked: true, startedChecked: true };
+
+// For a line in place of `lines`, which stays checked if the learner checked one of them or chose
+// its preposition. One that only started checked goes off the card once Claude labels it rare.
+function checkAmong(lines: readonly OfferedLine[], starts: boolean): Check {
+  const checked = lines.filter((line) => line.checked);
+  if (checked.some(isLearnersChoice)) return { checked: true };
+  if (checked.some(({ preposition }) => preposition !== undefined)) return STARTS_CHECKED;
+  return checked.length > 0 && starts ? STARTS_CHECKED : UNCHECKED;
 }
 
 // None for a line that combines definitions, since no one of them says all it does.
@@ -247,8 +280,10 @@ function wiktionarysWording(
 function addedLine(
   { suggestion, definitions, about }: Placed,
   combined: readonly OfferedLine[],
+  starts: boolean,
 ): OfferedLine {
   const { english, preposition } = suggestion;
+  const isOfUnchecked = about?.checked === false;
   const note = noteOn(preposition, suggestion);
   // A definition that keeps a line of its own isn't this one's.
   const covered = [about, ...combined].flatMap((line) => line?.definitions ?? []);
@@ -258,7 +293,9 @@ function addedLine(
     preposition,
     key: addedKey(suggestion),
     definitions: drawnFrom,
-    checked: combined.some(({ checked }) => checked),
+    ...(combined.length === 0 && starts && !isOfUnchecked
+      ? STARTS_CHECKED
+      : checkAmong(combined, starts)),
     claude: { english, ...(note && { note }) },
     ...wiktionarysWording(drawnFrom, english),
   };
@@ -284,17 +321,20 @@ function noteOn(
 
 type Ranked = { line: MeaningLine; rank: number; was: number };
 
-// The learner's meanings go first and a blank row last, as they do before Claude is asked.
+// The meanings the learner chose go first and a blank row last.
 function rankSkipped(line: MeaningLine): number {
-  if (isOffered(line) && !line.checked) return Number.MAX_SAFE_INTEGER - 1;
+  if (!isLearnersChoice(line)) return Number.MAX_SAFE_INTEGER - 1;
   return isBlankMeaning(line) ? Number.MAX_SAFE_INTEGER : -1;
 }
 
-// Everyday meanings first, as Claude lists them, but the lines on the card keep their own order
-// among the places they take.
+// Everyday meanings first, as Claude lists them, but the learner's choices keep their own order among
+// the places they take.
 function inClaudesOrder(ranked: readonly Ranked[]): MeaningLine[] {
   const ordered = ranked.toSorted((a, b) => a.rank - b.rank).map(({ line }) => line);
-  const onCard = linesOnCard(ranked.toSorted((a, b) => a.was - b.was).map(({ line }) => line));
-  const places = linesOnCard(ordered);
-  return ordered.map((line) => onCard[places.indexOf(line)] ?? line);
+  const chosen = ranked
+    .toSorted((a, b) => a.was - b.was)
+    .map(({ line }) => line)
+    .filter(isLearnersChoice);
+  const places = ordered.filter(isLearnersChoice);
+  return ordered.map((line) => chosen[places.indexOf(line)] ?? line);
 }
