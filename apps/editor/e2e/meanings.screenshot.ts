@@ -99,7 +99,7 @@ test.describe('with Claude off', () => {
   });
 });
 
-test.describe('with Claude writing the meanings of לשמור', () => {
+test.describe('with Claude improving the meanings of לשמור', () => {
   test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
 
   test('claude-meanings', async ({ page }) => {
@@ -107,18 +107,30 @@ test.describe('with Claude writing the meanings of לשמור', () => {
     await expectScreenshots(meanings(page), 'claude-meanings');
   });
 
-  test('claude-meanings-used', async ({ page }) => {
-    await askAboutLishmor(page);
-    await meanings(page).getByRole('button', { name: 'Use these' }).click();
-    await expect(meanings(page).getByText('Claude’s meanings are now in Meanings')).toBeVisible();
-    await expectScreenshots(meanings(page), 'claude-meanings-used');
+  // Claude would choose אֶת.
+  test('claude-disagrees', async ({ page }) => {
+    await typeLishmor(page);
+    await meanings(page).getByLabel('Preposition for to keep, guard').selectOption('ל');
+    await meanings(page).getByRole('button', { name: '+ Another meaning' }).click();
+    await typeEnglishMeaning(page, 'to save', 1);
+    await improve(page);
+    await expect(meanings(page).getByText('Claude would choose')).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-disagrees');
   });
+});
 
-  test('claude-meanings-outdated', async ({ page }) => {
-    await askAboutLishmor(page);
-    await typeEnglishMeaning(page, 'to keep');
-    await expect(meanings(page).getByText('You changed the meanings since Claude')).toBeVisible();
-    await expectScreenshots(meanings(page), 'claude-meanings-outdated');
+test.describe('with Claude improving the meanings of אמר', () => {
+  test.use({ anki: { scenario: 'claude-verb-meanings-amar' } });
+
+  test('claude-reworded-wiktionary', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'אמר');
+    await pickWiktionaryEntry(page, 'to say, tell');
+    // אָמַר has two infinitives, so the learner chooses one.
+    await page.getByLabel('Infinitive, without niqqud', { exact: true }).fill('לומר');
+    await meanings(page).getByRole('checkbox', { name: 'to say, tell' }).check();
+    await improve(page);
+    await expect(meanings(page).getByText('Wiktionary: “to say, tell”')).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-reworded-wiktionary');
   });
 });
 
@@ -127,16 +139,20 @@ test.describe('with Anthropic refusing the API key', () => {
 
   test('claude-meanings-failed', async ({ page }) => {
     await typeLishmor(page);
-    await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
-    await expect(meanings(page).getByText("Claude couldn't suggest meanings")).toBeVisible();
+    await meanings(page).getByRole('button', { name: 'Improve with Claude' }).click();
+    await expect(meanings(page).getByText("Claude couldn't improve the meanings")).toBeVisible();
     await expectScreenshots(meanings(page), 'claude-meanings-failed');
   });
 });
 
 async function askAboutLishmor(page: Page) {
   await typeLishmor(page);
-  await meanings(page).getByRole('button', { name: 'Suggest meanings with Claude' }).click();
-  await expect(page.getByRole('region', { name: 'Claude’s meanings' })).toBeVisible();
+  await improve(page);
+  await expect(meanings(page).getByRole('checkbox', { name: 'to look after' })).toBeVisible();
+}
+
+async function improve(page: Page) {
+  await meanings(page).getByRole('button', { name: 'Improve with Claude' }).click();
 }
 
 function meanings(page: Page) {
