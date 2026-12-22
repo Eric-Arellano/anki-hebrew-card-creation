@@ -19,7 +19,7 @@ def main() -> None:
     if not DATA_FOLDER.exists():
         make_data_folder(DATA_FOLDER)
     try:
-        install_addon(DATA_FOLDER, "hebrew_editor")
+        install_addon(DATA_FOLDER)
     except FileNotFoundError as error:
         sys.exit(str(error))
     sys.argv = ["anki", "-b", str(DATA_FOLDER)]

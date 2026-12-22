@@ -11,8 +11,6 @@ import pytest
 
 from hebrew_editor.dev_anki.data_folder import install_addon, make_data_folder
 
-# AnkiWeb names an add-on's folder for its number.
-ADDON_FOLDER = "1234567890"
 TIMEOUT_SECONDS = 30
 
 
@@ -28,7 +26,7 @@ def aqt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ModuleType]:
 
     base = tmp_path_factory.mktemp("anki") / "base"
     make_data_folder(base)
-    install_addon(base, ADDON_FOLDER)
+    install_addon(base)
     # Held here, since Qt stops when Python drops the app.
     app = aqt._run(["anki", "-b", str(base)], exec=False)
     assert app is not None

@@ -8,6 +8,10 @@ PACKAGE = Path(hebrew_editor.__file__).parent
 EDITOR_BUILD = REPO_ROOT / "apps" / "editor" / "build"
 # Run from this checkout alone, and never shipped in the add-on.
 DEV_ONLY = {"sandbox", "anki_screens", "dev_anki"}
+# AnkiWeb names an add-on's folder for its number. It can't be `hebrew_editor` here: this process
+# has already imported a package of that name, so Anki would take that one and never start the
+# add-on.
+ADDON_FOLDER = "1234567890"
 
 
 def make_data_folder(base: Path) -> None:
@@ -34,11 +38,11 @@ def make_data_folder(base: Path) -> None:
     starter_collection(profile_folder).close()
 
 
-def install_addon(base: Path, folder_name: str) -> None:
+def install_addon(base: Path) -> None:
     """Put a copy of the add-on, with the built editor, in the data folder's add-ons."""
     if not (EDITOR_BUILD / "index.html").is_file():
         raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
-    addon = base / "addons21" / folder_name
+    addon = base / "addons21" / ADDON_FOLDER
     if addon.exists():
         shutil.rmtree(addon)
     shutil.copytree(PACKAGE, addon, ignore=shutil.ignore_patterns("__pycache__", *DEV_ONLY))
