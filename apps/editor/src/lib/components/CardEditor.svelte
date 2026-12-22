@@ -359,7 +359,6 @@ onMount(checkAnki);
   <MeaningsSection
     bind:meanings={draft.inputs.meanings}
     held={marked?.inputs.meanings}
-    entryWord={picked && (picked.candidate.pointed ?? picked.candidate.title)}
     {prepositions}
     verbMeanings={prepositions !== undefined && claudeReady
       ? verbMeaningsRequest(

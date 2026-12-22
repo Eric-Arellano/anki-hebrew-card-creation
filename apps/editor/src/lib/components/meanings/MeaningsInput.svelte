@@ -1,17 +1,30 @@
 <script lang="ts">
+// Every meaning, once: Wiktionary's definitions of the picked entry, each a checkbox that opens
+// into a row to edit once checked, and the rows the learner typed.
+// *Rejected: a box of checkboxes above the rows, because each checked meaning shows twice, and
+// editing its row leaves the two disagreeing.*
+// *Rejected: filling a row for every definition, with or without a button, because לקחת gives eight
+// rows, each asking for a preposition, and a newcomer keeps them all. A card with eight meanings is
+// hard to recall, and it costs review time every day.*
+// *Rejected: a How many? fold under the list, advising one or two meanings, because it was noise
+// on every card, and checking a line shows at once what it does.*
 import { inputId } from '#lib/input-ids.ts';
 import { untrack } from 'svelte';
 import { type Held, pairRows } from '@anki-hebrew/card/changed-from.ts';
 import {
   blankMeaning,
   isBlankMeaning,
+  isOffered,
   linesOnCard,
   type MeaningLine,
+  type OfferedLine,
+  withLineChecked,
   withLineMoved,
   withLineOffCard,
   withLineRestored,
 } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
+import Checkbox from '../ui/Checkbox.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
 import MeaningRow from './MeaningRow.svelte';
 
@@ -28,6 +41,11 @@ let {
 } = $props();
 
 const rows = $derived(linesOnCard(meanings));
+const offersDefinitions = $derived(meanings.some(isOffered));
+
+function toggle(line: OfferedLine, checked: boolean) {
+  meanings = (checked ? withLineChecked : withLineOffCard)(meanings, line);
+}
 
 function labelAt(index: number) {
   return index === 0 ? 'English meaning' : `English meaning ${index + 1}`;
@@ -53,25 +71,54 @@ const pairing = $derived(
 );
 </script>
 
+{#snippet meaningRow(line: MeaningLine)}
+  {@const index = rows.indexOf(line)}
+  {@const label = labelAt(index)}
+  <MeaningRow
+    {label}
+    {index}
+    count={rows.length}
+    held={pairing && (pairing.was[index] ?? blankMeaning())}
+    {prepositions}
+    englishId={index === 0 ? inputId('meanings') : undefined}
+    prepositionId={index === needsPreposition ? inputId('preposition') : undefined}
+    bind:english={line.english}
+    bind:preposition={line.preposition}
+    besideRemovable={!rows.every(isOffered)}
+    onmove={(by) => (meanings = withLineMoved(meanings, line, by))}
+    onremove={isOffered(line) ? undefined : () => (meanings = withLineOffCard(meanings, line))}
+  />
+{/snippet}
+
 <!-- `grid-cols-1` lets a row shrink below its inputs' intrinsic width, which overflows a phone. -->
 <fieldset class="grid grid-cols-1 content-start gap-2">
   <legend class="field-label required-mark mb-1">English meaning</legend>
-  {#each rows as row, index (row)}
-    {@const label = labelAt(index)}
-    <MeaningRow
-      {label}
-      {index}
-      count={rows.length}
-      held={pairing && (pairing.was[index] ?? blankMeaning())}
-      {prepositions}
-      englishId={index === 0 ? inputId('meanings') : undefined}
-      prepositionId={index === needsPreposition ? inputId('preposition') : undefined}
-      bind:english={row.english}
-      bind:preposition={row.preposition}
-      onmove={(by) => (meanings = withLineMoved(meanings, row, by))}
-      onremove={() => (meanings = withLineOffCard(meanings, row))}
-    />
-  {/each}
+  {#if offersDefinitions}
+    <p class="hint">Check the Wiktionary meanings your card should teach, or type your own.</p>
+  {/if}
+  <ul class="grid grid-cols-1 gap-2">
+    <!-- Keyed by definition, since checking a line replaces it, and the checkbox keeps its focus. -->
+    {#each meanings as line (isOffered(line) ? line.definition : line)}
+      <li class="flex items-start gap-3">
+        {#if isOffered(line)}
+          <!-- As tall as the row's inputs while there is one, to sit level with them. -->
+          <div class={['flex items-center', line.checked && 'h-10.5 shrink-0']} lang="en">
+            <Checkbox
+              label={isBlankMeaning(line) ? line.definition : line.english}
+              labelHidden={line.checked}
+              bind:checked={() => line.checked, (checked) => toggle(line, checked)}
+            />
+          </div>
+        {:else if offersDefinitions}
+          <!-- Keeps a typed row in line with the checked ones. -->
+          <span class="w-5 shrink-0" aria-hidden="true"></span>
+        {/if}
+        {#if !isOffered(line) || line.checked}
+          <div class="min-w-0 grow">{@render meaningRow(line)}</div>
+        {/if}
+      </li>
+    {/each}
+  </ul>
   {#each pairing?.removed ?? [] as { index, row, at } (index)}
     <RemovedRow
       label={labelAt(index)}

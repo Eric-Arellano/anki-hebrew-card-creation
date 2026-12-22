@@ -397,8 +397,9 @@ describe('prefillDraft', () => {
     test('offers it, unchecked, beside a meaning typed before', () => {
       const ownWords = { ...typed, meanings: [{ english: '' }, { english: 'hound' }] };
       expect(prefillDraft(ownWords, kelev).draft.meanings).toEqual([
-        ...ownWords.meanings,
+        { english: 'hound' },
         { english: 'dog', definition: 'dog', checked: false },
+        { english: '' },
       ]);
     });
 
@@ -421,9 +422,9 @@ describe('prefillDraft', () => {
       const meanings = prefillDraft(blank, { ...kelev, definitions: ['dog', 'hound'] }).draft
         .meanings;
       expect(meanings).toEqual([
-        ...blank.meanings,
         { english: 'dog', definition: 'dog', checked: false },
         { english: 'hound', definition: 'hound', checked: false },
+        ...blank.meanings,
       ]);
     });
   });

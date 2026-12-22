@@ -17,8 +17,7 @@ by hand is slow, and this project does most of the work:
 
 ![The card helper with the noun חתול typed in. The headline shows the pointed חָתוּל and "cat". A box
 says it was filled in from Wiktionary, with its pointed spelling, root and meaning; Noun is
-selected. A second box lists Wiktionary's meaning "cat", checked, and the English meaning reads
-"cat".](../../../assets/showcase/hero.png)
+selected. Under Meanings, Wiktionary's meaning "cat" is checked, in a row to edit.](../../../assets/showcase/hero.png)
 
 ## The cards
 

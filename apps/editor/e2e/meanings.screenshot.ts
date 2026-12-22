@@ -19,6 +19,27 @@ test('several-meanings', async ({ page }) => {
   await expectScreenshots(meanings(page), 'several-meanings');
 });
 
+test('wiktionary-meanings-unchecked', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'ספר');
+  await pickWiktionaryEntry(page, 'book');
+  await expectScreenshots(meanings(page), 'wiktionary-meanings-unchecked');
+});
+
+test('eight-wiktionary-meanings', async ({ page }) => {
+  await typeWordIntoNewCard(page, 'לקח');
+  await pickWiktionaryEntry(page, /^to take \(grasp/);
+  await meanings(page).getByRole('checkbox', { name: 'to take (get possession of)' }).check();
+  await expectScreenshots(meanings(page), 'eight-wiktionary-meanings');
+});
+
+test('wiktionary-meanings-beside-a-note', async ({ page }) => {
+  await openNoteFromDeck(page, 'כלב');
+  await page.getByText(/^Fill blanks from Wiktionary/).click();
+  await pickWiktionaryEntry(page, /^dog \(the species/);
+  await expect(meanings(page).getByRole('checkbox')).not.toHaveCount(0);
+  await expectScreenshots(meanings(page), 'wiktionary-meanings-beside-a-note');
+});
+
 test('wiktionary-meanings-checked', async ({ page }) => {
   await typeWordIntoNewCard(page, 'אמר');
   await pickWiktionaryEntry(page, 'to say, tell');

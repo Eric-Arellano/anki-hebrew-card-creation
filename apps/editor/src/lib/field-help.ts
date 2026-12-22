@@ -36,7 +36,7 @@ export const PART_OF_SPEECH_HELP: Record<PartOfSpeech, string> = {
   other: 'everything else, like “אֲנִי”, “אֲבָל” or “שְׁנַיִם”.',
 };
 
-/** Shown above a verb's prepositions, one for each meaning: a line, then a bullet for each case. */
+/** Shown below a verb's meanings, each with its preposition: a line, then a bullet for each case. */
 export const VERB_MEANING_PREPOSITION_HELP = {
   lead: 'For each meaning, choose the preposition that comes between the verb and its object.',
   cases: [

@@ -90,9 +90,9 @@ export function meaningsOnCard(lines: readonly MeaningLine[]): Meaning[] {
   return linesOnCard(lines).map(toMeaning);
 }
 
-// There is always a row to type in.
+// There is always a row to type in. It goes last, so it never pushes down the line just unchecked.
 function withRowOnCard(lines: MeaningLine[]): MeaningLine[] {
-  return linesOnCard(lines).length === 0 ? [blankMeaning(), ...lines] : lines;
+  return linesOnCard(lines).length === 0 ? [...lines, blankMeaning()] : lines;
 }
 
 // Edits are kept for the next time it is checked, but an emptied line would leave nothing to check.
@@ -104,7 +104,11 @@ function unchecked(line: OfferedLine): OfferedLine {
   };
 }
 
-/** The lines with each of `definitions` that none of them holds yet, unchecked, at the end. */
+/**
+ * The lines with each of `definitions` that none of them holds yet, unchecked, after what the
+ * learner typed. Blank rows go last, so checking a definition, which takes a blank row's place,
+ * moves no other line.
+ */
 export function withDefinitionsOffered(
   lines: readonly MeaningLine[],
   definitions: readonly string[],
@@ -118,7 +122,11 @@ export function withDefinitionsOffered(
   const unheld = offered.filter(
     ({ definition }, index) => !holdsMeaning([...lines, ...offered.slice(0, index)], definition),
   );
-  return [...lines, ...unheld];
+  return [
+    ...lines.filter((line) => !isBlankMeaning(line)),
+    ...unheld,
+    ...lines.filter(isBlankMeaning),
+  ];
 }
 
 /** The lines with `line` checked, in place of the first blank row, whose preposition it keeps. */

@@ -2,15 +2,15 @@
 
 ## Context
 
-Picking a Wiktionary entry shows its definitions as checkboxes, in a box at the top of Meanings.
-Checking one fills a row further down. For a verb, "Suggest meanings with Claude" then adds a second
-list, whose checkboxes only mark what "Use these" will take. So one meaning can show in three
-places, and each place behaves differently.
+Meanings is one list, in `MeaningsInput.svelte`: Wiktionary's definitions of the picked entry, each
+a checkbox that opens into a row once checked, and the rows the learner typed. For a verb, "Suggest
+meanings with Claude" still adds a second list under it, whose checkboxes only mark what "Use these"
+will take. So one meaning can show in two places, and each place behaves differently.
 
-I tried giving both lists one box, and that showed a deeper problem: Claude was choosing which
-meanings matter. For לאכול it left out "to consume, to use up", which I wanted. The box still
-offered that definition as Wiktionary wrote it, but with no preposition, and the Claude button was
-gone. Which meanings to learn is the learner's choice. Someone learning Torah wants the Biblical
+I tried folding Claude's answer into the choices, and that showed a deeper problem: Claude was
+choosing which meanings matter. For לאכול it left out "to consume, to use up", which I wanted. That
+definition was still offered as Wiktionary wrote it, but with no preposition, and the Claude button
+was gone. Which meanings to learn is the learner's choice. Someone learning Torah wants the Biblical
 sense of רחוב, and no rule would predict that.
 
 What the learner needs is help with the rest:
@@ -29,10 +29,12 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **Each meaning shows once.** An unchecked line is a checkbox and its text. Checking it turns the
   line into a row to edit in place, with the English, a verb's preposition and the arrows.
   Unchecking turns it back into text, and keeps any edits for the next time it is checked.
-  *Rejected: a box of checkboxes above the rows, because each checked meaning shows twice, and
-  editing its row leaves the two disagreeing.*
 - **A line the learner typed has × instead of a checkbox.** So does each meaning of a note being
   edited. "+ Another meaning" adds such a line at the end.
+- **A blank row comes after the definitions.** Checking a line takes the blank row's place, so
+  nothing above it moves under the pointer.
+- **The keyboard keeps its place.** The list is keyed by definition, so a line that is replaced keeps
+  its checkbox and the focus on it. A line Claude rewords or splits has to keep that too.
 - **The draft holds the whole list.** "Undo and choose another" then drops the entry's lines along
   with everything else the entry filled, and no code has to match a row to its checkbox by comparing
   English.
@@ -103,25 +105,16 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
-## PR 1: Make Meanings one list
-
-- Draw all the lines in one list, with each line on the card as its `MeaningRow`. Remove
-  `MeaningChoices.svelte` and `WiktionaryMeanings.svelte`. Move the preposition help below the list.
-- Keep keyboard focus on the checkbox when checking it changes its line. Name each checkbox after
-  its meaning, checked or not.
-- Take screenshots, at both widths, of: nothing checked, some checked, לקחת's eight definitions, and
-  a note being edited with an entry picked.
-
-## PR 2: Share one Claude button and its status line
+## PR 1: Share one Claude button and its status line
 
 A prefactor, except that the verb's button moves.
 
 - `SuggestButton.svelte` and `ClaudeVerbMeanings.svelte` each draw the same things: the button, why
   it is disabled, "Asking Claude…", and a failure with its details to copy. Move those into one
   component in `ui/`.
-- Move the verb's button to the Meanings title line. Claude's list stays where it is until PR 3.
+- Move the verb's button to the Meanings title line. Claude's list stays where it is until PR 2.
 
-## PR 3: Have Claude improve a verb's list in place
+## PR 2: Have Claude improve a verb's list in place
 
 - Replace `proposedVerbMeanings` and the functions around it with one pure function that applies
   Claude's answer to the list, by the rules in Decisions. Most of the tests go here:
@@ -133,27 +126,27 @@ A prefactor, except that the verb's button moves.
 - Remove `ClaudeVerbMeanings.svelte`, and with it "Use these", `withMeaningsReplaced`, "Dismiss" and
   the messages about changed meanings. Rename the button "Improve with Claude".
 - Under each line, show its other wording, or the bullets for a combined line. The links to act on
-  them come later: "Use this" in PR 4, and "Separate" in PR 6.
+  them come later: "Use this" in PR 3, and "Separate" in PR 5.
 - Update what names the old controls: the example label in `AGENTS.md` § What the editor says, the
   message `learner-onboarding.md` quotes, the site's home page and the README. Recapture the
   showcase with `/refresh-showcase`.
 - Take the אמר scenario from the `claude-meanings-in-one-list` branch. Its recorded reply is already
   on `main`.
 
-## PR 4: Swap a line between Wiktionary's wording and Claude's
+## PR 3: Swap a line between Wiktionary's wording and Claude's
 
 - Each reworded line holds both wordings, and which one it is using. "Use this" swaps the English,
   and leaves the preposition and the check alone.
 - An edit belongs to the wording it was made in, so swapping away and back keeps it.
 
-## PR 5: Ask Claude to keep every meaning
+## PR 4: Ask Claude to keep every meaning
 
 This changes the prompt, what Claude answers with, and the eval, but no component. Until it lands, a
 definition Claude skips shows as Wiktionary wrote it.
 
 - Ask for every definition, everyday ones first. Uncommon ones keep their label, or get one where
   Wiktionary gives none.
-- Say when to combine definitions, and ask for a short wording of each one combined, which PR 6
+- Say when to combine definitions, and ask for a short wording of each one combined, which PR 5
   shows.
 - For a line the learner wrote, ask only for its preposition, any line another preposition deserves,
   and a note.
@@ -166,20 +159,20 @@ definition Claude skips shows as Wiktionary wrote it.
   because recording and the eval both cost money.
 - The new replies are longer, so check the cost shown on the button against them.
 
-## PR 6: Separate a combined meaning, and combine it again
+## PR 5: Separate a combined meaning, and combine it again
 
 - Add "Separate", "Combine again" and the frame, by the rules in Decisions. Work out from the list
   whether separated lines are still next to each other, rather than storing it.
 - Add a sandbox scenario for a verb with a true repeat, with screenshots of it combined and
-  separated. Its reply has to come from the real API, so ask first, and record it with PR 5's.
+  separated. Its reply has to come from the real API, so ask first, and record it with PR 4's.
 
-## PR 7: Rename "verb meanings" to "meanings"
+## PR 6: Rename "verb meanings" to "meanings"
 
-A prefactor, so that PR 8's diff shows only new behaviour.
+A prefactor, so that PR 7's diff shows only new behaviour.
 
 - Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
-## PR 8: Have Claude improve every part of speech's meanings
+## PR 7: Have Claude improve every part of speech's meanings
 
 - Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
   prepositions and the English "to", and a meaning has no preposition.
@@ -202,5 +195,4 @@ A prefactor, so that PR 8's diff shows only new behaviour.
 - In `pnpm sandbox` with a verb's scenario, check one definition, edit another and choose a
   preposition, then click "Improve with Claude". All three are still as they were, and every
   definition is in the list.
-- Using only the keyboard, check a meaning, edit it, move it and uncheck it.
 - Run `pnpm eval` only after asking, since it costs money.
