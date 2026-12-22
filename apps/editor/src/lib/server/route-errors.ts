@@ -30,11 +30,11 @@ export async function withDictionaryAs503<T>(call: () => Promise<T>): Promise<T>
     return await call();
   } catch (cause) {
     if (cause instanceof DictionaryUnavailableError) {
-      error(503, {
-        message:
-          "This app can't look words up in Wiktionary yet. Send the details to whoever set up the app for you.",
-        details: cause.message,
-      });
+      error(
+        503,
+        "This app can't look words up in Wiktionary yet. Send the details to whoever set up the app for you.",
+        { details: cause.message },
+      );
     }
     throw cause;
   }
