@@ -173,10 +173,10 @@ the add-on has to handle:
   checkout. Then "Retire the Node server" deletes it.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
-- **CI tests the add-on on Windows, Linux and macOS**, so a change can't break a platform I
-  can't run. An agent here runs only the Mac's share, and CI runs the rest. Standard runners
-  cost nothing for a public repo. Anki publishes `aqt[qt]` on PyPI for all three, pinned to the
-  Qt and WebEngine its own build ships, so the tests run the add-on in Anki's real code:
+- **CI tests the add-on on Windows and Linux**, so a change can't break a platform I can't run.
+  `just test` on my Mac covers macOS. Standard runners cost nothing for a public repo. Anki
+  publishes `aqt[qt]` on PyPI for all three platforms, pinned to the Qt and WebEngine its own
+  build ships, so the tests run the add-on in Anki's real code:
   - pytest for the handlers, the write checks and the contract cases;
   - a headless smoke test, with Qt's `offscreen` platform: the editor's window loads the built
     editor, the page calls Python over the bridge and gets an answer, and Downloads is found
@@ -231,7 +231,7 @@ the add-on has to handle:
     Claude credit;
   - closing with its profile.
 - The page's transport: the bridge when the page runs inside Anki, HTTP otherwise.
-- The headless smoke test under Decisions, on all three platforms, with `aqt[qt]` as a dev
+- The headless smoke test under Decisions, on every platform CI tests, with `aqt[qt]` as a dev
   dependency, pinned to the `anki` version beside it. That needs my approval, as any dependency
   does. If Anki's webview won't run without a main window, the smoke test starts Anki on a
   throwaway profile instead.
@@ -332,7 +332,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
-  `just lint && just check && just test`, which CI runs on Linux, Windows and macOS.
+  `just lint && just check && just test`, which CI runs on Linux and Windows.
 
 After PR 9, on a fresh macOS user account:
 
