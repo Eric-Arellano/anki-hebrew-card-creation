@@ -159,10 +159,17 @@ the add-on has to handle:
   `addons21/`. After an editor change I rebuild and reopen the editor; after a Python change I
   restart Anki, which loads add-on code only at startup. The AnkiWeb copy isn't installed beside
   it, since Anki would load both. Releases are tried on a fresh macOS user account instead.
+- **My own flow changes only when I choose.** Until "Retire the Node server", `pnpm dev`,
+  `pnpm sandbox` and the launch agent work as they do today, and no PR migrates my deck. After it:
+  - I open the editor from Anki's Tools menu, in a window rather than a browser tab.
+  - `vite dev` still hot-reloads, in a browser against the sandbox or inside a separate Anki. No
+    browser tab reaches my real deck.
+- **The add-on imports its own modules relatively**, because AnkiWeb installs it in a folder named
+  for its number. `apps/addon/tests/test_addon_imports.py` checks it.
 - **Work on the add-on's Anki side uses its own data folder** (`anki -b <folder>`), so a bug
   there never reaches my collection.
 - **One way to run the app.** The Node server stays only until my real Anki runs the add-on from my
-  checkout. Then PR 6 deletes it.
+  checkout. Then "Retire the Node server" deletes it.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
 - **CI tests the add-on on Windows, Linux and macOS**, so a change can't break a platform I
@@ -180,7 +187,7 @@ the add-on has to handle:
   and manual: a CI workflow downloads the 57 MB dictionary, builds `hebrew.sqlite`, and attaches
   it to a GitHub Release named for the dump date. A tag then makes CI build the editor, fetch that
   4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft and,
-  from PR 7, upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
+  once it is listed, upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
 - *Rejected: downloading the dictionary for each release, because a release would then change
   whenever kaikki.org does, and the index asset names the dump it was built from.*
 - **The index stays built from kaikki.org's postprocessed file while it exists**, though its page
@@ -211,37 +218,53 @@ the add-on has to handle:
 - *Rejected: syncing through AnkiWeb from a server, because it would hold every learner's AnkiWeb
   login and a full copy of their collection.*
 
-## PR 1: The add-on opens the editor
+## PR 1: Answer the editor's reads in Python
 
-- A Python package with a Tools menu item, “Hebrew card helper”, that opens the editor in an Anki
-  window, as `AGENTS.md` names the app for learners. The add-on serves the static build through
-  Anki's web exports, and runs the allowlisted reads on Anki's main thread.
-- The window, as "Anki's webview" above needs it to be:
+A prefactor: nothing calls it but tests until the add-on's window does.
+
+- A module beside `ankiconnect.py` that takes a request's method, path and body, and gives the
+  answer's status and body. It knows nothing of HTTP or of Anki's window. It answers
+  `POST /api/anki/read`, answers `GET /api/claude/access` with `noKey`, and refuses the rest with
+  the Node server's 404.
+- The read allowlist and the check of an action's params move out of `sandbox/server.py`, so the
+  sandbox and the add-on share them.
+- Shared cases for reads in `tests/contract/`, run by vitest against the Node server and by pytest
+  against this module.
+
+## PR 2: Run the Python tests on Windows and macOS
+
+- CI runs the tests that already exist on all three platforms, so a path or encoding problem shows
+  before any Qt code does. It needs no new dependency.
+
+## PR 3: The add-on opens the editor
+
+- A Tools menu item, “Hebrew card helper”, that opens the editor in an Anki window, as `AGENTS.md`
+  names the app for learners. The add-on serves the static build through Anki's web exports, and
+  answers from PR 1's module, with `mw.col`, on Anki's main thread.
+- What keeps the window safe, which can't wait for a later PR:
   - an `AnkiWebPage` subclass that lets exactly the editor's own URL load, nothing under it or
     beside it;
-  - a bridge handler that answers only this window's page, since it can add, save and spend
+  - a bridge handler that answers only this window's page, since it will add, save and spend
     Claude credit;
-  - `allow_drops` set after each load;
-  - Paste added to the right-click menu, through Anki's `webview_will_show_context_menu` hook;
-  - ⌘W and closing hide it rather than destroy it, and the menu item shows it again;
-  - it closes with its profile.
-- The page's transport: the bridge when the page runs inside Anki, HTTP otherwise. The page asks
-  `GET /api/claude/access` before it shows anything, so the add-on answers it from the start, with
-  `noKey` until PR 4.
-- The CI matrix under Decisions, with `aqt[qt]` as a dev dependency, pinned to the `anki`
-  version beside it. That needs my approval, as any dependency does. If Anki's webview won't run
-  without a main window, the smoke test starts Anki on a throwaway profile instead.
-- The Python project, its tooling, and the handlers that work on a collection already exist, from
-  the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
-  the sandbox serves this contract over HTTP too, for `vite dev` in a browser to forward `/api/` to,
-  in place of `devApi` in `apps/editor/vite.config.ts`. The sandbox keeps speaking AnkiConnect
-  until PR 6, since the Node server's add and save, and the screenshot gate through them, still do.
-- The script that installs my checkout's add-on into my real Anki, and the dev setup: the
-  separate data folder and how `vite dev` reaches the add-on.
-- Until PRs 2–4, the editor the add-on opens reads Anki but can't add, save, look a word up in
+  - closing with its profile.
+- The page's transport: the bridge when the page runs inside Anki, HTTP otherwise.
+- The headless smoke test under Decisions, on all three platforms, with `aqt[qt]` as a dev
+  dependency, pinned to the `anki` version beside it. That needs my approval, as any dependency
+  does. If Anki's webview won't run without a main window, the smoke test starts Anki on a
+  throwaway profile instead.
+- A command that starts a second Anki on its own data folder with this checkout's add-on.
+- Until PRs 5–7, the editor the add-on opens reads Anki but can't add, save, look a word up in
   Wiktionary or ask Claude. My real Anki keeps the Node server until then, so that is fine.
 
-## PR 2: Adding and saving from the add-on
+## PR 4: Keep the add-on's window open, and take pastes and drops
+
+- ⌘W and closing hide the window rather than destroy it, and the menu item shows it again.
+- `allow_drops` set after each load.
+- Paste added to the right-click menu, through Anki's `webview_will_show_context_menu` hook.
+- `vite dev` inside the separate Anki, for hot reload with the bridge. Only that dev command lets
+  the window load the dev server's URL.
+
+## PR 5: Adding and saving from the add-on
 
 - The add, save and store-media requests, with the Node server's checks: our note type, only known
   fields, the `mod` check before a save, and only `.jpg` and `.mp3` files stored,
@@ -251,17 +274,17 @@ the add-on has to handle:
 - The generated `note-type.json` and its staleness test, and the shared cases in
   `tests/contract/`, run by vitest against the Node server and by pytest against the add-on.
 
-## PR 3: Wiktionary and Forvo in the add-on
+## PR 6: Wiktionary and Forvo in the add-on
 
 - The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
-  reads `data/hebrew.sqlite`; PR 5 bundles it.
+  reads `data/hebrew.sqlite`; the packaging PR bundles it.
 - Listing and reading Forvo downloads. The listing runs off the main thread, through
   `mw.taskman.run_in_background`, since it needs no collection, and macOS's
   permission question blocks whichever thread reads. A refused read is the listing's `unreadable`
   state, whose message names Anki under System Settings → Privacy & Security → Files & Folders, and
   says the learner can drop the mp3 onto the editor instead.
 
-## PR 4: Claude in the add-on
+## PR 7: Claude in the add-on
 
 - `/api/claude/access`, from whether a key is set.
 - The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
@@ -278,20 +301,32 @@ the add-on has to handle:
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 5: Packaging, licensing and the first GitHub release
+## PR 8: Use the add-on in my own Anki, and under `pnpm dev`
+
+The add-on now answers the whole contract, so what I use every day can move to it.
+
+- The script under Decisions that builds the editor and symlinks this checkout's add-on into my
+  real Anki.
+- The sandbox serves the contract over HTTP, for `vite dev` in a browser to forward `/api/` to, in
+  place of `devApi` in `apps/editor/vite.config.ts`. Any earlier, `pnpm dev` and `pnpm sandbox`
+  would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
+  until the Node server goes, since the screenshot gate still runs through it.
+
+## PR 9: Packaging, licensing and the first GitHub release
 
 - The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
-  deck, a license file for the index, a `manifest.json` and no `__pycache__`. The license file
+  deck, a license file for the index, a `manifest.json` and no `__pycache__`. It leaves out the
+  modules only this checkout runs, `DEV_ONLY` in `apps/addon/tests/test_addon_imports.py`. The license file
   names CC BY-SA 4.0, credits Wiktionary with a link, and gives the kaikki.org file it was built
   from and its dump date as the source.
 - The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
-- Give the file to my partner from GitHub Releases. Nothing updates it until PR 7, so each new
+- Give the file to my partner from GitHub Releases. Nothing updates it until the AnkiWeb listing, so each new
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 6: Retire the Node server
+## PR 10: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
@@ -301,7 +336,7 @@ the add-on has to handle:
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 7: List the add-on on AnkiWeb
+## PR 11: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -313,9 +348,9 @@ the add-on has to handle:
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
-  `just lint && just check && just test` from PR 1, which CI also runs on Windows and Linux.
+  `just lint && just check && just test`, whose tests CI also runs on Windows and macOS from PR 2.
 
-After PR 7, on a fresh macOS user account:
+After PR 11, on a fresh macOS user account:
 
 1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
 2. Make a card without a Claude key. Then set a key
@@ -328,6 +363,9 @@ After PR 7, on a fresh macOS user account:
 
 ## Open
 
+- **Open:** how my real Anki gets each day's `main` once the launch agent and `self-update` go.
+  Pulling and rebuilding by hand may be enough. Otherwise a daily job pulls and rebuilds, and the
+  add-on's Python takes effect at Anki's next start. Decide before "Retire the Node server".
 - **Open:** who checks a release on Windows by hand, for what CI can't: whether Anki's webview
   lists a Hebrew voice, typing with a Hebrew keyboard, and dropping a file from Explorer. A
   classmate on Windows trying a GitHub Releases build would do. Known differences, which the
