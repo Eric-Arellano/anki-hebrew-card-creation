@@ -13,19 +13,21 @@ import { untrack } from 'svelte';
 import { type Held, pairRows } from '@anki-hebrew/card/changed-from.ts';
 import {
   blankMeaning,
+  combinedDefinitions,
   currentNote,
-  definitionsReworded,
+  englishOrOffered,
   isBlankMeaning,
   isOffered,
   linesOnCard,
   type MeaningLine,
   type OfferedLine,
-  offeredWording,
   prepositionLabel,
+  swappableWording,
   withLineChecked,
   withLineMoved,
   withLineOffCard,
   withLineRestored,
+  withWordingSwapped,
 } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import Checkbox from '../ui/Checkbox.svelte';
@@ -104,13 +106,14 @@ const pairing = $derived(
   <ul class="grid grid-cols-1 gap-2">
     <!-- Keyed, since checking a line replaces it, and the checkbox keeps its focus. -->
     {#each meanings as line (line.key ?? line)}
-      {@const definitions = definitionsReworded(meanings, line)}
+      {@const combined = combinedDefinitions(meanings, line)}
+      {@const otherWording = swappableWording(meanings, line)}
       {@const note = prepositions && currentNote(line)}
       <li class="grid grid-cols-1 gap-1">
         <div class="flex items-start gap-3">
           {#if isOffered(line)}
             {#snippet wording()}
-              {isBlankMeaning(line) ? offeredWording(line) : line.english}
+              {englishOrOffered(line)}
               {#if prepositions !== undefined && !line.checked && line.preposition !== undefined}
                 <bdi
                   lang={line.preposition === 'none' ? 'en' : 'he'}
@@ -135,7 +138,7 @@ const pairing = $derived(
             <div class="min-w-0 grow">{@render meaningRow(line)}</div>
           {/if}
         </div>
-        {#if definitions.length > 0 || note !== undefined}
+        {#if combined.length > 0 || otherWording !== undefined || note !== undefined}
           <!-- Under the English, past the checkbox. -->
           <div
             class={[
@@ -143,7 +146,12 @@ const pairing = $derived(
               offersLines && line.checked !== false && 'ps-8',
             ]}
           >
-            <ClaudeOnMeaning {definitions} {note} />
+            <ClaudeOnMeaning
+              {combined}
+              {otherWording}
+              onswap={() => (meanings = withWordingSwapped(meanings, line))}
+              {note}
+            />
           </div>
         {/if}
       </li>

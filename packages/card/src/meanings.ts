@@ -40,7 +40,7 @@ export type Meaning = { english: string; preposition?: PrepositionChoice };
 
 // What Claude said about a line, which is there once Claude has answered about it.
 export type ClaudeAnswered = {
-  /** Claude's wording, absent where the line kept the wording it had. */
+  /** The wording Claude gave the line, absent where the line kept the wording it had. */
   english?: string;
   note?: PrepositionNote;
 };
@@ -54,6 +54,9 @@ export type PrepositionNote = {
   text?: string;
 };
 
+/** The wording a line isn't using, with any edits the learner made while it was. */
+export type OtherWording = { source: 'wiktionary' | 'claude'; english: string };
+
 // A meaning the learner checks to put on the card, from Wiktionary or added by Claude. Its English
 // may be edited, and keeps the edits while unchecked.
 export type OfferedLine = Meaning & {
@@ -63,6 +66,8 @@ export type OfferedLine = Meaning & {
   definitions: readonly string[];
   checked: boolean;
   claude?: ClaudeAnswered;
+  /** There once Claude rewords a single definition, for the learner to swap with `english`. */
+  otherWording?: OtherWording;
 };
 
 // One the learner typed has no `checked`, since it is always on the card.
@@ -71,6 +76,7 @@ type TypedLine = Meaning & {
   definitions?: never;
   checked?: never;
   claude?: ClaudeAnswered;
+  otherWording?: never;
 };
 
 // A line of the draft's meanings. The draft holds unchecked lines too, so undoing a pick drops all
@@ -125,18 +131,20 @@ function withRowOnCard(lines: MeaningLine[]): MeaningLine[] {
   return linesOnCard(lines).length === 0 ? [...lines, blankMeaning()] : lines;
 }
 
-/** What an emptied line is still called: Claude's wording, or else Wiktionary's. */
-export function offeredWording({ claude, definitions }: OfferedLine): string {
-  return claude?.english ?? definitions[0] ?? '';
+// The wording the line is using, Claude's or Wiktionary's, before the learner edited it.
+function offeredWording({ claude, definitions, otherWording }: OfferedLine): string {
+  const claudes = otherWording?.source === 'claude' ? undefined : claude?.english;
+  return claudes ?? definitions[0] ?? '';
+}
+
+/** What the line is called, even once emptied. */
+export function englishOrOffered(line: OfferedLine): string {
+  return isBlankMeaning(line) ? offeredWording(line) : line.english;
 }
 
 // Edits are kept for the next time it is checked, but an emptied line would leave nothing to check.
 function unchecked(line: OfferedLine): OfferedLine {
-  return {
-    ...line,
-    english: isBlankMeaning(line) ? offeredWording(line) : line.english,
-    checked: false,
-  };
+  return { ...line, english: englishOrOffered(line), checked: false };
 }
 
 /**
@@ -219,26 +227,59 @@ export function withLineRestored(
   );
 }
 
-/**
- * Wiktionary's definitions to show under `line`: those Claude's wording stands for, unless it kept
- * Wiktionary's. Where one definition became several lines, only the first of them shows it.
- */
-export function definitionsReworded(
+/** The lines with `line` in its other wording, keeping the edits to the one it had. */
+export function withWordingSwapped(
+  lines: readonly MeaningLine[],
+  line: MeaningLine,
+): MeaningLine[] {
+  if (line.otherWording === undefined) return [...lines];
+  const { source, english } = line.otherWording;
+  const swapped: OfferedLine = {
+    ...line,
+    english,
+    otherWording: {
+      source: source === 'claude' ? 'wiktionary' : 'claude',
+      english: englishOrOffered(line),
+    },
+  };
+  return lines.map((other) => (other === line ? swapped : other));
+}
+
+/** The wording to offer under `line` in place of its own, and whether the learner edited it. */
+export function swappableWording(
+  lines: readonly MeaningLine[],
+  line: MeaningLine,
+): (OtherWording & { isEdited: boolean }) | undefined {
+  if (line.otherWording === undefined || !speaksForItsDefinitions(lines, line)) return undefined;
+  const { source, english } = line.otherWording;
+  const original = source === 'claude' ? line.claude?.english : line.definitions[0];
+  return { source, english, isEdited: !isSamePointedText(english, original ?? '') };
+}
+
+/** Wiktionary's definitions to list under `line`, where Claude combined several into it. */
+export function combinedDefinitions(
   lines: readonly MeaningLine[],
   line: MeaningLine,
 ): readonly string[] {
-  if (!isOffered(line) || line.claude?.english === undefined) return [];
-  const { definitions, claude } = line;
-  const [only, ...others] = definitions;
-  if (others.length === 0 && isSamePointedText(only ?? '', claude.english ?? '')) return [];
-  const first = lines.find(
-    (other) =>
+  if (!isOffered(line) || line.definitions.length < 2) return [];
+  return speaksForItsDefinitions(lines, line) ? line.definitions : [];
+}
+
+// Where Claude made several lines of the same definitions, only one says so: the one in Wiktionary's
+// wording, or else the first. Otherwise a line could offer the wording that another already has.
+function speaksForItsDefinitions(lines: readonly MeaningLine[], line: OfferedLine): boolean {
+  const alike = lines.filter(
+    (other): other is OfferedLine =>
       isOffered(other) &&
       other.claude?.english !== undefined &&
-      other.definitions.length === definitions.length &&
-      other.definitions.every((definition) => definitions.includes(definition)),
+      other.definitions.length === line.definitions.length &&
+      other.definitions.every((definition) => line.definitions.includes(definition)),
   );
-  return first === line ? definitions : [];
+  return line === (alike.find(hasWiktionarysOffer) ?? alike[0]);
+}
+
+function hasWiktionarysOffer(line: OfferedLine): boolean {
+  return isSamePointedText(offeredWording(line), line.definitions[0] ?? '');
 }
 
 /** Claude's note about the line's preposition, until the learner chooses another. */

@@ -191,8 +191,30 @@ describe('CardEditor', () => {
         expect(meaningInputs()).toEqual(['to say']);
         expect(chosenPreposition('to say')).toBe('אֶת');
         expect(
-          within(meaningsList()).getAllByText(wholeText('Wiktionary: “to say, tell”')),
+          within(meaningsList()).getAllByText(wholeText('Wiktionary: “to say, tell” · Use this')),
         ).toHaveLength(1);
+      });
+
+      test('swaps between the two wordings, keeping an edit to each', async () => {
+        await improveAmar();
+        await typeInto(input('English meaning'), 'to say aloud');
+        const useThis = within(meaningsList()).getByRole('button', { name: /^Use this/ });
+        useThis.focus();
+        await fireEvent.click(useThis);
+        expect(meaningInputs()).toEqual(['to say, tell']);
+        expect(chosenPreposition('to say, tell')).toBe('אֶת');
+        expect(document.activeElement).toBe(useThis);
+        expect(
+          within(meaningsList()).getByText(
+            wholeText('Claude, with your edits: “to say aloud” · Use this'),
+          ),
+        ).toBeTruthy();
+
+        await fireEvent.click(useThis);
+        expect(meaningInputs()).toEqual(['to say aloud']);
+        expect(
+          within(meaningsList()).getByText(wholeText('Wiktionary: “to say, tell” · Use this')),
+        ).toBeTruthy();
       });
 
       test('leaves nothing for the button to do', async () => {

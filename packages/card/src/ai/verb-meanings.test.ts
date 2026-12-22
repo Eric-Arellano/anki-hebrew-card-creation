@@ -1,6 +1,11 @@
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
-import type { Meaning, MeaningLine, OfferedLine } from '../meanings.ts';
+import {
+  type Meaning,
+  type MeaningLine,
+  type OfferedLine,
+  withWordingSwapped,
+} from '../meanings.ts';
 import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 import {
   canImproveVerbMeanings,
@@ -143,13 +148,22 @@ function reworded(
   definition: string,
   line: Partial<OfferedLine> = {},
 ): OfferedLine {
-  return offered(definition, { english, preposition, claude: { english }, ...line });
+  return offered(definition, {
+    english,
+    preposition,
+    claude: { english },
+    ...((line.definitions ?? []).length < 2 && {
+      otherWording: { source: 'wiktionary', english: definition },
+    }),
+    ...line,
+  });
 }
 
 function added(
   { english, preposition }: SuggestedVerbMeaning,
   definitions: string[] = [],
 ): OfferedLine {
+  const [only, ...others] = definitions;
   return {
     english,
     preposition,
@@ -157,6 +171,8 @@ function added(
     definitions,
     checked: false,
     claude: { english },
+    ...(only !== undefined &&
+      others.length === 0 && { otherWording: { source: 'wiktionary', english: only } }),
   };
 }
 
@@ -208,6 +224,15 @@ describe('withVerbMeaningsImproved', () => {
       expect(improve([checked], [toSay, toTell], AMAR)).toEqual([
         added(toSay, ['to say, tell']),
         reworded(toTell, 'to say, tell', { checked: true }),
+      ]);
+    });
+  });
+
+  describe('with a definition whose wording Claude keeps', () => {
+    test('has no other wording to offer', () => {
+      const kept: SuggestedVerbMeaning = { ...toSay, english: 'to say, tell' };
+      expect(improve([say], [kept], AMAR)).toEqual([
+        { ...say, preposition: 'את', claude: { english: 'to say, tell' } },
       ]);
     });
   });
@@ -395,6 +420,12 @@ describe('withVerbMeaningsImproved', () => {
         reworded(toSay, 'to say, tell'),
         answered('to intend'),
       ]);
+    });
+
+    test('offers no meaning that a line swapped to Wiktionary’s wording still holds', () => {
+      const [line] = improve([say], [toSay], AMAR) as [OfferedLine];
+      const swapped = withWordingSwapped([line], line);
+      expect(improve(swapped, [{ ...toSay, fromDefinitionIndices: [] }], AMAR)).toEqual(swapped);
     });
 
     test('offers nothing more beside a line it answered before', () => {

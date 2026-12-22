@@ -80,8 +80,11 @@ A line is **on the card** when it is checked, or when the learner typed it.
 
 - **A reworded line shows its other wording, with a link that swaps the two.** Under Claude's
   wording it says: Wiktionary: "to settle, to establish a residence" · "Use this". After the swap,
-  it offers Claude's wording the same way. A line whose wording Claude kept shows nothing. When one
-  definition became several lines, only the first shows it.
+  it offers Claude's wording the same way. A line whose wording Claude kept shows nothing.
+- **An edit belongs to the wording it was made in**, so swapping away and back keeps it. The other
+  wording then reads: Claude, with your edits: "to settle down" · "Use this".
+- **When one definition became several lines, only one offers the swap**: the one in Wiktionary's
+  wording, or else the first. Otherwise two lines could end up with the same wording.
 - **A combined line lists the definitions it came from, as bullets**, under: Combines 3 of
   Wiktionary's meanings · "Separate". Separating gives each definition its own line, in short
   wording that Claude also wrote. They are checked if the combined line was.
@@ -109,21 +112,14 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
-## PR 1: Swap a line between Wiktionary's wording and Claude's
-
-- Each reworded line holds both wordings, and which one it is using. Today an `OfferedLine` holds
-  Wiktionary's in `definitions` and Claude's in `claude.english`, but not which one its English came
-  from. "Use this" swaps the English, and leaves the preposition and the check alone.
-- An edit belongs to the wording it was made in, so swapping away and back keeps it.
-
-## PR 2: Ask Claude to keep every meaning
+## PR 1: Ask Claude to keep every meaning
 
 This changes the prompt, what Claude answers with, and the eval, but no component. Until it lands, a
 definition Claude skips shows as Wiktionary wrote it.
 
 - Ask for every definition, everyday ones first. Uncommon ones keep their label, or get one where
   Wiktionary gives none.
-- Say when to combine definitions, and ask for a short wording of each one combined, which PR 3
+- Say when to combine definitions, and ask for a short wording of each one combined, which PR 2
   shows.
 - Tell a definition the learner only checked from a line they wrote. The request sends both as the
   learner's lines, and the prompt keeps their wording, so a checked definition isn't shortened today.
@@ -138,20 +134,20 @@ definition Claude skips shows as Wiktionary wrote it.
   because recording and the eval both cost money.
 - The new replies are longer, so check the cost shown on the button against them.
 
-## PR 3: Separate a combined meaning, and combine it again
+## PR 2: Separate a combined meaning, and combine it again
 
 - Add "Separate", "Combine again" and the frame, by the rules in Decisions. Work out from the list
   whether separated lines are still next to each other, rather than storing it.
 - Add a sandbox scenario for a verb with a true repeat, with screenshots of it combined and
-  separated. Its reply has to come from the real API, so ask first, and record it with PR 2's.
+  separated. Its reply has to come from the real API, so ask first, and record it with PR 1's.
 
-## PR 4: Rename "verb meanings" to "meanings"
+## PR 3: Rename "verb meanings" to "meanings"
 
-A prefactor, so that PR 5's diff shows only new behaviour.
+A prefactor, so that PR 4's diff shows only new behaviour.
 
 - Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
-## PR 5: Have Claude improve every part of speech's meanings
+## PR 4: Have Claude improve every part of speech's meanings
 
 - Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
   prepositions and the English "to", and a meaning has no preposition.

@@ -1,9 +1,9 @@
 import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { describe, expect, test } from 'vitest';
 import {
+  combinedDefinitions,
   completeVerbMeanings,
   currentNote,
-  definitionsReworded,
   filledMeanings,
   holdsMeaning,
   type Meaning,
@@ -12,11 +12,13 @@ import {
   meaningsToAnkiFieldHtml,
   type OfferedLine,
   prepositionLabel,
+  swappableWording,
   withDefinitionsOffered,
   withLineChecked,
   withLineMoved,
   withLineOffCard,
   withLineRestored,
+  withWordingSwapped,
 } from './meanings.ts';
 
 const LISHMOR_HTML =
@@ -228,6 +230,11 @@ describe('withLineOffCard', () => {
     ]);
   });
 
+  test("gives a line emptied since a swap Wiktionary's wording back, not Claude's", () => {
+    const emptied = { ...swap({ ...toSay, checked: true }), english: '' };
+    expect(withLineOffCard([emptied], emptied)[0]).toEqual(swap(toSay));
+  });
+
   test('adds a blank row at the end when none is left on the card', () => {
     const only = offered(TO_SAY, { checked: true });
     expect(withLineOffCard([only, offered(TO_MEAN)], only)).toEqual([
@@ -280,33 +287,107 @@ describe('withLineRestored', () => {
   });
 });
 
-describe('definitionsReworded', () => {
-  const toSay = offered(TO_SAY, { english: 'to say', claude: { english: 'to say' } });
-  const toTell = offered(TO_SAY, {
-    key: 'to tell (someone) ל',
-    english: 'to tell (someone)',
-    claude: { english: 'to tell (someone)' },
+// As Claude made two lines of “to say, tell”.
+const toSay = offered(TO_SAY, {
+  english: 'to say',
+  claude: { english: 'to say' },
+  otherWording: { source: 'wiktionary', english: TO_SAY },
+});
+const toTell: OfferedLine = {
+  ...toSay,
+  key: 'to tell (someone) ל',
+  english: 'to tell (someone)',
+  claude: { english: 'to tell (someone)' },
+};
+
+describe('withWordingSwapped', () => {
+  test('swaps the English alone, leaving the preposition, the check and the other lines', () => {
+    const line: OfferedLine = { ...toSay, preposition: 'את', checked: true };
+    expect(withWordingSwapped([line, toTell], line)).toEqual([
+      { ...line, english: TO_SAY, otherWording: { source: 'claude', english: 'to say' } },
+      toTell,
+    ]);
   });
 
-  test('is the definition Claude reworded, under the first line it became', () => {
-    expect(definitionsReworded([toSay, toTell], toSay)).toEqual([TO_SAY]);
-    expect(definitionsReworded([toSay, toTell], toTell)).toEqual([]);
-    expect(definitionsReworded([toTell, toSay], toTell)).toEqual([TO_SAY]);
+  test('keeps the edits to each wording', () => {
+    const line: OfferedLine = {
+      ...toSay,
+      english: 'to say aloud',
+      otherWording: { source: 'wiktionary', english: 'to say, tell, utter' },
+    };
+    const swapped = swap(line);
+    expect(swapped.english).toBe('to say, tell, utter');
+    expect(swap(swapped)).toEqual(line);
   });
 
-  test('is every definition Claude combined', () => {
-    const combined = { ...toSay, definitions: [TO_SAY, TO_MEAN] };
-    expect(definitionsReworded([combined, toTell], combined)).toEqual([TO_SAY, TO_MEAN]);
-    expect(definitionsReworded([combined, toTell], toTell)).toEqual([TO_SAY]);
+  test('gives an emptied wording back as it was offered', () => {
+    const swapped = swap({ ...toSay, english: ' ' });
+    expect(swapped.otherWording).toEqual({ source: 'claude', english: 'to say' });
+    expect(swap({ ...swapped, english: '' })).toEqual(toSay);
+  });
+
+  test('changes nothing without another wording', () => {
+    expect(swap(offered(TO_SAY))).toEqual(offered(TO_SAY));
+  });
+});
+
+function swap(line: OfferedLine): OfferedLine {
+  return withWordingSwapped([line], line)[0] as OfferedLine;
+}
+
+describe('swappableWording', () => {
+  const wiktionarys = { source: 'wiktionary', english: TO_SAY, isEdited: false };
+
+  test('is offered under the first line Claude made of a definition', () => {
+    expect(swappableWording([toSay, toTell], toSay)).toEqual(wiktionarys);
+    expect(swappableWording([toSay, toTell], toTell)).toBeUndefined();
+    expect(swappableWording([toTell, toSay], toTell)).toEqual(wiktionarys);
+  });
+
+  test('stays under the line that has Wiktionary’s wording, wherever it moves', () => {
+    const swapped = swap(toSay);
+    expect(swappableWording([toTell, swapped], toTell)).toBeUndefined();
+    expect(swappableWording([toTell, swapped], swapped)).toEqual({
+      source: 'claude',
+      english: 'to say',
+      isEdited: false,
+    });
+  });
+
+  test('isn’t offered beside a line whose Wiktionary wording Claude kept', () => {
+    const kept = offered(TO_SAY, { claude: { english: TO_SAY } });
+    expect(swappableWording([toTell, kept], toTell)).toBeUndefined();
+    expect(swappableWording([toTell, kept], kept)).toBeUndefined();
+  });
+
+  test('says when the learner edited it', () => {
+    const line = swap({ ...toSay, english: 'to say aloud' });
+    expect(swappableWording([line], line)).toEqual({
+      source: 'claude',
+      english: 'to say aloud',
+      isEdited: true,
+    });
+  });
+});
+
+describe('combinedDefinitions', () => {
+  const combined = offered(TO_SAY, {
+    english: 'to say, mean',
+    definitions: [TO_SAY, TO_MEAN],
+    claude: { english: 'to say, mean' },
+  });
+
+  test('is every definition Claude combined, under the first line it made of them', () => {
+    const second = { ...combined, key: 'to mean ל' };
+    expect(combinedDefinitions([combined, second], combined)).toEqual([TO_SAY, TO_MEAN]);
+    expect(combinedDefinitions([combined, second], second)).toEqual([]);
   });
 
   test.each<[string, MeaningLine]>([
-    ['Claude kept', offered(TO_SAY, { claude: { english: TO_SAY } })],
-    ['the learner edited', offered(TO_SAY, { english: 'to say', claude: {} })],
-    ['Claude hasn’t been asked about', offered(TO_SAY)],
-    ['the learner typed', { english: 'to say', claude: {} }],
-  ])('is nothing for a wording %s', (_, line) => {
-    expect(definitionsReworded([line], line)).toEqual([]);
+    ['of one definition', toSay],
+    ['the learner typed', { english: 'to say' }],
+  ])('is nothing for a line %s', (_, line) => {
+    expect(combinedDefinitions([line], line)).toEqual([]);
   });
 });
 

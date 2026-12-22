@@ -8,6 +8,7 @@
 // rule takes a page to explain.*
 
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
+import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import {
   filledMeanings,
   holdsEnglish,
@@ -16,6 +17,7 @@ import {
   linesOnCard,
   type MeaningLine,
   type OfferedLine,
+  type OtherWording,
   type PrepositionChoice,
   type PrepositionNote,
 } from '../meanings.ts';
@@ -153,7 +155,10 @@ function isListed(suggestion: SuggestedVerbMeaning, lines: readonly MeaningLine[
   return lines.some(
     (line) =>
       line.key === addedKey(suggestion) ||
-      (holdsEnglish(line, suggestion.english) && line.preposition === suggestion.preposition),
+      ([line, line.otherWording].some(
+        (wording) => wording !== undefined && holdsEnglish(wording, suggestion.english),
+      ) &&
+        line.preposition === suggestion.preposition),
   );
 }
 
@@ -199,13 +204,25 @@ function improvedLine(
   const note = noteOn(preposition, suggestion) ?? line.claude?.note;
   const claude = { ...line.claude, ...(note && { note }) };
   if (!hasWiktionarysWording(line)) return { ...line, preposition, claude };
+  const { english } = suggestion;
+  const definitions = [...line.definitions, ...combined.flatMap((other) => other.definitions)];
   return {
     ...line,
-    english: suggestion.english,
+    english,
     preposition,
-    definitions: [...line.definitions, ...combined.flatMap(({ definitions }) => definitions)],
-    claude: { ...claude, english: suggestion.english },
+    definitions,
+    claude: { ...claude, english },
+    ...wiktionarysWording(definitions, english),
   };
+}
+
+// None for a line that combines definitions, since no one of them says all it does.
+function wiktionarysWording(
+  [only, ...others]: readonly string[],
+  claudes: string,
+): { otherWording?: OtherWording } {
+  if (only === undefined || others.length > 0 || isSamePointedText(only, claudes)) return {};
+  return { otherWording: { source: 'wiktionary', english: only } };
 }
 
 function addedLine(
@@ -216,13 +233,15 @@ function addedLine(
   const note = noteOn(preposition, suggestion);
   // A definition that keeps a line of its own isn't this one's.
   const covered = [about, ...combined].flatMap((line) => line?.definitions ?? []);
+  const drawnFrom = definitions.filter((definition) => covered.includes(definition));
   return {
     english,
     preposition,
     key: addedKey(suggestion),
-    definitions: definitions.filter((definition) => covered.includes(definition)),
+    definitions: drawnFrom,
     checked: combined.some(({ checked }) => checked),
     claude: { english, ...(note && { note }) },
+    ...wiktionarysWording(drawnFrom, english),
   };
 }
 
