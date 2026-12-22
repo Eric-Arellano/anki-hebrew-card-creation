@@ -21,7 +21,7 @@ import {
   type PrepositionChoice,
   type PrepositionNote,
 } from '../meanings.ts';
-import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
+import type { DefinitionAsked, SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 
 /**
  * Whether Claude has something to do for a verb's `lines`: a definition it hasn't been asked about,
@@ -38,24 +38,39 @@ export function verbMeaningsRequest(
   { word, pointed, meanings }: { word: string; pointed: string; meanings: readonly MeaningLine[] },
   pickedEntry: DictionaryCandidate | undefined,
 ): VerbMeaningsRequest {
-  // Every definition the editor lists, whatever the entry's part of speech, so the indices Claude's
-  // answer gives into them line up with that list.
   const verb = pickedEntry?.partOfSpeech === 'verb' ? pickedEntry : undefined;
+  // Every definition the editor lists, whatever the entry's part of speech.
+  const definitions = pickedEntry?.definitions ?? [];
+  const worded = linesOnCard(meanings).filter(
+    (line) => !isBlankMeaning(line) && (line.claude !== undefined || !holdsAny(line, definitions)),
+  );
+  const unanswered = meanings.filter((line) => line.claude === undefined && !worded.includes(line));
   return {
     word: word.trim(),
     pointed: pointed.trim(),
-    meanings: filledMeanings(meanings),
-    dictionaryDefinitions: pickedEntry?.definitions ?? [],
+    meanings: filledMeanings(worded),
+    dictionaryDefinitions: definitions.map((definition) => definitionAsked(definition, unanswered)),
     dictionaryPrepositions: verb?.verb.prepositions ?? [],
   };
+}
+
+function definitionAsked(english: string, unanswered: readonly MeaningLine[]): DefinitionAsked {
+  const line = unanswered.find((each) => standsForAny(each, [english]));
+  if (line === undefined) return { english, isCovered: true };
+  const { preposition } = line;
+  return { english, isCovered: false, ...(preposition && { preposition }) };
 }
 
 /** Whether an answer to `asked` still fits, the word and its picked entry being the same. */
 export function isAboutSameVerb(asked: VerbMeaningsRequest, now: VerbMeaningsRequest): boolean {
   return (
     asked.word === now.word &&
-    JSON.stringify(asked.dictionaryDefinitions) === JSON.stringify(now.dictionaryDefinitions)
+    JSON.stringify(definitionsIn(asked)) === JSON.stringify(definitionsIn(now))
   );
+}
+
+function definitionsIn({ dictionaryDefinitions }: VerbMeaningsRequest): string[] {
+  return dictionaryDefinitions.map(({ english }) => english);
 }
 
 // One of Claude's meanings, with the line it is about: the learner's it came from, or a definition's.
@@ -105,7 +120,7 @@ function place(
   asked: VerbMeaningsRequest,
 ): Placed {
   const definitions = suggestion.fromDefinitionIndices.flatMap(
-    (index) => asked.dictionaryDefinitions[index] ?? [],
+    (index) => asked.dictionaryDefinitions[index]?.english ?? [],
   );
   const drawnFrom = lines.filter(
     (line) => line.claude === undefined && standsForAny(line, definitions),
@@ -134,9 +149,13 @@ function lineAsked(
 
 // A typed line stands for a definition it holds word for word, which the list doesn't offer again.
 function standsForAny(line: MeaningLine, definitions: readonly string[]): boolean {
-  return definitions.some((definition) =>
-    isOffered(line) ? line.definitions.includes(definition) : holdsEnglish(line, definition),
-  );
+  return isOffered(line)
+    ? definitions.some((definition) => line.definitions.includes(definition))
+    : holdsAny(line, definitions);
+}
+
+function holdsAny(line: MeaningLine, definitions: readonly string[]): boolean {
+  return definitions.some((definition) => holdsEnglish(line, definition));
 }
 
 function isUsed(each: Placed, placed: readonly Placed[], lines: readonly MeaningLine[]): boolean {

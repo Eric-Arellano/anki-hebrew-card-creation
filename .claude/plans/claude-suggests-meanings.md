@@ -5,13 +5,11 @@
 Meanings is one list, in `MeaningsInput.svelte`: Wiktionary's definitions of the picked entry, each
 a checkbox that opens into a row once checked, and the rows the learner typed. For a verb, "Improve
 with Claude" edits that list in place, through `withVerbMeaningsImproved` in
-`packages/card/src/ai/verb-meanings.ts`.
+`packages/card/src/ai/verb-meanings.ts`. Claude answers about every definition.
 
-Claude is still asked an older question, though: to choose the everyday meanings and leave out the
-rest. The definitions it skips stay in the list as Wiktionary wrote them, with no preposition. Which
-meanings to learn is the learner's choice, and Claude guesses it wrong. For לאכול it left out "to
-consume, to use up", which I wanted. Someone learning Torah wants the Biblical sense of רחוב, and no
-rule would predict that.
+Which meanings to learn is the learner's choice, and Claude guesses it wrong. For לאכול it once left
+out "to consume, to use up", which I wanted. Someone learning Torah wants the Biblical sense of רחוב,
+and no rule would predict that.
 
 What the learner needs is help with the rest:
 
@@ -112,42 +110,25 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
-## PR 1: Ask Claude to keep every meaning
-
-This changes the prompt, what Claude answers with, and the eval, but no component. Until it lands, a
-definition Claude skips shows as Wiktionary wrote it.
-
-- Ask for every definition, everyday ones first. Uncommon ones keep their label, or get one where
-  Wiktionary gives none.
-- Say when to combine definitions, and ask for a short wording of each one combined, which PR 2
-  shows.
-- Tell a definition the learner only checked from a line they wrote. The request sends both as the
-  learner's lines, and the prompt keeps their wording, so a checked definition isn't shortened today.
-- For a line the learner wrote, ask only for its preposition, any line another preposition deserves,
-  and a note.
-- In `apps/editor/evals/claude/`, grade that the answer accounts for every definition, in place of
-  today's `leftOut`. Add cases with Wiktionary's real definitions:
-  - ישב and פגש, which should combine;
-  - טען and לקחת, which mostly shouldn't;
-  - אכל, whose three definitions all need a preposition.
-- Record the replies in `tests/fixtures/claude/` again, since their shape changes. Ask first,
-  because recording and the eval both cost money.
-- The new replies are longer, so check the cost shown on the button against them.
-
-## PR 2: Separate a combined meaning, and combine it again
+## PR 1: Separate a combined meaning, and combine it again
 
 - Add "Separate", "Combine again" and the frame, by the rules in Decisions. Work out from the list
   whether separated lines are still next to each other, rather than storing it.
-- Add a sandbox scenario for a verb with a true repeat, with screenshots of it combined and
-  separated. Its reply has to come from the real API, so ask first, and record it with PR 1's.
+- Take each separated line's wording from `separately` on `SuggestedVerbMeaning`, which
+  `withVerbMeaningsImproved` drops today, so keep it on the combined line. Claude can leave one out,
+  and it is missing where `withoutRepeats` folds two meanings into one. That line falls back to
+  Wiktionary's definition.
+- Add a sandbox scenario for ישב, with screenshots of it combined and separated. Its reply is
+  already recorded, in `tests/fixtures/claude/verb-meanings-yashav.json`. The fixture dictionary has
+  no ישב yet, so copy the verb יָשַׁב's line into `tests/fixtures/kaikki/hebrew.jsonl`.
 
-## PR 3: Rename "verb meanings" to "meanings"
+## PR 2: Rename "verb meanings" to "meanings"
 
-A prefactor, so that PR 4's diff shows only new behaviour.
+A prefactor, so that PR 3's diff shows only new behaviour.
 
 - Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
-## PR 4: Have Claude improve every part of speech's meanings
+## PR 3: Have Claude improve every part of speech's meanings
 
 - Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
   prepositions and the English "to", and a meaning has no preposition.

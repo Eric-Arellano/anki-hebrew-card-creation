@@ -6,11 +6,12 @@ Replies from the Anthropic API, saved as the SDK's `beta.messages.create` return
   Production context that names the word, an example with feminine adjectives, and a wrong note
   planted in it, captured on 2026-11-14.
 - `verb-meanings-lishmor.json`: the meanings for לִשְׁמֹר with the line “to keep, guard” and no
-  Wiktionary entry, which Claude kept with את, noting that על is as common, beside an added “to
-  look after, protect” על, captured on 2026-12-19.
+  Wiktionary entry, which Claude kept with את, noting that על is as common, beside the line's
+  meanings with על and ל, captured on 2026-12-21.
 - `verb-meanings-amar.json`: the meanings for לוֹמַר with no lines and the three Wiktionary
-  definitions of אָמַר, which Claude drew “to say” את and “to tell (someone)” ל from the first of,
-  captured on 2026-12-19.
+  definitions of אָמַר, the first of which Claude made three meanings of, captured on 2026-12-21.
+- `verb-meanings-yashav.json`: the meanings for לָשֶׁבֶת with no lines and the three Wiktionary
+  definitions of יָשַׁב, the first two of which Claude combined, captured on 2026-12-21.
 
 Error bodies, as the API answered with them:
 

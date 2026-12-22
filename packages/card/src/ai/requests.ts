@@ -30,16 +30,28 @@ export type Suggestions = { examples?: Example[] } & Partial<
   Record<(typeof SUGGESTED_HINTS)[number], string>
 >;
 
+/**
+ * One of the picked entry's definitions. A covered one already has a line, which the learner worded
+ * or Claude answered about before, so it is sent only to tell Claude about the verb.
+ */
+export type DefinitionAsked = { english: string } & (
+  | { isCovered: true }
+  | { isCovered: false; preposition?: PrepositionChoice }
+);
+
 export type VerbMeaningsRequest = {
   word: string;
   pointed: string;
-  /** The human's rows so far, each with English, which an answer's `fromRowIndex` points into. */
+  /**
+   * The meanings on the card whose wording Claude keeps: those the learner worded, and those Claude
+   * answered about before. An answer's `fromRowIndex` points into them.
+   */
   meanings: Meaning[];
   /**
-   * The picked entry's definitions, as the editor lists them, which an answer's
-   * `fromDefinitionIndices` point into. Empty when no entry is picked.
+   * All the picked entry's definitions, which an answer's `fromDefinitionIndices` point into. Empty
+   * when no entry is picked.
    */
-  dictionaryDefinitions: string[];
+  dictionaryDefinitions: DefinitionAsked[];
   /** The prepositions the picked entry names for the whole verb, not for any one meaning. */
   dictionaryPrepositions: GovernedPreposition[];
 };
@@ -47,13 +59,12 @@ export type VerbMeaningsRequest = {
 export type SuggestedVerbMeaning = {
   english: string;
   preposition: PrepositionChoice;
-  /** The index of the request's row this keeps or splits, or absent for one Claude added. */
+  /** The index of the request's row this keeps, or gives another preposition. */
   fromRowIndex?: number;
-  /**
-   * The indices of the request's `dictionaryDefinitions` this is drawn from, each once: those
-   * Claude names, and any its row holds word for word.
-   */
+  /** The indices of the request's `dictionaryDefinitions` this is drawn from, each once. */
   fromDefinitionIndices: number[];
+  /** Where this combines definitions, a short wording for each one alone. */
+  separately?: { definitionIndex: number; english: string }[];
   /** Why Claude overrode the human's preposition, or which other one fits as well. */
   note?: string;
 };

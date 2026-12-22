@@ -48,7 +48,8 @@ const laazorOverridden: VerbMeaningSuggestions = {
   ],
 };
 
-// As `tests/fixtures/claude/verb-meanings-amar.json` answers.
+// What Claude skips stays as Wiktionary wrote it, so only part of the reply in
+// `tests/fixtures/claude/verb-meanings-amar.json`.
 const amarSplit: VerbMeaningSuggestions = {
   meanings: [
     { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
@@ -153,7 +154,7 @@ describe('CardEditor', () => {
       ]);
     });
 
-    test('asks with the picked entry’s definitions and prepositions, and its one definition filled', async () => {
+    test('asks with the picked entry’s definitions and prepositions', async () => {
       await renderConnectedEditor({ lookup: lookupOf(chikaEntry) });
       await pickEntry(chikaEntry);
       await clickImprove();
@@ -161,8 +162,10 @@ describe('CardEditor', () => {
         {
           word: 'לחכות',
           pointed: 'לְחַכּוֹת',
-          meanings: [{ english: 'to wait, wait for [with לְ־ ‘for’]' }],
-          dictionaryDefinitions: ['to wait, wait for [with לְ־ ‘for’]'],
+          meanings: [],
+          dictionaryDefinitions: [
+            { english: 'to wait, wait for [with לְ־ ‘for’]', isCovered: false },
+          ],
           dictionaryPrepositions: ['ל'],
         },
       ]);

@@ -130,15 +130,15 @@ Claude, as [Your privacy](privacy/) explains.
 ### Claude, if you want it
 
 Everything above works without Claude. If you set up Claude with Anthropic, the company that
-makes it, the card helper can also do these, each for about a cent when you click. Claude sees
+makes it, the card helper can also do these, each for about two cents when you click. Claude sees
 only the text of the word you're working on.
 
 - **Improve a verb's meanings**: shorten the wording and fill in each preposition. You check the
   ones your card should teach.
 
   ![The meanings of לשמור after Claude improves them: "to keep, guard" with the preposition אֶת and
-  a note that עַל is as common. Below, unchecked, is a meaning Claude added, "to look after, protect"
-  with עַל.](../../../assets/showcase/editor-verb-meanings.png)
+  a note that עַל is at least as common for "guard". Below, unchecked, are two meanings Claude added:
+  "to look after, protect, guard" with עַל, and "to save, keep (for someone)" with לְ־.](../../../assets/showcase/editor-verb-meanings.png)
 
 - **Draft hints and example sentences** where you left them blank.
 - **Check your card before you save it.** You fix what you agree with, and can save anyway.

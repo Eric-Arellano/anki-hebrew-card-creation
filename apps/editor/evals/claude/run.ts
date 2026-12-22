@@ -82,8 +82,12 @@ async function gradeCheck(
   };
 }
 
+function isSameSet(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((index) => b.includes(index));
+}
+
 async function gradeVerbMeanings(
-  { name, request, expected, leftOut = [] }: VerbMeaningsCase,
+  { name, request, expected, combined, uncommon }: VerbMeaningsCase,
   messages: ClaudeMessages,
 ): Promise<Graded> {
   const { meanings } = await suggestVerbMeanings(request, messages);
@@ -94,23 +98,80 @@ async function gradeVerbMeanings(
       want.takes.includes(preposition) ? [] : [`WRONG ${name}: “${english}” takes ${preposition}`],
     );
   });
-  const drawnFromLeftOut = meanings.flatMap(({ english, fromDefinitionIndices }) =>
-    fromDefinitionIndices
-      .filter((index) => leftOut.includes(index))
-      .map(
-        (index) =>
-          `DRAWN ${name}: “${english}” from “${request.dictionaryDefinitions[index]}”, to leave out`,
-      ),
+
+  const definitionProblems = request.dictionaryDefinitions.flatMap((definition, index) => {
+    if (definition.isCovered) return [];
+    const drawn = meanings.filter((each) => each.fromDefinitionIndices.includes(index));
+    if (drawn.length === 0) return [`SKIPPED ${name}: “${definition.english}”`];
+    const chosen = definition.preposition;
+    return chosen === undefined || drawn.some(({ preposition }) => preposition === chosen)
+      ? []
+      : [`OVERRODE ${name}: ${chosen} for “${definition.english}”`];
+  });
+
+  // One whose definitions each have a meaning of their own too only adds a preposition they share.
+  const alone = meanings.flatMap(({ fromDefinitionIndices: [only, ...others] }) =>
+    only === undefined || others.length > 0 ? [] : [only],
   );
-  const problems = [...wrongPrepositions, ...drawnFromLeftOut];
+  const combinations = meanings.filter(
+    ({ fromDefinitionIndices }) =>
+      fromDefinitionIndices.length > 1 &&
+      !fromDefinitionIndices.every((index) => alone.includes(index)),
+  );
+  const combinationProblems = [
+    ...combined
+      .filter((group) => !combinations.some((c) => isSameSet(c.fromDefinitionIndices, group)))
+      .map((group) => `APART ${name}: definitions ${group.map((index) => index + 1).join(', ')}`),
+    ...combinations.flatMap(({ english, fromDefinitionIndices, separately = [] }) => [
+      ...(combined.some((group) => isSameSet(group, fromDefinitionIndices))
+        ? []
+        : [`COMBINED ${name}: “${english}”`]),
+      ...(separately.length === fromDefinitionIndices.length
+        ? []
+        : [`NOT SEPARATELY ${name}: “${english}”`]),
+    ]),
+  ];
+
+  const uncommonAt = meanings.flatMap(({ fromDefinitionIndices }, at) =>
+    fromDefinitionIndices.some((index) => uncommon.includes(index)) ? [at] : [],
+  );
+  const uncommonProblems = uncommonAt.flatMap((at) => {
+    const { english } = meanings[at] ?? { english: '' };
+    const isLast = meanings.slice(at).every((_, later) => uncommonAt.includes(at + later));
+    return [
+      ...(english.startsWith('(') ? [] : [`UNLABELED ${name}: “${english}”`]),
+      ...(isLast ? [] : [`TOO EARLY ${name}: “${english}”`]),
+    ];
+  });
+
+  const rowProblems = request.meanings.flatMap(({ english }, index) =>
+    meanings.some((each) => each.fromRowIndex === index && each.english === english)
+      ? []
+      : [`REWORDED ${name}: “${english}”`],
+  );
+
   const lines = [
     `${name}:`,
-    ...meanings.map(
-      ({ english, preposition, fromDefinitionIndices }) =>
-        `  ${english} [${preposition}] from definitions ${fromDefinitionIndices.map((index) => index + 1).join(', ') || 'none'}`,
+    ...meanings.flatMap(
+      ({ english, preposition, fromRowIndex, fromDefinitionIndices, separately = [], note }) => [
+        `  ${english} [${preposition}] from ${[
+          ...(fromRowIndex === undefined ? [] : [`line ${fromRowIndex + 1}`]),
+          ...fromDefinitionIndices.map((index) => `definition ${index + 1}`),
+        ].join(', ')}${note === undefined ? '' : ` | ${note}`}`,
+        ...separately.map((one) => `    ${one.definitionIndex + 1}: ${one.english}`),
+      ],
     ),
   ];
-  return { problems, lines };
+  return {
+    problems: [
+      ...wrongPrepositions,
+      ...definitionProblems,
+      ...combinationProblems,
+      ...uncommonProblems,
+      ...rowProblems,
+    ],
+    lines,
+  };
 }
 
 // Only the production context has a right answer to grade, and only in some cases.
