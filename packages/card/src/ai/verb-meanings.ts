@@ -83,6 +83,8 @@ function definitionsIn({ dictionaryDefinitions }: VerbMeaningsRequest): string[]
 type Placed = {
   suggestion: SuggestedVerbMeaning;
   definitions: readonly string[];
+  /** Claude's wording for each definition alone, where it gave one. */
+  alone: ReadonlyMap<string, string>;
   about: MeaningLine | undefined;
 };
 
@@ -109,7 +111,7 @@ export function withVerbMeaningsImproved(
     );
     const starts = starting.has(suggestion.english);
     const line = isKept
-      ? improvedLine(about, suggestion, combined, starts)
+      ? improvedLine(about, each, combined, starts)
       : addedLine(each, combined, starts);
     const from = isKept ? about : (combined.find(({ checked }) => checked) ?? about);
     return { line, rank, was: from === undefined ? lines.length : lines.indexOf(from), combined };
@@ -134,9 +136,14 @@ function place(
   const drawnFrom = lines.filter(
     (line) => line.claude === undefined && standsForAny(line, definitions),
   );
+  const alone = (suggestion.separately ?? []).flatMap(({ definitionIndex, english }) => {
+    const definition = asked.dictionaryDefinitions[definitionIndex]?.english;
+    return definition === undefined ? [] : [[definition, english] as const];
+  });
   return {
     suggestion,
     definitions,
+    alone: new Map(alone),
     about:
       lineAsked(lines, asked, suggestion.fromRowIndex) ?? linesOnCard(drawnFrom)[0] ?? drawnFrom[0],
   };
@@ -225,7 +232,7 @@ function combinesInto(
 
 function improvedLine(
   line: MeaningLine,
-  suggestion: SuggestedVerbMeaning,
+  { suggestion, alone }: Placed,
   combined: readonly OfferedLine[],
   starts: boolean,
 ): MeaningLine {
@@ -243,6 +250,7 @@ function improvedLine(
     definitions,
     claude: { ...claude, english },
     ...wiktionarysWording(definitions, english),
+    ...partsOf(line.key, definitions, alone),
   };
 }
 
@@ -277,12 +285,35 @@ function wiktionarysWording(
   return { otherWording: { source: 'wiktionary', english: only } };
 }
 
+// A line for each definition that the line `key` combines. The keys are its own, since a definition can
+// also have a line elsewhere in the list.
+function partsOf(
+  key: string,
+  definitions: readonly string[],
+  alone: ReadonlyMap<string, string>,
+): Pick<OfferedLine, 'parts'> {
+  if (definitions.length < 2) return {};
+  const parts = definitions.map((definition): OfferedLine => {
+    const english = alone.get(definition) ?? definition;
+    return {
+      english,
+      key: `${key} ${definition}`,
+      definitions: [definition],
+      checked: false,
+      claude: { english },
+      ...wiktionarysWording([definition], english),
+    };
+  });
+  return { parts };
+}
+
 function addedLine(
-  { suggestion, definitions, about }: Placed,
+  { suggestion, definitions, alone, about }: Placed,
   combined: readonly OfferedLine[],
   starts: boolean,
 ): OfferedLine {
   const { english, preposition } = suggestion;
+  const key = addedKey(suggestion);
   const isOfUnchecked = about?.checked === false;
   const note = noteOn(preposition, suggestion);
   // A definition that keeps a line of its own isn't this one's.
@@ -291,13 +322,14 @@ function addedLine(
   return {
     english,
     preposition,
-    key: addedKey(suggestion),
+    key,
     definitions: drawnFrom,
     ...(combined.length === 0 && starts && !isOfUnchecked
       ? STARTS_CHECKED
       : checkAmong(combined, starts)),
     claude: { english, ...(note && { note }) },
     ...wiktionarysWording(drawnFrom, english),
+    ...partsOf(key, drawnFrom, alone),
   };
 }
 

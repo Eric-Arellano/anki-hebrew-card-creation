@@ -19,6 +19,7 @@ import {
   typeInto,
   verbMeaningsRequests,
   wholeText,
+  yashavEntry,
 } from './CardEditor.harness.ts';
 
 // As Claude split “to keep, guard” for לִשְׁמֹר when the reply in `tests/fixtures/claude/` was
@@ -54,6 +55,21 @@ const amarSplit: VerbMeaningSuggestions = {
   meanings: [
     { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
     { english: 'to tell (someone)', preposition: 'ל', fromDefinitionIndices: [0] },
+  ],
+};
+
+// Part of the reply in `tests/fixtures/claude/verb-meanings-yashav.json`.
+const yashavCombined: VerbMeaningSuggestions = {
+  meanings: [
+    {
+      english: 'to sit, sit down',
+      preposition: 'none',
+      fromDefinitionIndices: [0, 1],
+      separately: [
+        { definitionIndex: 0, english: 'to be sitting' },
+        { definitionIndex: 1, english: 'to sit down' },
+      ],
+    },
   ],
 };
 
@@ -235,6 +251,57 @@ describe('CardEditor', () => {
         await improveAmar();
         await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
         expect(choices()).toEqual([]);
+      });
+    });
+
+    describe('with definitions Claude combines', () => {
+      test('separates them and combines them again, keeping the focus on the way back', async () => {
+        await renderConnectedEditor({
+          lookup: lookupOf(yashavEntry),
+          verbMeanings: () => yashavCombined,
+        });
+        await pickEntry(yashavEntry);
+        await clickImprove();
+        const settle = 'to settle, to establish a residence';
+        expect(meaningInputs()).toEqual(['to sit, sit down', settle]);
+
+        await fireEvent.click(within(meaningsList()).getByRole('button', { name: 'Separate' }));
+        expect(meaningInputs()).toEqual(['to be sitting', 'to sit down', settle]);
+        expect(
+          within(meaningsList()).getByText(
+            wholeText('Claude combined these 2 as “to sit, sit down” · Combine again'),
+          ),
+        ).toBeTruthy();
+        const combineAgain = within(meaningsList()).getByRole('button', { name: 'Combine again' });
+        await waitFor(() => expect(document.activeElement).toBe(combineAgain));
+
+        await fireEvent.click(combineAgain);
+        expect(meaningInputs()).toEqual(['to sit, sit down', settle]);
+        await waitFor(() =>
+          expect(document.activeElement).toBe(
+            within(meaningsList()).getByRole('button', { name: 'Separate' }),
+          ),
+        );
+      });
+
+      test('hides the way back while another meaning is between them', async () => {
+        await renderConnectedEditor({
+          lookup: lookupOf(yashavEntry),
+          verbMeanings: () => yashavCombined,
+        });
+        await pickEntry(yashavEntry);
+        await clickImprove();
+        await fireEvent.click(within(meaningsList()).getByRole('button', { name: 'Separate' }));
+        const moveUp = within(meaningsList()).getByRole('button', {
+          name: 'Move English meaning 3 up',
+        });
+        moveUp.focus();
+        await fireEvent.click(moveUp);
+        expect(within(meaningsList()).queryByRole('button', { name: 'Combine again' })).toBeNull();
+        await waitFor(() => expect(document.activeElement).toBe(moveUp));
+
+        await fireEvent.click(moveUp);
+        expect(within(meaningsList()).getByRole('button', { name: 'Combine again' })).toBeTruthy();
       });
     });
 

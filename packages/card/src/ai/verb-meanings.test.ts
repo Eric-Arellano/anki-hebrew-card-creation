@@ -216,6 +216,16 @@ function added(
   };
 }
 
+/** The line for `definition` alone, of the line `key` that combines it with others. */
+function part(key: string, definition: string, english = definition): OfferedLine {
+  return {
+    ...offered(definition, { key: `${key} ${definition}`, english, claude: { english } }),
+    ...(english !== definition && {
+      otherWording: { source: 'wiktionary', english: definition },
+    }),
+  };
+}
+
 function requestFor(
   lines: readonly MeaningLine[],
   dictionaryDefinitions: string[] = [],
@@ -324,7 +334,20 @@ describe('withVerbMeaningsImproved', () => {
 
     test('makes them one line, on the one that was checked', () => {
       expect(improve([intend, { ...mean, checked: true }], [toMeanIt], AMAR)).toEqual([
-        reworded(toMeanIt, 'to mean', { checked: true, definitions: ['to mean', 'to intend'] }),
+        reworded(toMeanIt, 'to mean', {
+          checked: true,
+          definitions: ['to mean', 'to intend'],
+          parts: [part('to mean', 'to mean'), part('to mean', 'to intend')],
+        }),
+      ]);
+    });
+
+    test('keeps Claude’s wording for each alone, and Wiktionary’s where Claude gave none', () => {
+      const separately = [{ definitionIndex: 1, english: 'to plan (to do)' }];
+      const [line] = improve([intend, mean], [{ ...toMeanIt, separately }], AMAR);
+      expect(line?.parts).toEqual([
+        part('to intend', 'to intend', 'to plan (to do)'),
+        part('to intend', 'to mean'),
       ]);
     });
 
@@ -352,7 +375,10 @@ describe('withVerbMeaningsImproved', () => {
       ];
       expect(improve(lines, [toSay, toSayOrMean], AMAR)).toEqual([
         reworded(toSay, 'to say, tell', { checked: true }),
-        added(toSayOrMean, ['to say, tell', 'to mean'], { checked: true }),
+        added(toSayOrMean, ['to say, tell', 'to mean'], {
+          checked: true,
+          parts: [part('to say, mean את', 'to say, tell'), part('to say, mean את', 'to mean')],
+        }),
       ]);
     });
   });

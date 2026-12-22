@@ -8,6 +8,7 @@ import {
 
 let {
   combined,
+  onseparate,
   origin,
   otherWording,
   onswap,
@@ -15,6 +16,7 @@ let {
 }: {
   // The definitions of Wiktionary's that Claude combined into the meaning, if it did.
   combined: readonly string[];
+  onseparate: () => void;
   // Where the meaning came from, if Claude made a new line for it.
   origin: NewFromClaude | undefined;
   otherWording: ReturnType<typeof swappableWording>;
@@ -26,7 +28,17 @@ let {
 <!-- Wiktionary's words are isolated, since a definition can quote Hebrew. -->
 {#if combined.length > 0}
   <div class="hint">
-    <p>Combines {combined.length} of Wiktionary’s meanings:</p>
+    <p>
+      Combines {combined.length} of Wiktionary’s meanings ·
+      <button
+        type="button"
+        class="link border-0 bg-transparent p-0 hover:bg-transparent"
+        data-regroup
+        onclick={onseparate}
+      >
+        Separate
+      </button>
+    </p>
     <ul class="list-disc ps-5">
       {#each combined as definition (definition)}
         <li><bdi lang="en">{definition}</bdi></li>
