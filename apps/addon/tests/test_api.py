@@ -8,36 +8,38 @@ from anki.collection import Collection
 from hebrew_editor import ankiconnect, api
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
-CONTRACT = json.loads((REPO_ROOT / "tests" / "contract" / "reads.json").read_text(encoding="utf-8"))
+PAGE_READS_CONTRACT = json.loads(
+    (REPO_ROOT / "tests" / "contract" / "page-reads.json").read_text(encoding="utf-8")
+)
 
 
-@pytest.mark.parametrize("case", CONTRACT["cases"], ids=lambda case: case["name"])
-def test_answer_keeps_the_contract_it_shares_with_the_node_server(
+@pytest.mark.parametrize("case", PAGE_READS_CONTRACT["cases"], ids=lambda case: case["name"])
+def test_answer_api_request_keeps_the_contract_it_shares_with_the_node_server(
     collection: Collection, case: dict
 ) -> None:
     request = case["request"]
     body = json.dumps(request["body"]).encode() if "body" in request else b""
 
-    answer = api.answer(collection, request["method"], request["path"], body)
+    response = api.answer_api_request(collection, request["method"], request["path"], body)
 
-    assert {"status": answer.status, "body": answer.body} == case["expectedAnswer"]
+    assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
 
 
 @pytest.mark.parametrize("body", [b"", b"{", b'["version"]', b"\xff"])
-def test_answer_refuses_a_read_whose_body_is_not_a_json_object(
+def test_answer_api_request_refuses_a_read_whose_body_is_not_a_json_object(
     collection: Collection, body: bytes
 ) -> None:
-    answer = api.answer(collection, "POST", "/api/anki/read", body)
+    response = api.answer_api_request(collection, "POST", "/api/anki/read", body)
 
-    assert answer.status == HTTPStatus.BAD_REQUEST
+    assert response.status == HTTPStatus.BAD_REQUEST
 
 
-def test_answer_reports_params_an_action_does_not_take_as_a_refusal(
+def test_answer_api_request_reports_params_an_action_does_not_take_as_a_refusal(
     collection: Collection,
 ) -> None:
     body = json.dumps({"action": "version", "params": {"query": ""}}).encode()
 
-    assert api.answer(collection, "POST", "/api/anki/read", body) == api.Answer(
+    assert api.answer_api_request(collection, "POST", "/api/anki/read", body) == api.ApiResponse(
         HTTPStatus.OK,
         {"result": None, "error": "version: got an unexpected keyword argument 'query'"},
     )

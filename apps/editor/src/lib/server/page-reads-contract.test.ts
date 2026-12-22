@@ -1,4 +1,4 @@
-import contract from '@anki-hebrew/tests/contract/reads.json' with { type: 'json' };
+import contract from '@anki-hebrew/tests/contract/page-reads.json' with { type: 'json' };
 import { describe, expect, test, vi } from 'vitest';
 import { answerApi } from './api.ts';
 import type { Settings } from './settings.ts';

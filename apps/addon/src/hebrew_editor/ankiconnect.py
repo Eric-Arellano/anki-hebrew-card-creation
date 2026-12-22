@@ -129,24 +129,24 @@ READ_ACTIONS: Mapping[str, Callable[..., object]] = {
 }
 
 
-def perform(
+def run_action(
     collection: Collection,
     actions: Mapping[str, Callable[..., object]],
-    action: str,
+    action_name: str,
     params: object,
 ) -> object:
-    """Do `action`, one of `actions`, or refuse params it doesn't take."""
+    """Run the action of `actions` named `action_name`, or refuse params it doesn't take."""
     params = params or {}
     if not isinstance(params, dict):
         raise Refusal("params must be an object")
-    function = actions[action]
+    action_function = actions[action_name]
     # Stricter than AnkiConnect, which ignores a param it doesn't know. That is what refuses
     # `storeMediaFile`'s `url` and `path`.
     try:
-        bound = inspect.signature(function).bind(collection, **params)
+        bound = inspect.signature(action_function).bind(collection, **params)
     except TypeError as error:
-        raise Refusal(f"{action}: {error}") from None
-    return function(*bound.args, **bound.kwargs)
+        raise Refusal(f"{action_name}: {error}") from None
+    return action_function(*bound.args, **bound.kwargs)
 
 
 def add_note(collection: Collection, note: NewNote) -> int:

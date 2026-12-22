@@ -55,12 +55,12 @@ ACTIONS: Mapping[str, Callable[..., object]] = {
 def answer(collection: Collection, body: bytes) -> dict[str, object]:
     """AnkiConnect's reply to a request, which reports any failure in `error`."""
     try:
-        return {"result": _perform(collection, json.loads(body)), "error": None}
+        return {"result": _run_request(collection, json.loads(body)), "error": None}
     except Exception as error:
         return {"result": None, "error": str(error)}
 
 
-def _perform(collection: Collection, request: object) -> object:
+def _run_request(collection: Collection, request: object) -> object:
     if not isinstance(request, dict):
         raise ankiconnect.Refusal("the request must be a JSON object")
     if request.get("version") != 6:
@@ -68,7 +68,7 @@ def _perform(collection: Collection, request: object) -> object:
     action = request.get("action")
     if not isinstance(action, str) or action not in ACTIONS:
         raise ankiconnect.Refusal(f"{action} is not on the allowlist in AGENTS.md")
-    return ankiconnect.perform(collection, ACTIONS, action, request.get("params"))
+    return ankiconnect.run_action(collection, ACTIONS, action, request.get("params"))
 
 
 @dataclass(frozen=True)
