@@ -14,7 +14,8 @@ import { type CardType, cardsMadeBy } from '@anki-hebrew/anki/card-types.ts';
 import { changedFields } from '@anki-hebrew/anki/changed-fields.ts';
 import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import { accessAfterFailure, type CheckRequest, fetchNoteCheck } from '#lib/api/ai.ts';
+import { accessAfterFailure, askForNoteCheck } from '#lib/ai/ask.ts';
+import type { CheckRequest } from '#lib/ai/check.ts';
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
 import { errorDetails, errorMessage, RouteError } from '#lib/api/http.ts';
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
@@ -106,7 +107,7 @@ async function askClaude(request: CheckRequest) {
   claudeController = controller;
   claude = { asked, checking: { kind: 'checking' } };
   try {
-    const { findings } = await fetchNoteCheck(request, controller.signal);
+    const { findings } = await askForNoteCheck(request, controller.signal);
     if (!controller.signal.aborted) claude = { asked, checking: { kind: 'checked', findings } };
   } catch (error) {
     if (!controller.signal.aborted) {

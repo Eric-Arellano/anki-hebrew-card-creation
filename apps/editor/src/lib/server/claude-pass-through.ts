@@ -6,7 +6,7 @@
 // It logs nothing, since a request holds the key and a learner's words.
 import { PASS_THROUGH_ERROR } from '@anki-hebrew/claude/client.ts';
 import { z } from 'zod';
-import { REQUEST_SETTINGS } from './ai/settings.ts';
+import { REQUEST_SETTINGS } from '#lib/ai/settings.ts';
 
 const ANTHROPIC_ORIGIN = 'https://api.anthropic.com';
 

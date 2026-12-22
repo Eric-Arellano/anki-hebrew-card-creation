@@ -18,6 +18,10 @@ export default defineConfig({
         runes: ({ filename }) =>
           filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
       },
+      // The page calls only this server, which holds the Claude key and reaches Anthropic for it. So a
+      // script that got into the page can't send the key's answers, or the learner's cards, by
+      // `fetch` to anywhere else.
+      csp: { directives: { 'connect-src': ['self'] } },
       // `.env` sits at the repo's root, for every app.
       env: { dir: '../..' },
       // `scripts/self-update.ts` builds into `build-next/` and swaps it in only once it succeeds.

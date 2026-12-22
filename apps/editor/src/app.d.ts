@@ -1,5 +1,6 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
-import type { SpendLimit } from '@anki-hebrew/claude/client.ts';
+// `declare global` works only in a module, which an export makes this file.
+export {};
 
 declare global {
   namespace App {
@@ -8,8 +9,6 @@ declare global {
       message: string;
       // For whoever set up the app, when only they can fix what `message` says.
       details?: string;
-      // Which spend limit Claude reached, on a Claude route's 402.
-      spendLimit?: SpendLimit;
     }
   }
 }

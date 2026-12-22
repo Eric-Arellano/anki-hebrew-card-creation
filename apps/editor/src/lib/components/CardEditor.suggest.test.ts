@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
+import { AiError } from '@anki-hebrew/claude/client.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
@@ -8,6 +9,7 @@ import {
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
+  declined,
   descriptions,
   exampleRows,
   fillInputs,
@@ -16,12 +18,12 @@ import {
   noteField,
   renderConnectedEditor,
   type ServerReplies,
-  type ServerRequest,
+  suggestRequests,
   typeExample,
   typeInto,
 } from './CardEditor.harness.ts';
 
-// As `/api/ai/suggest` answers for סֵפֶר, from the captured reply in `tests/fixtures/claude/`.
+// As Claude's suggestions come back for סֵפֶר, from the captured reply in `tests/fixtures/claude/`.
 const seferSuggestions: Suggestions = {
   examples: [
     { hebrew: 'אני קורא ספר מעניין', english: "I'm reading an interesting book" },
@@ -41,17 +43,13 @@ function suggestButton() {
   return screen.getByRole('button', { name: 'Suggest with Claude' }) as HTMLButtonElement;
 }
 
-function suggestRequests(requests: ServerRequest[]) {
-  return requests.filter((request) => request.path === '/api/ai/suggest');
-}
-
 function isMarkedSuggested(fieldName: string): boolean {
   return descriptions(noteField(fieldName)).includes('Suggested');
 }
 
 async function renderWithSuggestions(replies: Omit<ServerReplies, 'status'> = {}) {
   return renderConnectedEditor({
-    suggest: () => Response.json(seferSuggestions),
+    suggest: () => seferSuggestions,
     ...replies,
   });
 }
@@ -96,21 +94,17 @@ describe('CardEditor', () => {
     });
 
     test('asks with the word, its niqqud, its part of speech, its meanings and its forms', async () => {
-      const requests = await renderWithSuggestions();
+      await renderWithSuggestions();
       await fillSefer();
       await typeInto(input('Masculine plural, with niqqud'), 'סְפָרִים');
       await clickSuggest();
-      expect(suggestRequests(requests)).toEqual([
+      expect(suggestRequests()).toEqual([
         {
-          method: 'POST',
-          path: '/api/ai/suggest',
-          body: {
-            word: 'ספר',
-            pointed: 'סֵפֶר',
-            partOfSpeech: 'noun',
-            meanings: [{ english: 'book' }],
-            forms: [{ label: 'plural', form: 'סְפָרִים' }],
-          },
+          word: 'ספר',
+          pointed: 'סֵפֶר',
+          partOfSpeech: 'noun',
+          meanings: [{ english: 'book' }],
+          forms: [{ label: 'plural', form: 'סְפָרִים' }],
         },
       ]);
     });
@@ -158,7 +152,7 @@ describe('CardEditor', () => {
 
     describe('when Claude has nothing for the blank fields', () => {
       test('says so', async () => {
-        await renderWithSuggestions({ suggest: () => Response.json({}) });
+        await renderWithSuggestions({ suggest: () => ({}) });
         await fillSefer();
         await clickSuggest();
         expect(screen.getByText('Claude had nothing to add to the blank fields.')).toBeTruthy();
@@ -168,7 +162,7 @@ describe('CardEditor', () => {
     describe('when the call fails', () => {
       test('says why, and fills nothing', async () => {
         await renderWithSuggestions({
-          suggest: () => Response.json({ message: 'Claude declined to answer.' }, { status: 502 }),
+          suggest: declined,
         });
         await fillSefer();
         await clickSuggest();
@@ -187,8 +181,9 @@ describe('CardEditor', () => {
           Object.create(navigator, { clipboard: { value: { writeText } } }),
         );
         await renderWithSuggestions({
-          suggest: () =>
-            Response.json({ message: 'Anthropic refused the key.', details }, { status: 502 }),
+          suggest: () => {
+            throw new AiError('Anthropic refused the key.', { details });
+          },
         });
         await fillSefer();
         await clickSuggest();
@@ -208,8 +203,9 @@ describe('CardEditor', () => {
           Object.create(navigator, { clipboard: { value: { writeText } } }),
         );
         await renderWithSuggestions({
-          suggest: () =>
-            Response.json({ message: 'Anthropic refused the key.', details }, { status: 502 }),
+          suggest: () => {
+            throw new AiError('Anthropic refused the key.', { details });
+          },
         });
         await fillSefer();
         await clickSuggest();
@@ -221,7 +217,7 @@ describe('CardEditor', () => {
 
     describe('for a verb', () => {
       test('waits for a preposition, then asks with it', async () => {
-        const requests = await renderWithSuggestions();
+        await renderWithSuggestions();
         await fillInputs({ word: 'לשמור', pointed: 'לִשְׁמֹר', gloss: 'to keep' });
         await choosePartOfSpeech('Verb');
         expect(suggestButton().disabled).toBe(true);
@@ -232,7 +228,7 @@ describe('CardEditor', () => {
 
         await choosePreposition('to keep', 'אֶת');
         await clickSuggest();
-        expect(suggestRequests(requests).map(({ body }) => body)).toEqual([
+        expect(suggestRequests()).toEqual([
           {
             word: 'לשמור',
             pointed: 'לִשְׁמֹר',

@@ -5,7 +5,7 @@ import {
   type SuggestRequest,
   type Suggestions,
 } from '@anki-hebrew/card/ai/requests.ts';
-import { accessAfterFailure, fetchSuggestions } from '#lib/api/ai.ts';
+import { accessAfterFailure, askForSuggestions } from '#lib/ai/ask.ts';
 import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import { filledBlanks } from '@anki-hebrew/card/ai/suggest.ts';
@@ -49,7 +49,7 @@ async function ask() {
   const asked = JSON.stringify(request);
   asking = { kind: 'asking' };
   try {
-    const suggestions = await fetchSuggestions(request);
+    const suggestions = await askForSuggestions(request);
     if (JSON.stringify(request) !== asked) {
       asking = {
         kind: 'answered',

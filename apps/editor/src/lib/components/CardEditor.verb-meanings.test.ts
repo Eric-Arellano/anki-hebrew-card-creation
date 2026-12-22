@@ -8,12 +8,13 @@ import {
   choosePartOfSpeech,
   choosePreposition,
   chosenPreposition,
+  declined,
   fillInputs,
   heldReply,
   input,
   renderConnectedEditor,
-  type ServerRequest,
   typeInto,
+  verbMeaningsRequests,
 } from './CardEditor.harness.ts';
 
 // As Claude split “to keep, guard” for לִשְׁמֹר when the reply in `tests/fixtures/claude/` was
@@ -59,10 +60,6 @@ function useButton() {
   return screen.getByRole('button', { name: 'Use these' }) as HTMLButtonElement;
 }
 
-function verbMeaningsRequests(requests: ServerRequest[]) {
-  return requests.filter((request) => request.path === '/api/ai/verb-meanings');
-}
-
 function status() {
   return document.getElementById('verb-meanings-status')?.textContent?.trim();
 }
@@ -86,37 +83,33 @@ function meaningInputs(): string[] {
 describe('CardEditor', () => {
   describe('suggesting a verb’s meanings', () => {
     test('asks with the verb, its niqqud, and each meaning with any preposition chosen', async () => {
-      const requests = await renderConnectedEditor({
-        verbMeanings: () => Response.json(lishmorSplit),
+      await renderConnectedEditor({
+        verbMeanings: () => lishmorSplit,
       });
       await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
       await choosePreposition('to help', 'אֶת');
       await clickSuggest();
-      expect(verbMeaningsRequests(requests)).toEqual([
+      expect(verbMeaningsRequests()).toEqual([
         {
-          method: 'POST',
-          path: '/api/ai/verb-meanings',
-          body: {
-            word: 'לעזור',
-            pointed: 'לַעֲזֹר',
-            meanings: [{ english: 'to help', preposition: 'את' }],
-            dictionaryDefinitions: [],
-            dictionaryPrepositions: [],
-          },
+          word: 'לעזור',
+          pointed: 'לַעֲזֹר',
+          meanings: [{ english: 'to help', preposition: 'את' }],
+          dictionaryDefinitions: [],
+          dictionaryPrepositions: [],
         },
       ]);
     });
 
     test('asks without a preposition the human cleared', async () => {
-      const requests = await renderConnectedEditor({
-        verbMeanings: () => Response.json(lishmorSplit),
+      await renderConnectedEditor({
+        verbMeanings: () => lishmorSplit,
       });
       await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
       await choosePreposition('to help', 'אֶת');
       await choosePreposition('to help', 'Choose…');
       expect(chosenPreposition('to help')).toBeUndefined();
       await clickSuggest();
-      expect(verbMeaningsRequests(requests).map(({ body }) => body)).toEqual([
+      expect(verbMeaningsRequests()).toEqual([
         {
           word: 'לעזור',
           pointed: 'לַעֲזֹר',
@@ -128,7 +121,7 @@ describe('CardEditor', () => {
     });
 
     test('asks with the picked entry’s definitions and prepositions, and its one definition filled', async () => {
-      const requests = await renderConnectedEditor({
+      await renderConnectedEditor({
         lookup: {
           match: 'exact',
           candidates: [chikaEntry],
@@ -140,7 +133,7 @@ describe('CardEditor', () => {
       const dictionary = screen.getByRole('region', { name: 'Dictionary' });
       await fireEvent.click(await within(dictionary).findByRole('button', { name: /חִכָּה/ }));
       await clickSuggest();
-      expect(verbMeaningsRequests(requests).map(({ body }) => body)).toEqual([
+      expect(verbMeaningsRequests()).toEqual([
         {
           word: 'לחכות',
           pointed: 'לְחַכּוֹת',
@@ -153,7 +146,7 @@ describe('CardEditor', () => {
 
     describe('when Claude splits a line', () => {
       test('shows where each part came from, and uses them with their prepositions', async () => {
-        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
+        await renderConnectedEditor({ verbMeanings: () => lishmorSplit });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
         const proposal = screen.getByRole('region', { name: 'Claude’s meanings' });
@@ -176,7 +169,7 @@ describe('CardEditor', () => {
 
     describe('with a meaning unchecked', () => {
       test('leaves it out', async () => {
-        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorAdded) });
+        await renderConnectedEditor({ verbMeanings: () => lishmorAdded });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
         await fireEvent.click(screen.getByRole('checkbox', { name: /to save \(a file\)/ }));
@@ -189,7 +182,7 @@ describe('CardEditor', () => {
 
     describe('when Claude overrides a preposition chosen', () => {
       test('says which was chosen, and why it changed', async () => {
-        await renderConnectedEditor({ verbMeanings: () => Response.json(laazorOverridden) });
+        await renderConnectedEditor({ verbMeanings: () => laazorOverridden });
         await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
         await choosePreposition('to help', 'אֶת');
         await clickSuggest();
@@ -207,17 +200,16 @@ describe('CardEditor', () => {
     describe('when Claude would change nothing', () => {
       test('says so, and shows nothing to use', async () => {
         await renderConnectedEditor({
-          verbMeanings: () =>
-            Response.json({
-              meanings: [
-                {
-                  english: 'to help',
-                  preposition: 'ל',
-                  fromRowIndex: 0,
-                  fromDefinitionIndices: [],
-                },
-              ],
-            }),
+          verbMeanings: () => ({
+            meanings: [
+              {
+                english: 'to help',
+                preposition: 'ל',
+                fromRowIndex: 0,
+                fromDefinitionIndices: [],
+              },
+            ],
+          }),
         });
         await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
         await choosePreposition('to help', 'לְ־');
@@ -231,18 +223,17 @@ describe('CardEditor', () => {
       test('shows the note, with nothing to use', async () => {
         const note = 'על is as common here: שמח על ההצלחה.';
         await renderConnectedEditor({
-          verbMeanings: () =>
-            Response.json({
-              meanings: [
-                {
-                  english: 'to be happy about',
-                  preposition: 'ב',
-                  fromRowIndex: 0,
-                  fromDefinitionIndices: [],
-                  note,
-                },
-              ],
-            }),
+          verbMeanings: () => ({
+            meanings: [
+              {
+                english: 'to be happy about',
+                preposition: 'ב',
+                fromRowIndex: 0,
+                fromDefinitionIndices: [],
+                note,
+              },
+            ],
+          }),
         });
         await typeVerb('לשמוח', 'לִשְׂמֹחַ', 'to be happy about');
         await choosePreposition('to be happy about', 'בְּ־');
@@ -272,7 +263,7 @@ describe('CardEditor', () => {
 
     describe('when the meanings change after Claude answers', () => {
       test('keeps the answer to read, but not to use', async () => {
-        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
+        await renderConnectedEditor({ verbMeanings: () => lishmorSplit });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
         await typeInto(input('English meaning'), 'to keep');
@@ -284,8 +275,7 @@ describe('CardEditor', () => {
     describe('when the call fails', () => {
       test('says why', async () => {
         await renderConnectedEditor({
-          verbMeanings: () =>
-            Response.json({ message: 'Claude declined to answer.' }, { status: 502 }),
+          verbMeanings: declined,
         });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickSuggest();
@@ -296,7 +286,7 @@ describe('CardEditor', () => {
 
     describe('before Claude is asked', () => {
       test('says nothing under the button, and nothing again after Dismiss', async () => {
-        await renderConnectedEditor({ verbMeanings: () => Response.json(lishmorSplit) });
+        await renderConnectedEditor({ verbMeanings: () => lishmorSplit });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         expect(status()).toBe('');
 

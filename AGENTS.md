@@ -35,10 +35,10 @@ those two facts.
   mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
-  through `packages/claude/`, from the editor's `apps/editor/src/lib/server/ai/`, or through the
-  pass-through beside it, `claude-pass-through.ts`, and only when I click a button, Add to deck or
-  Save changes. No test reaches the network, a real Anki or the real Anthropic API. The site loads
-  nothing from another host either: no analytics, font service or embed.
+  through the editor's pass-through, `apps/editor/src/lib/server/claude-pass-through.ts`, and only
+  when I click a button, Add to deck or Save changes. The pass-through adds the key, which never
+  reaches the page. No test reaches the network, a real Anki or the real Anthropic API. The site
+  loads nothing from another host either: no analytics, font service or embed.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
   or from a script such as `pnpm eval`. Every call costs money. The sandbox's Claude replays
   recorded replies, so there a click needs no asking.
@@ -119,7 +119,7 @@ three.
   `fetch`, the DOM or a `node:` import.
 - `anki` is Anki's own formats, our note type and the allowlisted AnkiConnect client.
 - `dictionary` builds the Wiktionary index and looks words up in it.
-- `claude` asks Claude for a structured answer. The caller passes in the key and the request
+- `claude` asks Claude for a structured answer. The caller passes in where to ask and the request
   settings.
 - `card` turns the editor's inputs into fields and back, and fills them from the dictionary and
   from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, what Claude is
@@ -133,10 +133,11 @@ imports allow:
 - `api/` is the browser's calls to our routes, and the types those routes answer with.
 - `anki/` is what the browser makes of Anki's reads, which it asks for by name through
   `api/anki.ts`'s `readOnlyAnki`. The add-on will answer the same reads.
+- `ai/` is what the browser asks Claude and makes of the answers, through our pass-through.
 - `server/` is whatever reaches AnkiConnect, Anthropic or the disk. Nothing the browser loads
   imports it.
 - The top-level `src/lib/*.ts` files are pure editor copy and config with no narrower home, which
-  the server's prompts may read too (`field-help.ts`).
+  the prompts in `ai/` may read too (`field-help.ts`).
 - A component wires these together. Logic worth a unit test moves out into one of them.
 - `components/` is grouped by the section of the editor a component renders, with `ui/` for
   widgets no section owns. A section of one component stays beside `CardEditor`.

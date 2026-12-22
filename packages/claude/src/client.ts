@@ -1,5 +1,5 @@
-// The one module that reaches api.anthropic.com. The caller passes in the key and the request
-// settings, since a package can't read SvelteKit's env.
+// Asks Claude for a structured answer, and says what went wrong in the editor's words. The caller
+// passes in where to ask and the request settings.
 import Anthropic, { type AnthropicError } from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
@@ -64,15 +64,17 @@ export function claudeAccess(apiKey: string | undefined): ClaudeAccess {
   return apiKey === undefined ? { kind: 'noKey' } : { kind: 'ready' };
 }
 
-// The editor hides Claude without a key, so a request sent around it fails only once it is sent,
-// as an `AiError` like any other. `baseURL` is the sandbox's, which replays recorded replies.
-export function anthropicMessages(apiKey: string | undefined, baseURL?: string): ClaudeMessages {
-  if (apiKey !== undefined) return new Anthropic({ apiKey, baseURL }).beta.messages;
-  return {
-    create: async () => {
-      throw new AiError('No Claude key is set.');
-    },
-  };
+/**
+ * Claude, asked through the pass-through at `baseURL`, until `signal` aborts. The SDK demands a key
+ * and an opt-in in a browser, but the key here is a placeholder: the pass-through adds the real one.
+ */
+export function passThroughMessages(baseURL: string, signal?: AbortSignal): ClaudeMessages {
+  const { messages } = new Anthropic({
+    apiKey: 'placeholder',
+    baseURL,
+    dangerouslyAllowBrowser: true,
+  }).beta;
+  return { create: (params) => messages.create(params, { signal }) };
 }
 
 /** Claude's answer to `user`, parsed against `schema`. */
@@ -146,8 +148,9 @@ function sdkErrorMessage(error: AnthropicError): string {
   }
   if (error instanceof Anthropic.APIConnectionTimeoutError)
     return 'Claude took too long to answer.';
+  // The page reaches only our own server, which answers for itself when it can't reach Anthropic.
   if (error instanceof Anthropic.APIConnectionError) {
-    return 'Can’t reach api.anthropic.com. Are you online?';
+    return 'Can’t reach the card helper. Wait a minute, then try again.';
   }
   if (error instanceof Anthropic.RateLimitError) {
     return 'Claude is rate limited. Try again in a minute.';

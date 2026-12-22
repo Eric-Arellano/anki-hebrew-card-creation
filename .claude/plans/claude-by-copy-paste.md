@@ -23,13 +23,12 @@ sessions for the Claude page in `learner-onboarding.md` would show.
   hides what would ask Claude and says so once in the header (`ClaudeStatus.svelte`, and
   `AGENTS.md` § What the editor says). A learner who doesn't want Claude keeps that screen. One
   who chooses copy and paste then sees the Claude actions, each with "Copy prompt".
-- **It comes after "Claude from the browser through a pass-through" in `anki-addon.md`**, which
-  moves the prompts and their parsing to the browser. Before then, both would need routes of
-  their own.
+- **It needs no route of its own**, since the prompts and their parsing run in the browser
+  (`apps/editor/src/lib/ai/`).
 - **Open:** whether chat replies parse reliably enough, and which actions (the check, a verb's
   meanings, suggestions) are worth two pastes each.
 - **Open:** whether a free plan's model is good enough at Hebrew. The editor asks Opus
-  (`server/ai/settings.ts`) because Hebrew is where models are weakest, and a free plan may give
+  (`lib/ai/settings.ts`) because Hebrew is where models are weakest, and a free plan may give
   a smaller model, or not Claude at all.
 
 ## PR 1: Copy the prompt, paste the reply

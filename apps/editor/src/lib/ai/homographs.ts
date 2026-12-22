@@ -2,9 +2,8 @@
 // and the check tell Claude about, so a Reading context can be judged against them.
 
 import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
-import { localIndex } from '@anki-hebrew/dictionary/local-index.ts';
+import type { QueryEntries } from '@anki-hebrew/dictionary/entries.ts';
 import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
-import type { DictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
 import { readingSpelled } from '@anki-hebrew/dictionary/readings.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import { isSameReading, toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
@@ -69,14 +68,14 @@ function readingsOf(candidate: DictionaryCandidate): string[] {
   ];
 }
 
-/** `word`'s homographs, looked up in the dictionary. Throws `DictionaryUnavailableError`. */
+/** `word`'s homographs, looked up in `index`. */
 export async function lookUpHomographs(
-  paths: DictionaryPaths,
+  index: QueryEntries,
   word: string,
   pointed: string,
   partOfSpeech: PartOfSpeech,
 ): Promise<Homograph[]> {
-  return homographsOf(await lookUp(word, localIndex(paths)), word, pointed, partOfSpeech);
+  return homographsOf(await lookUp(word, index), word, pointed, partOfSpeech);
 }
 
 /** `homographs` as a prompt lists them, under what the note's spelling could also be. */

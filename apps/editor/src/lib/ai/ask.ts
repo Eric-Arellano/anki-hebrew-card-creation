@@ -1,0 +1,59 @@
+// Asks Claude from the page. Only the human's click, add or save asks, and a request holds only the
+// note's own text and part of speech, the dictionary's definitions of other entries spelled the
+// same, and, for a verb's meanings, its own entry's definitions and prepositions.
+import type {
+  Suggestions,
+  SuggestRequest,
+  VerbMeaningSuggestions,
+  VerbMeaningsRequest,
+} from '@anki-hebrew/card/ai/requests.ts';
+import {
+  type ClaudeAccess,
+  type ClaudeMessages,
+  passThroughMessages,
+  SpendLimitError,
+} from '@anki-hebrew/claude/client.ts';
+import { dictionaryIndex } from '#lib/api/dictionary.ts';
+import { type CheckRequest, checkNote, fieldTexts, type NoteCheck } from './check.ts';
+import { lookUpHomographs } from './homographs.ts';
+import { suggest } from './suggest.ts';
+import { suggestVerbMeanings } from './verb-meanings.ts';
+
+// Our pass-through, `routes/api/claude/`, which holds the key.
+function claude(signal?: AbortSignal): ClaudeMessages {
+  return passThroughMessages(`${location.origin}/api/claude`, signal);
+}
+
+export async function askForSuggestions(request: SuggestRequest): Promise<Suggestions> {
+  // Looked up here, because the editor stops looking up once an entry is picked.
+  const homographs = await lookUpHomographs(
+    dictionaryIndex,
+    request.word,
+    request.pointed,
+    request.partOfSpeech,
+  );
+  return suggest(request, homographs, claude());
+}
+
+export function askForVerbMeanings(request: VerbMeaningsRequest): Promise<VerbMeaningSuggestions> {
+  return suggestVerbMeanings(request, claude());
+}
+
+export async function askForNoteCheck(
+  request: CheckRequest,
+  signal?: AbortSignal,
+): Promise<NoteCheck> {
+  const { word = '', wordPointed = '' } = fieldTexts(request);
+  const homographs = await lookUpHomographs(
+    dictionaryIndex,
+    word,
+    wordPointed,
+    request.partOfSpeech,
+  );
+  return checkNote(request, homographs, claude(signal));
+}
+
+/** Claude's access once asking failed with `error`, or `undefined` when it is unchanged. */
+export function accessAfterFailure(error: unknown): ClaudeAccess | undefined {
+  return error instanceof SpendLimitError ? { kind: 'spendLimit', limit: error.limit } : undefined;
+}

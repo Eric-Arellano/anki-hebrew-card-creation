@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
-import { accessAfterFailure, fetchVerbMeaningSuggestions } from '#lib/api/ai.ts';
+import { accessAfterFailure, askForVerbMeanings } from '#lib/ai/ask.ts';
 import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { type Meaning, prepositionLabel } from '@anki-hebrew/card/meanings.ts';
 import {
@@ -69,7 +69,7 @@ async function ask() {
   const sent: VerbMeaningsRequest = JSON.parse(askedJson);
   status = { kind: 'asking' };
   try {
-    const { meanings } = await fetchVerbMeaningSuggestions(sent);
+    const { meanings } = await askForVerbMeanings(sent);
     if (JSON.stringify(request) !== askedJson) {
       status = {
         kind: 'notice',

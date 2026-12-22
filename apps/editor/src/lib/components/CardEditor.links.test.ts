@@ -2,7 +2,7 @@
 
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { NoteCheck } from '#lib/api/ai.ts';
+import type { NoteCheck } from '#lib/ai/check.ts';
 import {
   choosePartOfSpeech,
   choosePreposition,
@@ -116,7 +116,7 @@ describe('CardEditor', () => {
     };
 
     async function checkKelev() {
-      await renderConnectedEditor({ check: () => Response.json(findings) }, kelevNote());
+      await renderConnectedEditor({ check: () => findings }, kelevNote());
       await fireEvent.click(saveBar().getByRole('button', { name: /^Check only/ }));
       await saveBar().findByText('Claude found these. Fix what you agree with:');
     }

@@ -5,6 +5,7 @@ import type { LoadedNote } from '#lib/api/anki.ts';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import {
   CARDS_FOR_DAG,
+  checkRequests,
   choosePartOfSpeech,
   fillDag,
   fillInputs,
@@ -12,9 +13,10 @@ import {
   kelevNote,
   pressCmdEnter,
   renderConnectedEditor,
-  type ServerRequest,
   skipImage,
+  suggestRequests,
   typeInto,
+  verbMeaningsRequests,
   wholeText,
 } from './CardEditor.harness.ts';
 
@@ -22,8 +24,8 @@ async function renderWithoutKey(replies: { notes?: LoadedNote[] } = {}, note?: L
   return renderConnectedEditor(replies, note, { kind: 'noKey' });
 }
 
-function claudeRequests(requests: ServerRequest[]) {
-  return requests.filter((request) => request.path.startsWith('/api/ai/'));
+function claudeRequests() {
+  return [...suggestRequests(), ...verbMeaningsRequests(), ...checkRequests()];
 }
 
 function buttonNames(): string[] {
@@ -55,7 +57,7 @@ describe('CardEditor', () => {
     });
 
     test('adds a note through the review, without asking Claude', async () => {
-      const requests = await renderWithoutKey();
+      await renderWithoutKey();
       await fillDag();
       await skipImage();
       await pressCmdEnter();
@@ -64,11 +66,11 @@ describe('CardEditor', () => {
 
       await pressCmdEnter();
       await screen.findByText('Added to the deck.');
-      expect(claudeRequests(requests)).toEqual([]);
+      expect(claudeRequests()).toEqual([]);
     });
 
     test('saves an edit through the review, without asking Claude', async () => {
-      const requests = await renderWithoutKey({ notes: [kelevNote()] }, kelevNote());
+      await renderWithoutKey({ notes: [kelevNote()] }, kelevNote());
       await typeInto(input('English meaning'), 'hound');
       expect(buttonNames().filter((name) => /Claude|[Cc]heck/.test(name))).toEqual([]);
       expect(screen.getByRole('button', { name: 'Save' }).className).toContain('button-primary');
@@ -77,7 +79,7 @@ describe('CardEditor', () => {
 
       await pressCmdEnter();
       await screen.findByText('Saved to Anki.');
-      expect(claudeRequests(requests)).toEqual([]);
+      expect(claudeRequests()).toEqual([]);
     });
   });
 });

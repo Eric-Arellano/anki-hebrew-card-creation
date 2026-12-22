@@ -3,7 +3,12 @@
 // the request, never its images or audio.
 
 import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
-import { FIELDS, type FieldKey, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
+import {
+  FIELDS,
+  type FieldKey,
+  type FieldValues,
+  type PartOfSpeech,
+} from '@anki-hebrew/anki/note-type.ts';
 import { examplesFromHtml, isBlankExample } from '@anki-hebrew/card/examples.ts';
 import { meaningsFromHtml } from '@anki-hebrew/card/meanings.ts';
 import {
@@ -13,11 +18,18 @@ import {
 } from '@anki-hebrew/claude/client.ts';
 import { hasNiqqud, isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { z } from 'zod';
-import type { CheckRequest, Finding, NoteCheck } from '#lib/api/ai.ts';
 import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
 import { type Homograph, homographLines } from './homographs.ts';
 import { REQUEST_SETTINGS } from './settings.ts';
 import { PREPOSITION_RULES, verbMeaningLines } from './verb-meanings.ts';
+
+// The note's fields as Anki will hold them, as HTML. Claude is sent only their text.
+export type CheckRequest = { partOfSpeech: PartOfSpeech; fields: FieldValues };
+
+// `rewrite` is plain text, which the human applies by hand.
+export type Finding = { field: FieldKey; problem: string; rewrite?: string };
+
+export type NoteCheck = { findings: Finding[] };
 
 // What Claude reads, in the order a card shows them. `Answer` stays out, since it is
 // `Answer pointed` without niqqud, for the card to check a typed answer.

@@ -9,7 +9,6 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import {
   AiError,
-  anthropicMessages,
   askForStructured as askWith,
   type ClaudeMessages,
   claudeAccess,
@@ -52,16 +51,6 @@ describe('claudeAccess', () => {
 
   test('is off without a key', () => {
     expect(claudeAccess(undefined)).toEqual({ kind: 'noKey' });
-  });
-});
-
-describe('anthropicMessages', () => {
-  describe('without a key', () => {
-    test('refuses a request before reaching Anthropic', async () => {
-      await expect(askForStructured(request, anthropicMessages(undefined))).rejects.toThrow(
-        new AiError('No Claude key is set.'),
-      );
-    });
   });
 });
 
@@ -134,7 +123,7 @@ describe('askForStructured', () => {
       [new Anthropic.APIConnectionTimeoutError(), 'Claude took too long to answer.'],
       [
         new Anthropic.APIConnectionError({ message: 'Connection error.' }),
-        'Can’t reach api.anthropic.com. Are you online?',
+        'Can’t reach the card helper. Wait a minute, then try again.',
       ],
     ])('rejects %o saying so', async (error, message) => {
       await expect(askForStructured(request, failingClaude(error))).rejects.toThrow(

@@ -1,5 +1,5 @@
 <script module lang="ts">
-import type { Finding } from '#lib/api/ai.ts';
+import type { Finding } from '#lib/ai/check.ts';
 
 export type Checking =
   | { kind: 'checking' }

@@ -42,7 +42,7 @@ commit is abandoned for this plan.
   *Rejected: asking Claude as soon as an entry is picked, because Claude is asked only when the
   learner clicks a Claude button that shows the cost, and picks are often undone.*
 - **Claude writes card-ready meanings from the picked entry's definitions and the learner's
-  rows.** These are the rules `server/ai/verb-meanings.ts` already gives for verbs:
+  rows.** These are the rules `lib/ai/verb-meanings.ts` already gives for verbs:
   - English in the deck's style, short, with commas between shades of one sense;
   - everyday senses first, leaving out formal, archaic, slang and rare ones even where Wiktionary
     doesn't mark them;
@@ -76,7 +76,7 @@ commit is abandoned for this plan.
   messages. Clicking the button again replaces the list.
 - **Every verb row keeps its preposition select and the Which preposition? help.** A Claude
   meaning puts its preposition in the select. Without Claude, the learner chooses, as today.
-- **One route and one prompt for every part of speech.** `verb-meanings` becomes `meanings`,
+- **One request and one prompt for every part of speech.** `verb-meanings` becomes `meanings`,
   carrying the part of speech, and the prompt adds the preposition rules only for a verb.
 - **The two lists always agree.** Claude says which of Wiktionary's definitions each of its
   meanings came from. A definition is checked while some row holds it word for word, or holds a
@@ -107,7 +107,7 @@ commit is abandoned for this plan.
 
 ## PR 2: Claude suggests meanings for every part of speech
 
-- Rename the route, request type, server module and component from verb meanings to meanings, and
+- Rename the request type, module in `lib/ai/` and component from verb meanings to meanings, and
   add the part of speech to the request. For every word that isn't a verb, the prompt leaves out
   the prepositions.
 - The button shows for every part of speech once Claude is ready.

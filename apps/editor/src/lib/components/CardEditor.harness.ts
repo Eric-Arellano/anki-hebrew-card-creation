@@ -1,9 +1,14 @@
 import type { NoteInfo, ReadAction } from '@anki-hebrew/anki/client.ts';
 import { FIELD_NAMES, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import { closedAnkiMessage, type FakeActionHandlers } from '@anki-hebrew/anki/testing/fake-anki.ts';
-import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
+import type {
+  Suggestions,
+  SuggestRequest,
+  VerbMeaningSuggestions,
+  VerbMeaningsRequest,
+} from '@anki-hebrew/card/ai/requests.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
-import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
+import { AiError, type ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
@@ -11,7 +16,8 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { vi } from 'vitest';
-import type { CheckRequest } from '#lib/api/ai.ts';
+import { askForNoteCheck, askForSuggestions, askForVerbMeanings } from '#lib/ai/ask.ts';
+import type { CheckRequest, NoteCheck } from '#lib/ai/check.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
 import type { RouteError } from '#lib/api/http.ts';
@@ -21,6 +27,15 @@ import CardEditor from './CardEditor.svelte';
 // Each test says what a lookup answers, rather than which rows the index holds, since a test's entry
 // may be one the fixture index lacks. `lookUp`'s own tests read the index.
 vi.mock('@anki-hebrew/dictionary/lookup.ts', () => ({ lookUp: vi.fn() }));
+
+// Each test says what Claude's answer comes to, or throws. `ask.ts`'s own tests ask through the
+// pass-through.
+vi.mock('#lib/ai/ask.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/ai/ask.ts')>()),
+  askForSuggestions: vi.fn(),
+  askForVerbMeanings: vi.fn(),
+  askForNoteCheck: vi.fn(),
+}));
 
 // An Anki with the deck and the note type, its fields as `note-type.ts` has them.
 const ankiWithDeckAndNoteType: FakeActionHandlers = {
@@ -149,9 +164,11 @@ export type ServerReplies = {
   forvoDownloads?: (word: string) => ForvoListing & { readings?: string[] };
   forvoFile?: (filename: string) => Response;
   // By default, Claude suggests nothing and finds no problems.
-  suggest?: (body: SuggestRequest) => Response | Promise<Response>;
-  verbMeanings?: (body: VerbMeaningsRequest) => Response | Promise<Response>;
-  check?: (body: CheckRequest, signal: AbortSignal | undefined) => Response | Promise<Response>;
+  suggest?: (request: SuggestRequest) => Suggestions | Promise<Suggestions>;
+  verbMeanings?: (
+    request: VerbMeaningsRequest,
+  ) => VerbMeaningSuggestions | Promise<VerbMeaningSuggestions>;
+  check?: (request: CheckRequest, signal?: AbortSignal) => NoteCheck | Promise<NoteCheck>;
 };
 
 /** Our server, answering the editor's API calls, and recording every request. */
@@ -167,9 +184,9 @@ export function stubServer({
   storeMedia = ({ filename }) => Response.json({ filename }),
   forvoDownloads = () => ({ kind: 'found', downloads: [] }),
   forvoFile = () => new Response('mp3 bytes'),
-  suggest = () => Response.json({}),
-  verbMeanings = () => Response.json({ meanings: [] }),
-  check = () => Response.json({ findings: [] }),
+  suggest = () => ({}),
+  verbMeanings = () => ({ meanings: [] }),
+  check = () => ({ findings: [] }),
 }: ServerReplies = {}) {
   const requests: ServerRequest[] = [];
   const held = [...notes];
@@ -179,6 +196,15 @@ export function stubServer({
       if (lookup instanceof Error) throw lookup;
       return lookup;
     });
+  vi.mocked(askForSuggestions)
+    .mockReset()
+    .mockImplementation(async (request) => suggest(request));
+  vi.mocked(askForVerbMeanings)
+    .mockReset()
+    .mockImplementation(async (request) => verbMeanings(request));
+  vi.mocked(askForNoteCheck)
+    .mockReset()
+    .mockImplementation(async (request, signal) => check(request, signal));
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const body = init?.body === undefined ? undefined : JSON.parse(String(init.body));
     requests.push({ method: init?.method ?? 'GET', path: input, body });
@@ -206,9 +232,6 @@ export function stubServer({
       return init?.method === 'POST' ? saveNote(note, body) : Response.json(note);
     }
     if (input === '/api/anki/media') return storeMedia(body);
-    if (input === '/api/ai/suggest') return suggest(body);
-    if (input === '/api/ai/verb-meanings') return verbMeanings(body);
-    if (input === '/api/ai/check') return check(body, init?.signal ?? undefined);
     const url = new URL(input, 'http://127.0.0.1');
     if (url.pathname === '/api/forvo/downloads') {
       return Response.json({ readings: [], ...forvoDownloads(url.searchParams.get('word') ?? '') });
@@ -299,6 +322,19 @@ export function trackShownFiles() {
     const blob = blobs.get(element?.getAttribute('src') ?? '');
     return blob === undefined ? undefined : { name: await blob.text(), type: blob.type };
   };
+}
+
+/** What the editor asked Claude for, in order. */
+export function suggestRequests(): SuggestRequest[] {
+  return vi.mocked(askForSuggestions).mock.calls.map(([request]) => request);
+}
+
+export function verbMeaningsRequests(): VerbMeaningsRequest[] {
+  return vi.mocked(askForVerbMeanings).mock.calls.map(([request]) => request);
+}
+
+export function checkRequests(): CheckRequest[] {
+  return vi.mocked(askForNoteCheck).mock.calls.map(([request]) => request);
 }
 
 /** Each word the editor looked up, in order. */
@@ -448,15 +484,20 @@ export async function fillDag() {
   await choosePartOfSpeech('Other');
 }
 
+/** Claude declining, as `ServerReplies`' answers from Claude may. */
+export function declined(): never {
+  throw new AiError('Claude declined to answer.');
+}
+
 /**
  * A reply the test sends once it has done what the human does while waiting, as `reply` for one of
- * Claude's routes, and the signal the editor sent the request with.
+ * the questions to Claude, and the signal the editor asked with.
  */
 export function heldReply<T>() {
   let send: (body: T) => void = () => {};
   let signal: AbortSignal | undefined;
-  const reply = new Promise<Response>((resolve) => {
-    send = (body) => resolve(Response.json(body));
+  const reply = new Promise<T>((resolve) => {
+    send = resolve;
   });
   return {
     reply: (_: unknown, sentWith?: AbortSignal) => {

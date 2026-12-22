@@ -1,4 +1,4 @@
-// What the editor's routes asking Claude for suggestions take and answer with, which the card's
+// What asking Claude for suggestions takes and answers with, which the card's
 // code builds and reads.
 
 import type { FieldKey, PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
