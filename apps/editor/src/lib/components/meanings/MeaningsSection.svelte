@@ -1,23 +1,19 @@
 <script lang="ts">
+import { tick } from 'svelte';
 import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import {
-  changesAnyMeaning,
-  proposedVerbMeanings,
-  verbMeaningsBlocker,
+  canImproveVerbMeanings,
+  isAboutSameVerb,
+  withVerbMeaningsImproved,
 } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import type { Held } from '@anki-hebrew/card/changed-from.ts';
-import {
-  type Meaning,
-  type MeaningLine,
-  withMeaningsReplaced,
-} from '@anki-hebrew/card/meanings.ts';
+import { isOffered, type MeaningLine } from '@anki-hebrew/card/meanings.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { accessAfterFailure, askForVerbMeanings } from '#lib/ai/ask.ts';
 import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import ClaudeButton, { type Asking } from '../ui/ClaudeButton.svelte';
 import Section from '../ui/Section.svelte';
-import ClaudeVerbMeanings, { type VerbMeaningsProposal } from './ClaudeVerbMeanings.svelte';
 import MeaningsInput from './MeaningsInput.svelte';
 import PrepositionHelp from './PrepositionHelp.svelte';
 
@@ -32,52 +28,34 @@ let {
   held: Held<readonly MeaningLine[]>;
   // Present for a verb, with any prepositions the dictionary suggests.
   prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
-  // What Suggest meanings would ask Claude, for a verb while Claude is ready.
+  // What “Improve with Claude” would ask, for a verb while Claude is ready.
   verbMeanings: VerbMeaningsRequest | undefined;
   onclaudeoff?: (access: ClaudeAccess) => void;
 } = $props();
 
 let asking: Asking = $state.raw({ kind: 'idle' });
-let proposal: VerbMeaningsProposal | undefined = $state.raw();
 
-async function ask(request: VerbMeaningsRequest) {
-  const askedJson = JSON.stringify(request);
-  const asked: VerbMeaningsRequest = JSON.parse(askedJson);
-  proposal = undefined;
+async function improve(request: VerbMeaningsRequest) {
   asking = { kind: 'asking' };
   try {
-    const answer = await askForVerbMeanings(asked);
-    if (JSON.stringify(verbMeanings) !== askedJson) {
+    const answer = await askForVerbMeanings(request);
+    if (verbMeanings === undefined || !isAboutSameVerb(request, verbMeanings)) {
       asking = {
         kind: 'answered',
         message:
-          'You changed the meanings while Claude was answering. ' +
-          'Click “Suggest meanings with Claude” to ask about the new ones.',
+          'You changed the word while Claude was answering. ' +
+          'Click “Improve with Claude” to ask about the new one.',
       };
       return;
     }
-    const proposed = proposedVerbMeanings(asked.meanings, answer.meanings);
-    if (changesAnyMeaning(proposed)) {
-      proposal = { asked, proposed };
-      asking = { kind: 'idle' };
-    } else if (proposed.some(({ note }) => note !== undefined)) {
-      // A note on a meaning Claude kept is still worth reading: it is where Claude names another
-      // preposition that fits as well as the human's.
-      proposal = { asked, proposed };
-      asking = {
-        kind: 'answered',
-        message:
-          'Claude would keep your meanings and prepositions as they are, and left a note below.',
-      };
-    } else {
-      asking = {
-        kind: 'answered',
-        message:
-          proposed.length === 0
-            ? 'Claude had no meanings to suggest.'
-            : 'Claude would keep the meanings and prepositions as they are.',
-      };
-    }
+    await replaceLines(withVerbMeaningsImproved(meanings, request, answer.meanings));
+    // Seen only while the button still shows, since it goes once Claude has nothing left to do.
+    asking = {
+      kind: 'answered',
+      message:
+        'A meaning still has no preposition. ' +
+        'Choose one, or click “Improve with Claude” to ask again.',
+    };
   } catch (error) {
     asking = { kind: 'failed', message: errorMessage(error), details: errorDetails(error) };
     const off = accessAfterFailure(error);
@@ -85,39 +63,38 @@ async function ask(request: VerbMeaningsRequest) {
   }
 }
 
-function use(used: Meaning[]) {
-  meanings = withMeaningsReplaced(meanings, used);
-  proposal = undefined;
-  asking = {
-    kind: 'answered',
-    message: 'Claude’s meanings are now in Meanings. You can edit them like your own.',
-  };
-}
-
-function dismiss() {
-  proposal = undefined;
-  asking = { kind: 'idle' };
+// The learner may be typing in the list when Claude answers. A typed line is keyed by its object, so
+// Claude's changes go into the object already there, which keeps its row. The browser drops the
+// focus from a row that moves, so it goes back.
+async function replaceLines(improved: MeaningLine[]) {
+  const focused = document.activeElement;
+  const typed = meanings.filter((line) => !isOffered(line));
+  const typedImproved: MeaningLine[] = improved.filter((line) => !isOffered(line));
+  meanings = improved.map((line) => {
+    const before = typed[typedImproved.indexOf(line)];
+    return before === undefined ? line : Object.assign(before, line);
+  });
+  await tick();
+  if (focused instanceof HTMLElement && focused !== document.activeElement) focused.focus();
 }
 </script>
 
 <Section title="Meanings">
   {#snippet actions()}
-    {#if verbMeanings !== undefined}
+    {#if verbMeanings !== undefined &&
+      (asking.kind === 'asking' || canImproveVerbMeanings(meanings))}
       <ClaudeButton
-        label="Suggest meanings with Claude"
-        title="Claude drafts each meaning with its preposition. You check each one before using it."
-        blocker={verbMeaningsBlocker(verbMeanings)}
+        label="Improve with Claude"
+        title="Claude shortens the wording and fills in the prepositions. You choose which meanings to use."
+        blocker={verbMeanings.word === '' ? 'Type the verb first.' : undefined}
         {asking}
-        failure="Claude couldn't suggest meanings."
-        onclick={() => ask(verbMeanings)}
+        failure="Claude couldn't improve the meanings."
+        onclick={() => improve(verbMeanings)}
       />
     {/if}
   {/snippet}
   <MeaningsInput bind:meanings {held} {prepositions} />
   {#if prepositions !== undefined}
     <PrepositionHelp suggested={prepositions.suggested} />
-  {/if}
-  {#if verbMeanings !== undefined && proposal !== undefined}
-    <ClaudeVerbMeanings {proposal} request={verbMeanings} onuse={use} ondismiss={dismiss} />
   {/if}
 </Section>

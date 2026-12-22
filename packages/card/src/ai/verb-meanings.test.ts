@@ -1,14 +1,12 @@
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
-import type { Meaning } from '../meanings.ts';
-import type { SuggestedVerbMeaning } from './requests.ts';
+import type { Meaning, MeaningLine, OfferedLine } from '../meanings.ts';
+import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 import {
-  changesAnyMeaning,
-  proposedVerbMeanings,
-  type VerbMeaningChange,
-  verbMeaningsAfterUse,
-  verbMeaningsBlocker,
+  canImproveVerbMeanings,
+  isAboutSameVerb,
   verbMeaningsRequest,
+  withVerbMeaningsImproved,
 } from './verb-meanings.ts';
 
 // As the lookup answers for the fixture dictionary.
@@ -42,25 +40,6 @@ const kelev: DictionaryCandidate = {
   noun: { gender: undefined, plurals: [], feminineSingulars: [], femininePlurals: [] },
 };
 
-const toTalk: Meaning = { english: 'to talk' };
-const toTalkWith: SuggestedVerbMeaning = {
-  english: 'to talk with',
-  preposition: 'עם',
-  fromRowIndex: 0,
-  fromDefinitionIndices: [],
-};
-const toTalkAbout: SuggestedVerbMeaning = {
-  english: 'to talk about',
-  preposition: 'על',
-  fromRowIndex: 0,
-  fromDefinitionIndices: [],
-};
-const toSpeak: SuggestedVerbMeaning = {
-  english: 'to speak (a language)',
-  preposition: 'none',
-  fromDefinitionIndices: [],
-};
-
 describe('verbMeaningsRequest', () => {
   test('sends the filled meanings, trimmed, and the picked verb’s definitions and prepositions', () => {
     expect(
@@ -68,7 +47,11 @@ describe('verbMeaningsRequest', () => {
         {
           word: ' לדבר ',
           pointed: 'לְדַבֵּר ',
-          meanings: [{ english: ' to talk ', preposition: 'עם' }, { english: ' ' }, toTalk],
+          meanings: [
+            { english: ' to talk ', preposition: 'עם' },
+            { english: ' ' },
+            { english: 'to talk' },
+          ],
         },
         diber,
       ),
@@ -98,131 +81,355 @@ describe('verbMeaningsRequest', () => {
   });
 });
 
-describe('verbMeaningsBlocker', () => {
-  const request = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [toTalk] }, undefined);
-
-  test('needs the verb', () => {
-    expect(verbMeaningsBlocker({ ...request, word: '' })).toBe('Type the verb first.');
-  });
-
-  test('needs a meaning or the dictionary’s definitions', () => {
-    expect(verbMeaningsBlocker({ ...request, meanings: [] })).toBe(
-      'Type a meaning, or pick the verb’s dictionary entry, first.',
-    );
-    expect(
-      verbMeaningsBlocker({ ...request, meanings: [], dictionaryDefinitions: ['to speak'] }),
-    ).toBeUndefined();
-    expect(verbMeaningsBlocker(request)).toBeUndefined();
+describe('canImproveVerbMeanings', () => {
+  test.each<[string, MeaningLine[], boolean]>([
+    ['a definition Claude hasn’t been asked about', [offered('to mean')], true],
+    ['a typed meaning with no preposition', [{ english: 'to talk' }], true],
+    ['a checked one with no preposition', [answered('to mean', { checked: true })], true],
+    ['only an unchecked one with no preposition', [answered('to mean')], false],
+    ['every preposition chosen', [{ english: 'to talk', preposition: 'עם' }], false],
+    ['nothing but a blank row', [{ english: '' }], false],
+  ])('with %s', (_, lines, expected) => {
+    expect(canImproveVerbMeanings(lines)).toBe(expected);
   });
 });
 
-describe('proposedVerbMeanings', () => {
-  test.each<[string, Meaning, SuggestedVerbMeaning, VerbMeaningChange]>([
-    [
-      'the same line, with the same preposition',
-      { english: 'to talk', preposition: 'עם' },
-      { english: 'to talk', preposition: 'עם', fromRowIndex: 0, fromDefinitionIndices: [] },
-      { kind: 'unchanged' },
-    ],
-    [
-      'the line given a preposition',
-      toTalk,
-      { english: 'to talk', preposition: 'עם', fromRowIndex: 0, fromDefinitionIndices: [] },
-      { kind: 'newPreposition' },
-    ],
-    [
-      'the line given another preposition than the one chosen',
-      { english: 'to help', preposition: 'את' },
-      { english: 'to help', preposition: 'ל', fromRowIndex: 0, fromDefinitionIndices: [] },
-      { kind: 'newPreposition', replaced: 'את' },
-    ],
-    ['the line in other words', toTalk, toTalkWith, { kind: 'reworded', original: 'to talk' }],
-    ['a meaning from no line', toTalk, toSpeak, { kind: 'added' }],
-  ])('says what it does, for %s', (_, line, suggested, change) => {
-    expect(proposedVerbMeanings([line], [suggested])).toEqual([{ ...suggested, change }]);
+describe('isAboutSameVerb', () => {
+  const asked = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, diber);
+
+  test('ignores a change to the meanings or the niqqud', () => {
+    const now = { ...asked, pointed: 'לְדַבֵּר', meanings: [{ english: 'to talk' }] };
+    expect(isAboutSameVerb(asked, now)).toBe(true);
+  });
+
+  test('tells another word, or another entry, apart', () => {
+    expect(isAboutSameVerb(asked, { ...asked, word: 'לספר' })).toBe(false);
+    expect(isAboutSameVerb(asked, { ...asked, dictionaryDefinitions: [] })).toBe(false);
   });
 });
 
-describe('changesAnyMeaning', () => {
-  test('is false while Claude keeps every line as it was', () => {
-    const proposed = proposedVerbMeanings(
-      [{ english: 'to talk', preposition: 'עם' }],
-      [{ english: 'to talk', preposition: 'עם', fromRowIndex: 0, fromDefinitionIndices: [] }],
-    );
-    expect(changesAnyMeaning(proposed)).toBe(false);
-  });
+// Wiktionary's definitions of אָמַר, and how Claude answered about them in
+// `tests/fixtures/claude/verb-meanings-amar.json`.
+const AMAR = ['to say, tell', 'to intend', 'to mean'];
+const toSay: SuggestedVerbMeaning = {
+  english: 'to say',
+  preposition: 'את',
+  fromDefinitionIndices: [0],
+};
+const toTell: SuggestedVerbMeaning = {
+  english: 'to tell (someone)',
+  preposition: 'ל',
+  fromDefinitionIndices: [0],
+};
 
-  test('is false for no meanings', () => {
-    expect(changesAnyMeaning([])).toBe(false);
-  });
+function offered(definition: string, line: Partial<OfferedLine> = {}): OfferedLine {
+  return {
+    english: definition,
+    key: definition,
+    definitions: [definition],
+    checked: false,
+    ...line,
+  };
+}
 
-  test('is true once one meaning changes', () => {
-    expect(changesAnyMeaning(proposedVerbMeanings([toTalk], [toTalkWith]))).toBe(true);
-  });
-});
+/** A definition's line after Claude answered, which skipped it unless `line` says more. */
+function answered(definition: string, line: Partial<OfferedLine> = {}): OfferedLine {
+  return offered(definition, { claude: {}, ...line });
+}
 
-describe('verbMeaningsAfterUse', () => {
-  const proposed = proposedVerbMeanings([toTalk], [toTalkWith, toTalkAbout, toSpeak]);
+/** `suggestion` as the line of its `definition`, or a line beside it. */
+function reworded(
+  { english, preposition }: SuggestedVerbMeaning,
+  definition: string,
+  line: Partial<OfferedLine> = {},
+): OfferedLine {
+  return offered(definition, { english, preposition, claude: { english }, ...line });
+}
 
-  test('splits the line in its place, then adds the rest', () => {
-    expect(verbMeaningsAfterUse([toTalk], proposed, [])).toEqual([
-      { english: 'to talk with', preposition: 'עם' },
-      { english: 'to talk about', preposition: 'על' },
-      { english: 'to speak (a language)', preposition: 'none' },
-    ]);
-  });
+function added(
+  { english, preposition }: SuggestedVerbMeaning,
+  definitions: string[] = [],
+): OfferedLine {
+  return {
+    english,
+    preposition,
+    key: `${english} ${preposition}`,
+    definitions,
+    checked: false,
+    claude: { english },
+  };
+}
 
-  describe('with some meanings skipped', () => {
-    test('leaves them out', () => {
-      expect(verbMeaningsAfterUse([toTalk], proposed, [1, 2])).toEqual([
-        { english: 'to talk with', preposition: 'עם' },
+function requestFor(
+  lines: readonly MeaningLine[],
+  dictionaryDefinitions: string[] = [],
+): VerbMeaningsRequest {
+  const request = verbMeaningsRequest({ word: 'לומר', pointed: '', meanings: lines }, undefined);
+  return { ...request, dictionaryDefinitions };
+}
+
+/** Claude's answer about `lines`, applied with nothing changed since. */
+function improve(
+  lines: readonly MeaningLine[],
+  suggested: readonly SuggestedVerbMeaning[],
+  definitions?: string[],
+): MeaningLine[] {
+  return withVerbMeaningsImproved(lines, requestFor(lines, definitions), suggested);
+}
+
+describe('withVerbMeaningsImproved', () => {
+  const [say, intend, mean] = AMAR.map((definition) => offered(definition)) as [
+    OfferedLine,
+    OfferedLine,
+    OfferedLine,
+  ];
+  const blank: MeaningLine = { english: '' };
+
+  describe('with a definition Claude makes several lines of', () => {
+    test('lists them in its place, unchecked, and keeps the definitions Claude skips', () => {
+      expect(improve([say, intend, mean, blank], [toSay, toTell], AMAR)).toEqual([
+        reworded(toSay, 'to say, tell'),
+        added(toTell, ['to say, tell']),
+        answered('to intend'),
+        answered('to mean'),
+        blank,
+      ]);
+    });
+
+    test('checks only the first, if the definition was checked', () => {
+      expect(improve([{ ...say, checked: true }], [toSay, toTell], AMAR)).toEqual([
+        reworded(toSay, 'to say, tell', { checked: true }),
+        added(toTell, ['to say, tell']),
+      ]);
+    });
+
+    test('checks the one with the preposition the learner chose', () => {
+      const checked: OfferedLine = { ...say, checked: true, preposition: 'ל' };
+      expect(improve([checked], [toSay, toTell], AMAR)).toEqual([
+        added(toSay, ['to say, tell']),
+        reworded(toTell, 'to say, tell', { checked: true }),
       ]);
     });
   });
 
-  describe('with every meaning from a line skipped', () => {
-    test('keeps the line as it was', () => {
-      expect(verbMeaningsAfterUse([toTalk], proposed, [0, 1])).toEqual([
-        toTalk,
-        { english: 'to speak (a language)', preposition: 'none' },
+  describe('with definitions Claude combines', () => {
+    const toMeanIt: SuggestedVerbMeaning = {
+      english: 'to mean',
+      preposition: 'את',
+      fromDefinitionIndices: [1, 2],
+    };
+
+    test('makes them one line, on the one that was checked', () => {
+      expect(improve([intend, { ...mean, checked: true }], [toMeanIt], AMAR)).toEqual([
+        reworded(toMeanIt, 'to mean', { checked: true, definitions: ['to mean', 'to intend'] }),
+      ]);
+    });
+
+    test('leaves out one the learner edited', () => {
+      const edited: OfferedLine = { ...mean, english: 'to mean to' };
+      expect(improve([intend, edited], [toMeanIt], AMAR)).toEqual([
+        reworded(toMeanIt, 'to intend'),
+        { ...edited, claude: {} },
+      ]);
+    });
+
+    test('leaves out one with another preposition chosen', () => {
+      const chosen: OfferedLine = { ...mean, preposition: 'ל' };
+      expect(improve([intend, chosen], [toMeanIt], AMAR)).toEqual([
+        reworded(toMeanIt, 'to intend'),
+        { ...chosen, claude: {} },
+      ]);
+    });
+
+    test('checks a line beside another’s, where it takes in a checked definition', () => {
+      const toSayOrMean = { ...toMeanIt, english: 'to say, mean', fromDefinitionIndices: [0, 2] };
+      const lines = [
+        { ...say, checked: true },
+        { ...mean, checked: true },
+      ];
+      expect(improve(lines, [toSay, toSayOrMean], AMAR)).toEqual([
+        reworded(toSay, 'to say, tell', { checked: true }),
+        { ...added(toSayOrMean, ['to say, tell', 'to mean']), checked: true },
       ]);
     });
   });
 
-  describe('with a line Claude left out', () => {
-    test('keeps it in its place', () => {
-      const asked: Meaning[] = [toTalk, { english: 'to speak', preposition: 'none' }];
-      const keepsOnlyTheSecond = proposedVerbMeanings(asked, [
-        { english: 'to speak', preposition: 'none', fromRowIndex: 1, fromDefinitionIndices: [] },
-        toSpeak,
+  describe('with a meaning the learner worded', () => {
+    test('fills only its preposition, and offers what another preposition gives', () => {
+      const typed: MeaningLine = { english: 'to say, tell' };
+      const fromRow = [
+        { ...toSay, fromRowIndex: 0, fromDefinitionIndices: [] },
+        { ...toTell, fromRowIndex: 0, fromDefinitionIndices: [] },
+      ];
+      expect(improve([typed], fromRow)).toEqual([
+        { english: 'to say, tell', preposition: 'את', claude: {} },
+        added(toTell),
       ]);
-      expect(verbMeaningsAfterUse(asked, keepsOnlyTheSecond, [])).toEqual([
-        toTalk,
-        { english: 'to speak', preposition: 'none' },
-        { english: 'to speak (a language)', preposition: 'none' },
+    });
+
+    test('keeps a definition as edited', () => {
+      const edited: OfferedLine = { ...say, english: 'to say out loud', checked: true };
+      expect(improve([edited], [{ ...toSay, fromRowIndex: 0 }], AMAR)).toEqual([
+        { ...edited, preposition: 'את', claude: {} },
+      ]);
+    });
+
+    test('fills a typed line that holds a definition word for word', () => {
+      expect(
+        improve([{ english: 'to mean' }], [{ ...toSay, fromDefinitionIndices: [2] }], AMAR),
+      ).toEqual([{ english: 'to mean', preposition: 'את', claude: {} }]);
+    });
+  });
+
+  describe('with a preposition the learner chose', () => {
+    const toHelp: SuggestedVerbMeaning = {
+      english: 'to help',
+      preposition: 'ל',
+      fromRowIndex: 0,
+      fromDefinitionIndices: [],
+      note: 'It comes before the person helped.',
+    };
+
+    test('keeps it, noting what Claude would choose', () => {
+      expect(improve([{ english: 'to help', preposition: 'את' }], [toHelp])).toEqual([
+        {
+          english: 'to help',
+          preposition: 'את',
+          claude: { note: { preposition: 'את', instead: 'ל', text: toHelp.note } },
+        },
+      ]);
+    });
+
+    test('adds only Claude’s own note where they agree', () => {
+      expect(improve([{ english: 'to help', preposition: 'ל' }], [toHelp])).toEqual([
+        {
+          english: 'to help',
+          preposition: 'ל',
+          claude: { note: { preposition: 'ל', text: toHelp.note } },
+        },
       ]);
     });
   });
 
-  describe('with an unchanged meaning skipped', () => {
-    test('keeps it, since there is nothing to skip', () => {
-      const asked: Meaning[] = [{ english: 'to talk', preposition: 'עם' }];
-      const unchanged = proposedVerbMeanings(asked, [
-        { english: 'to talk', preposition: 'עם', fromRowIndex: 0, fromDefinitionIndices: [] },
-      ]);
-      expect(verbMeaningsAfterUse(asked, unchanged, [0])).toEqual(asked);
+  describe('with a meaning Claude adds', () => {
+    const toOrder: SuggestedVerbMeaning = {
+      english: 'to order',
+      preposition: 'ל',
+      fromDefinitionIndices: [],
+    };
+
+    test('offers it unchecked', () => {
+      expect(improve([], [toOrder])).toEqual([added(toOrder)]);
+    });
+
+    test('leaves it out where the list has it already', () => {
+      const typed: MeaningLine = { english: 'to order', preposition: 'ל' };
+      expect(improve([typed], [toOrder])).toEqual([typed]);
+      const edited = { ...added(toOrder), english: 'to command' };
+      expect(improve([edited], [toOrder])).toEqual([edited]);
     });
   });
 
-  describe('with no lines yet', () => {
-    test('is the meanings taken', () => {
-      const fromNothing = proposedVerbMeanings(
-        [],
-        [toSpeak, { english: 'to talk', preposition: 'עם', fromDefinitionIndices: [] }],
+  describe('when the lines have changed since Claude was asked', () => {
+    const fromRow = { ...toSay, fromRowIndex: 0 };
+    const typed: Meaning = { english: 'to say' };
+
+    test('leaves alone a typed line since edited', () => {
+      const edited = { english: 'to shout' };
+      expect(
+        withVerbMeaningsImproved([edited], requestFor([typed]), [
+          { ...fromRow, fromDefinitionIndices: [] },
+        ]),
+      ).toEqual([edited]);
+    });
+
+    test('brings back no line since removed', () => {
+      expect(
+        withVerbMeaningsImproved([blank], requestFor([typed]), [
+          { ...fromRow, fromDefinitionIndices: [] },
+        ]),
+      ).toEqual([blank]);
+    });
+
+    test('keeps a definition as since edited, and still fills its preposition', () => {
+      const edited: OfferedLine = { ...say, english: 'to say aloud', checked: true };
+      expect(
+        withVerbMeaningsImproved([edited], requestFor([{ ...say, checked: true }], AMAR), [
+          fromRow,
+        ]),
+      ).toEqual([{ ...edited, preposition: 'את', claude: {} }]);
+    });
+
+    test('keeps a definition since unchecked off the card', () => {
+      expect(
+        withVerbMeaningsImproved([say, blank], requestFor([{ ...say, checked: true }], AMAR), [
+          fromRow,
+        ]),
+      ).toEqual([reworded(toSay, 'to say, tell'), blank]);
+    });
+
+    test('fills neither of two alike once one is gone', () => {
+      const left: MeaningLine = { english: 'to say' };
+      expect(
+        withVerbMeaningsImproved([left], requestFor([{ ...typed, preposition: 'ל' }, typed]), [
+          { ...fromRow, fromDefinitionIndices: [] },
+        ]),
+      ).toEqual([left]);
+    });
+  });
+
+  describe('when asked again', () => {
+    test('fills a new meaning, and rewords or offers again nothing it answered before', () => {
+      const first = improve([say, intend], [toSay], AMAR);
+      const lines = [...first, { english: 'to order' }];
+      const again = improve(
+        lines,
+        [
+          { english: 'to order', preposition: 'ל', fromRowIndex: 0, fromDefinitionIndices: [] },
+          { ...toSay, english: 'to say (something)' },
+        ],
+        AMAR,
       );
-      expect(verbMeaningsAfterUse([], fromNothing, [0])).toEqual([
-        { english: 'to talk', preposition: 'עם' },
+      expect(again).toEqual([
+        { english: 'to order', preposition: 'ל', claude: {} },
+        reworded(toSay, 'to say, tell'),
+        answered('to intend'),
       ]);
     });
+
+    test('offers nothing more beside a line it answered before', () => {
+      const line: MeaningLine = { english: 'to say', preposition: 'את', claude: {} };
+      expect(
+        improve(
+          [line],
+          [
+            { ...toSay, fromRowIndex: 0, fromDefinitionIndices: [] },
+            { ...toTell, fromRowIndex: 0, fromDefinitionIndices: [] },
+          ],
+        ),
+      ).toEqual([line]);
+    });
+  });
+
+  test('puts meanings in Claude’s order, but keeps the order of those on the card', () => {
+    const lines: MeaningLine[] = [
+      { ...say, checked: true },
+      intend,
+      { ...mean, checked: true },
+      { english: 'to order' },
+      blank,
+    ];
+    const suggested = [
+      { ...toTell, english: 'to mean', fromDefinitionIndices: [2] },
+      { ...toTell, english: 'to intend', fromDefinitionIndices: [1] },
+      toSay,
+    ];
+    expect(improve(lines, suggested, AMAR).map(({ english }) => english)).toEqual([
+      'to say',
+      'to mean',
+      'to intend',
+      'to order',
+      '',
+    ]);
   });
 });

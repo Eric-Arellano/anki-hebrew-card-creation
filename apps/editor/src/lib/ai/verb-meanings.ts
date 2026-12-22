@@ -2,9 +2,8 @@
 // human's meanings and the picked entry's definitions go in the request.
 //
 // Claude answers the whole list, and says which of the human's lines each meaning keeps or splits,
-// so the editor can show what changed and let the human take only part of it. It says which of the
-// dictionary's definitions each meaning is drawn from too, so the editor can tell which ones it
-// left out.
+// and which of the dictionary's definitions it is drawn from, so the editor can improve each line in
+// place and leave alone the ones Claude skipped.
 // *Rejected: a Hebrew phrase under each meaning, because it never reaches the card and is noise on
 // the hundredth one.*
 // *Rejected: asking only for the prepositions of the human's lines, because the meanings worth
@@ -108,9 +107,9 @@ const SYSTEM = [
     '- `english`: as the deck writes it: English starting “to”, short, with commas between ' +
     'shades of one sense (“to walk, go”), and the English preposition when it tells roles apart ' +
     '(“to talk with”). No Hebrew.\n' +
-    '- `note`: null, unless you changed a preposition the learner chose, or another preposition ' +
-    'is as common in this meaning. Then say so in a few words of English, naming the Hebrew ' +
-    'preposition.',
+    '- `note`: null, unless a preposition the learner chose is wrong here, or another preposition ' +
+    'is as common in this meaning. Then say why in a few words of English, naming the Hebrew ' +
+    'preposition. The learner’s choice stays on their card, so don’t say you changed it.',
 ].join('\n\n');
 
 export function verbMeaningsPrompt({
@@ -151,9 +150,8 @@ function isSameMeaning(a: SuggestedVerbMeaning, b: SuggestedVerbMeaning): boolea
   return holdsEnglish(a, b.english) && a.preposition === b.preposition;
 }
 
-// The editor checks a meaning while some row holds its English and preposition, so two meanings
-// alike in both would be one checkbox twice. The first keeps its place, and is drawn from the
-// definitions of both.
+// Two meanings alike in both English and preposition would be one checkbox twice. The first keeps its
+// place, and is drawn from the definitions of both.
 function withoutRepeats(meanings: readonly SuggestedVerbMeaning[]): SuggestedVerbMeaning[] {
   return meanings.flatMap((meaning, index) => {
     if (meanings.slice(0, index).some((earlier) => isSameMeaning(earlier, meaning))) return [];
@@ -189,8 +187,8 @@ export function toVerbMeaningSuggestions(
         return index === undefined ? [] : [index];
       });
       // A row that holds a definition word for word, as checking it fills one, brings that
-      // definition into each meaning drawn from the row, whether or not Claude names it. Otherwise
-      // the definition would be listed again below Claude's meanings, checked while the row holds it.
+      // definition into each meaning drawn from the row, whether or not Claude names it. The editor
+      // shows it under the first of them.
       const heldByRow = dictionaryDefinitions.flatMap((definition, index) =>
         row !== undefined && holdsEnglish(row, definition) ? [index] : [],
       );

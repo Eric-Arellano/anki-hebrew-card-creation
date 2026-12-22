@@ -1,6 +1,6 @@
 <script lang="ts">
-// Every meaning, once: Wiktionary's definitions of the picked entry, each a checkbox that opens
-// into a row to edit once checked, and the rows the learner typed.
+// Every meaning, once: Wiktionary's definitions of the picked entry and what Claude made of them,
+// each a checkbox that opens into a row to edit once checked, and the rows the learner typed.
 // *Rejected: a box of checkboxes above the rows, because each checked meaning shows twice, and
 // editing its row leaves the two disagreeing.*
 // *Rejected: filling a row for every definition, with or without a button, because לקחת gives eight
@@ -13,11 +13,15 @@ import { untrack } from 'svelte';
 import { type Held, pairRows } from '@anki-hebrew/card/changed-from.ts';
 import {
   blankMeaning,
+  currentNote,
+  definitionsReworded,
   isBlankMeaning,
   isOffered,
   linesOnCard,
   type MeaningLine,
   type OfferedLine,
+  offeredWording,
+  prepositionLabel,
   withLineChecked,
   withLineMoved,
   withLineOffCard,
@@ -26,6 +30,7 @@ import {
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import Checkbox from '../ui/Checkbox.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
+import ClaudeOnMeaning from './ClaudeOnMeaning.svelte';
 import MeaningRow from './MeaningRow.svelte';
 
 let {
@@ -41,7 +46,7 @@ let {
 } = $props();
 
 const rows = $derived(linesOnCard(meanings));
-const offersDefinitions = $derived(meanings.some(isOffered));
+const offersLines = $derived(meanings.some(isOffered));
 
 function toggle(line: OfferedLine, checked: boolean) {
   meanings = (checked ? withLineChecked : withLineOffCard)(meanings, line);
@@ -93,28 +98,53 @@ const pairing = $derived(
 <!-- `grid-cols-1` lets a row shrink below its inputs' intrinsic width, which overflows a phone. -->
 <fieldset class="grid grid-cols-1 content-start gap-2">
   <legend class="field-label required-mark mb-1">English meaning</legend>
-  {#if offersDefinitions}
-    <p class="hint">Check the Wiktionary meanings your card should teach, or type your own.</p>
+  {#if offersLines}
+    <p class="hint">Check the meanings your card should teach, or type your own.</p>
   {/if}
   <ul class="grid grid-cols-1 gap-2">
-    <!-- Keyed by definition, since checking a line replaces it, and the checkbox keeps its focus. -->
-    {#each meanings as line (isOffered(line) ? line.definition : line)}
-      <li class="flex items-start gap-3">
-        {#if isOffered(line)}
-          <!-- As tall as the row's inputs while there is one, to sit level with them. -->
-          <div class={['flex items-center', line.checked && 'h-10.5 shrink-0']} lang="en">
-            <Checkbox
-              label={isBlankMeaning(line) ? line.definition : line.english}
-              labelHidden={line.checked}
-              bind:checked={() => line.checked, (checked) => toggle(line, checked)}
-            />
+    <!-- Keyed, since checking a line replaces it, and the checkbox keeps its focus. -->
+    {#each meanings as line (line.key ?? line)}
+      {@const definitions = definitionsReworded(meanings, line)}
+      {@const note = prepositions && currentNote(line)}
+      <li class="grid grid-cols-1 gap-1">
+        <div class="flex items-start gap-3">
+          {#if isOffered(line)}
+            {#snippet wording()}
+              {isBlankMeaning(line) ? offeredWording(line) : line.english}
+              {#if prepositions !== undefined && !line.checked && line.preposition !== undefined}
+                <bdi
+                  lang={line.preposition === 'none' ? 'en' : 'he'}
+                  class={['chip px-2 py-0', line.preposition === 'none' ? 'text-sm' : 'text-lg']}
+                  >{prepositionLabel(line.preposition)}</bdi
+                >
+              {/if}
+            {/snippet}
+            <!-- As tall as the row's inputs while there is one, to sit level with them. -->
+            <div class={['flex items-center', line.checked && 'h-10.5 shrink-0']} lang="en">
+              <Checkbox
+                label={wording}
+                labelHidden={line.checked}
+                bind:checked={() => line.checked, (checked) => toggle(line, checked)}
+              />
+            </div>
+          {:else if offersLines}
+            <!-- Keeps a typed row in line with the checked ones. -->
+            <span class="w-5 shrink-0" aria-hidden="true"></span>
+          {/if}
+          {#if !isOffered(line) || line.checked}
+            <div class="min-w-0 grow">{@render meaningRow(line)}</div>
+          {/if}
+        </div>
+        {#if definitions.length > 0 || note !== undefined}
+          <!-- Under the English, past the checkbox. -->
+          <div
+            class={[
+              line.checked === false && 'ps-7',
+              offersLines && line.checked !== false && 'ps-8',
+            ]}
+          >
+            <ClaudeOnMeaning {definitions} {note} />
           </div>
-        {:else if offersDefinitions}
-          <!-- Keeps a typed row in line with the checked ones. -->
-          <span class="w-5 shrink-0" aria-hidden="true"></span>
-        {/if}
-        {#if !isOffered(line) || line.checked}
-          <div class="min-w-0 grow">{@render meaningRow(line)}</div>
         {/if}
       </li>
     {/each}

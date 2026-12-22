@@ -38,14 +38,44 @@ export function prepositionLabel(choice: PrepositionChoice): string {
 // switching back to a verb loses nothing, and never writes it.
 export type Meaning = { english: string; preposition?: PrepositionChoice };
 
-// One of Wiktionary's definitions, which the learner checks to put on the card. `definition` is as
-// Wiktionary wrote it, while the English may be edited, and keeps the edits while unchecked.
-export type OfferedLine = Meaning & { definition: string; checked: boolean };
+// What Claude said about a line, which is there once Claude has answered about it.
+export type ClaudeAnswered = {
+  /** Claude's wording, absent where the line kept the wording it had. */
+  english?: string;
+  note?: PrepositionNote;
+};
 
-// A line of the draft's meanings. One the learner typed has no `checked`, since it is always on the
-// card. The draft holds unchecked lines too, so undoing a pick drops all that the entry offered, and
-// no code has to match a row to its checkbox by comparing English.
-export type MeaningLine = (Meaning & { definition?: never; checked?: never }) | OfferedLine;
+export type PrepositionNote = {
+  /** The line's preposition when Claude answered, which the note is about. */
+  preposition: PrepositionChoice;
+  /** What Claude would choose, where that isn't the learner's choice. */
+  instead?: PrepositionChoice;
+  /** Claude's own words. */
+  text?: string;
+};
+
+// A meaning the learner checks to put on the card, from Wiktionary or added by Claude. Its English
+// may be edited, and keeps the edits while unchecked.
+export type OfferedLine = Meaning & {
+  /** Tells the line from the others however it is reworded, so its checkbox keeps the focus. */
+  key: string;
+  /** The definitions it stands for, as Wiktionary wrote them. None for a meaning Claude added. */
+  definitions: readonly string[];
+  checked: boolean;
+  claude?: ClaudeAnswered;
+};
+
+// One the learner typed has no `checked`, since it is always on the card.
+type TypedLine = Meaning & {
+  key?: never;
+  definitions?: never;
+  checked?: never;
+  claude?: ClaudeAnswered;
+};
+
+// A line of the draft's meanings. The draft holds unchecked lines too, so undoing a pick drops all
+// that the entry offered, and no code has to match a row to its checkbox by comparing English.
+export type MeaningLine = TypedLine | OfferedLine;
 
 type Lines<T> = readonly [T, ...T[]];
 
@@ -73,7 +103,7 @@ export function holdsMeaning(lines: readonly Meaning[], english: string): boolea
 }
 
 export function isOffered(line: MeaningLine): line is OfferedLine {
-  return line.definition !== undefined;
+  return line.key !== undefined;
 }
 
 /** The lines on the card: each one typed or checked. A blank one counts, as a row to type in. */
@@ -95,11 +125,16 @@ function withRowOnCard(lines: MeaningLine[]): MeaningLine[] {
   return linesOnCard(lines).length === 0 ? [...lines, blankMeaning()] : lines;
 }
 
+/** What an emptied line is still called: Claude's wording, or else Wiktionary's. */
+export function offeredWording({ claude, definitions }: OfferedLine): string {
+  return claude?.english ?? definitions[0] ?? '';
+}
+
 // Edits are kept for the next time it is checked, but an emptied line would leave nothing to check.
 function unchecked(line: OfferedLine): OfferedLine {
   return {
     ...line,
-    english: isBlankMeaning(line) ? line.definition : line.english,
+    english: isBlankMeaning(line) ? offeredWording(line) : line.english,
     checked: false,
   };
 }
@@ -115,12 +150,13 @@ export function withDefinitionsOffered(
 ): MeaningLine[] {
   const offered = definitions.map((definition) => ({
     english: definition,
-    definition,
+    key: definition,
+    definitions: [definition],
     checked: false,
   }));
   // An entry can repeat a definition.
   const unheld = offered.filter(
-    ({ definition }, index) => !holdsMeaning([...lines, ...offered.slice(0, index)], definition),
+    ({ english }, index) => !holdsMeaning([...lines, ...offered.slice(0, index)], english),
   );
   return [
     ...lines.filter((line) => !isBlankMeaning(line)),
@@ -139,7 +175,7 @@ export function withLineChecked(lines: readonly MeaningLine[], line: OfferedLine
     .map((other) => (other === line ? checked : other));
 }
 
-/** The lines with `line` off the card: unchecked if Wiktionary offered it, or else gone. */
+/** The lines with `line` off the card: unchecked if it was offered, or else gone. */
 export function withLineOffCard(lines: readonly MeaningLine[], line: MeaningLine): MeaningLine[] {
   return withRowOnCard(
     lines.flatMap((other) => {
@@ -165,17 +201,15 @@ export function withLineMoved(
 }
 
 /**
- * The lines with `row`, which Anki holds, back as the card's row `at`. It checks its definition
- * again where that is still offered, so the definition never shows twice.
+ * The lines with `row`, which Anki holds, back as the card's row `at`. It checks its line
+ * again where that is still offered, so a meaning never shows twice.
  */
 export function withLineRestored(
   lines: readonly MeaningLine[],
   row: MeaningLine,
   at: number,
 ): MeaningLine[] {
-  const offered = lines.find(
-    (line) => isOffered(line) && !line.checked && line.definition === row.definition,
-  );
+  const offered = lines.find((line) => isOffered(line) && !line.checked && line.key === row.key);
   const others = lines.filter((line) => line !== offered);
   const next = linesOnCard(others)[at];
   return others.toSpliced(
@@ -186,30 +220,30 @@ export function withLineRestored(
 }
 
 /**
- * The lines with `meanings` as the card's rows. An offered line that says the same as one of them
- * is checked, and the rest stay offered.
+ * Wiktionary's definitions to show under `line`: those Claude's wording stands for, unless it kept
+ * Wiktionary's. Where one definition became several lines, only the first of them shows it.
  */
-export function withMeaningsReplaced(
+export function definitionsReworded(
   lines: readonly MeaningLine[],
-  meanings: readonly Meaning[],
-): MeaningLine[] {
-  const offered = lines.filter(isOffered);
-  const sources = meanings.map(({ english }, index) =>
-    // Of two meanings that say the same, as with two prepositions, only the first checks the line.
-    holdsMeaning(meanings.slice(0, index), english)
-      ? undefined
-      : offered.find((line) => holdsEnglish(line, english)),
+  line: MeaningLine,
+): readonly string[] {
+  if (!isOffered(line) || line.claude?.english === undefined) return [];
+  const { definitions, claude } = line;
+  const [only, ...others] = definitions;
+  if (others.length === 0 && isSamePointedText(only ?? '', claude.english ?? '')) return [];
+  const first = lines.find(
+    (other) =>
+      isOffered(other) &&
+      other.claude?.english !== undefined &&
+      other.definitions.length === definitions.length &&
+      other.definitions.every((definition) => definitions.includes(definition)),
   );
-  const rows = meanings.map((meaning, index): MeaningLine => {
-    const source = sources[index];
-    return source === undefined
-      ? toMeaning(meaning)
-      : { ...toMeaning(meaning), definition: source.definition, checked: true };
-  });
-  return withRowOnCard([
-    ...rows,
-    ...offered.filter((line) => !sources.includes(line)).map(unchecked),
-  ]);
+  return first === line ? definitions : [];
+}
+
+/** Claude's note about the line's preposition, until the learner chooses another. */
+export function currentNote({ claude, preposition }: MeaningLine): PrepositionNote | undefined {
+  return claude?.note?.preposition === preposition ? claude?.note : undefined;
 }
 
 /** Each meaning on the card with English, trimmed, leaving out blank rows. */
