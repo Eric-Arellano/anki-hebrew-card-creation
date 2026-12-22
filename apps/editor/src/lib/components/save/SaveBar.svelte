@@ -9,22 +9,22 @@ export type InputsBlocker =
 </script>
 
 <script lang="ts">
-import { onDestroy, untrack } from 'svelte';
 import { type CardType, cardsMadeBy } from '@anki-hebrew/anki/card-types.ts';
 import { changedFields } from '@anki-hebrew/anki/changed-fields.ts';
 import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
-import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import { accessAfterFailure, askForNoteCheck } from '#lib/ai/ask.ts';
-import type { CheckRequest } from '#lib/ai/check.ts';
-import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
-import { errorDetails, errorMessage, RouteError } from '#lib/api/http.ts';
-import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
 import {
   fieldKeyNamed,
   fieldLabelNamed,
   fromAnkiFields,
   type PartOfSpeech,
 } from '@anki-hebrew/anki/note-type.ts';
+import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
+import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
+import { onDestroy, untrack } from 'svelte';
+import { accessAfterFailure, askForNoteCheck } from '#lib/ai/ask.ts';
+import type { CheckRequest } from '#lib/ai/check.ts';
+import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
+import { errorDetails, errorMessage, RouteError } from '#lib/api/http.ts';
 import { shortcutKeys } from '#lib/shortcut.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
 import FieldLine from '../ui/FieldLine.svelte';

@@ -3,8 +3,10 @@
 // exactly one takes a paste or a drop. A paste goes by focus, because the human copies in another
 // tab and comes back with the focus where they left it, often on the search link they clicked. A
 // drop goes by where it lands.
-import type { Snippet } from 'svelte';
+
+import type { VariantPrompt } from '@anki-hebrew/anki/note-type.ts';
 import type { Attachment } from '@anki-hebrew/card/attachments.ts';
+import type { Snippet } from 'svelte';
 import {
   encodeImages,
   imageFieldAt,
@@ -14,7 +16,6 @@ import {
   showingAttachment,
   withAttached,
 } from '#lib/media/attach.ts';
-import type { VariantPrompt } from '@anki-hebrew/anki/note-type.ts';
 import { shortcutKeys } from '#lib/shortcut.ts';
 
 let {

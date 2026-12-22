@@ -1,17 +1,16 @@
 <script lang="ts">
-import { onMount, tick, untrack } from 'svelte';
-import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
+import {
+  type FieldKey,
+  type PartOfSpeech,
+  shownFieldGroups,
+  VARIANT_ANSWERS,
+  type VariantPrompt,
+} from '@anki-hebrew/anki/note-type.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
-import { readOnlyAnki, type LoadedNote } from '#lib/api/anki.ts';
-import { openNote } from '#lib/anki/notes.ts';
-import { findSameMeaningNotes } from '#lib/anki/same-meaning-notes.ts';
-import { type AnkiStatus, ankiStatusProblem, fieldOrder, getAnkiStatus } from '#lib/anki/status.ts';
-import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
-import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
-import { dictionaryIndex } from '#lib/api/dictionary.ts';
-import { errorMessage } from '#lib/api/http.ts';
+import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
+import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
+import { examplesWithoutWord } from '@anki-hebrew/card/checks/examples.ts';
 import { composeFields } from '@anki-hebrew/card/compose.ts';
-import { filledMeanings } from '@anki-hebrew/card/meanings.ts';
 import {
   type CardDraft,
   changedBeyondWord,
@@ -20,11 +19,8 @@ import {
   neededName,
   stillNeeded,
 } from '@anki-hebrew/card/draft.ts';
-import { examplesWithoutWord } from '@anki-hebrew/card/checks/examples.ts';
 import { examplesToAnkiFieldHtml } from '@anki-hebrew/card/examples.ts';
 import { draftFromNote, type NoteDraft } from '@anki-hebrew/card/from-note.ts';
-import { wordUsage } from '@anki-hebrew/card/parts-of-speech/forms.ts';
-import { attachmentsToStore, noteFields } from '@anki-hebrew/card/to-note.ts';
 import {
   type CardInputsDraft,
   completeInputs,
@@ -33,32 +29,36 @@ import {
   INPUT_NAMES,
   wordLabel,
 } from '@anki-hebrew/card/inputs.ts';
+import { filledMeanings } from '@anki-hebrew/card/meanings.ts';
+import { wordUsage } from '@anki-hebrew/card/parts-of-speech/forms.ts';
 import {
   type PrefillChoices,
   prefillBlanks,
   prefillDraft,
   stillSpellsEntry,
 } from '@anki-hebrew/card/prefill.ts';
-import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
-import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
+import { attachmentsToStore, noteFields } from '@anki-hebrew/card/to-note.ts';
+import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
+import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
+import { hasHebrewLetters, hasLatinLetters } from '@anki-hebrew/hebrew/letters.ts';
+import { onMount, tick, untrack } from 'svelte';
+import { openNote } from '#lib/anki/notes.ts';
+import { findSameMeaningNotes } from '#lib/anki/same-meaning-notes.ts';
+import { type AnkiStatus, ankiStatusProblem, fieldOrder, getAnkiStatus } from '#lib/anki/status.ts';
+import { type LoadedNote, readOnlyAnki } from '#lib/api/anki.ts';
+import { dictionaryIndex } from '#lib/api/dictionary.ts';
+import { errorMessage } from '#lib/api/http.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { inputId } from '#lib/input-ids.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
-import {
-  type FieldKey,
-  type PartOfSpeech,
-  shownFieldGroups,
-  VARIANT_ANSWERS,
-  type VariantPrompt,
-} from '@anki-hebrew/anki/note-type.ts';
-import { hasHebrewLetters, hasLatinLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import FieldGroup from './fields/FieldGroup.svelte';
 import SuggestButton from './fields/SuggestButton.svelte';
 import GrammarInputs from './grammar/GrammarInputs.svelte';
 import Header from './header/Header.svelte';
-import MediaSection from './media/MediaSection.svelte';
 import MeaningsSection from './meanings/MeaningsSection.svelte';
+import MediaSection from './media/MediaSection.svelte';
 import PartOfSpeechInput from './PartOfSpeechInput.svelte';
 import SaveBar, { type InputsBlocker } from './save/SaveBar.svelte';
 import ExternalLink from './ui/ExternalLink.svelte';

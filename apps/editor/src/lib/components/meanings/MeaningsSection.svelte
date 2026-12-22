@@ -1,5 +1,4 @@
 <script lang="ts">
-import { tick } from 'svelte';
 import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import {
   canImproveVerbMeanings,
@@ -10,6 +9,7 @@ import type { Held } from '@anki-hebrew/card/changed-from.ts';
 import { isOffered, type MeaningLine } from '@anki-hebrew/card/meanings.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
+import { tick } from 'svelte';
 import { accessAfterFailure, askForVerbMeanings } from '#lib/ai/ask.ts';
 import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import ClaudeButton, { type Asking } from '../ui/ClaudeButton.svelte';

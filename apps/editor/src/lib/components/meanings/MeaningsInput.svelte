@@ -1,13 +1,9 @@
 <script lang="ts">
-// Every meaning, once: Wiktionary's definitions of the picked entry and what Claude made of them,
-// each a checkbox that opens into a row to edit once checked, and the rows the learner typed.
 // *Rejected: a box of checkboxes above the rows, because each checked meaning shows twice, and
 // editing its row leaves the two disagreeing.*
-// *Rejected: starting with nothing checked, because checking each meaning is tedious.*
 // *Rejected: a How many? fold under the list, advising one or two meanings, because it was noise
 // on every card, and unchecking a line shows at once what it does.*
-import { inputId } from '#lib/input-ids.ts';
-import { tick, untrack } from 'svelte';
+
 import { type Held, pairRows } from '@anki-hebrew/card/changed-from.ts';
 import {
   blankMeaning,
@@ -32,6 +28,8 @@ import {
   withWordingSwapped,
 } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
+import { tick, untrack } from 'svelte';
+import { inputId } from '#lib/input-ids.ts';
 import Checkbox from '../ui/Checkbox.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
 import ClaudeOnMeaning from './ClaudeOnMeaning.svelte';

@@ -3,7 +3,7 @@
 ## Context
 
 The meanings revamp and the learner site moved a lot of code. This pass keeps the TypeScript and
-Svelte healthy before more features land. Only PR 10 changes behaviour, and Python is left alone.
+Svelte healthy before more features land. Only PR 9 changes behaviour, and Python is left alone.
 
 The structure held up. Every import boundary in `AGENTS.md` holds, the names are good, and one
 export is dead. What needs work is a few files that grew to hold several subjects, a few patterns
@@ -44,7 +44,7 @@ broken in turn, in a scratch copy, and that package's own tests were run.
 | `anki` | 45 of 47 |
 | `claude` | 22 of 23 |
 
-Some of the rest change nothing a test could see. PR 3 lists the ones that break a rule the code
+Some of the rest change nothing a test could see. PR 2 lists the ones that break a rule the code
 documents.
 
 ## Decisions
@@ -53,7 +53,7 @@ documents.
   changes no test beyond its imports and the file it sits in.
 - **The tests come first**, so the later PRs move code that is already checked.
 - **This plan lands before "Rename "verb meanings" to "meanings""** in `claude-suggests-meanings.md`,
-  which then renames files in their final places. PRs 4, 5, 6 and 9 touch the files it renames.
+  which then renames files in their final places. PRs 3, 4, 5 and 8 touch the files it renames.
 - **A file is split by subject, not by length.** `prefill.ts`, `ai/verb-meanings.ts` in `card`, and
   `source.ts` are long, but each does one thing.
 - **The Word section stays in `CardEditor`**, as decided on 2026-12-14. Its pick still feeds
@@ -63,6 +63,9 @@ documents.
   They decide what gets billed, and today only whole-page tests reach them.
   *Rejected: a component that owns the check, because the save bar's buttons and shortcut also wait
   for its answer.*
+- **A Svelte file's header comment goes above every import, with a blank line after it.** Without the
+  blank line, Biome takes the header for the next import's own comment and moves the two together.
+  Write one only for what the code can't say.
 - Considered, not done:
   - **Sharing the row pairing in `ExamplesInput` and `MeaningsInput`.** There are two copies of about
     ten lines, and `pairRows` already holds the hard part.
@@ -73,17 +76,7 @@ documents.
   - **One plain-text guard for Claude's output.** The two differ on `&` on purpose, as the last pass
     found.
 
-## PR 1: Let Biome sort the Svelte files' imports
-
-`biome.json` turns `organizeImports` off for Svelte, and has since the first scaffold. Biome now
-sorts all 22 files that are out of order.
-
-- First put the header comments of `MeaningsInput.svelte` and `AudioInputs.svelte` above every import,
-  with a blank line after them, as the `.ts` files have. Without the blank line, Biome takes a header
-  for the next import's own comment and moves the two together.
-- Delete the override, then run `pnpm format`.
-
-## PR 2: Take the tests' dictionary entries from the lookup
+## PR 1: Take the tests' dictionary entries from the lookup
 
 - `tests/fixtures/dictionary/candidates.json` holds what `lookUp` answers for each entry the tests
   use. A script in `packages/dictionary/` writes it from the fixture dictionary, then formats it with
@@ -94,7 +87,7 @@ sorts all 22 files that are out of order.
 - Copy the line for הלך from `data/` into the fixture dictionary, so that its entry comes from the
   lookup too. Update the README beside the fixture.
 
-## PR 3: Test the rules nothing checks
+## PR 2: Test the rules nothing checks
 
 Each was confirmed by breaking it and seeing its package's tests pass. A test goes beside the
 module, on real words. A dictionary rule that needs an entry the fixture lacks takes its line from
@@ -118,7 +111,7 @@ module, on real words. A dictionary rule that needs an entry the fixture lacks t
     marks a form entry only by its own argument.
   - `readings.ts`: a spelling that only leaves out the title's ו or י is not a reading of it.
 
-## PR 4: Split the component tests' harness
+## PR 3: Split the component tests' harness
 
 - `CardEditor.harness.ts` becomes `components/testing/`, named like the packages' `testing/`:
   - `stub-server.ts`: the mocks, the replies, and what the editor asked for;
@@ -133,7 +126,7 @@ module, on real words. A dictionary rule that needs an entry the fixture lacks t
 - `CardEditor.test.ts` holds 39 tests on many topics. Its variants, and its notices about other words
   for the same English, become `CardEditor.variants.test.ts` and `CardEditor.same-meaning.test.ts`.
 
-## PR 5: Split `meanings.ts` by subject
+## PR 4: Split `meanings.ts` by subject
 
 `packages/card/src/meanings.ts` becomes a folder. Every file but `rare-senses.ts` imports `line.ts`.
 Beyond that, `list.ts` imports `rare-senses.ts` and `html.ts` imports a type from `complete.ts`, so
@@ -151,7 +144,7 @@ there is no cycle.
 The 604-line test splits the same way. `AGENTS.md` § Where code goes names the folder beside
 `parts-of-speech/`.
 
-## PR 6: Share what three or more places repeat
+## PR 5: Share what three or more places repeat
 
 - **Splitting a field at its `<br>`s**, in four places, becomes a function in
   `packages/anki/src/html.ts`.
@@ -168,7 +161,7 @@ The 604-line test splits the same way. `AGENTS.md` § Where code goes names the 
   Rewrap the ones that run far past the margin, in `claude-cost.ts`, `check-site-links.ts` and
   `browser-container.ts`.
 
-## PR 7: Split the save bar
+## PR 6: Split the save bar
 
 `SaveBar.svelte` keeps what a save is doing, the buttons and the shortcut. The rest moves out:
 
@@ -184,7 +177,7 @@ The 604-line test splits the same way. `AGENTS.md` § Where code goes names the 
   and an answer that is out of date.
 - **Storing the attachments** goes in `api/anki.ts`, beside `storeMedia`.
 
-## PR 8: Move `CardEditor`'s logic into `card`
+## PR 7: Move `CardEditor`'s logic into `card`
 
 `CardEditor` keeps the draft, the lookups and the layout. Two pieces of logic that only whole-page
 tests reach become pure modules with unit tests:
@@ -194,7 +187,7 @@ tests reach become pure modules with unit tests:
 - `packages/card/src/variants.ts`: which fields a variant has, and how many variants a card already
   uses.
 
-## PR 9: Split the evals by question
+## PR 8: Split the evals by question
 
 - `cases.ts` and the graders in `run.ts` become a folder each for the check, suggestions and verb
   meanings, holding `cases.ts` and `grade.ts`. The builders the cases share get a file.
@@ -203,7 +196,7 @@ tests reach become pure modules with unit tests:
 - A grader takes Claude's answer rather than asking for it, so tests can grade the recorded replies in
   `tests/fixtures/claude/`. Until now, only a billed run could show a grader was wrong.
 
-## PR 10: Tell Claude's check where Meanings come from
+## PR 9: Tell Claude's check where Meanings come from
 
 The prompt in `apps/editor/src/lib/ai/check.ts` says the learner "wrote the Meanings in their own
 words". That is no longer true of Wiktionary's definitions, or of Claude's wording, so Claude may
@@ -216,10 +209,10 @@ judge either as the learner's mistake.
 ## Verification
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`.
-- For PRs 1, 6, 7 and 8, also run `pnpm test:screenshots`, which has to pass with no image rewritten,
+- For PRs 5, 6 and 7, also run `pnpm test:screenshots`, which has to pass with no image rewritten,
   and run `svelte-autofixer` on each Svelte file written until it reports nothing.
-- PR 3: break each rule again, and see its new test fail.
-- PRs 4 and 5: the number of tests is the same before and after.
-- PR 7: in `pnpm sandbox`, add a word, edit it, check it, change it after the check, and save it.
-- PR 9: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
+- PR 2: break each rule again, and see its new test fail.
+- PRs 3 and 4: the number of tests is the same before and after.
+- PR 6: in `pnpm sandbox`, add a word, edit it, check it, change it after the check, and save it.
+- PR 8: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
   run.

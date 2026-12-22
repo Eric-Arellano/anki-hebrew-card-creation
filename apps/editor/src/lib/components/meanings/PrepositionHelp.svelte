@@ -1,6 +1,6 @@
 <script lang="ts">
-import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
 import { type GovernedPreposition, POINTED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
+import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
 import QuotedText from '../ui/QuotedText.svelte';
 
 let {

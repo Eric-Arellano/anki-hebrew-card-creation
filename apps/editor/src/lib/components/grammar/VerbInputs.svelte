@@ -1,12 +1,12 @@
 <script lang="ts">
-import { inputId } from '#lib/input-ids.ts';
-import type { Snippet } from 'svelte';
+import { type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
 import type { UnofferedValues } from '@anki-hebrew/card/from-note.ts';
 import type { VerbDraft } from '@anki-hebrew/card/parts-of-speech/verb.ts';
 import type { PrefillChoices } from '@anki-hebrew/card/prefill.ts';
-import { type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
 import { BINYANIM, type Binyan, hasInfinitive } from '@anki-hebrew/hebrew/binyan.ts';
 import { spellsWord } from '@anki-hebrew/hebrew/normalize.ts';
+import type { Snippet } from 'svelte';
+import { inputId } from '#lib/input-ids.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import TextInput from '../ui/TextInput.svelte';
 import WiktionaryHas from '../ui/WiktionaryHas.svelte';

@@ -1,13 +1,9 @@
 <script lang="ts">
-import { inputId } from '#lib/input-ids.ts';
-// Listens on the window, beside every `ImagesInput`, which leave audio to these boxes wherever it
-// is pasted or dropped. A box takes what lands on it. Elsewhere, a Forvo download goes to the form
-// its name spells, and any other recording goes to the one box still empty, since which form it
-// says would otherwise be a guess.
+import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
 import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
 import type { Recordings } from '@anki-hebrew/card/draft.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
-import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
+import { inputId } from '#lib/input-ids.ts';
 import {
   boxForStrayRecording,
   isAudio,
