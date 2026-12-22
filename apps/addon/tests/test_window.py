@@ -38,8 +38,11 @@ def aqt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ModuleType]:
     assert app is not None
     wait_until(lambda: aqt.mw.state == "deckBrowser")
     yield aqt
+    from aqt.qt import sip
+
+    # Python can crash as it exits if any of Anki's web pages is still alive.
     aqt.mw.unloadProfileAndExit()
-    wait_until(lambda: aqt.mw.col is None)
+    wait_until(lambda: sip.isdeleted(aqt.mw))
 
 
 @pytest.fixture
@@ -62,13 +65,14 @@ def open_from_tools_menu(aqt: ModuleType) -> Any:
 
 
 def wait_until(is_done: Callable[[], object]) -> None:
-    from aqt.qt import QApplication
+    from PyQt6.QtTest import QTest
 
     deadline = time.monotonic() + TIMEOUT_SECONDS
     while not is_done():
         assert time.monotonic() < deadline, f"nothing after {TIMEOUT_SECONDS} seconds"
-        QApplication.processEvents()
-        time.sleep(0.01)
+        # Unlike `processEvents`, this also destroys what Anki has passed to `deleteLater`.
+        # PyQt's types miss that it is static.
+        QTest.qWait(10)  # ty: ignore[missing-argument, invalid-argument-type]
 
 
 def evaluate(window: Any, script: str) -> Any:
