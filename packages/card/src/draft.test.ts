@@ -124,7 +124,7 @@ describe('changedBeyondWord', () => {
 
   test('ignores a definition until it is checked', () => {
     const now = emptyCardDraft();
-    const definition = { english: 'fish', definition: 'fish' };
+    const definition = { english: 'fish', key: 'fish', definitions: ['fish'] };
     now.inputs.meanings.push({ ...definition, checked: false });
     expect(changedBeyondWord(emptyCardDraft(), now)).toBe(false);
     expect(changedBeyondWord(now, emptyCardDraft())).toBe(false);

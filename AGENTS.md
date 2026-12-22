@@ -189,8 +189,8 @@ follows these rules, and so does every page of the site.
   no message and never stand for something only the screen shows. Name the word, the field or
   the button instead: "Wiktionary has no entry for כלב", not "Wiktionary doesn't have it".
 - **Give each thing one name**, the same everywhere, and name a control by its exact label in
-  curly quotes, so a label never reads as part of the sentence: The “Use these” button takes only
-  the meanings you check. Quote a deck, field or menu named in Anki the same way. A
+  curly quotes, so a label never reads as part of the sentence: The “Improve with Claude” button
+  fills in each preposition. Quote a deck, field or menu named in Anki the same way. A
   word is what the learner makes, even a phrase, and a card is what Anki quizzes them on. "Note"
   never appears, since a newcomer doesn't know a note makes several cards, and calling the note a
   card would mislead a power user. The dictionary is Wiktionary, the name on its link. The app is

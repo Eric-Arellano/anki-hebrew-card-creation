@@ -242,8 +242,8 @@ errors and status are left, below.
 The audit's inventory and walkthrough ran against my real Anki, read-only, before the sandbox
 landed. Two parts are left, both before my partner's first session:
 - **A card with Claude.** It covers Claude's notices, which were rewritten from the code alone:
-  the tooltips on the Suggest buttons, and the verb meanings' "Use these takes only the checked
-  meanings." Run it in the sandbox, whose `claude-*` scenarios replay recorded replies, so it costs
+  the tooltips on Claude's buttons, and what each line of a verb's meanings says once Claude has
+  improved it. Run it in the sandbox, whose `claude-*` scenarios replay recorded replies, so it costs
   nothing. Only a word without a recorded reply needs the real API, which costs money: ask first.
 - **The walkthrough again, in the sandbox.** At each step, ask whether a newcomer would know what
   to do next from what is on screen without opening anything.

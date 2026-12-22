@@ -2,6 +2,8 @@ import { GOVERNED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
 import { describe, expect, test } from 'vitest';
 import {
   completeVerbMeanings,
+  currentNote,
+  definitionsReworded,
   filledMeanings,
   holdsMeaning,
   type Meaning,
@@ -15,7 +17,6 @@ import {
   withLineMoved,
   withLineOffCard,
   withLineRestored,
-  withMeaningsReplaced,
 } from './meanings.ts';
 
 const LISHMOR_HTML =
@@ -133,7 +134,13 @@ const TO_MEAN = 'to mean';
 const SPEAK_IMPERATIVE = 'Masculine singular imperative of דיבר / דִּבֵּר (dibér)';
 
 function offered(definition: string, line: Partial<OfferedLine> = {}): OfferedLine {
-  return { english: definition, definition, checked: false, ...line };
+  return {
+    english: definition,
+    key: definition,
+    definitions: [definition],
+    checked: false,
+    ...line,
+  };
 }
 
 describe('filledMeanings', () => {
@@ -273,36 +280,47 @@ describe('withLineRestored', () => {
   });
 });
 
-describe('withMeaningsReplaced', () => {
-  test('checks the definitions the meanings hold, and leaves the rest offered', () => {
-    expect(
-      withMeaningsReplaced(
-        [{ english: 'to tell' }, offered(TO_SAY, { checked: true }), offered(TO_MEAN)],
-        [
-          { english: TO_MEAN, preposition: 'none' },
-          { english: 'to say to', preposition: 'ל' },
-        ],
-      ),
-    ).toEqual([
-      offered(TO_MEAN, { checked: true, preposition: 'none' }),
-      { english: 'to say to', preposition: 'ל' },
-      offered(TO_SAY),
-    ]);
+describe('definitionsReworded', () => {
+  const toSay = offered(TO_SAY, { english: 'to say', claude: { english: 'to say' } });
+  const toTell = offered(TO_SAY, {
+    key: 'to tell (someone) ל',
+    english: 'to tell (someone)',
+    claude: { english: 'to tell (someone)' },
   });
 
-  test('checks a definition once for two meanings that say the same', () => {
-    expect(
-      withMeaningsReplaced(
-        [offered(TO_SAY)],
-        [
-          { english: TO_SAY, preposition: 'ל' },
-          { english: TO_SAY, preposition: 'את' },
-        ],
-      ),
-    ).toEqual([
-      offered(TO_SAY, { checked: true, preposition: 'ל' }),
-      { english: TO_SAY, preposition: 'את' },
-    ]);
+  test('is the definition Claude reworded, under the first line it became', () => {
+    expect(definitionsReworded([toSay, toTell], toSay)).toEqual([TO_SAY]);
+    expect(definitionsReworded([toSay, toTell], toTell)).toEqual([]);
+    expect(definitionsReworded([toTell, toSay], toTell)).toEqual([TO_SAY]);
+  });
+
+  test('is every definition Claude combined', () => {
+    const combined = { ...toSay, definitions: [TO_SAY, TO_MEAN] };
+    expect(definitionsReworded([combined, toTell], combined)).toEqual([TO_SAY, TO_MEAN]);
+    expect(definitionsReworded([combined, toTell], toTell)).toEqual([TO_SAY]);
+  });
+
+  test.each<[string, MeaningLine]>([
+    ['Claude kept', offered(TO_SAY, { claude: { english: TO_SAY } })],
+    ['the learner edited', offered(TO_SAY, { english: 'to say', claude: {} })],
+    ['Claude hasn’t been asked about', offered(TO_SAY)],
+    ['the learner typed', { english: 'to say', claude: {} }],
+  ])('is nothing for a wording %s', (_, line) => {
+    expect(definitionsReworded([line], line)).toEqual([]);
+  });
+});
+
+describe('currentNote', () => {
+  const note = { preposition: 'את' as const, instead: 'ל' as const };
+
+  test('goes once the learner chooses another preposition', () => {
+    const line: MeaningLine = { english: 'to help', preposition: 'את', claude: { note } };
+    expect(currentNote(line)).toEqual(note);
+    expect(currentNote({ ...line, preposition: 'ל' })).toBeUndefined();
+  });
+
+  test('is nothing for a line Claude said nothing of', () => {
+    expect(currentNote({ english: 'to help' })).toBeUndefined();
   });
 });
 
