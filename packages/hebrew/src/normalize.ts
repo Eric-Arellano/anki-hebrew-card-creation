@@ -62,11 +62,12 @@ export function hasUnwrittenYod(text: string): boolean {
 export function toLookupKey(text: string): string {
   return (
     toComparisonKey(text)
-      // A construct form or a prefix ends in a maqaf, which no one types: `שְׁנַת־`, `לְ־`.
-      .replace(/^[־-]+|[־-]+$/g, '')
       // Inside a compound, Wiktionary writes a maqaf or a space, and people type a hyphen too:
       // `בֵּית־קָפֶה`, `בית קפה`, `בית-קפה`.
-      .replace(/\s*[־-]\s*/g, ' ')
+      .replace(/[\s־-]+/g, ' ')
+      // A construct form or a prefix ends in a maqaf, which no one types, and which Wiktionary may
+      // put a space before: `שְׁנַת־`, `לְ־`, `מחשבי לוח ־`.
+      .trim()
   );
 }
 
