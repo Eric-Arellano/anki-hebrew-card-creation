@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { Snippet } from 'svelte';
 import type { Change } from '@anki-hebrew/card/changed-from.ts';
+import type { Snippet } from 'svelte';
 
 let {
   label,

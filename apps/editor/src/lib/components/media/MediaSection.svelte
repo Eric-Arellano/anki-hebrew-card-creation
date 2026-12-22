@@ -1,9 +1,9 @@
 <script lang="ts">
-import { inputId } from '#lib/input-ids.ts';
-import type { ComponentProps } from 'svelte';
 import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
 import type { MediaDraft } from '@anki-hebrew/card/draft.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
+import type { ComponentProps } from 'svelte';
+import { inputId } from '#lib/input-ids.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import Checkbox from '../ui/Checkbox.svelte';

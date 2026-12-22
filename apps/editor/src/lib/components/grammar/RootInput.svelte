@@ -1,6 +1,6 @@
 <script lang="ts">
-import { inputId } from '#lib/input-ids.ts';
 import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
+import { inputId } from '#lib/input-ids.ts';
 import TextInput from '../ui/TextInput.svelte';
 
 let {

@@ -1,15 +1,5 @@
 <script lang="ts">
-import { inputId } from '#lib/input-ids.ts';
 import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
-import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
-import type { SameMeaningNote } from '#lib/anki/same-meaning-notes.ts';
-import { attachmentsChange, type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
-import type { CardDraft } from '@anki-hebrew/card/draft.ts';
-import type { Example } from '@anki-hebrew/card/examples.ts';
-import { isUnreadSuggestion } from '@anki-hebrew/card/ai/suggest.ts';
-import { fieldDisplay } from '#lib/field-help.ts';
-import { buildLinkUrl, LINKS } from '#lib/links.ts';
-import type { Attachment } from '@anki-hebrew/card/attachments.ts';
 import {
   ENGLISH_FIELDS,
   type FieldKey,
@@ -19,9 +9,19 @@ import {
   VARIANT_ANSWERS,
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
+import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
+import { isUnreadSuggestion } from '@anki-hebrew/card/ai/suggest.ts';
+import type { Attachment } from '@anki-hebrew/card/attachments.ts';
+import { attachmentsChange, type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
+import type { CardDraft } from '@anki-hebrew/card/draft.ts';
+import type { Example } from '@anki-hebrew/card/examples.ts';
+import type { SameMeaningNote } from '#lib/anki/same-meaning-notes.ts';
+import { fieldDisplay } from '#lib/field-help.ts';
+import { inputId } from '#lib/input-ids.ts';
+import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import ImagesInput from '../media/ImagesInput.svelte';
-import ExternalLink from '../ui/ExternalLink.svelte';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
+import ExternalLink from '../ui/ExternalLink.svelte';
 import Guidance from '../ui/Guidance.svelte';
 import ExamplesInput from './ExamplesInput.svelte';
 import SameMeaningNotes from './SameMeaningNotes.svelte';

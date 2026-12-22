@@ -1,15 +1,15 @@
 <script lang="ts">
-import { pluralHints } from '@anki-hebrew/card/checks/plural-hints.ts';
-import type { MeaningLine } from '@anki-hebrew/card/meanings.ts';
-import type { NounDraft } from '@anki-hebrew/card/parts-of-speech/noun.ts';
-import { includesPointedText } from '@anki-hebrew/hebrew/normalize.ts';
-import type { IrregularPlural } from '@anki-hebrew/hebrew/plural.ts';
 import {
   type FieldKey,
   type FieldValues,
   VARIANT_ANSWERS,
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
+import { pluralHints } from '@anki-hebrew/card/checks/plural-hints.ts';
+import type { MeaningLine } from '@anki-hebrew/card/meanings.ts';
+import type { NounDraft } from '@anki-hebrew/card/parts-of-speech/noun.ts';
+import { includesPointedText } from '@anki-hebrew/hebrew/normalize.ts';
+import type { IrregularPlural } from '@anki-hebrew/hebrew/plural.ts';
 
 const REASONS = {
   'masculine-with-ot': 'the noun is masculine, but its plural ends in ־ות',

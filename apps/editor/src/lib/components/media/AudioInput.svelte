@@ -1,11 +1,10 @@
 <script lang="ts">
-// One recording's box. `AudioInputs` routes what is pasted or dropped to `attach`.
+import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
+import { recordingCaution } from '@anki-hebrew/card/checks/recording.ts';
 import { untrack } from 'svelte';
 import { type ForvoDownload, fetchForvoDownload, fetchForvoDownloads } from '#lib/api/forvo.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import { recordingCaution } from '@anki-hebrew/card/checks/recording.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
-import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
 import {
   audioAttachment,
   isAudio,

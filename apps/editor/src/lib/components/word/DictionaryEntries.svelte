@@ -1,8 +1,8 @@
 <script lang="ts">
-import { untrack } from 'svelte';
-import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
-import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
+import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
+import { untrack } from 'svelte';
+import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { buildLinkUrl, LINKS, wiktionaryPage } from '#lib/links.ts';
 import CopyDetails from '../ui/CopyDetails.svelte';
 import ExternalLink from '../ui/ExternalLink.svelte';

@@ -1,8 +1,8 @@
 <script lang="ts">
-import { inputId } from '#lib/input-ids.ts';
-import { untrack } from 'svelte';
 import { type Held, pairRows, textChange, withoutRow } from '@anki-hebrew/card/changed-from.ts';
 import { blankExample, type Example, isBlankExample } from '@anki-hebrew/card/examples.ts';
+import { untrack } from 'svelte';
+import { inputId } from '#lib/input-ids.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
 
