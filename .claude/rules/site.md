@@ -24,7 +24,7 @@ Developers read the README instead.
 - Its pages are Markdown in `src/content/docs/`, in a folder per language. A page becomes
   `.mdx` only to use a component: Starlight's, such as Steps, or ours in `src/components/`. The
   logic of one of ours goes in a `.ts` file beside it, since `pnpm check` doesn't read `.astro`.
-- The pictures, clip, and cards `pnpm showcase` writes are in `src/assets/showcase/`; the
+- The pictures and cards `pnpm showcase` writes are in `src/assets/showcase/`; the
   `/refresh-showcase` skill says when and how to retake them. A picture of Anki's own windows, which
   `just anki-screens` writes, and a picture taken by hand go in `src/assets/`, in a folder named
   for its page.

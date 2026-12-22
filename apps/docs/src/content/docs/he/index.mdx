@@ -11,7 +11,6 @@ hero:
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 import CardBack from '../../../components/CardBack.astro';
-import Clip from '../../../components/Clip.astro';
 import Tiles from '../../../components/Tiles.astro';
 import TryCards from '../../../components/TryCards.astro';
 import YearOfOneCard from '../../../components/YearOfOneCard.astro';
@@ -28,10 +27,34 @@ next wait is longer. So a few minutes a day is enough to remember thousands of w
 
 ## Make a card in a few clicks
 
-<Clip
-  name="make-a-card"
-  label="A silent clip of the card helper. חתול is typed, and “cat” is picked from Wiktionary’s two entries. The gender, plural, and root fill in. A photo of a cat is added. Then the word goes into the deck, and one of its cards is answered in Anki."
-/>
+<Tiles columns={3}>
+<div>
+
+**1. Type a word.** Wiktionary, a free dictionary, lists what the word can mean. Pick the one you
+want.
+
+![חתול is typed. Below it, “Which חתול do you mean?” offers two words from Wiktionary: חָתוּל, “cat”,
+and חֲתוּלָה, “female cat”.](../../../assets/showcase/step-pick-word.png)
+
+</div>
+<div>
+
+**2. Look over the grammar.** The card helper fills in the niqqud, gender, and forms for you.
+
+![The grammar, filled in. Masculine is selected, the word with niqqud is חָתוּל, and the plural is
+חֲתוּלִים.](../../../assets/showcase/step-grammar.png)
+
+</div>
+<div>
+
+**3. Choose a picture, if you like.** An image search is one click away. Then add the word to your Anki
+deck.
+
+![A photo of a cat, added under “Images”. Above it are links that search for images of “cat” and of
+חתול.](../../../assets/showcase/step-picture.png)
+
+</div>
+</Tiles>
 
 ## Made for what’s hard about Hebrew
 
@@ -64,16 +87,16 @@ card shows a phrase that fits only one meaning.
 
 [See every kind of card](cards/)
 
-## Add context yourself, or ask AI
+## Add context if you like, with or without AI
 
-A good card often benefits from more context:
+Your cards work without extra context. Add some when a word is easy to mix up or hard to use:
 
 - **A hint** tells two similar words apart.
 - **An example sentence** shows how a word is used.
 - **A preposition** shows how a verb connects to the next word, like “wait **for**”.
 
 You can write the context yourself. But writing takes time, and it’s hard to know whether your own
-Hebrew is right. If you like, an AI called Claude can help:
+Hebrew is right. An AI called Claude can help:
 
 <Tiles columns={2}>
 <div>
