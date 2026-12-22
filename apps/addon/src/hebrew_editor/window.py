@@ -1,0 +1,92 @@
+"""The Anki window the editor runs in, and the Tools menu item that opens it."""
+
+import aqt
+from aqt.qt import (
+    QAction,
+    QCloseEvent,
+    QMainWindow,
+    Qt,
+    QUrl,
+    QWebEnginePage,
+    QWebEngineSettings,
+    qconnect,
+)
+from aqt.utils import restoreGeom, saveGeom
+from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
+
+from . import bridge
+
+TITLE = "Hebrew card helper"
+# What Anki files the window under: among its open windows, and for the size and place it saves.
+WINDOW_KEY = "hebrewCardHelper"
+DEFAULT_SIZE = (960, 900)
+
+
+def add_menu_item() -> None:
+    addons = aqt.mw.addonManager
+    # The built editor. Anki serves it to any page that asks, so it must hold nothing private.
+    addons.setWebExports(__name__, r"web/.*")
+    # Anki then keeps to one window, and closes it before it closes the profile's collection.
+    aqt.dialogs.register_dialog(WINDOW_KEY, EditorWindow)
+
+    action = QAction(TITLE, aqt.mw)
+    qconnect(action.triggered, lambda: aqt.dialogs.open(WINDOW_KEY))
+    aqt.mw.form.menuTools.addAction(action)
+
+
+def _editor_url() -> QUrl:
+    package = aqt.mw.addonManager.addonFromModule(__name__)
+    return QUrl(f"{aqt.mw.serverURL()}_addons/{package}/web/index.html")
+
+
+class EditorPage(AnkiWebPage):
+    """A page that loads the editor and nothing else, because whatever loads here can use the
+    bridge. Anki's own check would also let its other pages in."""
+
+    def acceptNavigationRequest(
+        self, url: QUrl, navType: QWebEnginePage.NavigationType, isMainFrame: bool
+    ) -> bool:
+        # The editor's links each ask for a new tab, which Anki opens in the browser instead.
+        return isMainFrame and url == _editor_url()
+
+
+class EditorWebView(AnkiWebView):
+    def __init__(self, parent: QMainWindow) -> None:
+        super().__init__(parent)
+        page = EditorPage(self._onBridgeCmd, AnkiWebViewKind.DEFAULT, self)
+        self.setPage(page)
+        # The editor is dark in either of Anki's themes, so opening it shouldn't flash white.
+        page.setBackgroundColor(Qt.GlobalColor.black)
+        # Without this, Copy details waits forever for a permission that Anki never grants.
+        settings = page.settings()
+        assert settings is not None
+        settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
+        # Only this view's page reaches this. Anki's hook for bridge messages hears every page.
+        self.set_bridge_command(
+            lambda message: bridge.answer_message(aqt.mw.col, message), context=self
+        )
+
+    def onEsc(self) -> None:
+        """Do nothing, where Anki would close the window and lose the word being typed."""
+
+
+class EditorWindow(QMainWindow):
+    # Tells Anki it can close this without waiting for an answer.
+    silentlyClose = True
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.setWindowTitle(TITLE)
+        self.web = EditorWebView(self)
+        self.setCentralWidget(self.web)
+        restoreGeom(self, WINDOW_KEY, default_size=DEFAULT_SIZE)
+        self.web.load_url(_editor_url())
+        self.show()
+        self.web.setFocus()
+
+    def closeEvent(self, a0: QCloseEvent | None) -> None:
+        saveGeom(self, WINDOW_KEY)
+        self.web.cleanup()
+        aqt.dialogs.markClosed(WINDOW_KEY)
+        super().closeEvent(a0)

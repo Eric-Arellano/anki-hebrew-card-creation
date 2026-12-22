@@ -1,0 +1,45 @@
+import shutil
+from pathlib import Path
+
+import hebrew_editor
+from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
+
+PACKAGE = Path(hebrew_editor.__file__).parent
+EDITOR_BUILD = REPO_ROOT / "apps" / "editor" / "build"
+# Run from this checkout alone, and never shipped in the add-on.
+DEV_ONLY = {"sandbox", "anki_screens", "dev_anki"}
+
+
+def make_data_folder(base: Path) -> None:
+    """A folder for `anki -b`, whose one profile holds the starter deck."""
+    # Imported here, because importing `aqt` settles which Anki a launch would join, and the caller
+    # chooses that first.
+    from aqt.profiles import ProfileManager
+
+    base.mkdir(parents=True)
+    # Without these, Anki's first start stops at a dialog that asks for a language, and each start
+    # asks AnkiWeb for updates.
+    profiles = ProfileManager(base)
+    profiles.setupMeta()
+    # First, because Anki names the profile it makes in this language.
+    profiles.setLang("en_US")
+    profile = profiles.profiles()[0]
+    profiles.load(profile)
+    profiles.set_update_check(False)
+    profiles.set_check_for_addon_updates(False)
+    profiles.save()
+
+    profile_folder = base / profile
+    profile_folder.mkdir(exist_ok=True)
+    starter_collection(profile_folder).close()
+
+
+def install_addon(base: Path, folder_name: str) -> None:
+    """Put a copy of the add-on, with the built editor, in the data folder's add-ons."""
+    if not (EDITOR_BUILD / "index.html").is_file():
+        raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
+    addon = base / "addons21" / folder_name
+    if addon.exists():
+        shutil.rmtree(addon)
+    shutil.copytree(PACKAGE, addon, ignore=shutil.ignore_patterns("__pycache__", *DEV_ONLY))
+    shutil.copytree(EDITOR_BUILD, addon / "web")

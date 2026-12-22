@@ -8,7 +8,7 @@ requires-python = ">=3.13"
 dependencies = [
     # The version my Anki runs, so the sandbox's searches, duplicate check and writes are the ones
     # my collection gets. Bump it when Anki updates.
-    "anki==26.9.4",
+    "anki==26.9.5",
 ]
 
 [project.scripts]
@@ -18,6 +18,9 @@ anki-screens = "hebrew_editor.anki_screens.__main__:main"
 
 [dependency-groups]
 dev = [
+    # Anki's desktop code and the Qt its own build ships, for the tests and the typechecker. Inside
+    # Anki, the add-on gets both from Anki. Bump it with `anki` above.
+    "aqt[qt]==26.9.5",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
     "ty>=1.1.0",
@@ -50,7 +53,3 @@ testpaths = ["tests"]
 
 [tool.ty.environment]
 python-version = "3.13"
-
-[tool.ty.src]
-# It runs inside Anki's own Python, the one place `aqt` is installed.
-exclude = ["src/hebrew_editor/anki_screens/capture.py"]
