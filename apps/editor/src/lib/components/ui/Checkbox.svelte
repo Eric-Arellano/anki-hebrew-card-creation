@@ -2,10 +2,12 @@
 import type { Snippet } from 'svelte';
 
 let {
+  id,
   label,
   labelHidden = false,
   checked = $bindable(),
 }: {
+  id?: string;
   /** Markup, where the label is more than words. */
   label: string | Snippet;
   /** Leaves the words to screen readers, where an input beside the box already shows them. */
@@ -20,6 +22,7 @@ let {
 <label class="flex w-fit cursor-pointer items-center gap-2">
   <span class="relative grid shrink-0 place-items-center">
     <input
+      {id}
       type="checkbox"
       class="peer size-5 cursor-pointer appearance-none rounded border-2 border-taupe-500 bg-taupe-950 p-0 hover:border-taupe-400 checked:border-sky-700 checked:bg-sky-700 checked:hover:border-sky-600 checked:hover:bg-sky-600"
       bind:checked

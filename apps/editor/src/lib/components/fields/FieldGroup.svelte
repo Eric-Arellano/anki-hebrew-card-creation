@@ -101,7 +101,7 @@ function lacksAnswer(prompt: VariantPrompt) {
           {#if unread}
             <span
               id="suggested-{field}"
-              class="chip border-violet-700 bg-violet-950/40 text-xs text-violet-300"
+              class="chip claude-tag"
               title="Claude wrote this field. Read it over, and fix what's wrong."
             >
               Suggested

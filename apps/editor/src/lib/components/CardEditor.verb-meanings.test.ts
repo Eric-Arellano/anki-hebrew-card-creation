@@ -48,7 +48,8 @@ const laazorOverridden: VerbMeaningSuggestions = {
   ],
 };
 
-// As `tests/fixtures/claude/verb-meanings-amar.json` answers.
+// What Claude skips stays as Wiktionary wrote it, so only part of the reply in
+// `tests/fixtures/claude/verb-meanings-amar.json`.
 const amarSplit: VerbMeaningSuggestions = {
   meanings: [
     { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
@@ -153,7 +154,7 @@ describe('CardEditor', () => {
       ]);
     });
 
-    test('asks with the picked entry’s definitions and prepositions, and its one definition filled', async () => {
+    test('asks with the picked entry’s definitions and prepositions', async () => {
       await renderConnectedEditor({ lookup: lookupOf(chikaEntry) });
       await pickEntry(chikaEntry);
       await clickImprove();
@@ -161,8 +162,10 @@ describe('CardEditor', () => {
         {
           word: 'לחכות',
           pointed: 'לְחַכּוֹת',
-          meanings: [{ english: 'to wait, wait for [with לְ־ ‘for’]' }],
-          dictionaryDefinitions: ['to wait, wait for [with לְ־ ‘for’]'],
+          meanings: [],
+          dictionaryDefinitions: [
+            { english: 'to wait, wait for [with לְ־ ‘for’]', isCovered: false },
+          ],
           dictionaryPrepositions: ['ל'],
         },
       ]);
@@ -176,22 +179,28 @@ describe('CardEditor', () => {
         });
         await pickEntry(amarEntry);
         await typeInto(input('Infinitive, without niqqud'), 'לומר');
-        await fireEvent.click(within(meaningsList()).getByRole('checkbox', { name: /to say/ }));
+        for (const name of ['to intend', 'to mean']) {
+          await fireEvent.click(within(meaningsList()).getByRole('checkbox', { name }));
+        }
         await clickImprove();
       }
 
-      test('offers both in its place, the first still checked, and every other definition', async () => {
+      test('puts both on the card in its place, and leaves the rest unchecked', async () => {
         await improveAmar();
         expect(choices()).toEqual([
           ['to say', true],
-          ['to tell (someone) לְ־', false],
+          ['to tell (someone)', true],
           ['to intend', false],
           ['to mean', false],
         ]);
-        expect(meaningInputs()).toEqual(['to say']);
+        expect(meaningInputs()).toEqual(['to say', 'to tell (someone)']);
         expect(chosenPreposition('to say')).toBe('אֶת');
+        expect(chosenPreposition('to tell (someone)')).toBe('לְ־');
         expect(
           within(meaningsList()).getAllByText(wholeText('Wiktionary: “to say, tell” · Use this')),
+        ).toHaveLength(1);
+        expect(
+          within(meaningsList()).getAllByText(wholeText('Split by Claude from “to say, tell”')),
         ).toHaveLength(1);
       });
 
@@ -201,7 +210,7 @@ describe('CardEditor', () => {
         const useThis = within(meaningsList()).getByRole('button', { name: /^Use this/ });
         useThis.focus();
         await fireEvent.click(useThis);
-        expect(meaningInputs()).toEqual(['to say, tell']);
+        expect(meaningInputs()).toEqual(['to say, tell', 'to tell (someone)']);
         expect(chosenPreposition('to say, tell')).toBe('אֶת');
         expect(document.activeElement).toBe(useThis);
         expect(
@@ -211,7 +220,7 @@ describe('CardEditor', () => {
         ).toBeTruthy();
 
         await fireEvent.click(useThis);
-        expect(meaningInputs()).toEqual(['to say aloud']);
+        expect(meaningInputs()).toEqual(['to say aloud', 'to tell (someone)']);
         expect(
           within(meaningsList()).getByText(wholeText('Wiktionary: “to say, tell” · Use this')),
         ).toBeTruthy();
@@ -230,16 +239,17 @@ describe('CardEditor', () => {
     });
 
     describe('with a meaning the learner typed', () => {
-      test('fills its preposition, and offers the other meaning', async () => {
+      test('fills its preposition, and adds the other meaning', async () => {
         await renderConnectedEditor({ verbMeanings: () => lishmorSplit });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         const row = input('English meaning');
         await fireEvent.click(improveButton());
         row.focus();
         await waitFor(() => expect(queryImproveButton()).toBeNull());
-        expect(meaningInputs()).toEqual(['to keep, guard']);
+        expect(meaningInputs()).toEqual(['to keep, guard', 'to guard, look after']);
         expect(chosenPreposition('to keep, guard')).toBe('אֶת');
-        expect(choices()).toEqual([['to guard, look after עַל', false]]);
+        expect(choices()).toEqual([['to guard, look after', true]]);
+        expect(within(meaningsList()).getByText('Added by Claude')).toBeTruthy();
         expect(document.activeElement).toBe(row);
         expect(input('English meaning')).toBe(row);
       });
@@ -250,7 +260,7 @@ describe('CardEditor', () => {
         await clickImprove();
         await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
         expect(queryImproveButton()).toBeNull();
-        await typeInto(input('English meaning 2'), 'to save');
+        await typeInto(input('English meaning 3'), 'to save');
         expect(queryImproveButton()).not.toBeNull();
       });
     });
@@ -294,7 +304,7 @@ describe('CardEditor', () => {
         await typeInto(input('English meaning 2'), 'to save');
         send(lishmorSplit);
         await waitFor(() => expect(chosenPreposition('to keep, guard')).toBe('אֶת'));
-        expect(meaningInputs()).toEqual(['to keep, guard', 'to save']);
+        expect(meaningInputs()).toEqual(['to keep, guard', 'to save', 'to guard, look after']);
       });
     });
 

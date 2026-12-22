@@ -15,6 +15,7 @@ import { test } from './lib/test.ts';
 test('suggest-waits-for-a-meaning', async ({ page }) => {
   await typeWordIntoNewCard(page, 'ספר');
   await pickWiktionaryEntry(page, 'book');
+  await page.getByRole('checkbox', { name: 'book', exact: true }).uncheck();
   await expect(hints(page).getByText('Type the word and a meaning first.')).toBeVisible();
   await expectScreenshots(hints(page), 'suggest-waits-for-a-meaning');
 });

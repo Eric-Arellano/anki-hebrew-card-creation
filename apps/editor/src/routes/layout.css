@@ -85,6 +85,11 @@
   @apply inline-flex items-center rounded-full border border-taupe-600 px-3 py-0.5;
 }
 
+/* A `chip` that tags what Claude wrote, in the color of the buttons that ask it. */
+@utility claude-tag {
+  @apply border-violet-700 bg-violet-950/40 text-xs text-violet-300;
+}
+
 /* Marks the label of an input the human must fill. The input carries `required` too. */
 @utility required-mark {
   &::after {

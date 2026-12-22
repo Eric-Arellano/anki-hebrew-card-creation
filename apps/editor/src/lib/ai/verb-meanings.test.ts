@@ -1,9 +1,12 @@
-import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
+import type { DefinitionAsked, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
 import verbMeaningsAmar from '@anki-hebrew/tests/fixtures/claude/verb-meanings-amar.json' with {
   type: 'json',
 };
 import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meanings-lishmor.json' with {
+  type: 'json',
+};
+import verbMeaningsYashav from '@anki-hebrew/tests/fixtures/claude/verb-meanings-yashav.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
@@ -20,7 +23,9 @@ const lishmor: VerbMeaningsRequest = {
   word: 'לשמור',
   pointed: 'לִשְׁמֹר',
   meanings: [{ english: 'to keep, guard' }],
-  dictionaryDefinitions: ['to guard', '(by extension) to keep', '(computing) to save'],
+  dictionaryDefinitions: ['to guard', '(by extension) to keep', '(computing) to save'].map(
+    unanswered,
+  ),
   dictionaryPrepositions: [],
 };
 
@@ -31,10 +36,15 @@ function answerLine(line: Partial<AnswerLine> = {}): AnswerLine {
     from: null,
     definitions: [],
     english: 'to keep',
+    separately: [],
     preposition: 'את',
     note: null,
     ...line,
   };
+}
+
+function unanswered(english: string): DefinitionAsked {
+  return { english, isCovered: false };
 }
 
 describe('verbMeaningLines', () => {
@@ -62,6 +72,19 @@ describe('verbMeaningsPrompt', () => {
         'The learner’s lines:',
         '1. to keep, guard [not chosen]',
       ].join('\n'),
+    );
+  });
+
+  test('marks a definition that is covered, or has a preposition chosen', () => {
+    const { user } = verbMeaningsPrompt({
+      ...lishmor,
+      dictionaryDefinitions: [
+        { english: 'to guard', isCovered: true },
+        { english: '(by extension) to keep', isCovered: false, preposition: 'את' },
+      ],
+    });
+    expect(user).toContain(
+      '\n1. to guard — covered\n2. (by extension) to keep — the learner chose את\n',
     );
   });
 
@@ -102,7 +125,8 @@ describe('toVerbMeaningSuggestions', () => {
       toVerbMeaningSuggestions(
         {
           meanings: [
-            answerLine({ from: 1, definitions: [3, 2], english: ' to keep ', note: ' ok ' }),
+            answerLine({ from: 1, english: ' to keep, guard ', note: ' ok ' }),
+            answerLine({ definitions: [3], english: ' to save ' }),
           ],
         },
         lishmor,
@@ -110,12 +134,13 @@ describe('toVerbMeaningSuggestions', () => {
     ).toEqual({
       meanings: [
         {
-          english: 'to keep',
+          english: 'to keep, guard',
           preposition: 'את',
           fromRowIndex: 0,
-          fromDefinitionIndices: [2, 1],
+          fromDefinitionIndices: [],
           note: 'ok',
         },
+        { english: 'to save', preposition: 'את', fromDefinitionIndices: [2] },
       ],
     });
   });
@@ -137,30 +162,82 @@ describe('toVerbMeaningSuggestions', () => {
     });
   });
 
-  describe('a row that holds a definition word for word', () => {
-    // As checking Wiktionary's “(by extension) to keep” fills a row, before asking Claude.
-    const checked: VerbMeaningsRequest = {
+  describe('a covered definition', () => {
+    const covered: VerbMeaningsRequest = {
       ...lishmor,
-      meanings: [{ english: '(by extension) to keep' }],
+      dictionaryDefinitions: [
+        { english: 'to guard', isCovered: true },
+        { english: '(by extension) to keep', isCovered: false },
+      ],
     };
 
-    test('draws each meaning from the row from that definition too, though Claude names none', () => {
+    test('is left out, with a meaning drawn from nothing else', () => {
       expect(
         toVerbMeaningSuggestions(
           {
             meanings: [
-              answerLine({ from: 1, english: 'to keep' }),
-              answerLine({ from: 1, definitions: [1], english: 'to guard', preposition: 'על' }),
-              answerLine({ english: 'to save', definitions: [3] }),
+              answerLine({ from: 1, definitions: [1] }),
+              answerLine({ definitions: [1], english: 'to guard' }),
+              answerLine({ definitions: [1, 2], english: 'to hold on to' }),
             ],
           },
-          checked,
+          covered,
         ).meanings,
       ).toEqual([
-        { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [1] },
-        { english: 'to guard', preposition: 'על', fromRowIndex: 0, fromDefinitionIndices: [0, 1] },
-        { english: 'to save', preposition: 'את', fromDefinitionIndices: [2] },
+        { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
+        { english: 'to hold on to', preposition: 'את', fromDefinitionIndices: [1] },
       ]);
+    });
+  });
+
+  describe('a meaning of both a row and a definition', () => {
+    test('is one for each', () => {
+      expect(
+        toVerbMeaningSuggestions({ meanings: [answerLine({ from: 1, definitions: [2] })] }, lishmor)
+          .meanings,
+      ).toEqual([
+        { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
+        { english: 'to keep', preposition: 'את', fromDefinitionIndices: [1] },
+      ]);
+    });
+  });
+
+  describe('a meaning that combines definitions', () => {
+    test('keeps each one’s separate wording that names one of them and passes the guards', () => {
+      expect(
+        toVerbMeaningSuggestions(
+          {
+            meanings: [
+              answerLine({
+                definitions: [1, 2],
+                separately: [
+                  { definition: 1, english: ' to guard ' },
+                  { definition: 2, english: 'to keep את' },
+                  { definition: 3, english: 'to save' },
+                ],
+              }),
+            ],
+          },
+          lishmor,
+        ).meanings,
+      ).toEqual([
+        {
+          english: 'to keep',
+          preposition: 'את',
+          fromDefinitionIndices: [0, 1],
+          separately: [{ definitionIndex: 0, english: 'to guard' }],
+        },
+      ]);
+    });
+
+    test('needs no separate wording for one definition', () => {
+      const separately = [{ definition: 2, english: 'to keep' }];
+      expect(
+        toVerbMeaningSuggestions(
+          { meanings: [answerLine({ definitions: [2], separately })] },
+          lishmor,
+        ).meanings,
+      ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitionIndices: [1] }]);
     });
   });
 
@@ -170,7 +247,7 @@ describe('toVerbMeaningSuggestions', () => {
         toVerbMeaningSuggestions(
           {
             meanings: [
-              answerLine({ from: 1, definitions: [1], note: 'first' }),
+              answerLine({ definitions: [1], note: 'first' }),
               answerLine({ english: ' to keep ', definitions: [2, 1], note: 'second' }),
             ],
           },
@@ -180,7 +257,6 @@ describe('toVerbMeaningSuggestions', () => {
         {
           english: 'to keep',
           preposition: 'את',
-          fromRowIndex: 0,
           fromDefinitionIndices: [0, 1],
           note: 'first',
         },
@@ -226,7 +302,7 @@ describe('toVerbMeaningSuggestions', () => {
 });
 
 describe('suggestVerbMeanings', () => {
-  test('answers with Claude’s meanings, each pointing at the row it keeps', async () => {
+  test('answers with Claude’s meanings of a row, each pointing at it', async () => {
     // As the reply was captured, with no entry picked.
     const withoutEntry: VerbMeaningsRequest = { ...lishmor, dictionaryDefinitions: [] };
     expect(await suggestVerbMeanings(withoutEntry, fakeClaude(verbMeaningsLishmor))).toEqual({
@@ -236,9 +312,20 @@ describe('suggestVerbMeanings', () => {
           preposition: 'את',
           fromRowIndex: 0,
           fromDefinitionIndices: [],
-          note: 'In the sense of guarding or protecting, על is as common.',
+          note: 'In the sense “guard”, על is at least as common: שומר על הבית.',
         },
-        { english: 'to look after, protect', preposition: 'על', fromDefinitionIndices: [] },
+        {
+          english: 'to look after, protect, guard',
+          preposition: 'על',
+          fromRowIndex: 0,
+          fromDefinitionIndices: [],
+        },
+        {
+          english: 'to save, keep (for someone)',
+          preposition: 'ל',
+          fromRowIndex: 0,
+          fromDefinitionIndices: [],
+        },
       ],
     });
   });
@@ -248,14 +335,42 @@ describe('suggestVerbMeanings', () => {
       word: 'לומר',
       pointed: 'לוֹמַר',
       meanings: [],
-      dictionaryDefinitions: ['to say, tell', 'to intend', 'to mean'],
+      dictionaryDefinitions: ['to say, tell', 'to intend', 'to mean'].map(unanswered),
       dictionaryPrepositions: [],
     };
     expect(await suggestVerbMeanings(lomar, fakeClaude(verbMeaningsAmar))).toEqual({
       meanings: [
         { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
         { english: 'to tell (someone)', preposition: 'ל', fromDefinitionIndices: [0] },
+        { english: 'to mean', preposition: 'את', fromDefinitionIndices: [2] },
+        { english: 'to say about', preposition: 'על', fromDefinitionIndices: [0] },
+        { english: '(literary) to intend', preposition: 'none', fromDefinitionIndices: [1] },
       ],
+    });
+  });
+
+  test('answers with the definitions Claude combined, and a wording for each', async () => {
+    const lashevet: VerbMeaningsRequest = {
+      word: 'לשבת',
+      pointed: 'לָשֶׁבֶת',
+      meanings: [],
+      dictionaryDefinitions: [
+        'to sit, to be in a position with the torso upright and the legs supported',
+        'to sit, to move into such a position',
+        'to settle, to establish a residence',
+      ].map(unanswered),
+      dictionaryPrepositions: [],
+    };
+    const { meanings } = await suggestVerbMeanings(lashevet, fakeClaude(verbMeaningsYashav));
+    expect(meanings[0]).toEqual({
+      english: 'to sit, sit down',
+      preposition: 'none',
+      fromDefinitionIndices: [0, 1],
+      separately: [
+        { definitionIndex: 0, english: 'to be sitting' },
+        { definitionIndex: 1, english: 'to sit down' },
+      ],
+      note: 'The seat often follows with על (“on”), as in ישבתי על הכיסא, but that only says where.',
     });
   });
 });

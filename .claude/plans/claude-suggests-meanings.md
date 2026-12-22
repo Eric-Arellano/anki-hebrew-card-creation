@@ -3,15 +3,13 @@
 ## Context
 
 Meanings is one list, in `MeaningsInput.svelte`: Wiktionary's definitions of the picked entry, each
-a checkbox that opens into a row once checked, and the rows the learner typed. For a verb, "Improve
+a checkbox that opens into a row while checked, and the rows the learner typed. For a verb, "Improve
 with Claude" edits that list in place, through `withVerbMeaningsImproved` in
-`packages/card/src/ai/verb-meanings.ts`.
+`packages/card/src/ai/verb-meanings.ts`. Claude answers about every definition.
 
-Claude is still asked an older question, though: to choose the everyday meanings and leave out the
-rest. The definitions it skips stay in the list as Wiktionary wrote them, with no preposition. Which
-meanings to learn is the learner's choice, and Claude guesses it wrong. For לאכול it left out "to
-consume, to use up", which I wanted. Someone learning Torah wants the Biblical sense of רחוב, and no
-rule would predict that.
+Which meanings to learn is the learner's choice, and Claude guesses it wrong. For לאכול it once left
+out "to consume, to use up", which I wanted. Someone learning Torah wants the Biblical sense of רחוב,
+and no rule would predict that.
 
 What the learner needs is help with the rest:
 
@@ -31,8 +29,8 @@ A line is **on the card** when it is checked, or when the learner typed it.
   Unchecking turns it back into text, and keeps any edits for the next time it is checked.
 - **A line the learner typed has × instead of a checkbox.** So does each meaning of a note being
   edited. "+ Another meaning" adds such a line at the end.
-- **A blank row comes after the definitions.** Checking a line takes the blank row's place, so
-  nothing above it moves under the pointer.
+- **A blank row shows only while the list has nothing else**, or once the learner clicks
+  "+ Another meaning".
 - **The keyboard keeps its place.** The list is keyed by definition, so a line that is replaced keeps
   its checkbox and the focus on it. A line Claude rewords or splits has to keep that too.
 - **The draft holds the whole list.** "Undo and choose another" then drops the entry's lines along
@@ -41,7 +39,10 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **Only lines on the card count as the card's meanings.** The save bar, the same-meaning search and
   the "Was … Restore" markers never see an unchecked line.
 - **A definition that a row already holds word for word isn't listed again.**
-- **An entry's only definition starts checked**, as it does today. No other line does.
+- **Every definition starts checked but the rare senses**, like archaic and Biblical ones. Where
+  every definition is rare, all start checked. Beside a meaning the learner typed, or on a card being
+  edited, none does.
+  *Rejected: starting with nothing checked, because checking each one is tedious.*
 
 ### What Claude does
 
@@ -50,14 +51,22 @@ A line is **on the card** when it is checked, or when the learner typed it.
   answer skips a definition, its line stays as Wiktionary wrote it, so no reply can lose one.
   *Rejected: listing the rare senses under "Wiktionary's meanings Claude left out", because those
   lines have no preposition, and Claude guessed wrong about what matters.*
-- **Everyday meanings come first.** That order and the labels are all the advice on what to pick.
+- **Everyday meanings come first.** That order, the labels and what starts checked are all the
+  advice on what to pick.
 - **For a verb, every line gets a preposition, checked or not.** Claude may also add a meaning that
   Wiktionary lacks when another preposition gives it, like "to look after" עַל for לשמור.
-- **A definition that takes several prepositions becomes several lines.** If it was checked, only
-  one of them is: the one with the preposition the learner chose, or else the first.
+- **A definition that takes several prepositions becomes several lines.** If it was checked, they
+  all are. One keeps the definition's place: the one with the preposition the learner chose, or else
+  the first.
+- **A line Claude adds starts checked too**, even beside meanings the learner typed. In either case a
+  rare sense doesn't.
+  *Rejected: leaving Claude's new lines unchecked, because a card then quietly loses half of a
+  meaning that Claude split.*
+- **A definition goes off the card when Claude labels it rare**, but only if it is checked because it
+  started so.
 - **Claude never changes what the learner typed or chose.** It rewords a line only while the line
-  still has Wiktionary's wording, and it fills a preposition only where none is chosen. The checked
-  lines keep their order.
+  still has Wiktionary's wording, and it fills a preposition only where none is chosen. The lines
+  the learner typed, checked or moved keep their order.
   *Rejected: swapping the learner's row for Claude's, and giving it back on unchecking, because the
   rule takes a page to explain.*
 - **Where Claude disagrees with a chosen preposition, a note under the line says so.** A note also
@@ -83,6 +92,9 @@ A line is **on the card** when it is checked, or when the learner typed it.
   it offers Claude's wording the same way. A line whose wording Claude kept shows nothing.
 - **An edit belongs to the wording it was made in**, so swapping away and back keeps it. The other
   wording then reads: Claude, with your edits: "to settle down" · "Use this".
+- **A line Claude split off or added carries a violet tag**: "Split by Claude" from "to say, tell", or
+  "Added by Claude".
+  *Rejected: a summary above the list, because it doesn't show which lines are new.*
 - **When one definition became several lines, only one offers the swap**: the one in Wiktionary's
   wording, or else the first. Otherwise two lines could end up with the same wording.
 - **A combined line lists the definitions it came from, as bullets**, under: Combines 3 of
@@ -102,7 +114,7 @@ A line is **on the card** when it is checked, or when the learner typed it.
 
 - **The button says "Improve with Claude".** It sits on the Meanings title line, as "Suggest with
   Claude" does in Hints and examples. Its tooltip says that it shortens the wording and, for a verb,
-  fills in the prepositions.
+  fills in the prepositions and may add meanings.
   *Rejected: "Suggest meanings with Claude", because Claude no longer chooses any.*
 - **The button shows only while Claude has something to do.** That means a definition Claude hasn't
   been asked about or, for a verb, a line on the card with no preposition. So the button goes once
@@ -112,42 +124,25 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
-## PR 1: Ask Claude to keep every meaning
-
-This changes the prompt, what Claude answers with, and the eval, but no component. Until it lands, a
-definition Claude skips shows as Wiktionary wrote it.
-
-- Ask for every definition, everyday ones first. Uncommon ones keep their label, or get one where
-  Wiktionary gives none.
-- Say when to combine definitions, and ask for a short wording of each one combined, which PR 2
-  shows.
-- Tell a definition the learner only checked from a line they wrote. The request sends both as the
-  learner's lines, and the prompt keeps their wording, so a checked definition isn't shortened today.
-- For a line the learner wrote, ask only for its preposition, any line another preposition deserves,
-  and a note.
-- In `apps/editor/evals/claude/`, grade that the answer accounts for every definition, in place of
-  today's `leftOut`. Add cases with Wiktionary's real definitions:
-  - ישב and פגש, which should combine;
-  - טען and לקחת, which mostly shouldn't;
-  - אכל, whose three definitions all need a preposition.
-- Record the replies in `tests/fixtures/claude/` again, since their shape changes. Ask first,
-  because recording and the eval both cost money.
-- The new replies are longer, so check the cost shown on the button against them.
-
-## PR 2: Separate a combined meaning, and combine it again
+## PR 1: Separate a combined meaning, and combine it again
 
 - Add "Separate", "Combine again" and the frame, by the rules in Decisions. Work out from the list
   whether separated lines are still next to each other, rather than storing it.
-- Add a sandbox scenario for a verb with a true repeat, with screenshots of it combined and
-  separated. Its reply has to come from the real API, so ask first, and record it with PR 1's.
+- Take each separated line's wording from `separately` on `SuggestedVerbMeaning`, which
+  `withVerbMeaningsImproved` drops today, so keep it on the combined line. Claude can leave one out,
+  and it is missing where `withoutRepeats` folds two meanings into one. That line falls back to
+  Wiktionary's definition.
+- Add a sandbox scenario for ישב, with screenshots of it combined and separated. Its reply is
+  already recorded, in `tests/fixtures/claude/verb-meanings-yashav.json`. The fixture dictionary has
+  no ישב yet, so copy the verb יָשַׁב's line into `tests/fixtures/kaikki/hebrew.jsonl`.
 
-## PR 3: Rename "verb meanings" to "meanings"
+## PR 2: Rename "verb meanings" to "meanings"
 
-A prefactor, so that PR 4's diff shows only new behaviour.
+A prefactor, so that PR 3's diff shows only new behaviour.
 
 - Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
-## PR 4: Have Claude improve every part of speech's meanings
+## PR 3: Have Claude improve every part of speech's meanings
 
 - Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
   prepositions and the English "to", and a meaning has no preposition.
@@ -167,7 +162,7 @@ A prefactor, so that PR 4's diff shows only new behaviour.
 - For each PR, run `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots`.
 - In `pnpm sandbox` without a key, make a noun and a verb from Wiktionary's list alone. Meanings
   never mentions Claude.
-- In `pnpm sandbox` with a verb's scenario, check one definition, edit another and choose a
+- In `pnpm sandbox` with a verb's scenario, uncheck one definition, edit another and choose a
   preposition, then click "Improve with Claude". All three are still as they were, and every
   definition is in the list.
 - Run `pnpm eval` only after asking, since it costs money.
