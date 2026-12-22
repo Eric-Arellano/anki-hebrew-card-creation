@@ -103,14 +103,7 @@ A line is **on the card** when it is checked, or when the learner typed it.
 - **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
   only for a verb.
 
-## PR 1: Draw each meaning's row in a component of its own
-
-A prefactor. No screenshot changes.
-
-- Move one row out of `MeaningsInput.svelte`, with its markers and buttons, into
-  `MeaningRow.svelte`. PR 3 draws that row inside the list.
-
-## PR 2: Hold Wiktionary's definitions as lines of the draft
+## PR 1: Hold Wiktionary's definitions as lines of the draft
 
 The layout stays the same, but a checkbox and its row become one line.
 
@@ -126,7 +119,7 @@ The layout stays the same, but a checkbox and its row become one line.
   after checking now stays checked, so the test that says it unchecks has to change.
 - "Use these" replaces every row today. Make it leave the offered lines in the list.
 
-## PR 3: Make Meanings one list
+## PR 2: Make Meanings one list
 
 - Draw all the lines in one list, with each line on the card as its `MeaningRow`. Remove
   `MeaningChoices.svelte` and `WiktionaryMeanings.svelte`. Move the preposition help below the list.
@@ -136,16 +129,16 @@ The layout stays the same, but a checkbox and its row become one line.
 - Take screenshots, at both widths, of: nothing checked, some checked, לקחת's eight definitions, and
   a note being edited with an entry picked.
 
-## PR 4: Share one Claude button and its status line
+## PR 3: Share one Claude button and its status line
 
 A prefactor, except that the verb's button moves.
 
 - `SuggestButton.svelte` and `ClaudeVerbMeanings.svelte` each draw the same things: the button, why
   it is disabled, "Asking Claude…", and a failure with its details to copy. Move those into one
   component in `ui/`.
-- Move the verb's button to the Meanings title line. Claude's list stays where it is until PR 5.
+- Move the verb's button to the Meanings title line. Claude's list stays where it is until PR 4.
 
-## PR 5: Have Claude improve a verb's list in place
+## PR 4: Have Claude improve a verb's list in place
 
 - Replace `proposedVerbMeanings` and the functions around it with one pure function that applies
   Claude's answer to the list, by the rules in Decisions. Most of the tests go here:
@@ -157,27 +150,27 @@ A prefactor, except that the verb's button moves.
 - Remove `ClaudeVerbMeanings.svelte`, and with it "Use these", "Dismiss" and the messages about
   changed meanings. Rename the button "Improve with Claude".
 - Under each line, show its other wording, or the bullets for a combined line. The links to act on
-  them come later: "Use this" in PR 6, and "Separate" in PR 8.
+  them come later: "Use this" in PR 5, and "Separate" in PR 7.
 - Update what names the old controls: the example label in `AGENTS.md` § What the editor says, the
   message `learner-onboarding.md` quotes, the site's home page and the README. Recapture the
   showcase with `/refresh-showcase`.
 - Take the אמר scenario from the `claude-meanings-in-one-list` branch. Its recorded reply is already
   on `main`.
 
-## PR 6: Swap a line between Wiktionary's wording and Claude's
+## PR 5: Swap a line between Wiktionary's wording and Claude's
 
 - Each reworded line holds both wordings, and which one it is using. "Use this" swaps the English,
   and leaves the preposition and the check alone.
 - An edit belongs to the wording it was made in, so swapping away and back keeps it.
 
-## PR 7: Ask Claude to keep every meaning
+## PR 6: Ask Claude to keep every meaning
 
 This changes the prompt, what Claude answers with, and the eval, but no component. Until it lands, a
 definition Claude skips shows as Wiktionary wrote it.
 
 - Ask for every definition, everyday ones first. Uncommon ones keep their label, or get one where
   Wiktionary gives none.
-- Say when to combine definitions, and ask for a short wording of each one combined, which PR 8
+- Say when to combine definitions, and ask for a short wording of each one combined, which PR 7
   shows.
 - For a line the learner wrote, ask only for its preposition, any line another preposition deserves,
   and a note.
@@ -190,20 +183,20 @@ definition Claude skips shows as Wiktionary wrote it.
   because recording and the eval both cost money.
 - The new replies are longer, so check the cost shown on the button against them.
 
-## PR 8: Separate a combined meaning, and combine it again
+## PR 7: Separate a combined meaning, and combine it again
 
 - Add "Separate", "Combine again" and the frame, by the rules in Decisions. Work out from the list
   whether separated lines are still next to each other, rather than storing it.
 - Add a sandbox scenario for a verb with a true repeat, with screenshots of it combined and
-  separated. Its reply has to come from the real API, so ask first, and record it with PR 7's.
+  separated. Its reply has to come from the real API, so ask first, and record it with PR 6's.
 
-## PR 9: Rename "verb meanings" to "meanings"
+## PR 8: Rename "verb meanings" to "meanings"
 
-A prefactor, so that PR 10's diff shows only new behaviour.
+A prefactor, so that PR 9's diff shows only new behaviour.
 
 - Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
 
-## PR 10: Have Claude improve every part of speech's meanings
+## PR 9: Have Claude improve every part of speech's meanings
 
 - Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
   prepositions and the English "to", and a meaning has no preposition.

@@ -1,18 +1,11 @@
 <script lang="ts">
 import { inputId } from '#lib/input-ids.ts';
 import { untrack } from 'svelte';
-import {
-  type Held,
-  pairRows,
-  textChange,
-  withoutRow,
-  withRowMoved,
-} from '@anki-hebrew/card/changed-from.ts';
+import { type Held, pairRows, withoutRow, withRowMoved } from '@anki-hebrew/card/changed-from.ts';
 import { blankMeaning, isBlankMeaning, type Meaning } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
-import ChangedFrom from '../ui/ChangedFrom.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
-import PrepositionSelect from './PrepositionSelect.svelte';
+import MeaningRow from './MeaningRow.svelte';
 
 let {
   meanings = $bindable(),
@@ -62,69 +55,19 @@ function restore(row: Meaning, at: number) {
   <legend class="field-label required-mark mb-1">English meaning</legend>
   {#each meanings as meaning, index (meaning)}
     {@const label = labelAt(index)}
-    <!-- Aligned by their tops, so a marker under one control leaves the rest in line. `py-2` gives
-         each button the height of a text-2xl input. On a phone a verb's English takes a line of its
-         own, since beside a preposition and the buttons it would show only a few letters. -->
-    <div class="flex flex-wrap items-start gap-2 sm:flex-nowrap">
-      <div
-        class={['min-w-0 grow', prepositions === undefined ? 'basis-0' : 'basis-full sm:basis-0']}
-      >
-        <ChangedFrom
-          {label}
-          lang="en"
-          change={textChange(pairing && (pairing.was[index]?.english ?? ''), meaning.english)}
-          onrestore={() => (meaning.english = pairing?.was[index]?.english ?? '')}
-        >
-          <input
-            id={index === 0 ? inputId('meanings') : undefined}
-            class="w-full text-2xl"
-            lang="en"
-            aria-label={label}
-            required={index === 0}
-            bind:value={meaning.english}
-          >
-        </ChangedFrom>
-      </div>
-      {#if prepositions !== undefined}
-        <PrepositionSelect
-          id={index === needsPreposition ? inputId('preposition') : undefined}
-          label="Preposition for {meaning.english.trim() || label}"
-          held={pairing && (pairing.was[index]?.preposition ?? '')}
-          suggested={prepositions.suggested}
-          required={!isBlankMeaning(meaning)}
-          bind:value={meaning.preposition}
-        />
-      {/if}
-      {#if meanings.length > 1}
-        <button
-          type="button"
-          class="w-8 shrink-0 px-0 py-2"
-          aria-label="Move {label} up"
-          disabled={index === 0}
-          onclick={() => (meanings = withRowMoved(meanings, index, -1))}
-        >
-          ↑
-        </button>
-        <button
-          type="button"
-          class="w-8 shrink-0 px-0 py-2"
-          aria-label="Move {label} down"
-          disabled={index === meanings.length - 1}
-          onclick={() => (meanings = withRowMoved(meanings, index, 1))}
-        >
-          ↓
-        </button>
-      {/if}
-      <button
-        type="button"
-        class="w-8 shrink-0 px-0 py-2"
-        aria-label="{meanings.length === 1 ? 'Clear' : 'Remove'} {label}"
-        disabled={meanings.length === 1 && isBlankMeaning(meaning)}
-        onclick={() => (meanings = withoutRow(meanings, index, blankMeaning))}
-      >
-        ×
-      </button>
-    </div>
+    <MeaningRow
+      {label}
+      {index}
+      count={meanings.length}
+      held={pairing && (pairing.was[index] ?? blankMeaning())}
+      {prepositions}
+      englishId={index === 0 ? inputId('meanings') : undefined}
+      prepositionId={index === needsPreposition ? inputId('preposition') : undefined}
+      bind:english={meaning.english}
+      bind:preposition={meaning.preposition}
+      onmove={(by) => (meanings = withRowMoved(meanings, index, by))}
+      onremove={() => (meanings = withoutRow(meanings, index, blankMeaning))}
+    />
   {/each}
   {#each pairing?.removed ?? [] as { index, row, at } (index)}
     <RemovedRow label={labelAt(index)} onrestore={() => restore(row, at)}>
