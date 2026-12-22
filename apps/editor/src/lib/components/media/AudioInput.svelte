@@ -1,17 +1,17 @@
 <script lang="ts">
 // One recording's box. `AudioInputs` routes what is pasted or dropped to `attach`.
 import { untrack } from 'svelte';
-import {
-  type ForvoDownload,
-  fetchForvoDownload,
-  fetchForvoDownloads,
-  forvoDownloadUrl,
-} from '#lib/api/forvo.ts';
+import { type ForvoDownload, fetchForvoDownload, fetchForvoDownloads } from '#lib/api/forvo.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { recordingCaution } from '@anki-hebrew/card/checks/recording.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
-import { audioAttachment, isAudio, showingAttachment } from '#lib/media/attach.ts';
+import {
+  audioAttachment,
+  isAudio,
+  playingForvoDownload,
+  showingAttachment,
+} from '#lib/media/attach.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import ExternalLink from '../ui/ExternalLink.svelte';
 
@@ -223,9 +223,12 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
   {#if pickup?.kind === 'choices'}
     <ul aria-label="Found in Downloads" class="space-y-1">
       {#each pickup.downloads as download (download.filename)}
+        <!-- By name, so looking again on focus, which lists the same files, doesn't cut off one
+        that is playing. -->
+        {@const filename = download.filename}
         <li class="flex flex-wrap items-center gap-2">
           <!-- biome-ignore lint/a11y/useMediaCaption: A pronunciation is one word, named beside it. -->
-          <audio controls preload="none" src={forvoDownloadUrl(download.filename)}></audio>
+          <audio controls preload="none" {@attach playingForvoDownload(filename)}></audio>
           <span>{download.filename}</span>
           <button
             type="button"

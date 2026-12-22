@@ -19,12 +19,12 @@ export function fetchForvoDownloads(word: string): Promise<ForvoDownloads> {
   return getJson(`/api/forvo/downloads?word=${encodeURIComponent(word)}`);
 }
 
-export function forvoDownloadUrl(filename: string): string {
-  return `/api/forvo/downloads/file?filename=${encodeURIComponent(filename)}`;
+/** The bytes of the download Downloads holds as `filename`. */
+export function fetchForvoBytes(filename: string): Promise<Blob> {
+  return getBlob(`/api/forvo/downloads/file?filename=${encodeURIComponent(filename)}`);
 }
 
 /** The download's bytes, as a file named for storing. */
 export async function fetchForvoDownload({ filename, storeAs }: ForvoDownload): Promise<File> {
-  const blob = await getBlob(forvoDownloadUrl(filename));
-  return new File([blob], storeAs, { type: 'audio/mpeg' });
+  return new File([await fetchForvoBytes(filename)], storeAs, { type: 'audio/mpeg' });
 }

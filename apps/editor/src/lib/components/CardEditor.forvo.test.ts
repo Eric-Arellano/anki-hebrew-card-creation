@@ -85,6 +85,35 @@ describe('CardEditor', () => {
       });
     });
 
+    describe('when the learner comes back to several choices', () => {
+      test('leaves each player as it was, so one that is playing keeps playing', async () => {
+        const requests = await renderConnectedEditor({
+          forvoDownloads: downloadsOfDag(() => [{ ...dagAgain }, { ...dag }]),
+        });
+        function countUnder(path: string) {
+          return requests.filter((request) => request.path.startsWith(path)).length;
+        }
+        await fillDag();
+        const list = await audioWidget().findByRole('list', { name: 'Found in Downloads' });
+        const players = [...list.querySelectorAll('audio')];
+        await vi.waitFor(() =>
+          expect(players.map((player) => player.getAttribute('src'))).toEqual([
+            'blob:recording',
+            'blob:recording',
+          ]),
+        );
+        const looksBefore = countUnder('/api/forvo/downloads?');
+
+        await fireEvent.focus(window);
+        await vi.waitFor(() =>
+          expect(countUnder('/api/forvo/downloads?')).toBeGreaterThan(looksBefore),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(countUnder('/api/forvo/downloads/file')).toBe(2);
+        expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      });
+    });
+
     describe('when the word has several readings', () => {
       // Three of the fixture dictionary's readings of ספר: “book”, “barber” and “to count”.
       function oneForSefer(word: string): ForvoDownloads {
