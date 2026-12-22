@@ -3,8 +3,8 @@
 # collection. Enforces the allowlist in AGENTS.md: read-only actions pass through to the normal
 # permission flow, `storeMediaFile` prompts, and every other action is denied, `addNote` and
 # `updateNoteFields` included: only the app's buttons send them. The app's own copy of its part of
-# the list is `packages/anki/src/client.ts`, and the sandbox's is
-# `apps/addon/src/hebrew_editor/sandbox/server.py`: change all four together.
+# the list is `packages/anki/src/client.ts`, and Python's is in `ankiconnect.py` and
+# `sandbox/server.py` under `apps/addon/src/hebrew_editor/`: change all four together.
 #
 # *Rejected: an `ask` rule on `Bash(curl *:8765*)`, because it prompted on every read-only query
 # and never covered a request sent any way other than curl.*

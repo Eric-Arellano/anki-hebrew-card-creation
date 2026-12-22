@@ -14,9 +14,9 @@ export type NoteInfo = z.infer<typeof noteInfoSchema>;
 // each only when the human clicks its button, and an edit leaves tags, deck and scheduling alone.
 // `storeMediaFile` only adds a file to the media folder, and `retrieveMediaFile` only reads one. An
 // action missing from this object can't be typed or sent. The list is also spelled out in
-// AGENTS.md, enforced on Bash by `.claude/hooks/anki-guard.sh`, and answered by the sandbox's
-// `apps/addon/src/hebrew_editor/sandbox/server.py`, whose test checks it against this one: change all
-// four together.
+// AGENTS.md, enforced on Bash by `.claude/hooks/anki-guard.sh`, and answered in Python, the reads by
+// `apps/addon/src/hebrew_editor/ankiconnect.py` and the writes by `sandbox/server.py` beside it, whose
+// tests check them against this one: change all four together.
 // *Rejected: AGENTS.md pointing here instead, because the hook has to stay independent of app
 // code, and a rule you have to open another file to read gets skipped.*
 const resultSchemaByAllowedAction = {

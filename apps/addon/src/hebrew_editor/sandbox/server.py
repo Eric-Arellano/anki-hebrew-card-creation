@@ -1,10 +1,9 @@
-import inspect
 import json
 import mimetypes
 import re
 import shutil
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -41,23 +40,15 @@ from hebrew_editor.sandbox.collection import (
 # `description` says what state it reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
-# The allowlist. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
+# The allowlist: the reads, which the add-on shares, and the writes only the sandbox answers over
+# this protocol. It is also spelled out in AGENTS.md, typed in `packages/anki/src/client.ts` and
 # enforced on Bash by `.claude/hooks/anki-guard.sh`: change all four together. An action missing
 # here is refused, as the guard would refuse it.
-ACTIONS: dict[str, Callable[..., object]] = {
-    "version": ankiconnect.version,
-    "deckNames": ankiconnect.deck_names,
-    "modelNames": ankiconnect.model_names,
-    "modelFieldNames": ankiconnect.model_field_names,
-    "modelFieldDescriptions": ankiconnect.model_field_descriptions,
-    "modelTemplates": ankiconnect.model_templates,
-    "modelStyling": ankiconnect.model_styling,
-    "findNotes": ankiconnect.find_notes,
-    "notesInfo": ankiconnect.notes_info,
+ACTIONS: Mapping[str, Callable[..., object]] = {
+    **ankiconnect.READ_ACTIONS,
     "addNote": ankiconnect.add_note,
     "updateNoteFields": ankiconnect.update_note_fields,
     "storeMediaFile": ankiconnect.store_media_file,
-    "retrieveMediaFile": ankiconnect.retrieve_media_file,
 }
 
 
@@ -75,20 +66,9 @@ def _perform(collection: Collection, request: object) -> object:
     if request.get("version") != 6:
         raise ankiconnect.Refusal("the sandbox speaks only version 6 of AnkiConnect")
     action = request.get("action")
-    if action not in ACTIONS:
+    if not isinstance(action, str) or action not in ACTIONS:
         raise ankiconnect.Refusal(f"{action} is not on the allowlist in AGENTS.md")
-    params = request.get("params") or {}
-    if not isinstance(params, dict):
-        raise ankiconnect.Refusal("params must be an object")
-
-    perform = ACTIONS[action]
-    # Stricter than AnkiConnect, which ignores a param it doesn't know. That is what refuses
-    # `storeMediaFile`'s `url` and `path`.
-    try:
-        bound = inspect.signature(perform).bind(collection, **params)
-    except TypeError as error:
-        raise ankiconnect.Refusal(f"{action}: {error}") from None
-    return perform(*bound.args, **bound.kwargs)
+    return ankiconnect.perform(collection, ACTIONS, action, request.get("params"))
 
 
 @dataclass(frozen=True)

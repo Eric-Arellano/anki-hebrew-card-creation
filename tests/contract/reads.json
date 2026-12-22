@@ -1,0 +1,146 @@
+{
+  "description": "The page's reads, as a backend answers them for a collection holding the starter deck, with no Claude key. A case answered with a 200 to `/api/anki/read` reaches Anki, and its `expectedAnswer.body` is what Anki itself replies. Any other case reaches no Anki.",
+  "cases": [
+    {
+      "name": "answers a read that takes no params",
+      "request": { "method": "POST", "path": "/api/anki/read", "body": { "action": "version" } },
+      "expectedAnswer": { "status": 200, "body": { "result": 6, "error": null } }
+    },
+    {
+      "name": "answers a read with params",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "findNotes", "params": { "query": "\"note:Hebrew\" \"Word:כלב\"" } }
+      },
+      "expectedAnswer": { "status": 200, "body": { "result": [1751686072898], "error": null } }
+    },
+    {
+      "name": "answers false for a media file Anki doesn't hold",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "retrieveMediaFile", "params": { "filename": "missing.mp3" } }
+      },
+      "expectedAnswer": { "status": 200, "body": { "result": false, "error": null } }
+    },
+    {
+      "name": "answers Anki's refusal in the reply, not as an HTTP error",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "modelFieldNames", "params": { "modelName": "Hebrew 2" } }
+      },
+      "expectedAnswer": {
+        "status": 200,
+        "body": { "result": null, "error": "model was not found: Hebrew 2" }
+      }
+    },
+    {
+      "name": "refuses to add a note by name",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "addNote", "params": { "note": {} } }
+      },
+      "expectedAnswer": {
+        "status": 403,
+        "body": { "message": "addNote is not a read this app may ask Anki for" }
+      }
+    },
+    {
+      "name": "refuses to edit a note by name",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": {
+          "action": "updateNoteFields",
+          "params": { "note": { "id": 1751686072898, "fields": { "Word": "חתול" } } }
+        }
+      },
+      "expectedAnswer": {
+        "status": 403,
+        "body": { "message": "updateNoteFields is not a read this app may ask Anki for" }
+      }
+    },
+    {
+      "name": "refuses to store a file by name",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "storeMediaFile", "params": { "filename": "a.jpg", "data": "AA==" } }
+      },
+      "expectedAnswer": {
+        "status": 403,
+        "body": { "message": "storeMediaFile is not a read this app may ask Anki for" }
+      }
+    },
+    {
+      "name": "refuses to delete a note",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "deleteNotes", "params": { "notes": [1751686072898] } }
+      },
+      "expectedAnswer": {
+        "status": 403,
+        "body": { "message": "deleteNotes is not a read this app may ask Anki for" }
+      }
+    },
+    {
+      "name": "refuses a body with no action",
+      "request": { "method": "POST", "path": "/api/anki/read", "body": { "params": {} } },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { action, params }" }
+      }
+    },
+    {
+      "name": "refuses an action that isn't a string",
+      "request": { "method": "POST", "path": "/api/anki/read", "body": { "action": ["version"] } },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { action, params }" }
+      }
+    },
+    {
+      "name": "refuses a key AnkiConnect would read",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "version", "key": "secret" }
+      },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { action, params }" }
+      }
+    },
+    {
+      "name": "refuses a version of the page's own",
+      "request": {
+        "method": "POST",
+        "path": "/api/anki/read",
+        "body": { "action": "version", "version": 5 }
+      },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { action, params }" }
+      }
+    },
+    {
+      "name": "says Claude is off without a key",
+      "request": { "method": "GET", "path": "/api/claude/access" },
+      "expectedAnswer": { "status": 200, "body": { "kind": "noKey" } }
+    },
+    {
+      "name": "answers no request the page never makes",
+      "request": { "method": "GET", "path": "/api/nothing" },
+      "expectedAnswer": { "status": 404, "body": { "message": "Not found" } }
+    },
+    {
+      "name": "reads only by POST",
+      "request": { "method": "GET", "path": "/api/anki/read" },
+      "expectedAnswer": { "status": 404, "body": { "message": "Not found" } }
+    }
+  ]
+}
