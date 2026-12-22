@@ -110,7 +110,7 @@ test.describe('with Claude improving the meanings of לשמור', () => {
   // Claude would choose אֶת.
   test('claude-disagrees', async ({ page }) => {
     await typeLishmor(page);
-    await meanings(page).getByLabel('Preposition for to keep, guard').selectOption('ל');
+    await meanings(page).getByLabel('Preposition for to keep, guard').selectOption('ב');
     await meanings(page).getByRole('button', { name: '+ Another meaning' }).click();
     await typeEnglishMeaning(page, 'to save', 1);
     await improve(page);
@@ -133,7 +133,7 @@ test.describe('with Claude improving the meanings of אמר', () => {
     await expectScreenshots(meanings(page), 'claude-reworded-wiktionary');
 
     await typeEnglishMeaning(page, 'to say aloud');
-    await meanings(page).getByRole('button', { name: 'Use this' }).click();
+    await meanings(page).getByRole('button', { name: 'Use this wording: to say, tell' }).click();
     await expect(meanings(page).getByText('Claude, with your edits')).toBeVisible();
     await expectScreenshots(meanings(page), 'swapped-to-wiktionarys-wording');
   });

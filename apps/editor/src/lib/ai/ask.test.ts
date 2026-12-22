@@ -143,7 +143,8 @@ describe('askForVerbMeanings', () => {
     });
     expect(meanings.map(({ english, preposition }) => [english, preposition])).toEqual([
       ['to keep, guard', 'את'],
-      ['to look after, protect', 'על'],
+      ['to look after, protect, guard', 'על'],
+      ['to save, keep (for someone)', 'ל'],
     ]);
     expect(promptsSent).toHaveLength(1);
   });

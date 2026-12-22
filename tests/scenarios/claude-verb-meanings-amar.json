@@ -1,4 +1,4 @@
 {
-  "description": "The starter deck, and Claude answering the first request with two meanings for לוֹמַר drawn from the first of Wiktionary's three definitions of אָמַר, and skipping the other two.",
+  "description": "The starter deck, and Claude answering the first request with the meanings of לוֹמַר: three drawn from the first of Wiktionary's three definitions of אָמַר, and one from each of the others.",
   "claude": [{ "status": 200, "reply": "verb-meanings-amar.json" }]
 }
