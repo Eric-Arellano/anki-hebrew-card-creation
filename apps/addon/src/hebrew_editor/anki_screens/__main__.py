@@ -43,7 +43,7 @@ def main() -> None:
             subprocess.run(command, env=env, timeout=TIMEOUT_SECONDS, capture_output=True)
         except subprocess.TimeoutExpired:
             print(f"Anki didn't finish within {TIMEOUT_SECONDS} seconds.", file=sys.stderr)
-        lines = log.read_text().splitlines()
+        lines = log.read_text(encoding="utf-8").splitlines()
     print("\n".join(lines))
     written = [Path(line.removeprefix("wrote ")) for line in lines if line.startswith("wrote ")]
     for path in written:

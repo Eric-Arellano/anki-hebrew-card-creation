@@ -232,12 +232,7 @@ A prefactor: nothing calls it but tests until the add-on's window does.
 - Shared cases for reads in `tests/contract/`, run by vitest against the Node server and by pytest
   against this module.
 
-## PR 2: Run the Python tests on Windows and macOS
-
-- CI runs the tests that already exist on all three platforms, so a path or encoding problem shows
-  before any Qt code does. It needs no new dependency.
-
-## PR 3: The add-on opens the editor
+## PR 2: The add-on opens the editor
 
 - A Tools menu item, “Hebrew card helper”, that opens the editor in an Anki window, as `AGENTS.md`
   names the app for learners. The add-on serves the static build through Anki's web exports, and
@@ -254,10 +249,10 @@ A prefactor: nothing calls it but tests until the add-on's window does.
   does. If Anki's webview won't run without a main window, the smoke test starts Anki on a
   throwaway profile instead.
 - A command that starts a second Anki on its own data folder with this checkout's add-on.
-- Until PRs 5–7, the editor the add-on opens reads Anki but can't add, save, look a word up in
+- Until PRs 4–6, the editor the add-on opens reads Anki but can't add, save, look a word up in
   Wiktionary or ask Claude. My real Anki keeps the Node server until then, so that is fine.
 
-## PR 4: Keep the add-on's window open, and take pastes and drops
+## PR 3: Keep the add-on's window open, and take pastes and drops
 
 - ⌘W and closing hide the window rather than destroy it, and the menu item shows it again.
 - `allow_drops` set after each load.
@@ -265,7 +260,7 @@ A prefactor: nothing calls it but tests until the add-on's window does.
 - `vite dev` inside the separate Anki, for hot reload with the bridge. Only that dev command lets
   the window load the dev server's URL.
 
-## PR 5: Adding and saving from the add-on
+## PR 4: Adding and saving from the add-on
 
 - The add, save and store-media requests, with the Node server's checks: our note type, only known
   fields, the `mod` check before a save, and only `.jpg` and `.mp3` files stored,
@@ -275,7 +270,7 @@ A prefactor: nothing calls it but tests until the add-on's window does.
 - The generated `note-type.json` and its staleness test, and the shared cases in
   `tests/contract/`, run by vitest against the Node server and by pytest against the add-on.
 
-## PR 6: Wiktionary and Forvo in the add-on
+## PR 5: Wiktionary and Forvo in the add-on
 
 - The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
   reads `data/hebrew.sqlite`; the packaging PR bundles it.
@@ -285,7 +280,7 @@ A prefactor: nothing calls it but tests until the add-on's window does.
   state, whose message names Anki under System Settings → Privacy & Security → Files & Folders, and
   says the learner can drop the mp3 onto the editor instead.
 
-## PR 7: Claude in the add-on
+## PR 6: Claude in the add-on
 
 - `/api/claude/access`, from whether a key is set.
 - The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
@@ -302,7 +297,7 @@ A prefactor: nothing calls it but tests until the add-on's window does.
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 8: Use the add-on in my own Anki, and under `pnpm dev`
+## PR 7: Use the add-on in my own Anki, and under `pnpm dev`
 
 The add-on now answers the whole contract, so what I use every day can move to it.
 
@@ -313,7 +308,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
   until the Node server goes, since the screenshot gate still runs through it.
 
-## PR 9: Packaging, licensing and the first GitHub release
+## PR 8: Packaging, licensing and the first GitHub release
 
 - The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
@@ -327,7 +322,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 10: Retire the Node server
+## PR 9: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
@@ -337,7 +332,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 11: List the add-on on AnkiWeb
+## PR 10: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -349,9 +344,9 @@ The add-on now answers the whole contract, so what I use every day can move to i
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
-  `just lint && just check && just test`, whose tests CI also runs on Windows and macOS from PR 2.
+  `just lint && just check && just test`, which CI runs on Linux, Windows and macOS.
 
-After PR 11, on a fresh macOS user account:
+After PR 10, on a fresh macOS user account:
 
 1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
 2. Make a card without a Claude key. Then set a key

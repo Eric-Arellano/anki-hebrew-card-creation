@@ -13,6 +13,8 @@ applies here too, apart from what is specific to TypeScript and Svelte.
   `just test -k notes_info -x`. Anything else is `uv run` from `apps/addon/`. `AGENTS.md` §
   Verifying a change has the full gate.
 - **ty is the typechecker. Annotate new code.**
+- **Name `encoding="utf-8"` on every text read and write.** Windows defaults to another encoding,
+  which garbles Hebrew.
 - **What works on a collection takes a `Collection`**, never Anki's running app, so the add-on can
   hand it `mw.col` later. What only the sandbox needs, such as making a collection or serving HTTP,
   goes in `hebrew_editor/sandbox/`.

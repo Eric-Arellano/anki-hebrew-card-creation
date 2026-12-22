@@ -65,7 +65,7 @@ def seed_notes(collection: Collection, fixture: str) -> list[NoteId]:
 
 
 def saved_notes(fixture: str) -> list[NoteInfo]:
-    return json.loads((ANKI_FIXTURES / fixture).read_text())
+    return json.loads((ANKI_FIXTURES / fixture).read_text(encoding="utf-8"))
 
 
 def _seed_note(collection: Collection, fixture: str, saved: NoteInfo) -> NoteId:

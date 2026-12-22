@@ -21,7 +21,7 @@ STEP_MS = 3000
 
 
 def say(line: str) -> None:
-    with LOG.open("a") as log:
+    with LOG.open("a", encoding="utf-8") as log:
         log.write(line + "\n")
 
 

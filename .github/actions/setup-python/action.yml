@@ -1,0 +1,14 @@
+name: Set up Python
+description: Install uv and the add-on's dependencies.
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: 0.11.27
+        enable-cache: true
+        cache-dependency-glob: apps/addon/uv.lock
+    - run: uv sync --locked
+      shell: bash
+      working-directory: apps/addon

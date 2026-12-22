@@ -31,7 +31,9 @@ def names_in_notes(fixture: str, reference: re.Pattern[str]) -> set[str]:
 
 def test_starter_collection_holds_the_starter_deck(collection: Collection) -> None:
     field_names = json.loads(
-        (REPO_ROOT / "tests/fixtures/anki/model-field-names-hebrew.json").read_text()
+        (REPO_ROOT / "tests/fixtures/anki/model-field-names-hebrew.json").read_text(
+            encoding="utf-8"
+        )
     )
     note_type = collection.models.by_name("Hebrew")
     assert note_type is not None
@@ -68,7 +70,7 @@ def test_picture_fixtures_hold_every_picture_a_fixture_note_names() -> None:
 
 
 def test_media_fixtures_readme_lists_each_picture() -> None:
-    readme = (MEDIA_FIXTURES / "README.md").read_text()
+    readme = (MEDIA_FIXTURES / "README.md").read_text(encoding="utf-8")
 
     for path in picture_fixtures():
         assert f"`{path.name}`" in readme
