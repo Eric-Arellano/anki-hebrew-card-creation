@@ -1,4 +1,5 @@
 <script lang="ts">
+import { tick } from 'svelte';
 import { type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
 import { isBlankMeaning, type Meaning } from '@anki-hebrew/card/meanings.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
@@ -15,6 +16,7 @@ let {
   prepositionId,
   english = $bindable(),
   preposition = $bindable(),
+  besideRemovable,
   onmove,
   onremove,
 }: {
@@ -30,11 +32,26 @@ let {
   prepositionId: string | undefined;
   english: Meaning['english'];
   preposition: Meaning['preposition'];
+  // Whether another row has a remove button, so one without keeps its controls in line.
+  besideRemovable: boolean;
   onmove: (by: -1 | 1) => void;
-  onremove: () => void;
+  // Absent for one of Wiktionary's definitions, which its checkbox takes off the card.
+  onremove: (() => void) | undefined;
 } = $props();
 
 const blank = $derived(isBlankMeaning({ english }));
+
+let up: HTMLButtonElement | undefined = $state();
+let down: HTMLButtonElement | undefined = $state();
+
+// The browser drops the focus from a row that moves, so it goes back to the arrow, or to the other
+// arrow at the end of the list, for the keyboard to carry on from.
+async function move(by: -1 | 1) {
+  onmove(by);
+  await tick();
+  const [pressed, other] = by === -1 ? [up, down] : [down, up];
+  (pressed?.disabled ? other : pressed)?.focus();
+}
 </script>
 
 <!-- Aligned by their tops, so a marker under one control leaves the rest in line. `py-2` gives
@@ -73,8 +90,9 @@ const blank = $derived(isBlankMeaning({ english }));
       type="button"
       class="w-8 shrink-0 px-0 py-2"
       aria-label="Move {label} up"
+      bind:this={up}
       disabled={index === 0}
-      onclick={() => onmove(-1)}
+      onclick={() => move(-1)}
     >
       ↑
     </button>
@@ -82,19 +100,24 @@ const blank = $derived(isBlankMeaning({ english }));
       type="button"
       class="w-8 shrink-0 px-0 py-2"
       aria-label="Move {label} down"
+      bind:this={down}
       disabled={index === count - 1}
-      onclick={() => onmove(1)}
+      onclick={() => move(1)}
     >
       ↓
     </button>
   {/if}
-  <button
-    type="button"
-    class="w-8 shrink-0 px-0 py-2"
-    aria-label="{count === 1 ? 'Clear' : 'Remove'} {label}"
-    disabled={count === 1 && blank}
-    onclick={onremove}
-  >
-    ×
-  </button>
+  {#if onremove !== undefined}
+    <button
+      type="button"
+      class="w-8 shrink-0 px-0 py-2"
+      aria-label="{count === 1 ? 'Clear' : 'Remove'} {label}"
+      disabled={count === 1 && blank}
+      onclick={onremove}
+    >
+      ×
+    </button>
+  {:else if besideRemovable}
+    <span class="w-8 shrink-0" aria-hidden="true"></span>
+  {/if}
 </div>

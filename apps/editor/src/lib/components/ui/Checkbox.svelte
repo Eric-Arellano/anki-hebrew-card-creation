@@ -3,10 +3,13 @@ import type { Snippet } from 'svelte';
 
 let {
   label,
+  labelHidden = false,
   checked = $bindable(),
 }: {
   /** Markup, where the label is more than words. */
   label: string | Snippet;
+  /** Leaves the words to screen readers, where an input beside the box already shows them. */
+  labelHidden?: boolean;
   checked: boolean;
 } = $props();
 </script>
@@ -34,9 +37,11 @@ let {
       <path d="M3 8.5 6.5 12 13 4.5" />
     </svg>
   </span>
-  {#if typeof label === 'string'}
-    {label}
-  {:else}
-    {@render label()}
-  {/if}
+  <span class={{ 'sr-only': labelHidden }}>
+    {#if typeof label === 'string'}
+      {label}
+    {:else}
+      {@render label()}
+    {/if}
+  </span>
 </label>

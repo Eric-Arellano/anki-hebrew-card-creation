@@ -156,6 +156,15 @@ describe('withDefinitionsOffered', () => {
       offered(TO_MEAN),
     ]);
   });
+
+  test('keeps blank rows last', () => {
+    const blank = { english: '', preposition: 'ל' as const };
+    expect(withDefinitionsOffered([blank, { english: 'to tell' }], [TO_SAY])).toEqual([
+      { english: 'to tell' },
+      offered(TO_SAY),
+      blank,
+    ]);
+  });
 });
 
 describe('withLineChecked', () => {
@@ -212,12 +221,12 @@ describe('withLineOffCard', () => {
     ]);
   });
 
-  test('leaves a blank row when none is left on the card', () => {
+  test('adds a blank row at the end when none is left on the card', () => {
     const only = offered(TO_SAY, { checked: true });
     expect(withLineOffCard([only, offered(TO_MEAN)], only)).toEqual([
-      { english: '' },
       offered(TO_SAY),
       offered(TO_MEAN),
+      { english: '' },
     ]);
   });
 });
