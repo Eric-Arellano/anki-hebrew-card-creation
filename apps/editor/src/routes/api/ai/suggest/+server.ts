@@ -50,7 +50,7 @@ export async function _suggest(
   if (blocker !== undefined) error(400, blocker);
 
   // Looked up here, because the editor stops looking up once an entry is picked.
-  const homographs = withDictionaryAs503(() =>
+  const homographs = await withDictionaryAs503(() =>
     lookUpHomographs(paths, word, body.pointed, body.partOfSpeech),
   );
   return Response.json(

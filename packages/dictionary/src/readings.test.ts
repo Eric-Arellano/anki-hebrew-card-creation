@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { lookUp, withDictionary } from './lookup.ts';
+import { localIndex } from './local-index.ts';
+import { lookUp } from './lookup.ts';
 import { spellingReadings } from './readings.ts';
 import { buildFixtureIndex } from './testing/dictionary-index.ts';
 import type { DictionaryLookup } from './types.ts';
@@ -12,27 +13,31 @@ beforeAll(async () => {
 
 afterAll(() => index.remove());
 
-function lookupOf(word: string): DictionaryLookup {
-  return withDictionary(index, (db, staleIndex) => lookUp(db, word, staleIndex));
+function lookupOf(word: string): Promise<DictionaryLookup> {
+  return lookUp(word, localIndex(index));
 }
 
 describe('spellingReadings', () => {
-  test('lists each reading of the spelling', () => {
-    expect(spellingReadings(lookupOf('ספר'), 'ספר')).toEqual(['סֵפֶר', 'סַפָּר', 'סָפַר', 'סְפָר']);
+  test('lists each reading of the spelling', async () => {
+    expect(spellingReadings(await lookupOf('ספר'), 'ספר')).toEqual(['סֵפֶר', 'סַפָּר', 'סָפַר', 'סְפָר']);
   });
 
-  test('lists entries read alike once', () => {
-    expect(lookupOf('פרה').candidates.filter(({ pointed }) => pointed === 'פָּרָה')).toHaveLength(2);
-    expect(spellingReadings(lookupOf('פרה'), 'פרה')).toEqual(['פָּרָה', 'פֶּרֶה']);
+  test('lists entries read alike once', async () => {
+    expect(
+      (await lookupOf('פרה')).candidates.filter(({ pointed }) => pointed === 'פָּרָה'),
+    ).toHaveLength(2);
+    expect(spellingReadings(await lookupOf('פרה'), 'פרה')).toEqual(['פָּרָה', 'פֶּרֶה']);
   });
 
-  test('lists one reading for a spelling with one', () => {
-    expect(spellingReadings(lookupOf('כלב'), 'כלב')).toEqual(['כֶּלֶב']);
+  test('lists one reading for a spelling with one', async () => {
+    expect(spellingReadings(await lookupOf('כלב'), 'כלב')).toEqual(['כֶּלֶב']);
   });
 
   describe('when the match is only possible', () => {
-    test('finds none', () => {
-      expect(spellingReadings({ ...lookupOf('ספר'), match: 'possible' }, 'ספר')).toEqual([]);
+    test('finds none', async () => {
+      expect(spellingReadings({ ...(await lookupOf('ספר')), match: 'possible' }, 'ספר')).toEqual(
+        [],
+      );
     });
   });
 });

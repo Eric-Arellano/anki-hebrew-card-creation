@@ -4,6 +4,7 @@ import { closedAnkiMessage, type FakeActionHandlers } from '@anki-hebrew/anki/te
 import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
+import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
@@ -13,8 +14,13 @@ import { vi } from 'vitest';
 import type { CheckRequest } from '#lib/api/ai.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
+import type { RouteError } from '#lib/api/http.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import CardEditor from './CardEditor.svelte';
+
+// Each test says what a lookup answers, rather than which rows the index holds, since a test's entry
+// may be one the fixture index lacks. `lookUp`'s own tests read the index.
+vi.mock('@anki-hebrew/dictionary/lookup.ts', () => ({ lookUp: vi.fn() }));
 
 // An Anki with the deck and the note type, its fields as `note-type.ts` has them.
 const ankiWithDeckAndNoteType: FakeActionHandlers = {
@@ -136,7 +142,8 @@ export type ServerReplies = {
   saveNote?: (held: LoadedNote, body: SaveBody) => Response;
   // By default, Anki adds the note as sent.
   addNote?: (body: AddBody) => Response;
-  lookup?: DictionaryLookup | Response;
+  // Or the error the index's route answered with.
+  lookup?: DictionaryLookup | RouteError;
   storeMedia?: (body: { filename: string }) => Response;
   // `readings` defaults to none.
   forvoDownloads?: (word: string) => ForvoListing & { readings?: string[] };
@@ -166,6 +173,12 @@ export function stubServer({
 }: ServerReplies = {}) {
   const requests: ServerRequest[] = [];
   const held = [...notes];
+  vi.mocked(lookUp)
+    .mockReset()
+    .mockImplementation(async () => {
+      if (lookup instanceof Error) throw lookup;
+      return lookup;
+    });
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const body = init?.body === undefined ? undefined : JSON.parse(String(init.body));
     requests.push({ method: init?.method ?? 'GET', path: input, body });
@@ -191,9 +204,6 @@ export function stubServer({
         return Response.json({ message: 'Anki has no Hebrew note' }, { status: 404 });
       }
       return init?.method === 'POST' ? saveNote(note, body) : Response.json(note);
-    }
-    if (input.startsWith('/api/lookup')) {
-      return lookup instanceof Response ? lookup : Response.json(lookup);
     }
     if (input === '/api/anki/media') return storeMedia(body);
     if (input === '/api/ai/suggest') return suggest(body);
@@ -289,6 +299,11 @@ export function trackShownFiles() {
     const blob = blobs.get(element?.getAttribute('src') ?? '');
     return blob === undefined ? undefined : { name: await blob.text(), type: blob.type };
   };
+}
+
+/** Each word the editor looked up, in order. */
+export function lookedUpWords(): string[] {
+  return vi.mocked(lookUp).mock.calls.map(([word]) => word);
 }
 
 /** The params of each read of `action` the editor asked Anki for, in order. */

@@ -1,6 +1,6 @@
 import { AnkiError } from '@anki-hebrew/anki/client.ts';
 import { AiError, SpendLimitError } from '@anki-hebrew/claude/client.ts';
-import { DictionaryUnavailableError } from '@anki-hebrew/dictionary/lookup.ts';
+import { DictionaryUnavailableError } from '@anki-hebrew/dictionary/local-index.ts';
 import { error } from '@sveltejs/kit';
 import type { z } from 'zod';
 import { SPEND_LIMIT_STATUS } from '#lib/api/ai.ts';
@@ -40,9 +40,9 @@ export async function withAiErrorsAsHttpErrors<T>(call: () => Promise<T>): Promi
 }
 
 /** What `call` returns, or a 503 when there's no usable index, with how to build one in details. */
-export function withDictionaryAs503<T>(call: () => T): T {
+export async function withDictionaryAs503<T>(call: () => Promise<T>): Promise<T> {
   try {
-    return call();
+    return await call();
   } catch (cause) {
     if (cause instanceof DictionaryUnavailableError) {
       error(503, {

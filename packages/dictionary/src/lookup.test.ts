@@ -1,7 +1,9 @@
-import { appendFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { toLookupKey } from '@anki-hebrew/hebrew/normalize.ts';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { DictionaryUnavailableError, lookUp, withDictionary } from './lookup.ts';
+import type { EntryQuery } from './entries.ts';
+import { localIndex } from './local-index.ts';
+import { lookUp } from './lookup.ts';
 import type { DictionaryPaths } from './paths.ts';
 import { buildFixtureIndex } from './testing/dictionary-index.ts';
 import type { DictionaryCandidate } from './types.ts';
@@ -15,11 +17,22 @@ beforeAll(async () => {
 afterAll(() => index.remove());
 
 function look(word: string, paths: DictionaryPaths = index) {
-  return withDictionary(paths, (db, staleIndex) => lookUp(db, word, staleIndex));
+  return lookUp(word, localIndex(paths));
 }
 
-function pointedCandidates(word: string): (string | undefined)[] {
-  return look(word).candidates.map((candidate) => candidate.pointed);
+/** Each query looking `word` up asks the index, in order. */
+async function queriesFor(word: string): Promise<EntryQuery[]> {
+  const queries: EntryQuery[] = [];
+  const queryEntries = localIndex(index);
+  await lookUp(word, (query) => {
+    queries.push(query);
+    return queryEntries(query);
+  });
+  return queries;
+}
+
+async function pointedCandidates(word: string): Promise<(string | undefined)[]> {
+  return (await look(word)).candidates.map((candidate) => candidate.pointed);
 }
 
 /** A fixture index changed by `change`, for data the fixture's real lines don't have. */
@@ -31,15 +44,15 @@ async function changedIndex(change: (db: DatabaseSync) => void) {
   return changed;
 }
 
-function candidate(word: string, pointed: string): DictionaryCandidate {
-  const found = look(word).candidates.find((other) => other.pointed === pointed);
+async function candidate(word: string, pointed: string): Promise<DictionaryCandidate> {
+  const found = (await look(word)).candidates.find((other) => other.pointed === pointed);
   if (found === undefined) throw new Error(`${word} found no ${pointed}`);
   return found;
 }
 
 describe('lookUp', () => {
-  test('answers with every lemma of the word', () => {
-    expect(look('כלב')).toEqual({
+  test('answers with every lemma of the word', async () => {
+    expect(await look('כלב')).toEqual({
       match: 'exact',
       titleHasEntry: true,
       staleIndex: false,
@@ -72,59 +85,72 @@ describe('lookUp', () => {
   });
 
   describe('for a title with homographs', () => {
-    test('lists each, in the dictionary’s order', () => {
-      expect(pointedCandidates('ספר')).toEqual(['סֵפֶר', 'סַפָּר', 'סָפַר', 'סְפָר']);
+    test('lists each, in the dictionary’s order', async () => {
+      expect(await pointedCandidates('ספר')).toEqual(['סֵפֶר', 'סַפָּר', 'סָפַר', 'סְפָר']);
     });
   });
 
   describe('for pointed input', () => {
-    test('looks up its letters', () => {
-      expect(pointedCandidates('סֵפֶר')).toEqual(pointedCandidates('ספר'));
+    test('looks up its letters', async () => {
+      expect(await pointedCandidates('סֵפֶר')).toEqual(await pointedCandidates('ספר'));
     });
   });
 
   describe('for a plural', () => {
-    test('finds its lemma', () => {
-      expect(pointedCandidates('שולחנות')).toEqual(['שֻׁלְחָן']);
+    test('finds its lemma', async () => {
+      expect(await pointedCandidates('שולחנות')).toEqual(['שֻׁלְחָן']);
     });
 
-    test('follows a pointed form-of target only to the lemma pointed alike', () => {
+    test('follows a pointed form-of target only to the lemma pointed alike', async () => {
       // Not עַיִר, “donkey foal”, which is also titled עיר.
-      expect(pointedCandidates('ערים')).toEqual(['עִיר']);
+      expect(await pointedCandidates('ערים')).toEqual(['עִיר']);
     });
 
-    test('finds a lemma by its dual', () => {
-      expect(pointedCandidates('עיניים')).toEqual(['עַיִן']);
+    test('finds a lemma by its dual', async () => {
+      expect(await pointedCandidates('עיניים')).toEqual(['עַיִן']);
     });
   });
 
   describe('for an infinitive', () => {
-    test('finds its verb, not its own form entry', () => {
-      expect(pointedCandidates('לדבר')).toEqual(['דִּבֵּר']);
+    test('finds its verb, not its own form entry', async () => {
+      expect(await pointedCandidates('לדבר')).toEqual(['דִּבֵּר']);
     });
   });
 
   describe('for a defective spelling with its own entry', () => {
-    test('follows it to the ktiv male lemma', () => {
-      expect(pointedCandidates('שלחן')).toEqual(['שֻׁלְחָן']);
+    test('follows it to the ktiv male lemma', async () => {
+      expect(await pointedCandidates('שלחן')).toEqual(['שֻׁלְחָן']);
     });
   });
 
   describe('for a spelling the dictionary lacks', () => {
-    test('offers what it matches without ו and י as possible', () => {
-      const { match, candidates } = look('חיתולה');
+    test('offers what it matches without ו and י as possible', async () => {
+      const { match, candidates } = await look('חיתולה');
       expect(match).toBe('possible');
       expect(candidates.map((found) => found.pointed)).toEqual(['חֲתוּלָה', 'חֲתֻלָּה', 'חָתוּל']);
     });
   });
 
   describe('for a word typed with direction marks', () => {
-    test('finds it as if typed without them', () => {
-      expect(look('\u200Fהרשאה\u200F')).toMatchObject({
+    test('finds it as if typed without them', async () => {
+      expect(await look('\u200Fהרשאה\u200F')).toMatchObject({
         match: 'exact',
         titleHasEntry: true,
         candidates: [{ title: 'הרשאה', pointed: 'הַרְשָׁאָה' }],
       });
+    });
+  });
+
+  describe('for a title whose key changes when keyed again', () => {
+    test('says Wiktionary has an entry titled with it', async () => {
+      const changed = await changedIndex((db) => {
+        // Wiktionary's entry for the Morse code of פ, whose key keeps a space for each hyphen.
+        db.prepare("UPDATE keys SET key = ? WHERE key = 'כלב' AND is_title = 1").run(
+          toLookupKey('.--.'),
+        );
+      });
+      expect((await look('.--.', changed)).titleHasEntry).toBe(true);
+      changed.remove();
     });
   });
 
@@ -134,7 +160,7 @@ describe('lookUp', () => {
         db.exec(`INSERT INTO keys (key, defective_key, entry_id, is_title)
                  SELECT 'זזזז', 'זזזז', id, 0 FROM entries WHERE is_lemma = 1 LIMIT 13`);
       });
-      expect(look('זזזז', changed).candidates).toHaveLength(12);
+      expect((await look('זזזז', changed)).candidates).toHaveLength(12);
       changed.remove();
     });
   });
@@ -145,7 +171,9 @@ describe('lookUp', () => {
         db.exec(`UPDATE entries SET facts = json_set(facts, '$.formOf', json('["ערים"]'))
                  WHERE word = 'ערים'`);
       });
-      expect(look('ערים', changed).candidates.map((found) => found.pointed)).toEqual(['עִיר']);
+      expect((await look('ערים', changed)).candidates.map((found) => found.pointed)).toEqual([
+        'עִיר',
+      ]);
       changed.remove();
     });
   });
@@ -156,7 +184,7 @@ describe('lookUp', () => {
         db.exec(`UPDATE entries SET facts = json_set(facts, '$.formOf', json('["עֵיר"]'))
                  WHERE word = 'ערים'`);
       });
-      expect(look('ערים', changed).candidates.map((found) => found.pointed)).toEqual([
+      expect((await look('ערים', changed)).candidates.map((found) => found.pointed)).toEqual([
         'עִיר',
         'עַיִר',
       ]);
@@ -165,8 +193,8 @@ describe('lookUp', () => {
   });
 
   describe('for a word not in the dictionary', () => {
-    test('finds nothing, and no Wiktionary entry', () => {
-      expect(look('זזזז')).toEqual({
+    test('finds nothing, and no Wiktionary entry', async () => {
+      expect(await look('זזזז')).toEqual({
         match: 'possible',
         candidates: [],
         titleHasEntry: false,
@@ -176,8 +204,8 @@ describe('lookUp', () => {
   });
 
   describe('for a blank word', () => {
-    test('finds nothing', () => {
-      expect(look(' ')).toEqual({
+    test('finds nothing', async () => {
+      expect(await look(' ')).toEqual({
         match: 'exact',
         candidates: [],
         titleHasEntry: false,
@@ -187,30 +215,30 @@ describe('lookUp', () => {
   });
 
   describe('for a word found only as another word’s form', () => {
-    test('says Wiktionary has no entry titled with it', () => {
-      expect(look('כלבים').titleHasEntry).toBe(false);
+    test('says Wiktionary has no entry titled with it', async () => {
+      expect((await look('כלבים')).titleHasEntry).toBe(false);
     });
   });
 
   describe('for a noun', () => {
-    test('takes the root from a category on another entry of its section', () => {
+    test('takes the root from a category on another entry of its section', async () => {
       // The category is on the construct form אַב.
-      expect(candidate('אב', 'אָב').roots).toEqual(['א־ב־ב']);
+      expect((await candidate('אב', 'אָב')).roots).toEqual(['א־ב־ב']);
     });
 
-    test('drops the shin dot from a root', () => {
-      expect(candidate('שנה', 'שָׁנָה').roots).toEqual(['ש־נ־ה']);
+    test('drops the shin dot from a root', async () => {
+      expect((await candidate('שנה', 'שָׁנָה')).roots).toEqual(['ש־נ־ה']);
     });
 
-    test('takes the feminine plural only from the feminine that names it', () => {
+    test('takes the feminine plural only from the feminine that names it', async () => {
       // Not חֲתֻלּוֹת, the plural of חֲתֻלָּה, “swaddling band”.
-      expect(candidate('חתול', 'חָתוּל')).toMatchObject({
+      expect(await candidate('חתול', 'חָתוּל')).toMatchObject({
         noun: { feminineSingulars: ['חֲתוּלָה'], femininePlurals: ['חֲתוּלוֹת'] },
       });
     });
 
-    test('gives a canonical form without niqqud no pointed spelling', () => {
-      expect(look('שמים').candidates.map((found) => [found.title, found.pointed])).toEqual([
+    test('gives a canonical form without niqqud no pointed spelling', async () => {
+      expect((await look('שמים')).candidates.map((found) => [found.title, found.pointed])).toEqual([
         ['שמים', undefined],
       ]);
     });
@@ -219,37 +247,39 @@ describe('lookUp', () => {
       const changed = await changedIndex((db) => {
         db.exec("UPDATE entries SET pointed = NULL WHERE pointed = 'חָתוּל'");
       });
-      const chatul = look('חתול', changed).candidates.find((found) => found.title === 'חתול');
+      const chatul = (await look('חתול', changed)).candidates.find(
+        (found) => found.title === 'חתול',
+      );
       expect(chatul).toMatchObject({ noun: { feminineSingulars: ['חֲתוּלָה'], femininePlurals: [] } });
       changed.remove();
     });
 
-    test('gives a dual as the plural of a noun without one', () => {
-      expect(candidate('עין', 'עַיִן')).toMatchObject({ noun: { plurals: ['עֵינַיִם'] } });
+    test('gives a dual as the plural of a noun without one', async () => {
+      expect(await candidate('עין', 'עַיִן')).toMatchObject({ noun: { plurals: ['עֵינַיִם'] } });
     });
 
-    test('gives both the plural and the dual of a noun with both', () => {
-      expect(candidate('כנף', 'כָּנָף')).toMatchObject({
+    test('gives both the plural and the dual of a noun with both', async () => {
+      expect(await candidate('כנף', 'כָּנָף')).toMatchObject({
         noun: { plurals: ['כְּנָפוֹת', 'כְּנָפַיִם'] },
       });
     });
 
-    test('gives a noun that is only plural no plural', () => {
-      expect(candidate('מים', 'מַיִם')).toMatchObject({
+    test('gives a noun that is only plural no plural', async () => {
+      expect(await candidate('מים', 'מַיִם')).toMatchObject({
         noun: { gender: { gender: 'm', pluralOnly: true }, plurals: [] },
       });
     });
 
-    test('gives a noun of both genders mf', () => {
-      expect(candidate('רוח', 'רוּחַ')).toMatchObject({
+    test('gives a noun of both genders mf', async () => {
+      expect(await candidate('רוח', 'רוּחַ')).toMatchObject({
         noun: { gender: { gender: 'mf', pluralOnly: false } },
       });
     });
   });
 
   describe('for a verb', () => {
-    test('converts its binyan, and takes its forms and root from the conjugation', () => {
-      expect(candidate('דיבר', 'דִּבֵּר')).toEqual({
+    test('converts its binyan, and takes its forms and root from the conjugation', async () => {
+      expect(await candidate('דיבר', 'דִּבֵּר')).toEqual({
         id: expect.any(Number),
         title: 'דיבר',
         pointed: 'דִּבֵּר',
@@ -268,24 +298,24 @@ describe('lookUp', () => {
       });
     });
 
-    test('offers each future the table lists', () => {
-      expect(candidate('חדר', 'חָדַר')).toMatchObject({
+    test('offers each future the table lists', async () => {
+      expect(await candidate('חדר', 'חָדַר')).toMatchObject({
         verb: { presents: ['חוֹדֵר'], futures: ['יַחֲדֹר', 'יַחְדֹּר'] },
       });
     });
 
-    test('takes no form from a cell holding two spellings', () => {
-      expect(candidate('ניגש', 'נִגַּשׁ')).toMatchObject({ verb: { presents: [], futures: [] } });
+    test('takes no form from a cell holding two spellings', async () => {
+      expect(await candidate('ניגש', 'נִגַּשׁ')).toMatchObject({ verb: { presents: [], futures: [] } });
     });
 
-    test('takes the unpointed infinitive the table lists before the pointed one', () => {
-      expect(candidate('ספר', 'סָפַר')).toMatchObject({
+    test('takes the unpointed infinitive the table lists before the pointed one', async () => {
+      expect(await candidate('ספר', 'סָפַר')).toMatchObject({
         verb: { binyan: "pa'al", infinitives: [{ pointed: 'לִסְפֹּר', unpointed: 'לספור' }] },
       });
     });
 
-    test('offers each infinitive the table lists', () => {
-      expect(candidate('חדר', 'חָדַר')).toMatchObject({
+    test('offers each infinitive the table lists', async () => {
+      expect(await candidate('חדר', 'חָדַר')).toMatchObject({
         verb: {
           infinitives: [
             { pointed: 'לַחֲדֹר', unpointed: 'לחדור' },
@@ -295,8 +325,8 @@ describe('lookUp', () => {
       });
     });
 
-    test('prefers the head template’s infinitives, with the table’s unpointed spelling', () => {
-      expect(candidate('אמר', 'אָמַר')).toMatchObject({
+    test('prefers the head template’s infinitives, with the table’s unpointed spelling', async () => {
+      expect(await candidate('אמר', 'אָמַר')).toMatchObject({
         verb: {
           infinitives: [
             { pointed: 'לוֹמַר', unpointed: 'לומר' },
@@ -306,14 +336,14 @@ describe('lookUp', () => {
       });
     });
 
-    test('gives no unpointed spelling for an infinitive with a doubled letter', () => {
-      expect(candidate('טייל', 'טִיֵּל')).toMatchObject({
+    test('gives no unpointed spelling for an infinitive with a doubled letter', async () => {
+      expect(await candidate('טייל', 'טִיֵּל')).toMatchObject({
         verb: { infinitives: [{ pointed: 'לְטַיֵּל' }] },
       });
     });
 
-    test('gives a pu’al no infinitive', () => {
-      expect(candidate('דובר', 'דֻּבַּר')).toMatchObject({
+    test('gives a pu’al no infinitive', async () => {
+      expect(await candidate('דובר', 'דֻּבַּר')).toMatchObject({
         verb: { binyan: "pu'al", infinitives: [] },
         roots: ['ד־ב־ר'],
       });
@@ -322,32 +352,34 @@ describe('lookUp', () => {
     test.each([
       ['חיכה', 'חִכָּה', 'ל'],
       ['השתמש', 'הִשְׁתַּמֵּשׁ', 'ב'],
-    ])('suggests the preposition %s’s gloss names', (word, pointed, preposition) => {
-      expect(candidate(word, pointed)).toMatchObject({ verb: { prepositions: [preposition] } });
+    ])('suggests the preposition %s’s gloss names', async (word, pointed, preposition) => {
+      expect(await candidate(word, pointed)).toMatchObject({
+        verb: { prepositions: [preposition] },
+      });
     });
 
-    test('takes the rootbox’s root over the conjugation’s stem', () => {
-      expect(candidate('הוציא', 'הוֹצִיא').roots).toEqual(['י־צ־א']);
+    test('takes the rootbox’s root over the conjugation’s stem', async () => {
+      expect((await candidate('הוציא', 'הוֹצִיא')).roots).toEqual(['י־צ־א']);
     });
 
-    test('takes a category’s root over a stem spelling its י with ו', () => {
-      expect(candidate('נולד', 'נוֹלַד').roots).toEqual(['י־ל־ד']);
+    test('takes a category’s root over a stem spelling its י with ו', async () => {
+      expect((await candidate('נולד', 'נוֹלַד')).roots).toEqual(['י־ל־ד']);
     });
 
-    test('offers both a category’s root and a stem that disagrees with it', () => {
-      expect(candidate('קעקע', 'קִעְקֵעַ').roots).toEqual(['ק־ו־ע', 'ק־ע־ק־ע']);
+    test('offers both a category’s root and a stem that disagrees with it', async () => {
+      expect((await candidate('קעקע', 'קִעְקֵעַ')).roots).toEqual(['ק־ו־ע', 'ק־ע־ק־ע']);
     });
 
-    test('writes a stem’s last letter in its final form', () => {
-      expect(candidate('התעלם', 'הִתְעַלֵּם').roots).toEqual(['ע־ל־ם']);
+    test('writes a stem’s last letter in its final form', async () => {
+      expect((await candidate('התעלם', 'הִתְעַלֵּם')).roots).toEqual(['ע־ל־ם']);
     });
 
-    test('gives no root for a stem split across arguments', () => {
-      expect(candidate('טלגרף', 'טִלְגְּרֵף').roots).toEqual([]);
+    test('gives no root for a stem split across arguments', async () => {
+      expect((await candidate('טלגרף', 'טִלְגְּרֵף')).roots).toEqual([]);
     });
 
-    test('converts hit to hitpa’el and drops dots from an unjoined root', () => {
-      expect(candidate('השתמש', 'הִשְׁתַּמֵּשׁ')).toMatchObject({
+    test('converts hit to hitpa’el and drops dots from an unjoined root', async () => {
+      expect(await candidate('השתמש', 'הִשְׁתַּמֵּשׁ')).toMatchObject({
         verb: { binyan: "hitpa'el" },
         roots: ['ש־מ־ש'],
       });
@@ -355,8 +387,8 @@ describe('lookUp', () => {
   });
 
   describe('for an adjective', () => {
-    test('takes its three forms', () => {
-      expect(candidate('גדול', 'גָּדוֹל')).toMatchObject({
+    test('takes its three forms', async () => {
+      expect(await candidate('גדול', 'גָּדוֹל')).toMatchObject({
         wiktionaryPartOfSpeech: 'adj',
         partOfSpeech: 'adjective',
         adjective: {
@@ -367,72 +399,66 @@ describe('lookUp', () => {
       });
     });
 
-    test('takes an irregular feminine', () => {
-      expect(candidate('אחר', 'אַחֵר')).toMatchObject({
+    test('takes an irregular feminine', async () => {
+      expect(await candidate('אחר', 'אַחֵר')).toMatchObject({
         adjective: { feminineSingulars: ['אַחֶרֶת'] },
       });
     });
 
-    test('offers each masculine plural', () => {
-      expect(candidate('ישראלי', 'יִשְׂרְאֵלִי')).toMatchObject({
+    test('offers each masculine plural', async () => {
+      expect(await candidate('ישראלי', 'יִשְׂרְאֵלִי')).toMatchObject({
         adjective: { masculinePlurals: ['יִשְׂרְאֵלִים', 'יִשְׂרְאֵלִיִּים'] },
       });
     });
 
-    test('is found by a form', () => {
-      expect(pointedCandidates('גדולות')).toEqual(['גָּדוֹל']);
+    test('is found by a form', async () => {
+      expect(await pointedCandidates('גדולות')).toEqual(['גָּדוֹל']);
     });
   });
 
   describe('for an adverb', () => {
-    test('gives it the deck’s part of speech, keeping Wiktionary’s label', () => {
-      expect(look('אדרבא').candidates).toMatchObject([
+    test('gives it the deck’s part of speech, keeping Wiktionary’s label', async () => {
+      expect((await look('אדרבא')).candidates).toMatchObject([
         { wiktionaryPartOfSpeech: 'adv', partOfSpeech: 'adverb' },
       ]);
     });
   });
 
   describe('for a preposition', () => {
-    test('finds it without its maqaf, which the title keeps', () => {
-      expect(look('חוץ מ').candidates).toMatchObject([
+    test('finds it without its maqaf, which the title keeps', async () => {
+      expect((await look('חוץ מ')).candidates).toMatchObject([
         { title: 'חוץ מ־', wiktionaryPartOfSpeech: 'prep', partOfSpeech: 'preposition' },
       ]);
     });
   });
-});
 
-describe('withDictionary', () => {
-  describe('without an index', () => {
-    test('says how to build one', () => {
-      expect(() => look('כלב', { ...index, index: `${index.index}.missing` })).toThrow(
-        new DictionaryUnavailableError("There's no dictionary index yet. Run pnpm build-index."),
-      );
+  describe('asking the index', () => {
+    test('asks for a noun’s feminine after the noun', async () => {
+      expect(await queriesFor('חתול')).toEqual([
+        { lookupKeys: ['חתול'] },
+        { lookupKeys: ['חתולה'] },
+      ]);
     });
-  });
 
-  describe('with an index built by older code', () => {
-    test('says to rebuild it', async () => {
-      const older = await buildFixtureIndex();
-      const db = new DatabaseSync(older.index);
-      db.prepare("UPDATE meta SET value = '0' WHERE name = 'schema_version'").run();
-      db.close();
-      expect(() => look('כלב', older)).toThrow(DictionaryUnavailableError);
-      older.remove();
+    test('asks for a form-of target after the form', async () => {
+      expect(await queriesFor('ערים')).toEqual([{ lookupKeys: ['ערים'] }, { lookupKeys: ['עיר'] }]);
     });
-  });
 
-  describe('once the dictionary file changes', () => {
-    test('marks the index stale', async () => {
-      const changed = await buildFixtureIndex();
-      appendFileSync(changed.source, '\n');
-      expect(look('כלב', changed).staleIndex).toBe(true);
-      changed.remove();
+    test('asks by the defective key only once nothing matches exactly', async () => {
+      expect(await queriesFor('חיתולה')).toEqual([
+        { lookupKeys: ['חיתולה'] },
+        { defectiveKeys: ['חתלה'] },
+        { lookupKeys: ['חתולה'] },
+      ]);
     });
-  });
 
-  describe('once the dictionary file is deleted', () => {
-    test('does not mark the index stale', () => {
-      expect(look('כלב', { ...index, source: `${index.source}.missing` }).staleIndex).toBe(false);
+    test('asks nothing for a blank word', async () => {
+      expect(await queriesFor(' ')).toEqual([]);
+    });
+
+    test('says the index is stale when the index says so', async () => {
+      const lookup = await lookUp('כלב', async () => ({ rows: [], staleIndex: true }));
+      expect(lookup.staleIndex).toBe(true);
     });
   });
 });

@@ -6,6 +6,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
+import { RouteError } from '#lib/api/http.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
@@ -17,8 +18,8 @@ import {
   fillVerb,
   input,
   kelevEntry,
+  lookedUpWords,
   renderConnectedEditor,
-  type ServerRequest,
   skipImage,
   typeInto,
   wholeText,
@@ -77,10 +78,6 @@ describe('CardEditor', () => {
     await fireEvent.click(
       await within(dictionary).findByRole('button', { name: new RegExp(pointed) }),
     );
-  }
-
-  function lookups(requests: ServerRequest[]) {
-    return requests.filter((request) => request.path.startsWith('/api/lookup'));
   }
 
   test('fills a noun’s inputs from the entry picked, and shows its meanings', async () => {
@@ -201,9 +198,9 @@ describe('CardEditor', () => {
 
   describe('once another word is typed over the one it filled', () => {
     test('looks that word up, and clears what the entry filled', async () => {
-      const requests = await renderConnectedEditor({ lookup: found(kelevEntry) });
+      await renderConnectedEditor({ lookup: found(kelevEntry) });
       await pick('כלבים', 'כֶּלֶב');
-      expect(lookups(requests)).toHaveLength(1);
+      expect(lookedUpWords()).toEqual(['כלבים']);
 
       await typeInto(input('Hebrew word, without niqqud'), 'חתול');
       expect(
@@ -211,10 +208,7 @@ describe('CardEditor', () => {
           wholeText('Which חתול do you mean? Pick one to start from Wiktionary.'),
         ),
       ).toBeTruthy();
-      expect(lookups(requests).map((request) => request.path)).toEqual([
-        `/api/lookup?word=${encodeURIComponent('כלבים')}`,
-        `/api/lookup?word=${encodeURIComponent('חתול')}`,
-      ]);
+      expect(lookedUpWords()).toEqual(['כלבים', 'חתול']);
       expect(input('Hebrew word, without niqqud').value).toBe('חתול');
       expect(input('Hebrew word, with niqqud').value).toBe('');
       expect(screen.queryByRole('radio', { name: 'Noun', checked: true })).toBeNull();
@@ -223,7 +217,7 @@ describe('CardEditor', () => {
 
   describe('once another spelling of the word it filled is typed', () => {
     test('keeps the entry and what it filled', async () => {
-      const requests = await renderConnectedEditor({
+      await renderConnectedEditor({
         lookup: found({ ...kelevEntry, title: 'שולחן', pointed: 'שֻׁלְחָן' }),
       });
       await pick('שולחנות', 'שֻׁלְחָן');
@@ -231,7 +225,7 @@ describe('CardEditor', () => {
 
       expect(screen.getByText('Filled in from Wiktionary:')).toBeTruthy();
       expect(input('Hebrew word, with niqqud').value).toBe('שֻׁלְחָן');
-      expect(lookups(requests)).toHaveLength(1);
+      expect(lookedUpWords()).toEqual(['שולחנות']);
     });
   });
 
@@ -414,18 +408,18 @@ describe('CardEditor', () => {
       ).toBeTruthy();
       // Longer than the pause in typing that a lookup waits for.
       await new Promise((resolve) => setTimeout(resolve, 400));
-      expect(lookups(requests)).toEqual([]);
+      expect(lookedUpWords()).toEqual([]);
       expect(ankiSearches(requests)).toEqual([]);
     });
   });
 
   describe('for a word that mixes Hebrew and English letters', () => {
     test('looks it up', async () => {
-      const requests = await renderConnectedEditor();
+      await renderConnectedEditor();
       await typeInto(input('Hebrew word, without niqqud'), 'זזזז TV');
       await screen.findByText(/Wiktionary has no entry for/);
       expect(screen.queryByText(/Type the word in Hebrew letters/)).toBeNull();
-      expect(lookups(requests)).toHaveLength(1);
+      expect(lookedUpWords()).toEqual(['זזזז TV']);
     });
   });
 
@@ -487,7 +481,7 @@ describe('CardEditor', () => {
   describe('without an index', () => {
     test('says how to build one', async () => {
       const message = "There's no dictionary index yet. Run pnpm build-index.";
-      await renderConnectedEditor({ lookup: Response.json({ message }, { status: 503 }) });
+      await renderConnectedEditor({ lookup: new RouteError({ message }, 503) });
       await typeInto(input('Hebrew word, without niqqud'), 'כלב');
       expect((await screen.findByRole('alert')).textContent).toBe(message);
     });

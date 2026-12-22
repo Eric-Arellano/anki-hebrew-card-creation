@@ -1,4 +1,4 @@
-// What a lookup answers, for the editor's `/api/lookup` and its other callers.
+// What a lookup answers, in the editor and on the server alike.
 
 import type { PlainPartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { Binyan } from '@anki-hebrew/hebrew/binyan.ts';

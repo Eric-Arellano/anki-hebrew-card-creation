@@ -118,10 +118,10 @@ add-on, give it to my partner, then to a classmate.
   GitHub Releases keeps that small until strangers are involved.
 - *Rejected: posting the site's home page as a demand test before the add-on, because the people
   who would want an add-on can't try today's setup, so a weak response would mean nothing.*
-- **PRs 1–3 land in a row, after the reads moved into the browser.** Each moves logic out of the
-  server and adds a pass-through the Node server doesn't need, so a half-finished move leaves seams with no
-  reason to exist. The screenshot
-  tests cover every state of the editor, so they show that each move changed nothing on screen.
+- **PRs 1–2 land in a row, after the reads and the dictionary lookups moved into the browser.**
+  Each moves logic out of the server and adds a pass-through the Node server doesn't need, so a
+  half-finished move leaves seams with no reason to exist. The screenshot tests cover every state
+  of the editor, so they show that each move changed nothing on screen.
 - **The add-on is the backend; the editor stays a web page.** The editor is the part that is hard
   to build, and a browser engine gives it Hebrew text input, pasting and dropping files for free.
 - **The editor runs in an Anki window, in Anki's webview.** The menu item opens it, and the page
@@ -153,6 +153,17 @@ add-on, give it to my partner, then to a classmate.
   TypeScript under `apps/editor/src/lib/`, beside its tests. Until the add-on exists, the Node server serves
   the same contract, so the app works after every PR. Requests and answers are plain JSON, so
   the bridge and HTTP carry the same ones.
+
+  The dictionary works the same way, through `POST /api/dictionary/entries`. It takes
+  `{ lookupKeys }` or `{ defectiveKeys }`, and answers `{ rows, staleIndex }`: the
+  `keys` rows filed under those keys, joined to their entries, as SQLite holds them. The SQL is
+  in `packages/dictionary/src/local-index.ts`, which the add-on's Python copies. Everything a
+  lookup makes of the rows is `lookUp` in `packages/dictionary/src/lookup.ts`, which takes a
+  `QueryEntries` and runs in the browser over the route (`apps/editor/src/lib/api/dictionary.ts`)
+  and in Node over `localIndex`, for the Forvo readings, Claude's homographs until they move,
+  and the listening feed. A lookup asks the index a few times, once per depth of form-of
+  targets, so the contract is the query, not the lookup. The add-on has no dictionary file to
+  compare, so its `staleIndex` is always false.
 
   The reads already work this way, through `POST /api/anki/read`. It takes `{ action, params }`
   and answers with AnkiConnect's own envelope, so the sandbox's handlers can answer it as they
@@ -202,7 +213,7 @@ add-on, give it to my partner, then to a classmate.
     cookie from the page never reaches Anthropic beside the one it adds;
   - it answers with Anthropic's status, body and request id, and logs no header.
 
-  These rules aren't temporary hardening for the Node server. PR 7's Python pass-through keeps the
+  These rules aren't temporary hardening for the Node server. PR 6's Python pass-through keeps the
   same list, and shared cases in `tests/contract/` hold both to it, as they do the write checks.
   The spend limit still bounds whatever gets past them.
 - *Rejected: serving the key to the page and calling `api.anthropic.com` from the browser, because
@@ -242,7 +253,7 @@ add-on, give it to my partner, then to a classmate.
 - **Work on the add-on's Anki side uses its own data folder** (`anki -b <folder>`), so a bug
   there never reaches my collection.
 - **One way to run the app.** The Node server serves the same contract only until the add-on can
-  replace it. Once my real Anki runs the add-on from my checkout, PR 9 deletes the Node server.
+  replace it. Once my real Anki runs the add-on from my checkout, PR 8 deletes the Node server.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
 - **CI tests the add-on on Windows, Linux and macOS**, so a change can't break a platform I
@@ -296,16 +307,7 @@ add-on, give it to my partner, then to a classmate.
 - *Rejected: a Safari Web Extension, because it needs an Xcode app and an App Store developer
   account.*
 
-## PR 1: Dictionary lookups through a query by key
-
-- The server keeps only the SQL: one route that returns entry rows for a set of keys. That is the
-  shape the add-on will answer with Python's `sqlite3`. The rest of
-  `packages/dictionary/src/lookup.ts` takes those rows rather than the database, so it runs in the
-  browser, and `/api/lookup` goes. The listening feed's coverage, which runs in Node, gets its
-  rows from the same SQL.
-- `pnpm build-index` stays a Node script.
-
-## PR 2: Claude from the browser through a pass-through
+## PR 1: Claude from the browser through a pass-through
 
 - A route on the Node server forwards `POST /v1/messages` to `api.anthropic.com`, adding
   `ANTHROPIC_API_KEY` as `x-api-key`, keeps `request-guard.ts`, and follows the pass-through's
@@ -314,21 +316,22 @@ add-on, give it to my partner, then to a classmate.
 - Move the rest of `server/ai/` into a browser-side `apps/editor/src/lib/ai/`, and name it in
   `AGENTS.md` § Where code goes. The SDK client gets the pass-through as its `baseURL`, a
   placeholder key and `dangerouslyAllowBrowser: true`, which the SDK demands in any browser.
-  `homographs.ts` reads the dictionary through PR 1's query.
+  `homographs.ts` looks words up with `lookUp` over the browser's `dictionaryIndex`, as the
+  editor already does.
 - Add a CSP: `connect-src 'self'`.
 - Point `apps/editor/evals/claude/` at the moved modules.
 - Under `SANDBOX_URL`, the pass-through forwards to the sandbox's recorded
   replies instead, with its placeholder key, never mine.
 
-## PR 3: A static build
+## PR 2: A static build
 
 - Build the editor as a single-page app with SvelteKit's static adapter. That adapter is a new
   dev dependency and needs approval.
 - The Node backend shrinks to a small script that serves the build and the contract: the read
-  pass-through and what PRs 1 and 2 add.
+  pass-through, the dictionary query and the Claude pass-through.
   `vite dev` forwards `/api` to it.
 
-## PR 4: The add-on opens the editor
+## PR 3: The add-on opens the editor
 
 - A Python package with a Tools menu item, “Hebrew card helper”, that opens the editor in an Anki
   window, as `AGENTS.md` names the app for learners. The add-on
@@ -350,14 +353,14 @@ add-on, give it to my partner, then to a classmate.
 - The Python project, its tooling, and the handlers that work on a collection already exist, from
   the sandbox. The add-on supplies `mw.col` and the main thread to those same handlers, and
   the sandbox serves this contract over HTTP too, which is how `vite dev` in a browser reaches
-  a backend. The sandbox keeps speaking AnkiConnect until PR 9, since the Node server's add and
+  a backend. The sandbox keeps speaking AnkiConnect until PR 8, since the Node server's add and
   save routes, and the screenshot gate through them, still do.
 - The script that installs my checkout's add-on into my real Anki, and the dev setup: the
   separate data folder and how `vite dev` reaches the add-on.
-- Until PRs 5–7, the editor the add-on opens reads Anki but can't add, save, look a word up in
+- Until PRs 4–6, the editor the add-on opens reads Anki but can't add, save, look a word up in
   Wiktionary or ask Claude. My real Anki keeps the Node server until then, so that is fine.
 
-## PR 5: Adding and saving from the add-on
+## PR 4: Adding and saving from the add-on
 
 - The add and save requests, with the same checks as the Node routes: our note type, only known
   fields, and the `mod` check before a save.
@@ -367,20 +370,20 @@ add-on, give it to my partner, then to a classmate.
 - The generated `note-type.json` and its staleness test, and the shared cases in
   `tests/contract/`, run by vitest against the Node routes and by pytest against the add-on.
 
-## PR 6: Wiktionary and Forvo in the add-on
+## PR 5: Wiktionary and Forvo in the add-on
 
 - The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
-  reads `data/hebrew.sqlite`; PR 8 bundles it.
+  reads `data/hebrew.sqlite`; PR 7 bundles it.
 - Listing and reading Forvo downloads. The listing runs off the main thread, through
   `mw.taskman.run_in_background`, since it needs no collection, and macOS's first-read prompt
   blocks whichever thread reads. A refused read is the listing's `unreadable` state, whose message
   names Anki under System Settings → Privacy & Security → Files & Folders, and says the learner can
   drop the mp3 onto the editor instead.
 
-## PR 7: Claude in the add-on
+## PR 6: Claude in the add-on
 
 - The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
-  cases PR 2's does.
+  cases PR 1's does.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
 - The last step of the site's `/claude/`, which until now has whoever set up the editor add the
@@ -393,7 +396,7 @@ add-on, give it to my partner, then to a classmate.
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 8: Packaging, licensing and the first AnkiWeb release
+## PR 7: Packaging, licensing and the first AnkiWeb release
 
 - The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
@@ -407,7 +410,7 @@ add-on, give it to my partner, then to a classmate.
   `learner-onboarding.md`.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 9: Retire the Node server
+## PR 8: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend.
@@ -420,8 +423,8 @@ add-on, give it to my partner, then to a classmate.
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
-  `just lint && just check && just test` from PR 4, which CI also runs on Windows and Linux. The
-  screenshots show that PRs 1–3 change nothing on screen.
+  `just lint && just check && just test` from PR 3, which CI also runs on Windows and Linux. The
+  screenshots show that PRs 1–2 change nothing on screen.
 
 After the add-on, on a fresh macOS user account:
 
