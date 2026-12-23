@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   type CardDraft,
   changedBeyondWord,
+  copyDraft,
   emptyCardDraft,
   isUntouched,
   type MediaDraft,
@@ -174,5 +175,20 @@ describe('changedBeyondWord', () => {
       now.media.audio.word = found;
       expect(changedBeyondWord(start, now)).toBe(true);
     });
+  });
+});
+
+describe('copyDraft', () => {
+  test('stays as the draft was once the draft is edited', () => {
+    const draft = dagDraft({ images: [image], noImage: false });
+    const copy = copyDraft(draft);
+    draft.inputs.word = 'חתול';
+    draft.media.images.pop();
+    expect(copy).toEqual(dagDraft({ images: [image], noImage: false }));
+  });
+
+  test('is no change from the draft, attachments included', () => {
+    const draft = dagDraft({ images: [image], noImage: false });
+    expect(changedBeyondWord(copyDraft(draft), draft)).toBe(false);
   });
 });

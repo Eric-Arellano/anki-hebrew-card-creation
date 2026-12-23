@@ -16,6 +16,7 @@ import {
   typeInto,
 } from '#lib/components/CardEditor.harness.ts';
 import { loadedNote } from '#tests/real-notes.ts';
+import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import Page from './+page.svelte';
 
 async function renderPage(replies: Omit<ServerReplies, 'status'> = {}) {
@@ -144,6 +145,32 @@ describe('the page', () => {
           }),
         });
         await screen.findByText(download);
+        await clickFoundNote();
+        expect(await screen.findByRole('heading', { name: 'Editing כֶּלֶב' })).toBeTruthy();
+      });
+    });
+
+    describe('after adding a word with an image', () => {
+      test('opens it without asking, since Anki holds the image', async () => {
+        stubImageDecoding();
+        URL.createObjectURL = vi.fn(() => 'blob:image');
+        URL.revokeObjectURL = vi.fn();
+        const requests = await renderPageFindingKelev();
+        await fillDag();
+        await fireEvent.paste(window, {
+          clipboardData: {
+            items: [
+              {
+                kind: 'file',
+                type: 'image/png',
+                getAsFile: () => new File(['png'], 'dag.png', { type: 'image/png' }),
+              },
+            ],
+          },
+        });
+        await screen.findByRole('img');
+        await addToDeck(requests);
+
         await clickFoundNote();
         expect(await screen.findByRole('heading', { name: 'Editing כֶּלֶב' })).toBeTruthy();
       });
