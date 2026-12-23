@@ -3,13 +3,16 @@
 from collections.abc import Callable
 
 import aqt
+from anki.collection import OpChanges
 from aqt import gui_hooks
+from aqt.operations import on_op_finished
 from aqt.qt import (
     QAction,
     QCloseEvent,
     QMainWindow,
     QMenu,
     Qt,
+    QTimer,
     QUrl,
     QWebEnginePage,
     QWebEngineSettings,
@@ -54,6 +57,14 @@ def editor_url() -> QUrl:
     return QUrl(f"{aqt.mw.serverURL()}_addons/{package}/web/index.html")
 
 
+def _tell_ankis_windows(changes: OpChanges) -> None:
+    """Have Anki offer Undo and redraw what `changes` touched. An open Browser would otherwise save
+    its old copy of the note over the new one."""
+    # Once the page has its answer, because another add-on that fails here would otherwise turn a
+    # note that was added into an error, and the learner would add it again.
+    QTimer.singleShot(0, lambda: on_op_finished(aqt.mw, changes, initiator=None))
+
+
 class EditorPage(AnkiWebPage):
     """A page that loads the editor and nothing else, because whatever loads here can use the
     bridge. Anki's own check would also let its other pages in."""
@@ -78,7 +89,10 @@ class EditorWebView(AnkiWebView):
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
         # Only this view's page reaches this. Anki's hook for bridge messages hears every page.
         self.set_bridge_command(
-            lambda message: bridge.answer_message(aqt.mw.col, message), context=self
+            lambda message: bridge.answer_message(
+                aqt.mw.col, message, on_change=_tell_ankis_windows
+            ),
+            context=self,
         )
 
     def load_url(self, url: QUrl) -> None:
@@ -117,6 +131,9 @@ class EditorWindow(QMainWindow):
 
     def closeWithCallback(self, onsuccess: Callable[[], None]) -> None:
         self.close()
+        # The page may run a moment longer, and what it asks then would reach a collection already
+        # closed, or the next profile's.
+        self.web.set_bridge_command(lambda _message: None, context=self)
         self.web.cleanup()
         self.deleteLater()
         aqt.dialogs.markClosed(WINDOW_KEY)

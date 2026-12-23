@@ -126,6 +126,86 @@ def test_closing_the_window_keeps_the_word_in_progress(aqt: ModuleType, window: 
     assert typed_word(window) == "כלב"
 
 
+def click(window: Any, name: str) -> None:
+    """Click the button or choice of this name, once it can be clicked."""
+    wait_until(
+        lambda: evaluate(
+            window,
+            f"""
+            (() => {{
+              const named = [...document.querySelectorAll('button, label')].find((each) => {{
+                const name = each.cloneNode(true);
+                // The shortcut a button shows isn't part of its name.
+                name.querySelectorAll('[aria-hidden]').forEach((hidden) => hidden.remove());
+                return name.textContent.trim() === {json.dumps(name)};
+              }});
+              if (named === undefined || named.disabled) return false;
+              named.click();
+              return true;
+            }})()
+            """,
+        )
+    )
+
+
+def type_into(window: Any, label: str, text: str) -> None:
+    evaluate(
+        window,
+        f"""
+        [...document.querySelectorAll('input')]
+          .find((each) => [each.ariaLabel, each.labels[0]?.innerText]
+            .some((name) => name?.startsWith({json.dumps(label)})))
+          .focus();
+        document.execCommand('selectAll');
+        document.execCommand('insertText', false, {json.dumps(text)});
+        """,
+    )
+
+
+def test_a_word_is_added_then_saved_and_anki_hears_of_both(aqt: ModuleType, window: Any) -> None:
+    from aqt.operations import OpChanges
+
+    heard: list[OpChanges] = []
+
+    def hear(changes: OpChanges, _initiator: object) -> None:
+        heard.append(changes)
+
+    aqt.gui_hooks.operation_did_execute.append(hear)
+    type_word(window, "דג")
+    click(window, "Other")
+    type_into(window, "Hebrew word, with niqqud", "דָּג")
+    type_into(window, "English meaning", "fish")
+    click(window, "No image for this word")
+    click(window, "Add")
+    click(window, "Add to deck")
+    wait_until(lambda: aqt.mw.col.find_notes("Word:דג"))
+    wait_until(lambda: heard)
+
+    [note_id] = aqt.mw.col.find_notes("Word:דג")
+    assert aqt.mw.col.get_note(note_id)["Word pointed"] == "דָּג"
+    assert "Add Note" in aqt.mw.form.actionUndo.text()
+
+    heard.clear()
+    type_into(window, "English meaning", "carp")
+    click(window, "Save")
+    click(window, "Save changes")
+    wait_until(lambda: heard)
+    assert "carp" in aqt.mw.col.get_note(note_id)["Meanings"]
+
+    aqt.gui_hooks.operation_did_execute.remove(hear)
+    aqt.mw.col.remove_notes([note_id])
+
+
+def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) -> None:
+    web = window.web
+    aqt.dialogs.closeAll(lambda: None)
+    body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False})
+
+    web.onBridgeCmd(json.dumps({"method": "POST", "path": "/api/anki/notes", "body": body}))
+
+    assert aqt.mw.col.find_notes("Word:דג") == []
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="Anki leaves closing to Alt+F4 on Windows")
 def test_the_close_shortcut_hides_the_window(aqt: ModuleType, window: Any) -> None:
     from aqt.qt import QKeySequence

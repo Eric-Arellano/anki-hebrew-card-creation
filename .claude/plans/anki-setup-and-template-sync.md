@@ -139,8 +139,6 @@ shows or writes is built once, in the add-on.
 
 ## PR 1: Update templates with one click, in the add-on
 
-- Needs "Adding and saving from the add-on" in `anki-addon.md`, which ships the snapshot and
-  `versions.json`.
 - The status also reads `modelTemplates` and `modelStyling`, and classifies each part as current,
   behind or customized against the snapshot (imported with Vite's `?raw`) and `versions.json`. A
   card type missing from either side is its own state. The classification is a pure function in
@@ -191,5 +189,5 @@ shows or writes is built once, in the add-on.
 
 ## Relation to `anki-addon.md`
 
-Every PR here lands after its "Adding and saving from the add-on", and its first release to a
+The add-on already adds and saves notes, which every PR here builds on. Its first release to a
 classmate waits for "Set up Anki with one button, in the add-on".

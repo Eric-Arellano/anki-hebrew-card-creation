@@ -141,7 +141,7 @@ def test_add_note_refuses_a_missing_deck(collection: Collection) -> None:
 def test_add_note_refuses_media(collection: Collection) -> None:
     note = {**a_new_note(Word="דג"), "picture": [{"url": "https://example.com/dag.jpg"}]}
 
-    with pytest.raises(ankiconnect.Refusal, match=r"^the sandbox takes no picture in a note$"):
+    with pytest.raises(ankiconnect.Refusal, match=r"^this app takes no picture in a note$"):
         ankiconnect.add_note(collection, cast(ankiconnect.NewNote, note))
     assert collection.find_notes('"Word:דג"') == []
 

@@ -11,9 +11,9 @@ An Anki add-on installs the way Anki users install any add-on, and it replaces A
 is the one thing to install besides Anki. The editor is already a static page that runs only in the
 browser and asks for everything through a narrow contract. What's left is to answer that contract
 from Python inside Anki, give the add-on to my partner, then to a classmate. So far the add-on opens
-the editor and reads the collection. It can't yet add, save, look a word up in Wiktionary, list
-Forvo downloads or ask Claude. The lasting cost is upkeep: the add-on leans on Anki's `aqt`
-internals, which can change with each release.
+the editor, reads the collection, and adds and saves notes. It can't yet look a word up in
+Wiktionary, list Forvo downloads or ask Claude. The lasting cost is upkeep: the add-on leans on
+Anki's `aqt` internals, which can change with each release.
 
 ### Anki's webview
 
@@ -95,7 +95,7 @@ the add-on has to handle:
     the Node server. `send` in `apps/editor/src/lib/api/http.ts` picks between them, and
     `test_window.py` runs the bridge in Anki itself.
 - **The window loads only the editor's own URL, and only its page reaches the bridge handler**,
-  since the bridge will add, save and spend Claude credit. `window.py` holds both limits, and a PR
+  since the bridge adds, saves and will spend Claude credit. `window.py` holds both limits, and a PR
   that adds to the bridge keeps them. Only `just anki-dev` changes that URL, by replacing
   `editor_url` from outside the add-on, so nothing that ships can.
 - *Rejected: a browser tab served by the add-on, because it needs a port that any site can reach,
@@ -109,22 +109,24 @@ the add-on has to handle:
     Python copy in `ankiconnect.py`, and answer in AnkiConnect's envelope.
   - The dictionary query copies the SQL in `packages/dictionary/src/local-index.ts`. The add-on has
     no dictionary file to compare, so its `staleIndex` is always false.
-- **The write checks are ported to Python rather than left to the page**, because they are what
-  keep the collection safe. They are the ones in `add-note.ts`, `save-note.ts` and `store-media.ts`
-  under `apps/editor/src/lib/server/anki/`.
+- **The write checks are in Python, in `writes.py`, rather than left to the page**, because they are
+  what keep the collection safe. They match `add-note.ts`, `save-note.ts` and `store-media.ts` under
+  `apps/editor/src/lib/server/anki/`.
 - *Rejected: one pass-through for every action, because it moves the write checks into the page,
   where a bug could write to any note in the collection.*
 - **The Python checks can't drift from the TypeScript.**
   - Python reads the note type's fields from a generated `note-type.json`, and a vitest test
     fails when it no longer matches `note-type.ts`.
-  - The write checks are specified once, as shared cases in `tests/contract/`: a request, the
-    note as `notesInfo` returns it, and the expected answer. Vitest runs them against the Node
-    server and pytest against the add-on, until the Node server goes; then they stay the add-on's
-    spec. The cases for the reads, the writes and the Claude pass-through are there already, and
-    only the reads' run against the add-on yet.
+  - The reads, the write checks and the Claude pass-through are each specified once, as shared cases
+    in `tests/contract/`. Vitest runs them against the Node server and pytest against the add-on,
+    until the Node server goes; then they stay the add-on's spec. The pass-through's have yet to run
+    against the add-on.
 - **The add-on touches as little of Anki as it can**: `mw.col`'s note, model and media calls, work
   on the main thread through `mw.taskman`, one window, and the Tools menu items and key dialog. Each
   piece is something an Anki release can break.
+- **A write tells Anki's own windows what it changed**, through the `changes` of its `ApiResponse`,
+  which `window.py` passes to Anki. Otherwise Undo wouldn't offer it, and an open Browser could save
+  its old copy of a note over the new one.
 - **The allowlist moves into the add-on, which has no way to delete.** Because the add-on calls
   the collection directly rather than going through AnkiConnect, no `deleteNotes` exists for
   anything to reach.
@@ -227,16 +229,12 @@ the add-on has to handle:
 - *Rejected: syncing through AnkiWeb from a server, because it would hold every learner's AnkiWeb
   login and a full copy of their collection.*
 
-## PR 1: Adding and saving from the add-on
+## PR 1: Keep the word in progress in the add-on
 
-- The add, save and store-media requests, with the Node server's checks: our note type, only known
-  fields, the `mod` check before a save, and only `.jpg` and `.mp3` files stored,
-  never over an existing one.
 - The draft, saved by the add-on to `user_files/` as the learner types and cleared on add or save,
   so a word in progress survives a full sync, quitting Anki or a crash. `install_addon` in
   `dev_anki/data_folder.py` replaces the add-on's folder on each `just anki`, so it has to keep
   `user_files/`, as Anki's own update does.
-- The shared cases in `tests/contract/page-writes.json`, run against the add-on as the reads' are.
 
 ## PR 2: Wiktionary and Forvo in the add-on
 

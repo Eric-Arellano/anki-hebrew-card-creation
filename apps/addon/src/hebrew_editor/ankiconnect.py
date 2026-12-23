@@ -12,7 +12,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from anki.collection import Collection
+from anki.collection import Collection, OpChanges
 from anki.errors import NotFoundError
 from anki.models import NotetypeDict
 from anki.notes import Note, NoteFieldsCheckResult, NoteId
@@ -24,6 +24,10 @@ PROFILE = "User 1"
 
 class Refusal(Exception):
     """AnkiConnect would answer with this error."""
+
+
+class DuplicateRefusal(Refusal):
+    """Another note of the type has the same first field."""
 
 
 class FieldInfo(TypedDict):
@@ -103,7 +107,7 @@ def notes_info(
     if notes is None:
         raise Refusal('Must provide either "notes" or a "query"')
     # A note that isn't there answers `{}`, so the answers line up with the IDs asked for.
-    return [_note_info(collection, note_id) or {} for note_id in notes]
+    return [note_info(collection, note_id) or {} for note_id in notes]
 
 
 def retrieve_media_file(collection: Collection, filename: str) -> str | bool:
@@ -150,6 +154,12 @@ def run_action(
 
 
 def add_note(collection: Collection, note: NewNote) -> int:
+    note_id, _ = add_note_with_changes(collection, note)
+    return note_id
+
+
+def add_note_with_changes(collection: Collection, note: NewNote) -> tuple[int, OpChanges]:
+    """`add_note`, which also answers what changed, for Anki's windows to redraw."""
     _refuse_media(note)
     note_type = _note_type(collection, note["modelName"])
     deck_id = collection.decks.id_for_name(note["deckName"])
@@ -171,15 +181,20 @@ def add_note(collection: Collection, note: NewNote) -> int:
         case NoteFieldsCheckResult.EMPTY:
             raise Refusal("cannot create note because it is empty")
         case NoteFieldsCheckResult.DUPLICATE if not allow_duplicate:
-            raise Refusal("cannot create note because it is a duplicate")
+            raise DuplicateRefusal("cannot create note because it is a duplicate")
         case NoteFieldsCheckResult.NORMAL | NoteFieldsCheckResult.DUPLICATE:
-            collection.add_note(new_note, deck_id)
-            return new_note.id
+            changes = collection.add_note(new_note, deck_id)
+            return new_note.id, changes.changes
         case _:
             raise Refusal("cannot create note for unknown reason")
 
 
 def update_note_fields(collection: Collection, note: NoteUpdate) -> None:
+    update_note_fields_with_changes(collection, note)
+
+
+def update_note_fields_with_changes(collection: Collection, note: NoteUpdate) -> OpChanges:
+    """`update_note_fields`, which also answers what changed, for Anki's windows to redraw."""
     _refuse_media(note)
     if "fields" not in note:
         raise Refusal('Must provide a "fields" or "tags" property.')
@@ -188,10 +203,10 @@ def update_note_fields(collection: Collection, note: NoteUpdate) -> None:
     except NotFoundError:
         raise Refusal(f"Note was not found: {note['id']}") from None
     _set_fields(existing, note["fields"])
-    collection.update_note(existing)
+    return collection.update_note(existing)
 
 
-# Its `url` and `path` stay out, so the sandbox reads no file and reaches no site.
+# Its `url` and `path` stay out, so nothing here reads a file or reaches a site.
 def store_media_file(
     collection: Collection, filename: str, data: str, deleteExisting: bool = True
 ) -> str:
@@ -206,7 +221,7 @@ def _refuse_media(note: NewNote | NoteUpdate) -> None:
     # Each would have Anki fetch a URL or read a path, as `storeMediaFile`'s `url` and `path` would.
     attached = [key for key in ("audio", "video", "picture") if key in note]
     if attached:
-        raise Refusal(f"the sandbox takes no {', '.join(attached)} in a note")
+        raise Refusal(f"this app takes no {', '.join(attached)} in a note")
 
 
 def _set_fields(note: Note, fields: dict[str, str]) -> None:
@@ -230,7 +245,8 @@ def _note_type(collection: Collection, name: str) -> NotetypeDict:
     return note_type
 
 
-def _note_info(collection: Collection, note_id: int) -> NoteInfo | None:
+def note_info(collection: Collection, note_id: int) -> NoteInfo | None:
+    """The note as `notes_info` answers it, or `None` when there is none."""
     try:
         note = collection.get_note(NoteId(note_id))
     except NotFoundError:
