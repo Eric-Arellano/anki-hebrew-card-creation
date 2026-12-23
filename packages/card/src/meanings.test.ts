@@ -394,6 +394,11 @@ describe('swappableWording', () => {
     expect(swappableWording([toTell, kept], kept)).toBeUndefined();
   });
 
+  test('is offered though the learner’s own wording of the definition comes first', () => {
+    const edited = offered(TO_SAY, { english: 'to say aloud', checked: true, claude: {} });
+    expect(swappableWording([edited, toTell], toTell)).toEqual(wiktionarys);
+  });
+
   test('says when the learner edited it', () => {
     const line = swap({ ...toSay, english: 'to say aloud' });
     expect(swappableWording([line], line)).toEqual({

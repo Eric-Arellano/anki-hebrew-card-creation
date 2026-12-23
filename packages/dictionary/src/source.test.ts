@@ -100,6 +100,22 @@ describe('readEntry', () => {
     });
   });
 
+  describe('for a verb form that only its head template marks as one', () => {
+    test('is no lemma', () => {
+      const { isLemma, facts } = entry('פורץ', 'verb');
+      expect(facts.formOf).toEqual([]);
+      expect(isLemma).toBe(false);
+    });
+  });
+
+  describe('for a verb whose past starts with ל, as an infinitive does', () => {
+    test('takes only the infinitive as one', () => {
+      expect(entry('למד', 'verb').facts.infinitives).toEqual([
+        { pointed: 'לִלְמֹד', unpointed: 'ללמוד' },
+      ]);
+    });
+  });
+
   describe('for an infinitive whose link leaves out a י that ktiv male writes', () => {
     test('gives it no unpointed spelling', () => {
       expect(entry('נשאר', 'verb').facts.infinitives).toEqual([{ pointed: 'לְהִשָּׁאֵר' }]);
