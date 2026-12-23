@@ -120,7 +120,8 @@ the add-on has to handle:
   - The write checks are specified once, as shared cases in `tests/contract/`: a request, the
     note as `notesInfo` returns it, and the expected answer. Vitest runs them against the Node
     server and pytest against the add-on, until the Node server goes; then they stay the add-on's
-    spec. The reads' and the Claude pass-through's cases are there already.
+    spec. The cases for the reads, the writes and the Claude pass-through are there already, and
+    only the reads' run against the add-on yet.
 - **The add-on touches as little of Anki as it can**: `mw.col`'s note, model and media calls, work
   on the main thread through `mw.taskman`, one window, and the Tools menu items and key dialog. Each
   piece is something an Anki release can break.
@@ -235,8 +236,8 @@ the add-on has to handle:
   so a word in progress survives a full sync, quitting Anki or a crash. `install_addon` in
   `dev_anki/data_folder.py` replaces the add-on's folder on each `just anki`, so it has to keep
   `user_files/`, as Anki's own update does.
-- The generated `note-type.json` and its staleness test, and the shared cases in
-  `tests/contract/` for the write checks, run as the reads' are.
+- The generated `note-type.json` and its staleness test.
+- The shared cases in `tests/contract/page-writes.json`, run against the add-on as the reads' are.
 
 ## PR 2: Wiktionary and Forvo in the add-on
 
