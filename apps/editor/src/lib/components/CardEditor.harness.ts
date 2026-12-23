@@ -10,7 +10,7 @@ import type {
 import type { Example } from '@anki-hebrew/card/examples.ts';
 import { AiError, type ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
-import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
+import type { DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
@@ -24,8 +24,8 @@ import type { RouteError } from '#lib/api/http.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import CardEditor from './CardEditor.svelte';
 
-// Each test says what a lookup answers, rather than which rows the index holds, since a test's entry
-// may be one the fixture index lacks. `lookUp`'s own tests read the index.
+// Each test says what a lookup answers, rather than which rows the index holds, since a test may
+// change a real entry to reach a case. `lookUp`'s own tests read the index.
 vi.mock('@anki-hebrew/dictionary/lookup.ts', () => ({ lookUp: vi.fn() }));
 
 // Each test says what Claude's answer comes to, or throws. `ask.ts`'s own tests ask through the
@@ -61,94 +61,6 @@ export function kelevNote(fields: Record<string, string> = {}): LoadedNote {
     },
   };
 }
-
-// As the lookup answers for the fixture dictionary.
-export const kelevEntry: DictionaryCandidate = {
-  id: 1,
-  title: 'כלב',
-  pointed: 'כֶּלֶב',
-  wiktionaryPartOfSpeech: 'noun',
-  definitions: ['dog', '(derogatory) scoundrel, bitch'],
-  roots: [],
-  alternatives: [],
-  partOfSpeech: 'noun',
-  noun: {
-    gender: { gender: 'm', pluralOnly: false },
-    plurals: ['כְּלָבִים'],
-    feminineSingulars: ['כַּלְבָּה'],
-    femininePlurals: ['כְּלָבוֹת'],
-  },
-};
-
-// As the lookup answers for אמר from the fixture dictionary.
-export const amarEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
-  id: 14,
-  title: 'אמר',
-  pointed: 'אָמַר',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: ['to say, tell', 'to intend', 'to mean'],
-  roots: ['א־מ־ר'],
-  alternatives: [],
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pa'al",
-    infinitives: [
-      { pointed: 'לוֹמַר', unpointed: 'לומר' },
-      { pointed: 'לֵאמֹר', unpointed: 'לאמור' },
-    ],
-    presents: ['אוֹמֵר'],
-    futures: ['יֹאמַר'],
-    prepositions: [],
-  },
-};
-
-// As the lookup answers for ישב from the fixture dictionary.
-export const yashavEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
-  id: 55,
-  title: 'ישב',
-  pointed: 'יָשַׁב',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: [
-    'to sit, to be in a position with the torso upright and the legs supported',
-    'to sit, to move into such a position',
-    'to settle, to establish a residence',
-  ],
-  roots: ['י־ש־ב'],
-  alternatives: [],
-  etymologyNumber: '1',
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pa'al",
-    infinitives: [
-      {
-        pointed: 'לָשֶׁבֶת',
-        unpointed: 'לשבת',
-      },
-    ],
-    presents: ['יוֹשֵׁב'],
-    futures: ['יֵשֵׁב'],
-    prepositions: [],
-  },
-};
-
-// As the lookup answers for חיכה from the fixture dictionary.
-export const chikaEntry: Extract<DictionaryCandidate, { partOfSpeech: 'verb' }> = {
-  id: 42,
-  title: 'חיכה',
-  pointed: 'חִכָּה',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: ['to wait, wait for [with לְ־ ‘for’]'],
-  roots: ['ח־כ־ה'],
-  alternatives: [],
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pi'el",
-    infinitives: [{ pointed: 'לְחַכּוֹת', unpointed: 'לחכות' }],
-    presents: ['מְחַכֶּה'],
-    futures: ['יְחַכֶּה'],
-    prepositions: ['ל'],
-  },
-};
 
 export type ServerRequest = { method: string; path: string; body: unknown };
 

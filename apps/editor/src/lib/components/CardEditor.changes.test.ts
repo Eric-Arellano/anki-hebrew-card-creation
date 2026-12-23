@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import { loadedNote } from '#tests/real-notes.ts';
@@ -8,7 +10,6 @@ import {
   exampleRows,
   fillInputs,
   input,
-  kelevEntry,
   kelevNote,
   noteField,
   pressCmdEnter,
@@ -16,6 +17,8 @@ import {
   typeExample,
   typeInto,
 } from './CardEditor.harness.ts';
+
+const kelevEntry = realEntry('כלב', 'noun');
 
 const PLURAL = 'Masculine plural, with niqqud';
 

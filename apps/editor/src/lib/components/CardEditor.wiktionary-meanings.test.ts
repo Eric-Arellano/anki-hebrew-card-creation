@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import {
-  amarEntry,
-  chikaEntry,
-  input,
-  renderConnectedEditor,
-  typeInto,
-} from './CardEditor.harness.ts';
+import { input, renderConnectedEditor, typeInto } from './CardEditor.harness.ts';
+
+const amarEntry = realEntry('אמר', 'verb');
+const chikaEntry = realEntry('חיכה', 'verb');
 
 function englishMeanings(): string[] {
   return screen

@@ -1,80 +1,16 @@
 import { realNote } from '@anki-hebrew/anki/testing/real-notes.ts';
-import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { describe, expect, test } from 'vitest';
 import { draftFromNote } from './from-note.ts';
 import { type CardInputsDraft, emptyInputsDraft } from './inputs.ts';
+import type { OfferedLine } from './meanings.ts';
 import { prefillBlanks, prefillDraft, stillSpellsEntry } from './prefill.ts';
 
-// As the lookup answers for the fixture dictionary.
-const kelev: DictionaryCandidate = {
-  id: 1,
-  title: 'כלב',
-  pointed: 'כֶּלֶב',
-  wiktionaryPartOfSpeech: 'noun',
-  definitions: ['dog'],
-  roots: [],
-  alternatives: [],
-  partOfSpeech: 'noun',
-  noun: {
-    gender: { gender: 'm', pluralOnly: false },
-    plurals: ['כְּלָבִים'],
-    feminineSingulars: ['כַּלְבָּה'],
-    femininePlurals: ['כְּלָבוֹת'],
-  },
-};
-
-const diber: DictionaryCandidate = {
-  id: 30,
-  title: 'דיבר',
-  pointed: 'דִּבֵּר',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: ['to speak (say words)'],
-  roots: ['ד־ב־ר'],
-  alternatives: [],
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pi'el",
-    infinitives: [{ pointed: 'לְדַבֵּר', unpointed: 'לדבר' }],
-    presents: ['מְדַבֵּר'],
-    futures: ['יְדַבֵּר'],
-    prepositions: [],
-  },
-};
-
-// As the lookup answers for the fixture dictionary's `דובר`.
-const dubar: DictionaryCandidate = {
-  id: 53,
-  title: 'דובר',
-  pointed: 'דֻּבַּר',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: ['to be spoken'],
-  roots: ['ד־ב־ר'],
-  alternatives: [],
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pu'al",
-    infinitives: [],
-    presents: ['מְדֻבָּר'],
-    futures: ['יְדֻבַּר'],
-    prepositions: [],
-  },
-};
-
-const gadol: DictionaryCandidate = {
-  id: 52,
-  title: 'גדול',
-  pointed: 'גָּדוֹל',
-  wiktionaryPartOfSpeech: 'adj',
-  definitions: ['big, large'],
-  roots: ['ג־ד־ל'],
-  alternatives: [],
-  partOfSpeech: 'adjective',
-  adjective: {
-    feminineSingulars: ['גְּדוֹלָה'],
-    masculinePlurals: ['גְּדוֹלִים'],
-    femininePlurals: ['גְּדוֹלוֹת'],
-  },
-};
+const kelev = realEntry('כלב', 'noun');
+const shulchan = realEntry('שולחן', 'noun');
+const diber = realEntry('דיבר', 'verb');
+const tiyel = realEntry('טייל', 'verb');
+const gadol = realEntry('גדול', 'adjective');
 
 const kelevNoun = {
   gender: 'm',
@@ -91,6 +27,16 @@ const typed: CardInputsDraft = {
   meanings: [{ english: 'dog' }],
 };
 
+/** A definition's line, offered beside a meaning the card already has. */
+function offered(definition: string): OfferedLine {
+  return { english: definition, key: definition, definitions: [definition], checked: false };
+}
+
+/** A definition's line on a card that had no meaning yet. */
+function startedChecked(definition: string): OfferedLine {
+  return { ...offered(definition), checked: true, startedChecked: true };
+}
+
 describe('prefillDraft', () => {
   describe('for a noun', () => {
     test('fills the word, its gender and its forms, and keeps the meaning', () => {
@@ -98,7 +44,7 @@ describe('prefillDraft', () => {
         draft: {
           word: 'כלב',
           wordPointed: 'כֶּלֶב',
-          meanings: [{ english: 'dog' }],
+          meanings: [{ english: 'dog' }, ...kelev.definitions.map(offered)],
           partOfSpeech: 'noun',
           root: '',
           noun: kelevNoun,
@@ -111,27 +57,23 @@ describe('prefillDraft', () => {
 
     describe('with two plurals', () => {
       test('leaves the plural blank and offers both', () => {
-        const { draft, choices } = prefillDraft(typed, {
-          ...kelev,
-          noun: { ...kelev.noun, plurals: ['שָׁנִים', 'שָׁנוֹת'] },
-        });
+        const { draft, choices } = prefillDraft(typed, realEntry('כנף', 'noun'));
         expect(draft.noun.plural).toBe('');
-        expect(choices).toEqual({ plural: ['שָׁנִים', 'שָׁנוֹת'] });
+        expect(choices).toEqual({ plural: ['כְּנָפוֹת', 'כְּנָפַיִם'] });
       });
     });
 
     describe('with a root', () => {
       test('fills it', () => {
-        expect(prefillDraft(typed, { ...kelev, roots: ['כ־ל־ב'] }).draft.root).toBe('כ־ל־ב');
+        expect(prefillDraft(typed, shulchan).draft.root).toBe('ש־ל־ח');
       });
     });
 
     describe('with two roots, like a blend', () => {
       test('leaves the root blank and offers both', () => {
-        const roots = ['ק־ו־ל', 'ר־ו־ם'];
-        const { draft, choices } = prefillDraft(typed, { ...kelev, roots });
+        const { draft, choices } = prefillDraft(typed, realEntry('רמקול', 'noun'));
         expect(draft.root).toBe('');
-        expect(choices).toEqual({ root: roots });
+        expect(choices).toEqual({ root: ['ק־ו־ל', 'ר־ו־ם'] });
       });
     });
 
@@ -160,12 +102,13 @@ describe('prefillDraft', () => {
 
     describe('that is only plural', () => {
       test('checks only plural', () => {
-        expect(
-          prefillDraft(typed, {
-            ...kelev,
-            noun: { ...kelev.noun, gender: { gender: 'm', pluralOnly: true } },
-          }).draft.noun,
-        ).toEqual({ ...kelevNoun, pluralOnly: true });
+        expect(prefillDraft(typed, realEntry('מים', 'noun')).draft.noun).toEqual({
+          gender: 'm',
+          pluralOnly: true,
+          plural: '',
+          feminine: '',
+          femininePlural: '',
+        });
       });
     });
 
@@ -198,15 +141,7 @@ describe('prefillDraft', () => {
       expect(prefillDraft(draft, diber)).toEqual({
         draft: {
           ...draft,
-          meanings: [
-            ...draft.meanings,
-            {
-              english: 'to speak (say words)',
-              key: 'to speak (say words)',
-              definitions: ['to speak (say words)'],
-              checked: false,
-            },
-          ],
+          meanings: [...draft.meanings, offered('to speak (say words)')],
           word: 'לדבר',
           wordPointed: 'לְדַבֵּר',
           partOfSpeech: 'verb',
@@ -225,16 +160,12 @@ describe('prefillDraft', () => {
 
     describe('with two infinitives', () => {
       test('leaves both spellings blank and offers both infinitives', () => {
-        const infinitives = [
+        const { draft, choices } = prefillDraft(typed, realEntry('חדר', 'verb'));
+        expect([draft.word, draft.wordPointed]).toEqual(['', '']);
+        expect(choices.infinitives).toEqual([
           { pointed: 'לַחֲדֹר', unpointed: 'לחדור' },
           { pointed: 'לַחְדֹּר', unpointed: 'לחדור' },
-        ];
-        const { draft, choices } = prefillDraft(typed, {
-          ...diber,
-          verb: { ...diber.verb, infinitives },
-        });
-        expect([draft.word, draft.wordPointed]).toEqual(['', '']);
-        expect(choices).toEqual({ infinitives });
+        ]);
       });
     });
 
@@ -250,18 +181,10 @@ describe('prefillDraft', () => {
 
     describe("in pu'al, which has no infinitive", () => {
       test('fills the word with its past, and no second past', () => {
-        expect(prefillDraft(typed, dubar)).toEqual({
+        expect(prefillDraft(typed, realEntry('דובר', 'verb'))).toEqual({
           draft: {
             ...typed,
-            meanings: [
-              ...typed.meanings,
-              {
-                english: 'to be spoken',
-                key: 'to be spoken',
-                definitions: ['to be spoken'],
-                checked: false,
-              },
-            ],
+            meanings: [...typed.meanings, offered('to be spoken')],
             word: 'דובר',
             wordPointed: 'דֻּבַּר',
             partOfSpeech: 'verb',
@@ -281,18 +204,12 @@ describe('prefillDraft', () => {
 
     describe('with an infinitive the dictionary gives only pointed', () => {
       test('leaves the unpointed word blank', () => {
-        const { draft } = prefillDraft(typed, {
-          ...diber,
-          verb: { ...diber.verb, infinitives: [{ pointed: 'לְדַבֵּר' }] },
-        });
-        expect([draft.word, draft.wordPointed]).toEqual(['', 'לְדַבֵּר']);
+        const { draft } = prefillDraft(typed, tiyel);
+        expect([draft.word, draft.wordPointed]).toEqual(['', 'לְטַיֵּל']);
       });
 
       test('keeps the spelling typed, if it is this infinitive', () => {
-        const { draft } = prefillDraft(
-          { ...typed, word: 'לטייל ' },
-          { ...diber, verb: { ...diber.verb, infinitives: [{ pointed: 'לְטַיֵּל' }] } },
-        );
+        const { draft } = prefillDraft({ ...typed, word: 'לטייל ' }, tiyel);
         expect([draft.word, draft.wordPointed]).toEqual(['לטייל', 'לְטַיֵּל']);
       });
     });
@@ -345,15 +262,7 @@ describe('prefillDraft', () => {
       expect(prefillDraft(typed, gadol)).toEqual({
         draft: {
           ...typed,
-          meanings: [
-            ...typed.meanings,
-            {
-              english: 'big, large',
-              key: 'big, large',
-              definitions: ['big, large'],
-              checked: false,
-            },
-          ],
+          meanings: [...typed.meanings, offered('big, large'), offered('great, important')],
           word: 'גדול',
           wordPointed: 'גָּדוֹל',
           partOfSpeech: 'adjective',
@@ -370,13 +279,9 @@ describe('prefillDraft', () => {
 
     describe('with two masculine plurals', () => {
       test('leaves that form blank and offers both', () => {
-        const masculinePlurals = ['יִשְׂרְאֵלִים', 'יִשְׂרְאֵלִיִּים'];
-        const { draft, choices } = prefillDraft(typed, {
-          ...gadol,
-          adjective: { ...gadol.adjective, masculinePlurals },
-        });
+        const { draft, choices } = prefillDraft(typed, realEntry('ישראלי', 'adjective'));
         expect(draft.adjective.masculinePlural).toBe('');
-        expect(choices).toEqual({ masculinePlural: masculinePlurals });
+        expect(choices).toEqual({ masculinePlural: ['יִשְׂרְאֵלִים', 'יִשְׂרְאֵלִיִּים'] });
       });
     });
 
@@ -404,30 +309,23 @@ describe('prefillDraft', () => {
   describe('with one definition', () => {
     test('checks it in place of the blank meaning', () => {
       const blank = { ...typed, meanings: [{ english: ' ' }] };
-      expect(prefillDraft(blank, kelev).draft.meanings).toEqual([
-        { english: 'dog', key: 'dog', definitions: ['dog'], checked: true, startedChecked: true },
+      expect(prefillDraft(blank, shulchan).draft.meanings).toEqual([
+        startedChecked('table (piece of furniture), desk'),
       ]);
     });
 
     test('offers it, unchecked, beside a meaning typed before', () => {
-      const ownWords = { ...typed, meanings: [{ english: '' }, { english: 'hound' }] };
-      expect(prefillDraft(ownWords, kelev).draft.meanings).toEqual([
-        { english: 'hound' },
-        { english: 'dog', key: 'dog', definitions: ['dog'], checked: false },
+      const ownWords = { ...typed, meanings: [{ english: '' }, { english: 'desk' }] };
+      expect(prefillDraft(ownWords, shulchan).draft.meanings).toEqual([
+        { english: 'desk' },
+        offered('table (piece of furniture), desk'),
       ]);
     });
 
     test("keeps a blank verb meaning's preposition", () => {
       const blank = { ...typed, meanings: [{ english: '', preposition: 'על' as const }] };
       expect(prefillDraft(blank, diber).draft.meanings).toEqual([
-        {
-          english: 'to speak (say words)',
-          preposition: 'על',
-          key: 'to speak (say words)',
-          definitions: ['to speak (say words)'],
-          checked: true,
-          startedChecked: true,
-        },
+        { ...startedChecked('to speak (say words)'), preposition: 'על' },
       ]);
     });
   });
@@ -464,11 +362,12 @@ describe('prefillDraft', () => {
 describe('prefillBlanks', () => {
   // The deck's כלב note, which holds every form the entry gives but no part of speech.
   const held = draftFromNote(realNote('כלב')).inputs;
+  const meanings = [...held.meanings, ...kelev.definitions.map(offered)];
 
   test('fills only what the note leaves blank', () => {
     const blankPlural = { ...held, noun: { ...held.noun, plural: '' } };
     expect(prefillBlanks(blankPlural, kelev)).toEqual({
-      draft: { ...held, partOfSpeech: 'noun' },
+      draft: { ...held, partOfSpeech: 'noun', meanings },
       choices: {},
     });
   });
@@ -476,7 +375,7 @@ describe('prefillBlanks', () => {
   test("keeps what the note holds, offering the entry's value where it differs", () => {
     const oldFormat = { ...held, wordPointed: '(ms) כֶּלֶב', root: 'כ־ל־ב' };
     expect(prefillBlanks(oldFormat, kelev)).toEqual({
-      draft: { ...oldFormat, partOfSpeech: 'noun' },
+      draft: { ...oldFormat, partOfSpeech: 'noun', meanings },
       choices: { wordPointed: ['כֶּלֶב'] },
     });
   });
@@ -489,25 +388,25 @@ describe('prefillBlanks', () => {
       noun: { ...held.noun, gender: 'f' as const, pluralOnly: true },
     };
     expect(prefillBlanks(note, kelev)).toEqual({
-      draft: note,
+      draft: { ...note, meanings },
       choices: { word: ['כלב'], partOfSpeech: ['noun'], gender: ['m'] },
     });
   });
 
   test("keeps the note's meanings, offering a definition they lack", () => {
-    expect(prefillBlanks(held, { ...kelev, definitions: ['dog', 'hound'] }).draft.meanings).toEqual(
-      [
-        ...held.meanings,
-        { english: 'hound', key: 'hound', definitions: ['hound'], checked: false },
-      ],
-    );
+    const [dog, scoundrel] = kelev.definitions as [string, string];
+    const note = { ...held, meanings: [{ english: scoundrel }] };
+    expect(prefillBlanks(note, kelev).draft.meanings).toEqual([
+      { english: scoundrel },
+      offered(dog),
+    ]);
   });
 
   test('fills the meaning a note leaves blank', () => {
     const blankMeaning = { ...held, meanings: [{ english: '' }] };
-    expect(prefillBlanks(blankMeaning, kelev).draft.meanings).toEqual([
-      { english: 'dog', key: 'dog', definitions: ['dog'], checked: true, startedChecked: true },
-    ]);
+    expect(prefillBlanks(blankMeaning, kelev).draft.meanings).toEqual(
+      kelev.definitions.map(startedChecked),
+    );
   });
 
   describe('with two plurals', () => {
@@ -555,7 +454,7 @@ describe('prefillBlanks', () => {
   describe("in pu'al", () => {
     test("keeps the note's word, offering the entry's past as the word", () => {
       const note = { ...emptyInputsDraft(), word: 'דבר', wordPointed: 'דֻּבַּר' };
-      const { draft, choices } = prefillBlanks(note, dubar);
+      const { draft, choices } = prefillBlanks(note, realEntry('דובר', 'verb'));
       expect([draft.word, draft.wordPointed]).toEqual(['דבר', 'דֻּבַּר']);
       expect(choices).toEqual({ word: ['דובר'] });
     });

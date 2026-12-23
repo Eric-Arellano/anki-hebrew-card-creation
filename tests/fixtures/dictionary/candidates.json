@@ -1,0 +1,329 @@
+[
+  {
+    "id": 1,
+    "title": "כלב",
+    "pointed": "כֶּלֶב",
+    "wiktionaryPartOfSpeech": "noun",
+    "definitions": [
+      "dog (the species Canis familiaris (sometimes designated Canis lupus familiaris), domesticated for thousands of years and of highly variable appearance because of human breeding)",
+      "(derogatory) scoundrel, bitch"
+    ],
+    "roots": [],
+    "alternatives": [],
+    "etymologyNumber": "1.1",
+    "partOfSpeech": "noun",
+    "noun": {
+      "gender": {
+        "gender": "m",
+        "pluralOnly": false
+      },
+      "plurals": ["כְּלָבִים"],
+      "feminineSingulars": ["כַּלְבָּה"],
+      "femininePlurals": ["כְּלָבוֹת"]
+    }
+  },
+  {
+    "id": 42,
+    "title": "שולחן",
+    "pointed": "שֻׁלְחָן",
+    "wiktionaryPartOfSpeech": "noun",
+    "definitions": ["table (piece of furniture), desk"],
+    "roots": ["ש־ל־ח"],
+    "alternatives": [],
+    "partOfSpeech": "noun",
+    "noun": {
+      "gender": {
+        "gender": "m",
+        "pluralOnly": false
+      },
+      "plurals": ["שֻׁלְחָנוֹת"],
+      "feminineSingulars": [],
+      "femininePlurals": []
+    }
+  },
+  {
+    "id": 5,
+    "title": "מים",
+    "pointed": "מַיִם",
+    "wiktionaryPartOfSpeech": "noun",
+    "definitions": ["(plural only) (uncountable) water"],
+    "roots": ["מ־י־ם"],
+    "alternatives": [],
+    "partOfSpeech": "noun",
+    "noun": {
+      "gender": {
+        "gender": "m",
+        "pluralOnly": true
+      },
+      "plurals": [],
+      "feminineSingulars": [],
+      "femininePlurals": []
+    }
+  },
+  {
+    "id": 16,
+    "title": "כנף",
+    "pointed": "כָּנָף",
+    "wiktionaryPartOfSpeech": "noun",
+    "definitions": ["(zootomy) wing", "fender, mudguard"],
+    "roots": ["כ־נ־ף"],
+    "alternatives": [],
+    "partOfSpeech": "noun",
+    "noun": {
+      "gender": {
+        "gender": "f",
+        "pluralOnly": false
+      },
+      "plurals": ["כְּנָפוֹת", "כְּנָפַיִם"],
+      "feminineSingulars": [],
+      "femininePlurals": []
+    }
+  },
+  {
+    "id": 75,
+    "title": "רמקול",
+    "pointed": "רַמְקוֹל",
+    "wiktionaryPartOfSpeech": "noun",
+    "definitions": ["speaker, loudspeaker"],
+    "roots": ["ק־ו־ל", "ר־ו־ם"],
+    "alternatives": [],
+    "partOfSpeech": "noun",
+    "noun": {
+      "gender": {
+        "gender": "m",
+        "pluralOnly": false
+      },
+      "plurals": ["רַמְקוֹלִים"],
+      "feminineSingulars": [],
+      "femininePlurals": []
+    }
+  },
+  {
+    "id": 46,
+    "title": "דיבר",
+    "pointed": "דִּבֵּר",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": ["to speak (say words)"],
+    "roots": ["ד־ב־ר"],
+    "alternatives": [],
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pi'el",
+      "infinitives": [
+        {
+          "pointed": "לְדַבֵּר",
+          "unpointed": "לדבר"
+        }
+      ],
+      "presents": ["מְדַבֵּר"],
+      "futures": ["יְדַבֵּר"],
+      "prepositions": []
+    }
+  },
+  {
+    "id": 60,
+    "title": "דובר",
+    "pointed": "דֻּבַּר",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": ["to be spoken"],
+    "roots": ["ד־ב־ר"],
+    "alternatives": [],
+    "etymologyNumber": "1",
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pu'al",
+      "infinitives": [],
+      "presents": ["מְדֻבָּר"],
+      "futures": ["יְדֻבַּר"],
+      "prepositions": []
+    }
+  },
+  {
+    "id": 18,
+    "title": "חדר",
+    "pointed": "חָדַר",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": ["to penetrate, imbue, infuse", "to invade"],
+    "roots": ["ח־ד־ר"],
+    "alternatives": [],
+    "etymologyNumber": "2",
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pa'al",
+      "infinitives": [
+        {
+          "pointed": "לַחֲדֹר",
+          "unpointed": "לחדור"
+        },
+        {
+          "pointed": "לַחְדֹּר",
+          "unpointed": "לחדור"
+        }
+      ],
+      "presents": ["חוֹדֵר"],
+      "futures": ["יַחֲדֹר", "יַחְדֹּר"],
+      "prepositions": []
+    }
+  },
+  {
+    "id": 54,
+    "title": "טייל",
+    "pointed": "טִיֵּל",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": [
+      "to hike, to walk (for pleasure), to journey",
+      "(slang) to wander around aimlessly"
+    ],
+    "roots": ["ט־י־ל"],
+    "alternatives": [],
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pi'el",
+      "infinitives": [
+        {
+          "pointed": "לְטַיֵּל"
+        }
+      ],
+      "presents": ["מְטַיֵּל"],
+      "futures": ["יְטַיֵּל"],
+      "prepositions": []
+    }
+  },
+  {
+    "id": 15,
+    "title": "אמר",
+    "pointed": "אָמַר",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": ["to say, tell", "to intend", "to mean"],
+    "roots": ["א־מ־ר"],
+    "alternatives": [],
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pa'al",
+      "infinitives": [
+        {
+          "pointed": "לוֹמַר",
+          "unpointed": "לומר"
+        },
+        {
+          "pointed": "לֵאמֹר",
+          "unpointed": "לאמור"
+        }
+      ],
+      "presents": ["אוֹמֵר"],
+      "futures": ["יֹאמַר"],
+      "prepositions": []
+    }
+  },
+  {
+    "id": 56,
+    "title": "ישב",
+    "pointed": "יָשַׁב",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": [
+      "to sit, to be in a position with the torso upright and the legs supported",
+      "to sit, to move into such a position",
+      "to settle, to establish a residence"
+    ],
+    "roots": ["י־ש־ב"],
+    "alternatives": [],
+    "etymologyNumber": "1",
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pa'al",
+      "infinitives": [
+        {
+          "pointed": "לָשֶׁבֶת",
+          "unpointed": "לשבת"
+        }
+      ],
+      "presents": ["יוֹשֵׁב"],
+      "futures": ["יֵשֵׁב"],
+      "prepositions": []
+    }
+  },
+  {
+    "id": 67,
+    "title": "חיכה",
+    "pointed": "חִכָּה",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": ["to wait, wait for [with לְ־ ‘for’]"],
+    "roots": ["ח־כ־ה"],
+    "alternatives": [],
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pi'el",
+      "infinitives": [
+        {
+          "pointed": "לְחַכּוֹת",
+          "unpointed": "לחכות"
+        }
+      ],
+      "presents": ["מְחַכֶּה"],
+      "futures": ["יְחַכֶּה"],
+      "prepositions": ["ל"]
+    }
+  },
+  {
+    "id": 3,
+    "title": "הלך",
+    "pointed": "הָלַךְ",
+    "wiktionaryPartOfSpeech": "verb",
+    "definitions": [
+      "to walk, go, especially on foot",
+      "to happen, go on",
+      "to go away, depart",
+      "(colloquial) gone, wasted, damaged in an irreparable manner",
+      "(auxiliary, proscribed) going to (used in forming the near future)"
+    ],
+    "roots": ["ה־ל־ך"],
+    "alternatives": [],
+    "partOfSpeech": "verb",
+    "verb": {
+      "binyan": "pa'al",
+      "infinitives": [
+        {
+          "pointed": "לָלֶכֶת",
+          "unpointed": "ללכת"
+        }
+      ],
+      "presents": ["הוֹלֵךְ"],
+      "futures": ["יֵלֵךְ"],
+      "prepositions": []
+    }
+  },
+  {
+    "id": 30,
+    "title": "גדול",
+    "pointed": "גָּדוֹל",
+    "wiktionaryPartOfSpeech": "adj",
+    "definitions": ["big, large", "great, important"],
+    "roots": ["ג־ד־ל"],
+    "alternatives": [],
+    "partOfSpeech": "adjective",
+    "adjective": {
+      "feminineSingulars": ["גְּדוֹלָה"],
+      "masculinePlurals": ["גְּדוֹלִים"],
+      "femininePlurals": ["גְּדוֹלוֹת"]
+    }
+  },
+  {
+    "id": 31,
+    "title": "ישראלי",
+    "pointed": "יִשְׂרְאֵלִי",
+    "wiktionaryPartOfSpeech": "adj",
+    "definitions": [
+      "Israeli: of or pertaining to the State of Israel.",
+      "Israelian, Israelitish, of or pertaining to the historical Land of Israel",
+      "(proscribed) Israelite: of, pertaining to, or being the descendants of Jacob."
+    ],
+    "roots": [],
+    "alternatives": [],
+    "partOfSpeech": "adjective",
+    "adjective": {
+      "feminineSingulars": ["יִשְׂרְאֵלִית"],
+      "masculinePlurals": ["יִשְׂרְאֵלִים", "יִשְׂרְאֵלִיִּים"],
+      "femininePlurals": ["יִשְׂרְאֵלִיּוֹת"]
+    }
+  }
+]

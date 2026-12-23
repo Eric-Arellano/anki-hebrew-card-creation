@@ -1,4 +1,4 @@
-import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { describe, expect, test } from 'vitest';
 import {
   type Meaning,
@@ -14,58 +14,30 @@ import {
   withVerbMeaningsImproved,
 } from './verb-meanings.ts';
 
-// As the lookup answers for the fixture dictionary.
-const diber: DictionaryCandidate = {
-  id: 30,
-  title: 'דיבר',
-  pointed: 'דִּבֵּר',
-  wiktionaryPartOfSpeech: 'verb',
-  definitions: ['to speak (say words)'],
-  roots: ['ד־ב־ר'],
-  alternatives: [],
-  partOfSpeech: 'verb',
-  verb: {
-    binyan: "pi'el",
-    infinitives: [{ pointed: 'לְדַבֵּר', unpointed: 'לדבר' }],
-    presents: ['מְדַבֵּר'],
-    futures: ['יְדַבֵּר'],
-    prepositions: ['עם'],
-  },
-};
-
-const kelev: DictionaryCandidate = {
-  id: 1,
-  title: 'כלב',
-  pointed: 'כֶּלֶב',
-  wiktionaryPartOfSpeech: 'noun',
-  definitions: ['dog'],
-  roots: [],
-  alternatives: [],
-  partOfSpeech: 'noun',
-  noun: { gender: undefined, plurals: [], feminineSingulars: [], femininePlurals: [] },
-};
+const diber = realEntry('דיבר', 'verb');
+const amar = realEntry('אמר', 'verb');
 
 describe('verbMeaningsRequest', () => {
   test('sends the filled meanings, trimmed, and the picked verb’s prepositions', () => {
     expect(
       verbMeaningsRequest(
         {
-          word: ' לדבר ',
-          pointed: 'לְדַבֵּר ',
+          word: ' לחכות ',
+          pointed: 'לְחַכּוֹת ',
           meanings: [
-            { english: ' to talk ', preposition: 'עם' },
+            { english: ' to await ', preposition: 'ל' },
             { english: ' ' },
-            { english: 'to talk' },
+            { english: 'to await' },
           ],
         },
-        diber,
+        realEntry('חיכה', 'verb'),
       ),
     ).toEqual({
-      word: 'לדבר',
-      pointed: 'לְדַבֵּר',
-      meanings: [{ english: 'to talk', preposition: 'עם' }, { english: 'to talk' }],
-      dictionaryDefinitions: [{ english: 'to speak (say words)', isCovered: true }],
-      dictionaryPrepositions: ['עם'],
+      word: 'לחכות',
+      pointed: 'לְחַכּוֹת',
+      meanings: [{ english: 'to await', preposition: 'ל' }, { english: 'to await' }],
+      dictionaryDefinitions: [{ english: 'to wait, wait for [with לְ־ ‘for’]', isCovered: true }],
+      dictionaryPrepositions: ['ל'],
     });
   });
 
@@ -104,8 +76,11 @@ describe('verbMeaningsRequest', () => {
 
   describe('with an entry that isn’t a verb', () => {
     test('sends its definitions, as the editor lists them, but no prepositions', () => {
+      const kelev = realEntry('כלב', 'noun');
       const request = verbMeaningsRequest({ word: 'כלב', pointed: '', meanings: [] }, kelev);
-      expect(request.dictionaryDefinitions).toEqual([{ english: 'dog', isCovered: true }]);
+      expect(request.dictionaryDefinitions).toEqual(
+        kelev.definitions.map((english) => ({ english, isCovered: true })),
+      );
       expect(request.dictionaryPrepositions).toEqual([]);
     });
   });
@@ -148,9 +123,9 @@ describe('isAboutSameVerb', () => {
   });
 });
 
-// Wiktionary's definitions of אָמַר, and what Claude made of the first in
-// `tests/fixtures/claude/verb-meanings-amar.json`.
-const AMAR = ['to say, tell', 'to intend', 'to mean'];
+const AMAR = amar.definitions;
+
+// What Claude made of the first in `tests/fixtures/claude/verb-meanings-amar.json`.
 const toSay: SuggestedVerbMeaning = {
   english: 'to say',
   preposition: 'את',
@@ -230,7 +205,7 @@ function requestFor(
   lines: readonly MeaningLine[],
   dictionaryDefinitions: string[] = [],
 ): VerbMeaningsRequest {
-  const entry = { ...diber, definitions: dictionaryDefinitions };
+  const entry = { ...amar, definitions: dictionaryDefinitions };
   return verbMeaningsRequest({ word: 'לומר', pointed: '', meanings: lines }, entry);
 }
 
