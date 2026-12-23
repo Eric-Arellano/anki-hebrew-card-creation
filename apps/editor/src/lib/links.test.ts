@@ -1,3 +1,4 @@
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import { describe, expect, test } from 'vitest';
 import { buildLinkUrl, LINKS, wiktionaryPage } from './links.ts';
@@ -23,36 +24,8 @@ describe('buildLinkUrl', () => {
 });
 
 describe('wiktionaryPage', () => {
-  // As the lookup answers for the fixture dictionary.
-  const diber: DictionaryCandidate = {
-    id: 30,
-    title: 'דיבר',
-    pointed: 'דִּבֵּר',
-    wiktionaryPartOfSpeech: 'verb',
-    definitions: ['to speak (say words)'],
-    roots: ['ד־ב־ר'],
-    alternatives: [],
-    partOfSpeech: 'verb',
-    verb: {
-      binyan: "pi'el",
-      infinitives: [{ pointed: 'לְדַבֵּר', unpointed: 'לדבר' }],
-      presents: ['מְדַבֵּר'],
-      futures: ['יְדַבֵּר'],
-      prepositions: ['עם'],
-    },
-  };
-
-  const kelev: DictionaryCandidate = {
-    id: 1,
-    title: 'כלב',
-    pointed: 'כֶּלֶב',
-    wiktionaryPartOfSpeech: 'noun',
-    definitions: ['dog'],
-    roots: [],
-    alternatives: [],
-    partOfSpeech: 'noun',
-    noun: { gender: undefined, plurals: [], feminineSingulars: [], femininePlurals: [] },
-  };
+  const diber = realEntry('דיבר', 'verb');
+  const kelev = realEntry('כלב', 'noun');
 
   function lookup(
     candidates: DictionaryCandidate[],

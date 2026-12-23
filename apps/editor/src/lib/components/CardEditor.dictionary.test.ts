@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
@@ -10,14 +11,11 @@ import { RouteError } from '#lib/api/http.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
-  amarEntry,
   ankiSearches,
-  chikaEntry,
   choosePartOfSpeech,
   chosenPreposition,
   fillVerb,
   input,
-  kelevEntry,
   lookedUpWords,
   renderConnectedEditor,
   skipImage,
@@ -25,49 +23,11 @@ import {
   wholeText,
 } from './CardEditor.harness.ts';
 
+const kelevEntry = realEntry('כלב', 'noun');
+const amarEntry = realEntry('אמר', 'verb');
+const chikaEntry = realEntry('חיכה', 'verb');
+
 describe('CardEditor', () => {
-  const yisraeli: DictionaryCandidate = {
-    id: 53,
-    title: 'ישראלי',
-    pointed: 'יִשְׂרְאֵלִי',
-    wiktionaryPartOfSpeech: 'adj',
-    definitions: ['Israeli: of or pertaining to the State of Israel.'],
-    roots: [],
-    alternatives: [],
-    partOfSpeech: 'adjective',
-    adjective: {
-      feminineSingulars: ['יִשְׂרְאֵלִית'],
-      masculinePlurals: ['יִשְׂרְאֵלִים', 'יִשְׂרְאֵלִיִּים'],
-      femininePlurals: ['יִשְׂרְאֵלִיּוֹת'],
-    },
-  };
-
-  // As the lookup answers for הלך from Wiktionary's full extract, which the fixture dictionary
-  // leaves out.
-  const halachEntry: DictionaryCandidate = {
-    id: 197,
-    title: 'הלך',
-    pointed: 'הָלַךְ',
-    wiktionaryPartOfSpeech: 'verb',
-    definitions: [
-      'to walk, go, especially on foot',
-      'to happen, go on',
-      'to go away, depart',
-      '(colloquial) gone, wasted, damaged in an irreparable manner',
-      '(auxiliary, proscribed) going to (used in forming the near future)',
-    ],
-    roots: ['ה־ל־ך'],
-    alternatives: [],
-    partOfSpeech: 'verb',
-    verb: {
-      binyan: "pa'al",
-      infinitives: [{ pointed: 'לָלֶכֶת', unpointed: 'ללכת' }],
-      presents: ['הוֹלֵךְ'],
-      futures: ['יֵלֵךְ'],
-      prepositions: [],
-    },
-  };
-
   function found(...candidates: DictionaryCandidate[]): DictionaryLookup {
     return { match: 'exact', candidates, titleHasEntry: true, staleIndex: false };
   }
@@ -86,12 +46,10 @@ describe('CardEditor', () => {
     await pick('כלבים', 'כֶּלֶב');
 
     expect(input('Hebrew word, without niqqud').value).toBe('כלב');
-    // The meaning typed already says it.
-    expect(screen.queryByRole('checkbox', { name: 'dog' })).toBeNull();
-    expect(
-      screen.getByRole<HTMLInputElement>('checkbox', { name: '(derogatory) scoundrel, bitch' })
-        .checked,
-    ).toBe(false);
+    // Beside the meaning typed, each starts unchecked.
+    for (const name of [/^dog \(the species/, '(derogatory) scoundrel, bitch']) {
+      expect(screen.getByRole<HTMLInputElement>('checkbox', { name }).checked).toBe(false);
+    }
     await skipImage();
     expect(await addToDeck(requests)).toEqual({
       allowDuplicate: false,
@@ -162,7 +120,7 @@ describe('CardEditor', () => {
     test("offers the entry's infinitive under the word of a verb filed under its past", async () => {
       const note = loadedNote('ללכת');
       await renderConnectedEditor(
-        { lookup: found(halachEntry) },
+        { lookup: found(realEntry('הלך', 'verb')) },
         { ...note, fields: { ...note.fields, Word: 'הלך', 'Word pointed': 'הָלַךְ' } },
       );
       await fireEvent.click(await screen.findByText(/Fill blanks from Wiktionary/));
@@ -219,7 +177,7 @@ describe('CardEditor', () => {
   describe('once another spelling of the word it filled is typed', () => {
     test('keeps the entry and what it filled', async () => {
       await renderConnectedEditor({
-        lookup: found({ ...kelevEntry, title: 'שולחן', pointed: 'שֻׁלְחָן' }),
+        lookup: found(realEntry('שולחן', 'noun')),
       });
       await pick('שולחנות', 'שֻׁלְחָן');
       await typeInto(input('Hebrew word, without niqqud'), 'שלחן');
@@ -337,9 +295,9 @@ describe('CardEditor', () => {
   describe('for a verb with two futures', () => {
     test('offers both, and choosing one fills the future', async () => {
       await renderConnectedEditor({
-        lookup: found({ ...chikaEntry, verb: { ...chikaEntry.verb, futures: ['יַחֲדֹר', 'יַחְדֹּר'] } }),
+        lookup: found(realEntry('חדר', 'verb')),
       });
-      await pick('חדר', 'חִכָּה');
+      await pick('חדר', 'חָדַר');
       expect(input('Future for “he”, with niqqud').value).toBe('');
 
       await fireEvent.click(screen.getByRole('button', { name: 'יַחְדֹּר' }));
@@ -362,9 +320,9 @@ describe('CardEditor', () => {
 
   describe('for a noun with a root', () => {
     test('fills the root, and undoes it with the rest', async () => {
-      await renderConnectedEditor({ lookup: found({ ...kelevEntry, roots: ['כ־ל־ב'] }) });
-      await pick('כלבים', 'כֶּלֶב');
-      expect(input('Root, like דבר or ד.ב.ר').value).toBe('כ־ל־ב');
+      await renderConnectedEditor({ lookup: found(realEntry('שולחן', 'noun')) });
+      await pick('שולחנות', 'שֻׁלְחָן');
+      expect(input('Root, like דבר or ד.ב.ר').value).toBe('ש־ל־ח');
 
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       await choosePartOfSpeech('Noun');
@@ -374,7 +332,7 @@ describe('CardEditor', () => {
 
   describe('for an adjective with two masculine plurals', () => {
     test('fills its forms, and choosing one fills that form', async () => {
-      await renderConnectedEditor({ lookup: found(yisraeli) });
+      await renderConnectedEditor({ lookup: found(realEntry('ישראלי', 'adjective')) });
       await pick('ישראלית', 'יִשְׂרְאֵלִי');
       expect(screen.getByRole('radio', { name: 'Adjective', checked: true })).toBeTruthy();
       expect(input('Feminine singular, with niqqud').value).toBe('יִשְׂרְאֵלִית');

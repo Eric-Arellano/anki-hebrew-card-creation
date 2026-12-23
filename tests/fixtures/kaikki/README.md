@@ -1,6 +1,6 @@
 # Dictionary fixtures
 
-`hebrew.jsonl` is 80 lines copied unchanged, in their original order, from kaikki.org's
+`hebrew.jsonl` is 81 lines copied unchanged, in their original order, from kaikki.org's
 [Hebrew extract](https://kaikki.org/dictionary/Hebrew/) of English Wiktionary
 (`kaikki.org-dictionary-Hebrew.jsonl`, extracted on 2026-10-25 from the 2026-10-01 dump). Because it
 has the real file's format, the index can be built from it as if it were the real file.
@@ -23,6 +23,7 @@ It holds every entry with these titles, except where a word is given:
 - חתול (only חָתוּל, “cat”), כלבה, חתולה: feminine counterparts whose plural is only on the
   feminine's own entry, and a homograph of חתולה that doesn't point back at חָתוּל.
 - מים: a noun that is only plural. רוח (only רוּחַ, “wind”): a noun of both genders.
+- הלך (only the verb הָלַךְ): five definitions, one a proscribed use.
 - אמר (only the verb אָמַר): infinitives named by the head template rather than the conjugation.
 - לקח (only the verb לָקַח): eight definitions, the longest list a learner chooses from here.
 - ישב (only the verb יָשַׁב): two definitions that Claude combines.

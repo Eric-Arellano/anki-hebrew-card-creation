@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
 import type { VerbMeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import {
-  amarEntry,
-  chikaEntry,
   choosePartOfSpeech,
   choosePreposition,
   chosenPreposition,
@@ -19,8 +18,11 @@ import {
   typeInto,
   verbMeaningsRequests,
   wholeText,
-  yashavEntry,
 } from './CardEditor.harness.ts';
+
+const amarEntry = realEntry('אמר', 'verb');
+const yashavEntry = realEntry('ישב', 'verb');
+const chikaEntry = realEntry('חיכה', 'verb');
 
 // As Claude split “to keep, guard” for לִשְׁמֹר when the reply in `tests/fixtures/claude/` was
 // first captured, on 2026-11-26.
