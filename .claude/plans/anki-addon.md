@@ -236,7 +236,6 @@ the add-on has to handle:
   so a word in progress survives a full sync, quitting Anki or a crash. `install_addon` in
   `dev_anki/data_folder.py` replaces the add-on's folder on each `just anki`, so it has to keep
   `user_files/`, as Anki's own update does.
-- The generated `note-type.json` and its staleness test.
 - The shared cases in `tests/contract/page-writes.json`, run against the add-on as the reads' are.
 
 ## PR 2: Wiktionary and Forvo in the add-on

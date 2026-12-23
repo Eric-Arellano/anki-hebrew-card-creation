@@ -4,7 +4,7 @@ from typing import Literal
 from anki.cards import Card
 from anki.collection import Collection
 
-from hebrew_editor.sandbox.collection import NOTE_TYPE
+from hebrew_editor.note_type import NOTE_TYPE
 
 Side = Literal["front", "back"]
 
