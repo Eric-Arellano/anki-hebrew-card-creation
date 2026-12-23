@@ -14,6 +14,7 @@ import { composeFields } from '@anki-hebrew/card/compose.ts';
 import {
   type CardDraft,
   changedBeyondWord,
+  copyDraft,
   emptyCardDraft,
   isUntouched,
   neededName,
@@ -265,7 +266,7 @@ function ankiFields(storedAs: ReadonlyMap<string, string>) {
 
 function saved(note: LoadedNote) {
   heldNote = note;
-  baseline = $state.snapshot(draft);
+  baseline = copyDraft(draft);
 }
 
 async function loadAgain() {

@@ -96,6 +96,20 @@ function isPlainContainer(value: unknown): value is object {
   );
 }
 
+/**
+ * `draft` as it is now, which later edits leave alone. It shares each attachment's blob, since a
+ * draft is compared by them, where Svelte's `$state.snapshot` would make another.
+ */
+export function copyDraft(draft: CardDraft): CardDraft {
+  return copyValue(draft) as CardDraft;
+}
+
+function copyValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(copyValue);
+  if (!isPlainContainer(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, copyValue(each)]));
+}
+
 // A recording found in Downloads where `start` had none follows from the spelling typed, as the
 // word itself does, so it counts as nothing typed.
 function withoutFoundAudio(start: Recordings, now: Recordings): Recordings {
