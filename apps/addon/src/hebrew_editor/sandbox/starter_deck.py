@@ -11,10 +11,9 @@ from pathlib import Path
 from anki.collection import Collection, DeckIdLimit, ExportAnkiPackageOptions
 from anki.models import NotetypeDict
 
+from hebrew_editor.note_type import DECK, NOTE_TYPE
 from hebrew_editor.sandbox.collection import (
-    DECK,
     MEDIA_FIXTURES,
-    NOTE_TYPE,
     REPO_ROOT,
     STARTER_DECK,
     import_package,

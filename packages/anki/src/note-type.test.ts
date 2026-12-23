@@ -3,10 +3,13 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { describe, expect, test } from 'vitest';
 import {
+  DECK,
   FIELD_NAMES,
   fieldKeyNamed,
   fieldLabelNamed,
+  NOTE_TYPE,
   shownFieldGroups,
+  TAGS,
   toAnkiFields,
 } from './note-type.ts';
 
@@ -125,5 +128,15 @@ describe('FIELD_NAMES', () => {
   // Two keys naming one field would make composition a guess about which one it fills.
   test('names each field once', () => {
     expect(new Set(FIELD_NAMES).size).toBe(FIELD_NAMES.length);
+  });
+});
+
+describe("the add-on's copy of the note type", () => {
+  // After a change you meant, `pnpm --filter @anki-hebrew/anki test note-type.test -u` rewrites it.
+  test('matches note-type.ts', async () => {
+    const noteType = { deck: DECK, noteType: NOTE_TYPE, tags: TAGS, fieldNames: FIELD_NAMES };
+    await expect(`${JSON.stringify(noteType, null, 2)}\n`).toMatchFileSnapshot(
+      '../../../apps/addon/src/hebrew_editor/note-type.json',
+    );
   });
 });

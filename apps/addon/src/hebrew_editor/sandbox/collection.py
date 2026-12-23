@@ -9,6 +9,7 @@ from anki.errors import NotFoundError
 from anki.notes import NoteId
 
 from hebrew_editor.ankiconnect import NoteInfo
+from hebrew_editor.note_type import DECK, NOTE_TYPE
 
 # From src/hebrew_editor/sandbox/ up to the repo, which an editable install leaves in place.
 REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -19,11 +20,6 @@ ANKI_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "anki"
 MEDIA_FIXTURES = REPO_ROOT / "tests" / "fixtures" / "media"
 TONE = MEDIA_FIXTURES / "tone.mp3"
 SOUND_TAG = re.compile(r"\[sound:([^\]]+)\]")
-# The deck the editor adds to, `DECK` in `packages/anki/src/note-type.ts`. A card still goes where
-# its template's deck override sends it.
-DECK = "Hebrew"
-# The note type the editor adds with, `NOTE_TYPE` in the same file.
-NOTE_TYPE = "Hebrew"
 
 
 def starter_collection(folder: Path) -> Collection:
