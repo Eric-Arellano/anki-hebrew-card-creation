@@ -33,3 +33,12 @@ const SHOWS_A_FIELD: Record<CardType, (filled: (key: FieldKey) => boolean) => bo
 export function cardsMadeBy(fields: FieldValues): CardType[] {
   return CARD_TYPES.filter((cardType) => SHOWS_A_FIELD[cardType]((key) => isFilled(fields, key)));
 }
+
+/**
+ * The cards Anki adds when a note holding `before` is saved with `after`, where a new note holds
+ * nothing before. Anki never removes a card when a field empties, so a save only ever adds.
+ */
+export function cardsAddedBy(before: FieldValues, after: FieldValues): CardType[] {
+  const held = cardsMadeBy(before);
+  return cardsMadeBy(after).filter((card) => !held.includes(card));
+}

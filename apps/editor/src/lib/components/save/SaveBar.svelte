@@ -1,36 +1,19 @@
-<script module lang="ts">
-import type { NeededInput } from '@anki-hebrew/card/draft.ts';
-
-// What the human must still fill in: on a card they haven't touched, whatever is starred, or else
-// these inputs, each with the name the bar gives it.
-export type InputsBlocker =
-  | { kind: 'untouched' }
-  | { kind: 'needed'; inputs: readonly { input: NeededInput; name: string }[] };
-</script>
-
 <script lang="ts">
-import { type CardType, cardsMadeBy } from '@anki-hebrew/anki/card-types.ts';
 import { changedFields } from '@anki-hebrew/anki/changed-fields.ts';
-import { ankiFieldAsLines } from '@anki-hebrew/anki/media.ts';
-import {
-  fieldKeyNamed,
-  fieldLabelNamed,
-  fromAnkiFields,
-  type PartOfSpeech,
-} from '@anki-hebrew/anki/note-type.ts';
+import { fieldLabelNamed, fromAnkiFields, type PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { onDestroy, untrack } from 'svelte';
-import { afterFailure, askForNoteCheck } from '#lib/ai/ask.ts';
-import type { CheckRequest } from '#lib/ai/check.ts';
-import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
+import { createNoteCheck } from '#lib/ai/note-check.svelte.ts';
+import { addNote, type LoadedNote, saveNote, storeAttachments } from '#lib/api/anki.ts';
 import { errorMessage, RouteError } from '#lib/api/http.ts';
 import { focusOnMount } from '#lib/focus-on-mount.ts';
+import { blockerMessage, type SaveBlocker, STILL_NEEDED } from '#lib/save-messages.ts';
 import { shortcutKeys } from '#lib/shortcut.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
-import FieldLine from '../ui/FieldLine.svelte';
 import InputLink from '../ui/InputLink.svelte';
-import ClaudeCheck, { type Checking } from './ClaudeCheck.svelte';
+import ClaudeCheck from './ClaudeCheck.svelte';
+import SaveReview from './SaveReview.svelte';
 
 let {
   attachments,
@@ -41,8 +24,7 @@ let {
   onloadagain,
   claudeReady,
   onclaudeoff,
-  ankiBlocker,
-  inputsBlocker,
+  draftBlocker,
   partOfSpeech,
 }: {
   // Each file the note will hold that Anki doesn't yet, once.
@@ -62,10 +44,8 @@ let {
   // Without Claude, the bar offers no check, so its buttons don't mention one.
   claudeReady: boolean;
   onclaudeoff?: (access: ClaudeAccess) => void;
-  // Why Anki can't take the note yet. The header says what the problem is, so the bar points there.
-  ankiBlocker: 'checking' | 'problem' | undefined;
-  // Which inputs are still blank, each a link to its input in the bar.
-  inputsBlocker: InputsBlocker | undefined;
+  // Why the draft can't be saved yet, whatever Anki already holds of it.
+  draftBlocker: SaveBlocker | undefined;
   partOfSpeech: PartOfSpeech | undefined;
 } = $props();
 
@@ -89,87 +69,26 @@ const checkOnlyCostId = `${id}-check-only-cost`;
 const recheckCostId = `${id}-recheck-cost`;
 const recheckOnlyCostId = `${id}-recheck-only-cost`;
 
-// The last note Claude was asked about, serialized, and its answer. Asking about the same note
-// again reuses the answer, since each check costs money; only a failed one is asked again.
-let claude: { asked: string; checking: Checking } | undefined = $state.raw();
-let claudeController: AbortController | undefined;
-const claudeIsChecking = $derived(claude?.checking.kind === 'checking');
-// The human edited the note after Claude was asked about it, so its answer may no longer hold.
-const claudeOutdated = $derived.by(() => {
-  const check = noteToCheck();
-  return claude !== undefined && check !== undefined && claude.asked !== JSON.stringify(check);
-});
-
-async function askClaude(request: CheckRequest) {
-  const asked = JSON.stringify(request);
-  if (claude?.asked === asked && claude.checking.kind !== 'failed') return;
-  claudeController?.abort();
-  const controller = new AbortController();
-  claudeController = controller;
-  claude = { asked, checking: { kind: 'checking' } };
-  try {
-    const { findings } = await askForNoteCheck(request, controller.signal);
-    if (!controller.signal.aborted) claude = { asked, checking: { kind: 'checked', findings } };
-  } catch (error) {
-    if (!controller.signal.aborted) {
-      const { failed, access } = afterFailure(error);
-      claude = { asked, checking: failed };
-      if (access !== undefined) onclaudeoff?.(access);
-    }
-  }
-}
-
-function abandonCheck() {
-  if (!claudeIsChecking) return;
-  claudeController?.abort();
-  claude = undefined;
-}
-
-onDestroy(() => claudeController?.abort());
-
 // Before storing, a new file goes by the name requested, which is all the review shows of it.
 const unstored = $derived(new Map(attachments.map(({ filename }) => [filename, filename])));
 const changes = $derived(
   heldNote === undefined ? {} : changedFields(heldNote.fields, fieldsWith(unstored)),
 );
 const fields = $derived(fromAnkiFields(fieldsWith(unstored)));
+const hasChanges = $derived(Object.keys(changes).length > 0);
 
-// The cards adding the note makes, or for an edit, the ones saving it adds. Anki never removes a
-// card when a field empties, so a save only ever adds.
-const newCards = $derived.by(() => {
-  const after = cardsMadeBy(fields);
-  if (heldNote === undefined) return after;
-  const before = cardsMadeBy(fromAnkiFields(heldNote.fields));
-  return after.filter((card) => !before.includes(card));
+const blocker = $derived.by((): SaveBlocker | undefined => {
+  if (draftBlocker !== undefined) return draftBlocker;
+  return heldNote !== undefined && !hasChanges ? { kind: 'unchanged' } : undefined;
 });
+const blockerTitle = $derived(blocker && blockerMessage(blocker));
 
-const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five'];
-const list = new Intl.ListFormat('en', { type: 'conjunction' });
-
-function cardsNamed(cards: readonly CardType[]): string {
-  const count = `${NUMBERS[cards.length] ?? cards.length} ${cards.length === 1 ? 'card' : 'cards'}`;
-  return `${count}: ${list.format(cards)}`;
-}
-
-const NOTHING_CHANGED = 'No changes to save.';
-// An empty card would list every starred field, which the stars already mark.
-const UNTOUCHED = 'Fill in the starred fields.';
-
-function inputsBlockerText(inputs: InputsBlocker): string {
-  if (inputs.kind === 'untouched') return UNTOUCHED;
-  return `Still needed: ${inputs.inputs.map(({ name }) => name).join(', ')}`;
-}
-
-const ANKI_BLOCKERS = {
-  checking: 'Checking Anki…',
-  problem: "Anki can't take this word until you fix the problem at the top of the page.",
-} as const;
-
-const blocker = $derived(
-  (ankiBlocker && ANKI_BLOCKERS[ankiBlocker]) ??
-    (inputsBlocker && inputsBlockerText(inputsBlocker)) ??
-    (heldNote !== undefined && Object.keys(changes).length === 0 ? NOTHING_CHANGED : undefined),
-);
+const check = createNoteCheck({
+  note: () => (partOfSpeech === undefined ? undefined : { partOfSpeech, fields }),
+  onclaudeoff: (access) => onclaudeoff?.(access),
+});
+const claudeIsChecking = $derived(check.checking?.kind === 'checking');
+onDestroy(check.abandon);
 
 // Only for an edit, where it checks a note with nothing to save. A new word's check stops at the
 // review anyway, where a fix can be checked again.
@@ -184,13 +103,13 @@ const skipCheckLabel = $derived.by(() => {
 const cannotReview = $derived.by(() => blocker !== undefined || saving.kind === 'sending');
 // Until the human changes the note they just added or saved, moving on is what's left to do.
 const nextWordLeads = $derived.by(
-  () => (saving.kind === 'added' || saving.kind === 'saved') && Object.keys(changes).length === 0,
+  () => (saving.kind === 'added' || saving.kind === 'saved') && !hasChanges,
 );
 // An edit made after Claude's answer offers the bar's choices again, with checking leading, since
 // the edit is usually a fix worth checking. Saving stays one click away for when the fix was
 // Claude's own rewrite.
 const reviewOutdated = $derived.by(
-  () => saving.kind === 'reviewing' && saving.withClaude && claudeOutdated,
+  () => saving.kind === 'reviewing' && saving.withClaude && check.outdated,
 );
 // The labels from before the review while it is outdated, since the choice is the same one again.
 const confirmLabel = $derived.by(() => {
@@ -198,46 +117,34 @@ const confirmLabel = $derived.by(() => {
   return heldNote === undefined ? 'Add to deck' : 'Save changes';
 });
 
-function noteToCheck(): CheckRequest | undefined {
-  return partOfSpeech === undefined ? undefined : { partOfSpeech, fields };
-}
-
 // Every add and save is reviewed, so a save shows what it will change, and Claude checks the note
 // unless the human skips it. The part of speech is a required input, so a note without a blocker
 // always has a check.
 function review({ withClaude }: { withClaude: boolean }) {
   if (cannotReview) return;
-  if (withClaude) {
-    const check = noteToCheck();
-    if (check === undefined) return;
-    askClaude(check);
-  } else {
-    abandonCheck();
-  }
+  if (withClaude) check.ask();
+  else check.abandon();
   saving = { kind: 'reviewing', withClaude };
 }
 
 // Even when nothing differs from Anki, so a finished note can be checked.
 function checkNow() {
-  const check = noteToCheck();
-  if (check === undefined || saving.kind === 'sending') return;
+  if (saving.kind === 'sending') return;
   saving = { kind: 'checked' };
-  askClaude(check);
+  check.ask();
 }
 
 // Within a review, so fixing what Claude found and checking the fix doesn't start the review over.
 async function recheck({ thenConfirm }: { thenConfirm: boolean }) {
-  const check = noteToCheck();
-  if (check === undefined) return;
-  await askClaude(check);
+  await check.ask();
   // The human has seen the review already, so a clean answer needs no second look. Anything Claude
   // finds, a failed check, or an edit made while Claude was checking holds the save.
-  if (!thenConfirm || saving.kind !== 'reviewing' || claudeOutdated) return;
-  if (claude?.checking.kind === 'checked' && claude.checking.findings.length === 0) confirm();
+  if (!thenConfirm || saving.kind !== 'reviewing' || check.outdated) return;
+  if (check.checking?.kind === 'checked' && check.checking.findings.length === 0) confirm();
 }
 
 function confirmWithoutCheck() {
-  abandonCheck();
+  check.abandon();
   confirm();
 }
 
@@ -253,29 +160,13 @@ function isConflict(error: unknown): boolean {
   return error instanceof RouteError && error.status === 409;
 }
 
-// One at a time, because each body can be megabytes and AnkiConnect handles one request at a time.
-// Stored here rather than on attach, so an abandoned draft leaves nothing in Anki. Saving
-// twice is harmless, since the same bytes keep the same name.
-async function storeAttachments(): Promise<ReadonlyMap<string, string>> {
-  const stored: [requested: string, used: string][] = [];
-  try {
-    for (const { filename, blob } of attachments) {
-      stored.push([filename, await storeMedia(filename, blob)]);
-    }
-  } catch (error) {
-    throw new Error(
-      `Not saved, because Anki couldn't store the images or audio. ${errorMessage(error)}`,
-    );
-  }
-  return new Map(stored);
-}
-
+// Attachments are stored here rather than on attach, so an abandoned draft leaves nothing in Anki.
 // Once added, `heldNote` is the new note, so the next save updates it rather than adding another.
 async function add(options: { allowDuplicate: boolean }) {
   if (heldNote !== undefined || blocker !== undefined) return;
   saving = { kind: 'sending' };
   try {
-    onsaved?.(await addNote(fieldsWith(await storeAttachments()), options));
+    onsaved?.(await addNote(fieldsWith(await storeAttachments(attachments)), options));
     saving = { kind: 'added' };
   } catch (error) {
     const message = errorMessage(error);
@@ -288,7 +179,7 @@ async function save() {
   const note = heldNote;
   saving = { kind: 'sending' };
   try {
-    const storedAs = await storeAttachments();
+    const storedAs = await storeAttachments(attachments);
     onsaved?.(await saveNote(note, changedFields(note.fields, fieldsWith(storedAs))));
     saving = { kind: 'saved' };
   } catch (error) {
@@ -338,34 +229,6 @@ function focusUnlessOutdated(element: HTMLElement) {
 
 <svelte:window {onkeydown} />
 
-<!-- One side of a field's change, as the card shows it, unless only the markup changed, which the
-     text alone wouldn't show. `other` is the other side. -->
-{#snippet changeRow(
-  side: 'Before' | 'After' | 'Added' | 'Removed',
-  name: string,
-  html: string,
-  other: string,
-)}
-  {@const lines = ankiFieldAsLines(html)}
-  <dd
-    class={[
-      'mt-1 flex gap-2 rounded px-2 py-1',
-      side === 'Before' || side === 'Removed' ? 'bg-red-950/40' : 'bg-green-950/40',
-    ]}
-  >
-    <span class="shrink-0 text-taupe-400">{side}:</span>
-    <div class="min-w-0">
-      {#if JSON.stringify(lines) === JSON.stringify(ankiFieldAsLines(other))}
-        <code dir="auto" class="break-all whitespace-pre-wrap">{html}</code>
-      {:else}
-        {#each lines as line, index (index)}
-          <FieldLine field={fieldKeyNamed(name)} {line} class="block break-words" />
-        {/each}
-      {/if}
-    </div>
-  </dd>
-{/snippet}
-
 <!-- Inside the button that Cmd+Enter presses. It stays out of the button's name, as the cost
      does, and `aria-keyshortcuts` names the keys instead. -->
 {#snippet shortcut()}
@@ -380,35 +243,9 @@ function focusUnlessOutdated(element: HTMLElement) {
   class="sticky bottom-0 flex flex-wrap items-center gap-2 rounded-t-xl border border-b-0 border-taupe-700 border-t-2 border-t-sky-500 bg-taupe-900 p-4 shadow-[0_-8px_24px_-6px_rgb(0_0_0/0.2)]"
 >
   {#if saving.kind === 'reviewing'}
-    <!-- Not once outdated, since Check and add adds too, and the outdated line says what changed. -->
-    {#if heldNote === undefined}
-      {#if !reviewOutdated}
-        <p class="basis-full">
-          Adding <bdi lang="he">{fields.word}</bdi> will make {cardsNamed(newCards)}.
-        </p>
-      {/if}
-    {:else}
-      <p class="basis-full">Saving will change these fields in Anki:</p>
-      <dl class="max-h-[40vh] basis-full space-y-3 overflow-y-auto">
-        {#each Object.entries(changes) as [name, after] (name)}
-          {@const before = heldNote.fields[name] ?? ''}
-          <div>
-            <dt class="font-medium">{fieldLabelNamed(name)}</dt>
-            {#if before !== ''}
-              {@render changeRow(after === '' ? 'Removed' : 'Before', name, before, after)}
-            {/if}
-            {#if after !== ''}
-              {@render changeRow(before === '' ? 'Added' : 'After', name, after, before)}
-            {/if}
-          </div>
-        {/each}
-      </dl>
-      {#if newCards.length > 0}
-        <p class="basis-full">Saving will also make {cardsNamed(newCards)}.</p>
-      {/if}
-    {/if}
-    {#if saving.withClaude && claude !== undefined}
-      <ClaudeCheck checking={claude.checking} outdated={claudeOutdated} />
+    <SaveReview {heldNote} {fields} {changes} outdated={reviewOutdated} />
+    {#if saving.withClaude && check.checking !== undefined}
+      <ClaudeCheck checking={check.checking} outdated={check.outdated} />
     {/if}
     {#if reviewOutdated}
       <button
@@ -455,7 +292,7 @@ function focusUnlessOutdated(element: HTMLElement) {
     <button
       type="button"
       onclick={() => {
-        abandonCheck();
+        check.abandon();
         saving = { kind: 'idle' };
       }}
     >
@@ -466,7 +303,7 @@ function focusUnlessOutdated(element: HTMLElement) {
       type="button"
       class={nextWordLeads ? undefined : 'button-primary'}
       disabled={cannotReview}
-      title={blocker}
+      title={blockerTitle}
       aria-describedby={claudeReady ? checkCostId : undefined}
       aria-keyshortcuts={SHORTCUT}
       onclick={() => review({ withClaude: claudeReady })}
@@ -481,7 +318,7 @@ function focusUnlessOutdated(element: HTMLElement) {
       <button
         type="button"
         disabled={cannotReview}
-        title={blocker}
+        title={blockerTitle}
         onclick={() => review({ withClaude: false })}
       >
         {skipCheckLabel}
@@ -498,8 +335,8 @@ function focusUnlessOutdated(element: HTMLElement) {
         <ClaudeCost id={checkOnlyCostId} />
       </button>
     {/if}
-    {#if saving.kind === 'checked' && claude !== undefined}
-      <ClaudeCheck checking={claude.checking} outdated={claudeOutdated} />
+    {#if saving.kind === 'checked' && check.checking !== undefined}
+      <ClaudeCheck checking={check.checking} outdated={check.outdated} />
     {:else if saving.kind === 'added' || saving.kind === 'saved'}
       <p>{saving.kind === 'added' ? 'Added to the deck.' : 'Saved to Anki.'}</p>
       <!-- Focused, so Enter is all the next word takes. -->
@@ -526,20 +363,17 @@ function focusUnlessOutdated(element: HTMLElement) {
       <button type="button" onclick={loadAgain}>Load again</button>
     {:else if saving.kind === 'failed'}
       <p role="alert" class="text-red-400">{saving.message}</p>
-    {:else if ankiBlocker === 'problem'}
-      <p class="text-taupe-400">{ANKI_BLOCKERS.problem}</p>
-    {:else if inputsBlocker?.kind === 'untouched'}
-      <p class="text-taupe-400">{UNTOUCHED}</p>
-    {:else if inputsBlocker !== undefined}
+    {:else if blocker?.kind === 'needed'}
       <p class="text-taupe-400">
-        Still needed:
-        {#each inputsBlocker.inputs as { input, name }, index (input)}
+        {STILL_NEEDED}
+        {#each blocker.inputs as { input, name }, index (input)}
           {index === 0 ? '' : ', '}<InputLink {input} {name} />
         {/each}
       </p>
-    {:else if blocker === NOTHING_CHANGED}
-      <p class="text-taupe-400">{NOTHING_CHANGED}</p>
-    {:else if heldNote !== undefined && Object.keys(changes).length > 0}
+    {:else if blocker !== undefined && blocker.kind !== 'checkingAnki'}
+      <!-- Not while Anki is being checked, since the header already says so. -->
+      <p class="text-taupe-400">{blockerMessage(blocker)}</p>
+    {:else if heldNote !== undefined && hasChanges}
       <p class="text-taupe-400">
         Will change: {Object.keys(changes).map(fieldLabelNamed).join(', ')}
       </p>
