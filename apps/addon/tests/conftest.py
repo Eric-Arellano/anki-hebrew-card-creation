@@ -1,3 +1,5 @@
+import shutil
+import subprocess
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -6,7 +8,7 @@ from anki.collection import Collection
 
 from hebrew_editor import api
 from hebrew_editor.api_response import ApiResponse, answer_or_refusal
-from hebrew_editor.sandbox.collection import starter_collection
+from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
 
 
 @pytest.fixture
@@ -19,14 +21,55 @@ def collection(tmp_path: Path) -> Iterator[Collection]:
 @pytest.fixture
 def files(tmp_path: Path) -> api.AddonFiles:
     """None of these exist until a test puts them there."""
-    return api.AddonFiles(user_files=tmp_path / "user_files")
+    return api.AddonFiles(
+        user_files=tmp_path / "user_files", dictionary_index=tmp_path / "hebrew.sqlite"
+    )
 
 
 @pytest.fixture
 def ask(collection: Collection, files: api.AddonFiles) -> Callable[[str, str, bytes], ApiResponse]:
-    """Answers a method, path and body."""
+    """Answers a method, path and body at once, whichever thread Anki would answer on."""
 
     def ask(method: str, path: str, body: bytes) -> ApiResponse:
-        return answer_or_refusal(lambda: api.route(files, method, path, body).answer(collection))
+        match api.route(files, method, path, body):
+            case api.OnMainThread(answer_from):
+                return answer_or_refusal(lambda: answer_from(collection))
+            case api.InBackground(answer):
+                return answer_or_refusal(answer)
 
     return ask
+
+
+@pytest.fixture(scope="session")
+def run_in_dictionary_package() -> Callable[..., str]:
+    """Runs a script in `packages/dictionary` with these arguments, and returns what it prints.
+    Arguments are ASCII, since Windows would pass Hebrew on in another encoding."""
+    node = shutil.which("node")
+    assert node is not None
+
+    def run(script: str, *arguments: str | Path) -> str:
+        return subprocess.run(
+            [node, "--input-type=module", "--eval", script, *arguments],
+            cwd=REPO_ROOT / "packages" / "dictionary",
+            check=True,
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+        ).stdout
+
+    return run
+
+
+@pytest.fixture(scope="session")
+def dictionary_index(
+    tmp_path_factory: pytest.TempPathFactory, run_in_dictionary_package: Callable[..., str]
+) -> Path:
+    """The index of the fixture dictionary, which only the TypeScript can build."""
+    dictionary = REPO_ROOT / "tests" / "fixtures" / "kaikki" / "hebrew.jsonl"
+    index = tmp_path_factory.mktemp("dictionary") / "hebrew.sqlite"
+    script = """
+      import { buildIndex } from './src/build.ts';
+      const [source, index] = process.argv.slice(1);
+      await buildIndex({ source, index });
+    """
+    run_in_dictionary_package(script, dictionary, index)
+    return index

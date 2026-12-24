@@ -12,7 +12,7 @@ from pathlib import Path
 
 from anki.collection import Collection
 
-from . import ankiconnect, writes
+from . import ankiconnect, dictionary, writes
 from .api_response import ApiError, ApiResponse
 from .draft import draft_file, read_draft, write_draft
 
@@ -25,6 +25,7 @@ class AddonFiles:
 
     # The add-on's folder of that name, which its updates leave alone.
     user_files: Path
+    dictionary_index: Path
 
 
 @dataclass(frozen=True)
@@ -34,7 +35,14 @@ class OnMainThread:
     answer: Callable[[Collection], ApiResponse]
 
 
-def route(files: AddonFiles, method: str, path: str, body: bytes) -> OnMainThread:
+@dataclass(frozen=True)
+class InBackground:
+    """An answer that may be slow, and would freeze Anki on its main thread."""
+
+    answer: Callable[[], ApiResponse]
+
+
+def route(files: AddonFiles, method: str, path: str, body: bytes) -> OnMainThread | InBackground:
     """How to answer a request. An answer raises `ApiError` to refuse it."""
     match method, path:
         case "POST", "/api/anki/read":
@@ -52,6 +60,10 @@ def route(files: AddonFiles, method: str, path: str, body: bytes) -> OnMainThrea
         # No key can be set yet.
         case "GET", "/api/claude/access":
             return OnMainThread(lambda _: ApiResponse(HTTPStatus.OK, {"kind": "noKey"}))
+        case "POST", "/api/dictionary/entries":
+            return InBackground(
+                lambda: _answer_dictionary_query(files.dictionary_index, _parse_json(body))
+            )
     note_path = NOTE_PATH.fullmatch(path)
     if method == "POST" and note_path is not None:
         return OnMainThread(
@@ -67,6 +79,10 @@ def _answer_draft(collection: Collection, user_files: Path) -> ApiResponse:
 def _keep_draft(collection: Collection, user_files: Path, body: bytes) -> ApiResponse:
     write_draft(draft_file(user_files, collection), _parse_draft(body))
     return ApiResponse(HTTPStatus.OK, None)
+
+
+def _answer_dictionary_query(index: Path, query: object) -> ApiResponse:
+    return ApiResponse(HTTPStatus.OK, dictionary.query_entries(index, query))
 
 
 # Text that isn't JSON is `None`, which every write and read refuses as the wrong shape.

@@ -161,9 +161,9 @@ Wikimedia Commons, and every recording is the same tone.
 
 ### The Anki add-on
 
-The editor is moving into an Anki add-on. So far, the add-on can add and save words, but can't look a
-word up in Wiktionary, list Forvo downloads or ask Claude. To try it, open a second Anki that has it
-installed:
+The editor is moving into an Anki add-on. So far, the add-on can look words up, add them and save
+them, but can't list Forvo downloads or ask Claude. To try it, open a second Anki that has it
+installed, with the dictionary index if you have built one:
 
 ```sh
 pnpm build

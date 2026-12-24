@@ -5,8 +5,8 @@ import { json } from '@sveltejs/kit';
 import { z } from 'zod';
 import { parseJsonBody, withDictionaryAs503 } from '#lib/server/route-errors.ts';
 
-// The browser's one question of the index, whose rows it looks words up in. The add-on will answer
-// the same request from its own copy of the index, so the reply is the rows as SQLite holds them.
+// The browser's one question of the index, whose rows it looks words up in. The add-on answers the
+// same request from its own copy of the index, so the reply is the rows as SQLite holds them.
 const entryQuerySchema = z.union([
   z.strictObject({ lookupKeys: z.array(z.string()) }),
   z.strictObject({ defectiveKeys: z.array(z.string()) }),

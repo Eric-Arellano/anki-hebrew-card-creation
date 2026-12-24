@@ -1,5 +1,7 @@
 import json
 import re
+from collections.abc import Callable
+from concurrent.futures import Future
 from pathlib import Path
 
 import pytest
@@ -7,22 +9,30 @@ from anki.collection import Collection, OpChanges
 
 from hebrew_editor import bridge
 from hebrew_editor.api import AddonFiles
+from hebrew_editor.api_response import ApiResponse
 
 
 class Page:
-    """The page's end of the bridge, and what it and Anki hear."""
+    """The page's end of the bridge, and what it and Anki hear. A background task waits in
+    `waiting` until the test runs it."""
 
-    def __init__(self, collection: Collection) -> None:
+    def __init__(self, collection: Collection, folder: Path) -> None:
         self.collection = collection
+        self.files = AddonFiles(
+            # No message here reaches the add-on's own files.
+            user_files=Path("/nonexistent"),
+            dictionary_index=folder / "hebrew.sqlite",
+        )
         self.replies: dict[str, dict] = {}
         self.changes: list[OpChanges] = []
+        self.waiting: list[Callable[[], None]] = []
 
     def send(self, message: str) -> None:
         bridge.answer_message(
             self.collection,
-            # No message here reaches the add-on's own files.
-            AddonFiles(user_files=Path("/nonexistent")),
+            self.files,
             message,
+            run_in_background=self._run_in_background,
             run_script=self._run_script,
             on_change=self.changes.append,
         )
@@ -30,6 +40,21 @@ class Page:
     def ask(self, method: str, path: str, body: str = "") -> None:
         """Send a request whose id is its path."""
         self.send(json.dumps({"id": path, "method": method, "path": path, "body": body}))
+
+    def _run_in_background(
+        self,
+        task: Callable[[], ApiResponse],
+        on_done: Callable[[Future[ApiResponse]], None],
+    ) -> None:
+        def run() -> None:
+            future: Future[ApiResponse] = Future()
+            try:
+                future.set_result(task())
+            except Exception as error:
+                future.set_exception(error)
+            on_done(future)
+
+        self.waiting.append(run)
 
     def _run_script(self, script: str) -> None:
         call = re.fullmatch(r"receiveAnkiReply\((.*)\)", script)
@@ -39,8 +64,8 @@ class Page:
 
 
 @pytest.fixture
-def page(collection: Collection) -> Page:
-    return Page(collection)
+def page(collection: Collection, tmp_path: Path) -> Page:
+    return Page(collection, tmp_path)
 
 
 def test_answer_message_answers_a_read_with_its_hebrew_intact(page: Page) -> None:
@@ -65,6 +90,30 @@ def test_answer_message_tells_what_adding_a_note_changed(page: Page) -> None:
     assert page.replies["/api/anki/notes"]["status"] == 200
     [changes] = page.changes
     assert changes.note
+
+
+def test_answer_message_looks_a_word_up_in_the_background(page: Page) -> None:
+    page.ask("POST", "/api/dictionary/entries", '{"lookupKeys": []}')
+    page.ask("GET", "/api/claude/access")
+    assert list(page.replies) == ["/api/claude/access"]
+
+    [run] = page.waiting
+    run()
+    # The page has no index here.
+    assert page.replies["/api/dictionary/entries"]["status"] == 503
+
+
+def test_answer_message_answers_500_when_a_background_task_fails(page: Page) -> None:
+    page.files.dictionary_index.write_text("not an index", encoding="utf-8")
+
+    page.ask("POST", "/api/dictionary/entries", '{"lookupKeys": []}')
+    [run] = page.waiting
+    run()
+
+    assert page.replies["/api/dictionary/entries"] == {
+        "status": 500,
+        "body": {"message": "Internal Error"},
+    }
 
 
 @pytest.mark.parametrize(

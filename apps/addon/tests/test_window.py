@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -22,7 +23,7 @@ FIRST_FIELD = "document.querySelector('input')"
 
 
 @pytest.fixture(scope="module")
-def aqt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ModuleType]:
+def aqt(tmp_path_factory: pytest.TempPathFactory, dictionary_index: Path) -> Iterator[ModuleType]:
     """Anki, running on a data folder that holds the starter deck and the add-on."""
     # Set before the import, because `aqt` and Qt read them as they load.
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -33,7 +34,7 @@ def aqt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ModuleType]:
 
     base = tmp_path_factory.mktemp("anki") / "base"
     make_data_folder(base)
-    install_addon(base)
+    install_addon(base, dictionary_index=dictionary_index)
     # Held here, since Qt stops when Python drops the app.
     app = aqt._run(["anki", "-b", str(base)], exec=False)
     assert app is not None
@@ -95,7 +96,8 @@ def has_read_the_collection(window: Any) -> bool:
 
 
 def ask_over_the_bridge(window: Any, path: str) -> Any:
-    """The add-on's answer to a GET, which comes after every message the page sent before it."""
+    """The add-on's answer to a GET. For a path that needs the collection, it comes after every
+    message the page sent before it."""
     request = json.dumps(json.dumps({"id": "test", "method": "GET", "path": path, "body": ""}))
     evaluate(
         window,
@@ -261,6 +263,48 @@ def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) 
     )
 
     assert aqt.mw.col.find_notes("Word:דג") == []
+
+
+def test_an_answer_that_comes_after_the_window_closes_is_dropped(
+    aqt: ModuleType, window: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from aqt.qt import sip
+
+    # Where Qt sends what a callback raises, as running a script on a deleted page would.
+    raised: list[object] = []
+    monkeypatch.setattr(sys, "excepthook", lambda *error: raised.append(error))
+    may_answer = threading.Event()
+    answered = threading.Event()
+    dictionary: Any = sys.modules[f"{ADDON_FOLDER}.dictionary"]
+
+    def answer_slowly(_index: Path, _query: object) -> object:
+        may_answer.wait(TIMEOUT_SECONDS)
+        answered.set()
+        return {"rows": [], "staleIndex": False}
+
+    monkeypatch.setattr(dictionary, "query_entries", answer_slowly)
+    web = window.web
+    web.onBridgeCmd(
+        json.dumps({"id": "a", "method": "POST", "path": "/api/dictionary/entries", "body": ""})
+    )
+    aqt.dialogs.closeAll(lambda: None)
+    wait_until(lambda: sip.isdeleted(web))
+
+    may_answer.set()
+    wait_until(answered.is_set)
+    # Anki calls back on the main thread, in the order the tasks finished.
+    called_back: list[object] = []
+    aqt.mw.taskman.run_in_background(lambda: None, called_back.append, uses_collection=False)
+    wait_until(lambda: called_back)
+
+    assert raised == []
+
+
+def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
+    # Not in the starter deck, whose own words show their niqqud without a lookup.
+    type_word(window, "ספר")
+
+    wait_until(lambda: evaluate(window, "document.body.innerText.includes('סֵפֶר')"))
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Anki leaves closing to Alt+F4 on Windows")
