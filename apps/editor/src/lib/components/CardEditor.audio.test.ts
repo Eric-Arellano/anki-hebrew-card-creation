@@ -22,7 +22,7 @@ import { mediaRequests } from './testing/stub-server.ts';
 
 const FILENAME = 'pronunciation_he_דג.mp3';
 const mp3 = new File(['mp3 bytes'], FILENAME, { type: 'audio/mpeg' });
-const READ_ALOUD = 'Optional. Without a recording, Anki reads the pointed word aloud.';
+const READ_ALOUD = 'Anki reads the word aloud.';
 
 beforeEach(() => {
   stubImageDecoding();
@@ -265,12 +265,28 @@ describe('CardEditor', () => {
       });
     });
 
+    test('says what Anki reads aloud without recordings', async () => {
+      await renderConnectedEditor();
+      await fillLalechet();
+      expect(
+        within(box('Infinitive audio')).getByText('Anki reads the infinitive aloud.'),
+      ).toBeTruthy();
+      expect(
+        within(box('Past audio')).getByText("Without a recording, Anki doesn't say the past."),
+      ).toBeTruthy();
+    });
+
     test("needs the word's recording before the past's", async () => {
       await renderConnectedEditor();
       await fillLalechet();
       await skipImage();
       await dropFiles([HALACH], box('Past audio'));
       expect(screen.getByText(wholeText('Still needed: audio'))).toBeTruthy();
+      expect(
+        within(box('Infinitive audio')).getByText(
+          'The past has a recording, so the infinitive needs one too.',
+        ),
+      ).toBeTruthy();
     });
   });
 

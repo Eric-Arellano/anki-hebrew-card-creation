@@ -3,6 +3,7 @@ import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts'
 import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
 import type { Recordings } from '@anki-hebrew/card/draft.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
+import type { ComponentProps } from 'svelte';
 import { inputId } from '#lib/input-ids.ts';
 import {
   boxForStrayRecording,
@@ -30,19 +31,11 @@ let {
   verbPast: Spelled | undefined;
 } = $props();
 
-const BOXES = {
-  word: {
-    spellingInput: INPUT_NAMES.word,
-    // Each card type's template falls back to `{{tts}}` on `Word pointed` while `Audio` is empty.
-    whenBlank: 'Optional. Without a recording, Anki reads the pointed word aloud.',
-    spokenWhenBlank: true,
-  },
-  verbPast: {
-    spellingInput: INPUT_NAMES.unpointedPast,
-    whenBlank: "Optional. It plays after the infinitive's audio when you see the answer.",
-    spokenWhenBlank: false,
-  },
-} as const satisfies Record<RecordedForm, object>;
+// The name of the input each form's spelling comes from.
+const SPELLING_INPUTS: Record<RecordedForm, string> = {
+  word: INPUT_NAMES.word,
+  verbPast: INPUT_NAMES.unpointedPast,
+};
 
 const shownForms: RecordedForm[] = $derived(
   verbPast === undefined ? ['word'] : ['word', 'verbPast'],
@@ -60,6 +53,19 @@ let refusal: string | undefined = $state.raw();
 
 function spellingOf(form: RecordedForm): Spelled {
   return form === 'word' ? word : (verbPast ?? { unpointed: '', pointed: '' });
+}
+
+// Each card's template falls back to `{{tts}}` on `Word pointed`, which is a verb's infinitive alone,
+// while `Audio` is empty.
+function whenBlank(form: RecordedForm): ComponentProps<typeof AudioInput>['whenBlank'] {
+  if (form === 'verbPast') return { message: "Without a recording, Anki doesn't say the past." };
+  if (verbPast === undefined) {
+    return { message: 'Anki reads the word aloud.', readAloud: word.pointed };
+  }
+  // `Audio` tells the two apart by their order, so it can't hold the past's alone.
+  return audio.verbPast === undefined
+    ? { message: 'Anki reads the infinitive aloud.', readAloud: word.pointed }
+    : { message: 'The past has a recording, so the infinitive needs one too.' };
 }
 
 function listed(recording: Attachment | undefined): Attachment[] {
@@ -119,7 +125,6 @@ function ondrop(event: DragEvent) {
 <svelte:window {onpaste} {ondrop} />
 
 {#each shownForms as form (form)}
-  {@const { spellingInput, whenBlank, spokenWhenBlank } = BOXES[form]}
   {@const label = labels[form]}
   {@const { unpointed, pointed } = spellingOf(form)}
   <ChangedFrom
@@ -136,9 +141,8 @@ function ondrop(event: DragEvent) {
       {label}
       spelling={unpointed}
       {pointed}
-      {spellingInput}
-      {whenBlank}
-      {spokenWhenBlank}
+      spellingInput={SPELLING_INPUTS[form]}
+      whenBlank={whenBlank(form)}
     />
   </ChangedFrom>
 {/each}
