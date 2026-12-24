@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
 import { recordingCaution } from '@anki-hebrew/card/checks/recording.ts';
+import type { ForvoDownload } from '@anki-hebrew/card/forvo-filename.ts';
 import { untrack } from 'svelte';
 import { fetchReadings } from '#lib/api/dictionary.ts';
 import { fetchForvoDownload, fetchForvoDownloads } from '#lib/api/forvo.ts';
@@ -12,14 +13,12 @@ import {
   playingForvoDownload,
   showingAttachment,
 } from '#lib/media/attach.ts';
-import type { ForvoDownload } from '#lib/media/forvo-filename.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import ExternalLink from '../ui/ExternalLink.svelte';
 import ListenButton from './ListenButton.svelte';
 import RecordingCaution from './RecordingCaution.svelte';
 
 let {
-  id,
   audio = $bindable(),
   form,
   label,
@@ -28,8 +27,6 @@ let {
   spellingInput,
   whenBlank,
 }: {
-  // The word's recording, which the save bar can name, from `inputId`.
-  id?: string;
   audio: Attachment | undefined;
   form: RecordedForm;
   label: string;
@@ -178,7 +175,6 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
 <svelte:window onfocus={lookInDownloads} />
 
 <fieldset
-  {id}
   aria-label={label}
   data-recorded-form={form}
   class="min-w-0 space-y-2 rounded-lg border border-dashed border-taupe-700 bg-taupe-950/40 p-3"

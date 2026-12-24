@@ -2,16 +2,10 @@
 import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
 import { attachmentsChange } from '@anki-hebrew/card/changed-from.ts';
 import type { Recordings } from '@anki-hebrew/card/draft.ts';
+import { recordedFormNamedBy } from '@anki-hebrew/card/forvo-filename.ts';
 import { INPUT_NAMES } from '@anki-hebrew/card/inputs.ts';
 import type { ComponentProps } from 'svelte';
-import { inputId } from '#lib/input-ids.ts';
-import {
-  boxForStrayRecording,
-  isAudio,
-  pastedFiles,
-  recordedFormAt,
-  recordedFormNamedBy,
-} from '#lib/media/attach.ts';
+import { boxForStrayRecording, isAudio, pastedFiles, recordedFormAt } from '#lib/media/attach.ts';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import AudioInput from './AudioInput.svelte';
 
@@ -62,10 +56,9 @@ function whenBlank(form: RecordedForm): ComponentProps<typeof AudioInput>['whenB
   if (verbPast === undefined) {
     return { message: 'Anki reads the word aloud.', readAloud: word.pointed };
   }
-  // `Audio` tells the two apart by their order, so it can't hold the past's alone.
   return audio.verbPast === undefined
     ? { message: 'Anki reads the infinitive aloud.', readAloud: word.pointed }
-    : { message: 'The past has a recording, so the infinitive needs one too.' };
+    : { message: "Anki plays only the past's recording, not the infinitive." };
 }
 
 function listed(recording: Attachment | undefined): Attachment[] {
@@ -136,7 +129,6 @@ function ondrop(event: DragEvent) {
     <AudioInput
       bind:this={boxes[form]}
       bind:audio={audio[form]}
-      id={form === 'word' ? inputId('audio') : undefined}
       {form}
       {label}
       spelling={unpointed}

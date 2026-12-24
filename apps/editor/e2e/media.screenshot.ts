@@ -88,12 +88,12 @@ test.describe('with a Hebrew voice on the computer', () => {
     await expectScreenshots(media(page), 'verb-without-recordings');
   });
 
-  test('past-recording-without-infinitive', async ({ page }) => {
+  test('past-recording-only', async ({ page }) => {
     await startLalechet(page);
     const past = media(page).getByRole('group', { name: 'Past audio' });
     await past.locator('input[type=file]').setInputFiles(fixtureMediaPath('tone.mp3'));
     await expectLoaded(past.locator('audio'));
-    await expectScreenshots(media(page), 'past-recording-without-infinitive');
+    await expectScreenshots(media(page), 'past-recording-only');
   });
 });
 

@@ -3,8 +3,8 @@
 // ever reaches the filesystem.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { FORVO_FILENAME } from '@anki-hebrew/card/forvo-filename.ts';
 import type { ForvoFilenames } from '#lib/api/forvo.ts';
-import { FORVO_FILENAME } from '#lib/media/forvo-filename.ts';
 
 /** The name of every Forvo download in `directory`, in name order. */
 export async function listForvoFilenames(directory: string): Promise<ForvoFilenames> {

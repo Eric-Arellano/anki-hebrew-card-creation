@@ -16,7 +16,6 @@ import {
   png,
   renderConnectedEditor,
   skipImage,
-  wholeText,
 } from './testing/editor-page.ts';
 import { mediaRequests } from './testing/stub-server.ts';
 
@@ -276,17 +275,19 @@ describe('CardEditor', () => {
       ).toBeTruthy();
     });
 
-    test("needs the word's recording before the past's", async () => {
-      await renderConnectedEditor();
+    test("adds the past's recording alone, and says the cards play nothing else", async () => {
+      const requests = await renderConnectedEditor();
       await fillLalechet();
       await skipImage();
       await dropFiles([HALACH], box('Past audio'));
-      expect(screen.getByText(wholeText('Still needed: audio'))).toBeTruthy();
       expect(
         within(box('Infinitive audio')).getByText(
-          'The past has a recording, so the infinitive needs one too.',
+          "Anki plays only the past's recording, not the infinitive.",
         ),
       ).toBeTruthy();
+      expect(await addToDeck(requests)).toMatchObject({
+        fields: { Audio: `[sound:${HALACH.name}]` },
+      });
     });
   });
 
