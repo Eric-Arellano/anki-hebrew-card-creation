@@ -3,18 +3,19 @@
 ## Context
 
 The meanings revamp and the learner site moved a lot of code. This pass keeps the TypeScript and
-Svelte healthy before more features land. Only PR 2 changes behaviour, and Python is left alone.
+Svelte healthy before more features land. Python is left alone.
 
 The structure held up. Every import boundary in `AGENTS.md` holds, and the names are good. What's
-left to split is `apps/editor/evals/claude/cases.ts`, whose 1130 lines mix the cases for three
-different questions to Claude.
+left is two of the prompts, which tell Claude things that aren't true of the note, or that don't
+apply to it.
 
 ## Decisions
 
-- **Every PR but the last leaves the editor as it is.** The screenshots don't change. A PR that moves code
-  changes no test beyond its imports and the file it sits in.
-- **This plan lands before "Rename "verb meanings" to "meanings""** in `claude-suggests-meanings.md`,
-  which then renames files in their final places. PR 1 touches the files it renames.
+- **A prompt change is graded before and after**, by the graders in `apps/editor/evals/claude/`. Both
+  PRs change the check's prompt, so the run after PR 1 is also the one before PR 2.
+- **A prompt holds nothing about another part of speech.** A line for one part of speech is a piece of
+  its own, added only for that one, as the verb rules in `ai/check.ts` are. An example that every
+  part of speech reads is fine where the rule is about them all.
 - **A test takes a dictionary entry from the lookup**, through `realEntry` in
   `packages/dictionary/src/testing/real-entries.ts`, and changes it only where no real entry has the
   case. `fixture-candidates.ts` beside it lists the entries to choose from.
@@ -39,16 +40,7 @@ different questions to Claude.
   - **One plain-text guard for Claude's output.** The two differ on `&` on purpose, as the last pass
     found.
 
-## PR 1: Split the evals by question
-
-- `cases.ts` and the graders in `run.ts` become a folder each for the check, suggestions and verb
-  meanings, holding `cases.ts` and `grade.ts`. The builders the cases share get a file.
-- `run.ts` stays where it is and keeps the runner alone. `.claude/settings.json` asks before it runs
-  by matching its path, and that guardrail must keep working.
-- A grader takes Claude's answer rather than asking for it, so tests can grade the recorded replies in
-  `tests/fixtures/claude/`. Until now, only a billed run could show a grader was wrong.
-
-## PR 2: Tell Claude's check where Meanings come from
+## PR 1: Tell Claude's check where Meanings come from
 
 The prompt in `apps/editor/src/lib/ai/check.ts` says the learner "wrote the Meanings in their own
 words". That is no longer true of Wiktionary's definitions, or of Claude's wording, so Claude may
@@ -58,8 +50,20 @@ judge either as the learner's mistake.
 - Add eval cases for clean notes whose Meanings are Wiktionary's definitions as they stand.
 - Run `pnpm eval check` before and after, once I've said yes to the cost.
 
+## PR 2: Leave other parts of speech out of the check and suggestions prompts
+
+A noun's prompt still carries lines that only a verb or another part of speech needs.
+
+- In `ai/check.ts`, every note reads about the טוֹב after a noun and the past after a verb, and that
+  its Gender and Binyan may be wrong. Send each only for a part of speech that has it.
+- In `ai/suggest.ts`, every word reads that a second sentence may use it "as the subject rather than
+  the object, or with an infinitive after it". Give each part of speech its own, beside `OTHER_FORMS`.
+- The Production context rules take their examples from a verb and a noun. Keep an example only if it
+  helps a word of any part of speech.
+- Test that a noun's prompt names no binyan or infinitive.
+- Run `pnpm eval check` and `pnpm eval suggest` before and after, once I've said yes to the cost.
+
 ## Verification
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`.
-- PR 1: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
-  run.
+- Ask before a billed `pnpm eval` run. A grader's own tests in `apps/editor/evals/` cost nothing.

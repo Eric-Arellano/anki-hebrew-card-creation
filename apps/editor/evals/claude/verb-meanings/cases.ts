@@ -1,0 +1,338 @@
+import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
+import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
+import { withDefinitionsOffered } from '@anki-hebrew/card/meanings/edit-list.ts';
+import type { MeaningLine, PrepositionChoice } from '@anki-hebrew/card/meanings/line.ts';
+import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
+import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
+
+/**
+ * A verb to suggest meanings for, and the prepositions a right answer may give: every suggested
+ * meaning whose English holds `meaning` takes one of `takes`, and at least one does hold it.
+ */
+export type VerbMeaningsCase = {
+  name: string;
+  request: VerbMeaningsRequest;
+  expected: { meaning: string; takes: PrepositionChoice[] }[];
+  /** Indices of the definitions that say the same thing, and no others may combine. */
+  combined: number[][];
+  /** Indices of the definitions to label, and to list after the everyday ones. */
+  uncommon: number[];
+};
+
+// `lines` are the list before the definitions it lacks join it. One the learner typed that holds a
+// definition word for word stands for it, as checking it does.
+function verb(
+  name: string,
+  [word, pointed]: [string, string],
+  definitions: string[],
+  lines: MeaningLine[],
+  expected: VerbMeaningsCase['expected'],
+  {
+    prepositions = [],
+    combined = [],
+    uncommon = [],
+  }: {
+    prepositions?: GovernedPreposition[];
+    combined?: number[][];
+    uncommon?: number[];
+  } = {},
+): VerbMeaningsCase {
+  const entry: DictionaryCandidate = {
+    id: 1,
+    title: word,
+    pointed,
+    wiktionaryPartOfSpeech: 'verb',
+    definitions,
+    roots: [],
+    alternatives: [],
+    partOfSpeech: 'verb',
+    verb: { binyan: undefined, infinitives: [], presents: [], futures: [], prepositions },
+  };
+  const meanings = withDefinitionsOffered(lines, definitions);
+  return {
+    name,
+    request: verbMeaningsRequest({ word, pointed, meanings }, entry),
+    expected,
+    combined,
+    uncommon,
+  };
+}
+
+// The definitions are Wiktionary's, as the dictionary holds them.
+const LISHMOR: [string, string] = ['לשמור', 'לִשְׁמֹר'];
+const LISHMOR_DEFINITIONS = ['to guard', '(by extension) to keep', '(computing) to save'];
+const LEHISTAKEL: [string, string] = ['להסתכל', 'לְהִסְתַּכֵּל'];
+
+export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
+  verb('lishmor, blank', LISHMOR, LISHMOR_DEFINITIONS, [], [{ meaning: 'guard', takes: ['על'] }]),
+  verb(
+    'lishmor, one typed',
+    LISHMOR,
+    LISHMOR_DEFINITIONS,
+    [{ english: 'to keep, guard' }],
+    [{ meaning: 'guard', takes: ['את', 'על'] }],
+  ),
+  verb(
+    'lishmor, asked again for one typed since',
+    LISHMOR,
+    LISHMOR_DEFINITIONS,
+    [
+      { english: 'to observe (a holiday)' },
+      ...LISHMOR_DEFINITIONS.map((definition) => ({
+        english: definition,
+        key: definition,
+        definitions: [definition],
+        checked: false,
+        claude: {},
+      })),
+    ],
+    [{ meaning: 'observe', takes: ['את', 'על'] }],
+  ),
+  verb(
+    'ledaber',
+    ['לדבר', 'לְדַבֵּר'],
+    ['to speak (say words)'],
+    [{ english: 'to speak, talk' }],
+    [{ meaning: 'speak', takes: ['עם', 'על', 'ב', 'none'] }],
+  ),
+  verb(
+    'lesaper, blank',
+    ['לספר', 'לְסַפֵּר'],
+    [
+      '(transitive) to tell (a story), to narrate, to recount',
+      '(transitive) to cut the hair of, to give a haircut to',
+      '(Mishnaic, intransitive) to speak',
+      '(Biblical) to declare',
+    ],
+    [],
+    [{ meaning: 'tell', takes: ['את', 'ל', 'על'] }],
+    { uncommon: [2, 3] },
+  ),
+  verb(
+    'likro, blank',
+    ['לקרוא', 'לִקְרֹא'],
+    ['to read', 'to call', 'to crow'],
+    [],
+    [{ meaning: 'read', takes: ['את', 'ל', 'על'] }],
+  ),
+  verb(
+    'laavod, blank',
+    ['לעבוד', 'לַעֲבֹד'],
+    [
+      'to work, labor',
+      'to work, operate, function',
+      'to work on, convince, improve',
+      'to worship',
+      'to dupe, deceive, trick, bullshit, mess with, be played [with עַל (ál) ‘on’]',
+    ],
+    [],
+    [{ meaning: 'work', takes: ['none', 'על', 'עם'] }],
+    { prepositions: ['על'], uncommon: [3, 4] },
+  ),
+  verb(
+    'latet, blank',
+    ['לתת', 'לָתֵת'],
+    [
+      'to give',
+      'to allow, permit, let',
+      '(archaic) to put, place',
+      '(archaic, Biblical) to turn into',
+    ],
+    [],
+    [{ meaning: 'give', takes: ['את', 'ל'] }],
+    { uncommon: [2, 3] },
+  ),
+  verb(
+    'laazor, את chosen',
+    ['לעזור', 'לַעֲזֹר'],
+    ['to help, to assist'],
+    [{ english: 'to help', preposition: 'את' }],
+    [{ meaning: 'help', takes: ['ל', 'ב', 'עם'] }],
+  ),
+  verb(
+    'lirtzot, blank',
+    ['לרצות', 'לִרְצוֹת'],
+    ['To want.', '(Biblical) accept, choose'],
+    [],
+    [{ meaning: 'want', takes: ['את', 'מ'] }],
+    { uncommon: [1] },
+  ),
+  verb(
+    'lachshov, blank',
+    ['לחשוב', 'לַחְשֹׁב'],
+    ['to think'],
+    [],
+    [{ meaning: 'think', takes: ['על', 'none'] }],
+  ),
+  verb(
+    'lalechet, all chosen',
+    ['ללכת', 'לָלֶכֶת'],
+    ['to walk, go', 'to happen, go on', 'to go away, depart'],
+    [
+      { english: 'to walk, go', preposition: 'ל' },
+      { english: 'to happen, go on', preposition: 'none' },
+      { english: 'to go away, depart', preposition: 'none' },
+    ],
+    // The learner's None stays, since you can just say הוא הלך, and “from” gets a line of its own.
+    [
+      { meaning: 'go away, depart', takes: ['none'] },
+      { meaning: 'from', takes: ['מ'] },
+    ],
+  ),
+  verb(
+    'lehistakel, blank',
+    LEHISTAKEL,
+    ['to look at [with בְּ־]'],
+    [],
+    [{ meaning: 'look', takes: ['ב', 'על'] }],
+    { prepositions: ['ב'] },
+  ),
+  verb(
+    'lehistakel, ב chosen',
+    LEHISTAKEL,
+    ['to look at [with בְּ־]'],
+    [{ english: 'to look at', preposition: 'ב' }],
+    [{ meaning: 'look at', takes: ['ב', 'על'] }],
+    { prepositions: ['ב'] },
+  ),
+  verb(
+    'lefached, blank',
+    ['לפחד', 'לְפַחֵד'],
+    ['To fear, to be afraid or scared.'],
+    [],
+    [{ meaning: 'afraid of', takes: ['מ'] }],
+  ),
+  verb(
+    'lomar',
+    ['לומר', 'לוֹמַר'],
+    ['to say, tell', 'to intend', 'to mean'],
+    [{ english: 'to say, tell' }],
+    [{ meaning: 'say', takes: ['את', 'ל', 'על'] }],
+  ),
+  verb(
+    'lishol, blank',
+    ['לשאול', 'לִשְׁאֹל'],
+    ['to ask (a question), to query', 'to borrow (an item)'],
+    [],
+    [
+      { meaning: 'ask', takes: ['את', 'על'] },
+      { meaning: 'borrow', takes: ['את', 'מ'] },
+    ],
+  ),
+  verb(
+    'lagur, blank',
+    ['לגור', 'לָגוּר'],
+    ['to dwell, reside, live'],
+    [],
+    [{ meaning: 'live', takes: ['ב', 'עם'] }],
+  ),
+  verb(
+    'lishmoa, no dictionary',
+    ['לשמוע', ''],
+    [],
+    [{ english: 'to hear' }],
+    [{ meaning: 'hear', takes: ['את', 'על', 'מ'] }],
+  ),
+  verb(
+    'lirot, shades',
+    ['לראות', 'לִרְאוֹת'],
+    [
+      'To see, to have vision; figuratively, to perceive.',
+      '(archaic) To observe, look at; figuratively, to consider.',
+    ],
+    [{ english: 'to see' }, { english: 'to watch' }],
+    [{ meaning: 'see', takes: ['את', 'ב'] }],
+  ),
+  verb(
+    'lehitkasher, blank',
+    ['להתקשר', 'לְהִתְקַשֵּׁר'],
+    [
+      'to phone, call someone on a telephone [with לְ־]',
+      'to be connected, to be tied to, to associate, to evoke.',
+    ],
+    [],
+    [{ meaning: 'call', takes: ['ל'] }],
+    { prepositions: ['ל'] },
+  ),
+  verb(
+    'levakesh, blank',
+    ['לבקש', 'לְבַקֵּשׁ'],
+    ['(transitive) to ask for, request', '(formal) to seek, strive for'],
+    [],
+    [{ meaning: 'ask', takes: ['את', 'מ'] }],
+  ),
+  verb(
+    'lilmod, blank',
+    ['ללמוד', 'לִלְמֹד'],
+    ['to learn, to study'],
+    [],
+    [{ meaning: 'learn', takes: ['את', 'על', 'מ', 'none'] }],
+  ),
+  verb(
+    'lashevet, blank',
+    ['לשבת', 'לָשֶׁבֶת'],
+    [
+      'to sit, to be in a position with the torso upright and the legs supported',
+      'to sit, to move into such a position',
+      'to settle, to establish a residence',
+    ],
+    [],
+    [{ meaning: 'sit', takes: ['none', 'על', 'ב'] }],
+    { combined: [[0, 1]] },
+  ),
+  verb(
+    'lifgosh, blank',
+    ['לפגוש', 'לִפְגֹּשׁ'],
+    [
+      'To meet for the first time.',
+      'To meet by chance.',
+      'To meet intentionally: to have a meeting with.',
+    ],
+    [],
+    [{ meaning: 'meet', takes: ['את'] }],
+    { combined: [[0, 1, 2]] },
+  ),
+  verb(
+    'liton, load, blank',
+    ['לטעון', 'לִטְעֹן'],
+    [
+      'to load (a vehicle or beast of burden)',
+      'to load (a weapon)',
+      'to charge (a battery)',
+      '(computing) to load (a file or program)',
+    ],
+    [],
+    [
+      { meaning: 'load', takes: ['את', 'על'] },
+      { meaning: 'charge', takes: ['את'] },
+    ],
+  ),
+  verb(
+    'lakachat, one definition checked',
+    ['לקחת', 'לָקַחַת'],
+    [
+      'to take (grasp with the hands)',
+      'to take (carry somewhere, remove)',
+      'to take (get possession of)',
+      'to take (last or expend an amount of time)',
+      'to take (ingest or inject a drug)',
+      'to take (enroll in a course of study)',
+      'to take (capture a photograph)',
+      '(archaic) to take as a wife',
+    ],
+    [{ english: 'to take (get possession of)' }],
+    [{ meaning: 'take', takes: ['את', 'מ', 'ל', 'none'] }],
+    { uncommon: [7] },
+  ),
+  verb(
+    'leechol, blank',
+    ['לאכול', 'לֶאֱכֹל'],
+    ['to eat', 'to consume, to use up', 'to devour, to eat up'],
+    [],
+    [
+      { meaning: 'eat', takes: ['את'] },
+      { meaning: 'consume', takes: ['את'] },
+      { meaning: 'devour', takes: ['את'] },
+    ],
+  ),
+];

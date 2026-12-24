@@ -85,6 +85,6 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     // Undoes every `vi.stubGlobal` after each test, so one test's `fetch` mock can't leak.
     unstubGlobals: true,
-    include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'tests/**/*.test.ts', 'evals/**/*.test.ts'],
   },
 });
