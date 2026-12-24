@@ -2,6 +2,7 @@ from pathlib import Path
 
 from anki.collection import Collection
 from anki.decks import DeckId
+from anki.sound import TTSTag
 
 from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, STARTER_DECK, import_package
 from hebrew_editor.sandbox.starter_deck import IMAGE_SOURCE, rebuild, snapshot_part
@@ -71,6 +72,25 @@ def test_starter_deck_gives_each_sample_a_listening_card_in_hebrew(
     assert card_types_by_deck(collection) == {
         "Hebrew": ["Listening"] * 3 + ["Reading"] * 3,
         "Hebrew::Production": ["Production"] * 3 + ["Variant 1"],
+    }
+
+
+# As Anki renders the templates, since what a card speaks is theirs to decide.
+def test_starter_deck_reads_each_word_aloud_and_a_verbs_past_too(collection: Collection) -> None:
+    spoken: dict[str, list[list[str]]] = {}
+    for card_id in collection.find_cards('"note:Hebrew" -card:"Variant 1"'):
+        card = collection.get_card(card_id)
+        output = card.render_output()
+        tags = [*output.question_av_tags, *output.answer_av_tags]
+        assert all(isinstance(tag, TTSTag) for tag in tags)
+        spoken.setdefault(card.note()["Word"], []).append(
+            [tag.field_text for tag in tags if isinstance(tag, TTSTag)]
+        )
+
+    assert spoken == {
+        "כלב": [["כֶּלֶב"]] * 3,
+        "גדול": [["גָּדוֹל"]] * 3,
+        "ללכת": [["לָלֶכֶת הָלַךְ"]] * 3,
     }
 
 

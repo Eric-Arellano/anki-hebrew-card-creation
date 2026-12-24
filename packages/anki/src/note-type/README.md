@@ -9,6 +9,9 @@ carry as comments.
   Listening front. A recording, when there is one, always wins. The niqqud tells the voice how to
   say the word. *Rejected: speaking `Answer pointed`, because a noun's also holds the agreeing
   טוב.*
+- **A verb speaks `Answer pointed` instead**, its infinitive and then its past, as its two
+  recordings play. `Binyan` tells a verb, since only a verb has one. The two run together, since no
+  field holds the past alone.
 - **The variant backs always speak their answer**, since a variant never has a recording.
 - **The play button sits inside the pointed answer's line** on every back, so it reads as that
   word's sound, and the Styling sizes it there. The Listening front wraps its button in

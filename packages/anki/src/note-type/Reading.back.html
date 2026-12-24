@@ -6,7 +6,7 @@
 {{Images}}
 
 {{#Answer pointed}}
-<div class="answer-pointed" data-gender="{{text:Gender}}" data-part-of-speech="{{text:Part of speech}}" dir="rtl" lang="he">{{Answer pointed}} {{Audio}}{{^Audio}}{{tts he_IL voices=Apple_Carmit_(Enhanced):Word pointed}}{{/Audio}}</div>
+<div class="answer-pointed" data-gender="{{text:Gender}}" data-part-of-speech="{{text:Part of speech}}" dir="rtl" lang="he">{{Answer pointed}} {{Audio}}{{^Audio}}{{#Binyan}}{{tts he_IL voices=Apple_Carmit_(Enhanced):Answer pointed}}{{/Binyan}}{{^Binyan}}{{tts he_IL voices=Apple_Carmit_(Enhanced):Word pointed}}{{/Binyan}}{{/Audio}}</div>
 {{/Answer pointed}}
 {{^Answer pointed}}
 <div class="answer-pointed" data-gender="{{text:Gender}}" dir="rtl" lang="he">{{Word pointed}} {{Audio}}{{^Audio}}{{tts he_IL voices=Apple_Carmit_(Enhanced):Word pointed}}{{/Audio}}</div>

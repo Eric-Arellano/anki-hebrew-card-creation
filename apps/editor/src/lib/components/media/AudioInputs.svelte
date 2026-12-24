@@ -49,16 +49,30 @@ function spellingOf(form: RecordedForm): Spelled {
   return form === 'word' ? word : (verbPast ?? { unpointed: '', pointed: '' });
 }
 
-// Each card's template falls back to `{{tts}}` on `Word pointed`, which is a verb's infinitive alone,
-// while `Audio` is empty.
+// Each card's template falls back to `{{tts}}` while `Audio` is empty: on `Word pointed`, or on a
+// verb's `Answer pointed`, its infinitive and then its past.
 function whenBlank(form: RecordedForm): ComponentProps<typeof AudioInput>['whenBlank'] {
-  if (form === 'verbPast') return { message: "Without a recording, Anki doesn't say the past." };
   if (verbPast === undefined) {
     return { message: 'Anki reads the word aloud.', readAloud: word.pointed };
   }
-  return audio.verbPast === undefined
-    ? { message: 'Anki reads the infinitive aloud.', readAloud: word.pointed }
-    : { message: "Anki plays only the past's recording, not the infinitive." };
+  const pastPointed = verbPast.pointed.trim() !== '';
+  if (form === 'verbPast') {
+    if (audio.word !== undefined) {
+      return { message: "Anki plays only the infinitive's recording, not the past." };
+    }
+    return pastPointed
+      ? { message: 'Anki reads the past after the infinitive.' }
+      : { message: 'Type the past with niqqud, and Anki reads the past aloud too.' };
+  }
+  if (audio.verbPast !== undefined) {
+    return { message: "Anki plays only the past's recording, not the infinitive." };
+  }
+  if (!pastPointed) return { message: 'Anki reads the infinitive aloud.', readAloud: word.pointed };
+  return {
+    message: 'Anki reads the infinitive and the past aloud.',
+    // Blank until the infinitive is there to say first.
+    readAloud: word.pointed.trim() === '' ? '' : `${word.pointed} ${verbPast.pointed}`,
+  };
 }
 
 function listed(recording: Attachment | undefined): Attachment[] {
