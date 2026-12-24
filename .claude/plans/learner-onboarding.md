@@ -220,8 +220,8 @@ errors and status are left, below.
 
 ## PR 4: Get started
 
-- Needs the AnkiWeb listing and "Open the card helper from Anki's top bar" from `anki-addon.md`, and
-  "The first word sets up Anki" from `anki-setup-and-template-sync.md`.
+- Needs the AnkiWeb listing from `anki-addon.md`, and "The first word sets up Anki" from
+  `anki-setup-and-template-sync.md`.
 - `/he/get-started/`: install Anki, install the add-on by its code, restart Anki, and click “Hebrew
   card helper” in the top bar, which takes it from there. The page says nothing of decks or
   settings. A link at the top of the home page leads to it.

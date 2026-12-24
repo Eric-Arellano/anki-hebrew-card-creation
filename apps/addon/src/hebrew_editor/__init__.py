@@ -7,4 +7,4 @@ import sys
 if getattr(sys.modules.get("aqt"), "mw", None) is not None:
     from . import window
 
-    window.add_menu_item()
+    window.add_to_anki()

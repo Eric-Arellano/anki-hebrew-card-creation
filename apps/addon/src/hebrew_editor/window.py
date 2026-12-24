@@ -1,4 +1,4 @@
-"""The Anki window the editor runs in, and the Tools menu item that opens it."""
+"""The Anki window the editor runs in, and the Tools menu item and top bar link that open it."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -19,6 +19,7 @@ from aqt.qt import (
     QWebEngineSettings,
     qconnect,
 )
+from aqt.toolbar import Toolbar
 from aqt.utils import restoreGeom, saveGeom, tr
 from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 
@@ -33,7 +34,7 @@ DEFAULT_SIZE = (960, 900)
 USER_FILES = Path(__file__).parent / "user_files"
 
 
-def add_menu_item() -> None:
+def add_to_anki() -> None:
     addons = aqt.mw.addonManager
     # The built editor. Anki serves it to any page that asks, so it must hold nothing private.
     addons.setWebExports(__name__, r"web/.*")
@@ -42,8 +43,18 @@ def add_menu_item() -> None:
     gui_hooks.webview_will_show_context_menu.append(_add_paste)
 
     action = QAction(TITLE, aqt.mw)
-    qconnect(action.triggered, lambda: aqt.dialogs.open(WINDOW_KEY))
+    qconnect(action.triggered, _open_window)
     aqt.mw.form.menuTools.addAction(action)
+    gui_hooks.top_toolbar_did_init_links.append(_add_top_bar_link)
+
+
+def _open_window() -> None:
+    aqt.dialogs.open(WINDOW_KEY)
+
+
+# Anki calls this each time it draws the bar, with a new list.
+def _add_top_bar_link(links: list[str], toolbar: Toolbar) -> None:
+    links.append(toolbar.create_link(WINDOW_KEY, TITLE, _open_window))
 
 
 def _add_paste(webview: AnkiWebView, menu: QMenu) -> None:
@@ -127,8 +138,8 @@ class EditorWebView(AnkiWebView):
 
 
 class EditorWindow(QMainWindow):
-    """Closing this only hides it, so the menu item brings back the word in progress. Anki destroys
-    it, through `closeWithCallback`, before it closes the collection."""
+    """Closing this only hides it, so opening it again brings back the word in progress. Anki
+    destroys it, through `closeWithCallback`, before it closes the collection."""
 
     def __init__(self) -> None:
         super().__init__()
@@ -140,7 +151,7 @@ class EditorWindow(QMainWindow):
         self.show()
         self.web.setFocus()
 
-    # Anki calls this when the menu item is chosen and the window already exists.
+    # Anki calls this when asked to open the window and it already exists.
     def reopen(self) -> None:
         self.show()
         self.activateWindow()

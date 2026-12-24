@@ -179,7 +179,7 @@ the add-on has to handle:
   it, since Anki would load both. Releases are tried on a fresh macOS user account instead.
 - **My own flow changes only when I choose.** Until "Retire the Node server", `pnpm dev`,
   `pnpm sandbox` and the launch agent work as they do today, and no PR migrates my deck. After it:
-  - I open the editor from Anki's Tools menu, in a window rather than a browser tab.
+  - I open the editor from Anki's top bar, in a window rather than a browser tab.
   - `vite dev` still hot-reloads, in a browser against the sandbox or in `just anki-dev`. No
     browser tab reaches my real deck.
   - Nothing replaces `self-update`, which no one uses. I pull and rebuild by hand.
@@ -197,7 +197,7 @@ the add-on has to handle:
   build ships, so the tests run the add-on in Anki's real code:
   - pytest for the handlers, the write checks and the contract cases;
   - a headless smoke test in `apps/addon/tests/test_window.py`, with Qt's `offscreen` platform, which
-    opens the built editor in Anki from the Tools menu.
+    opens the built editor in Anki from the Tools menu and the top bar.
 
   A person still checks what no runner has: a Hebrew voice, a Hebrew keyboard, dropping a file
   from Explorer, and installing from AnkiWeb.
@@ -268,13 +268,7 @@ the add-on has to handle:
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 3: Open the card helper from Anki's top bar
-
-- A “Hebrew card helper” link through `gui_hooks.top_toolbar_did_init_links` and the toolbar's
-  `create_link`. It opens the window as the menu item does.
-- `test_window.py` opens the editor from the link too.
-
-## PR 4: Use the add-on in my own Anki, and under `pnpm dev`
+## PR 3: Use the add-on in my own Anki, and under `pnpm dev`
 
 The add-on now answers the whole contract, so what I use every day can move to it.
 
@@ -287,7 +281,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
   until the Node server goes, since the screenshot gate still runs through it.
 
-## PR 5: Packaging, licensing and the first GitHub release
+## PR 4: Packaging, licensing and the first GitHub release
 
 - Needs "The first word sets up Anki" and "Later words keep Anki current" from
   `anki-setup-and-template-sync.md`, since importing my deck breaks my partner's Deck Overrides.
@@ -305,7 +299,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 6: Retire the Node server
+## PR 5: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
@@ -315,7 +309,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 7: List the add-on on AnkiWeb
+## PR 6: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -329,7 +323,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
   `just lint && just check && just test`, which CI runs on Linux and Windows.
 
-After PR 7, on a fresh macOS user account:
+After PR 6, on a fresh macOS user account:
 
 1. Install Anki, and install the add-on from AnkiWeb.
 2. Open the card helper from the top bar and make a word without a Claude key, which sets up the
