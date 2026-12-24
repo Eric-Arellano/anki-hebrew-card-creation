@@ -35,10 +35,12 @@ const BOXES = {
     spellingInput: INPUT_NAMES.word,
     // Each card type's template falls back to `{{tts}}` on `Word pointed` while `Audio` is empty.
     whenBlank: 'Optional. Without a recording, Anki reads the pointed word aloud.',
+    spokenWhenBlank: true,
   },
   verbPast: {
     spellingInput: INPUT_NAMES.unpointedPast,
     whenBlank: "Optional. It plays after the infinitive's audio when you see the answer.",
+    spokenWhenBlank: false,
   },
 } as const satisfies Record<RecordedForm, object>;
 
@@ -117,7 +119,7 @@ function ondrop(event: DragEvent) {
 <svelte:window {onpaste} {ondrop} />
 
 {#each shownForms as form (form)}
-  {@const { spellingInput, whenBlank } = BOXES[form]}
+  {@const { spellingInput, whenBlank, spokenWhenBlank } = BOXES[form]}
   {@const label = labels[form]}
   {@const { unpointed, pointed } = spellingOf(form)}
   <ChangedFrom
@@ -136,6 +138,7 @@ function ondrop(event: DragEvent) {
       {pointed}
       {spellingInput}
       {whenBlank}
+      {spokenWhenBlank}
     />
   </ChangedFrom>
 {/each}

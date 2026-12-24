@@ -15,6 +15,7 @@ import {
 import type { ForvoDownload } from '#lib/media/forvo-filename.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import ExternalLink from '../ui/ExternalLink.svelte';
+import ListenButton from './ListenButton.svelte';
 
 let {
   id,
@@ -25,6 +26,7 @@ let {
   pointed,
   spellingInput,
   whenBlank,
+  spokenWhenBlank,
 }: {
   // The word's recording, which the save bar can name, from `inputId`.
   id?: string;
@@ -39,6 +41,8 @@ let {
   spellingInput: string;
   // What a blank box means for the note.
   whenBlank: string;
+  // Whether Anki reads the form aloud while the box is blank.
+  spokenWhenBlank: boolean;
 } = $props();
 
 let refusal: string | undefined = $state.raw();
@@ -199,7 +203,12 @@ function onchange(event: Event & { currentTarget: HTMLInputElement }) {
   </div>
 
   {#if audio === undefined}
-    <p class="hint">{whenBlank}</p>
+    <div class="flex flex-wrap items-center gap-2">
+      <p class="hint">{whenBlank}</p>
+      {#if spokenWhenBlank}
+        <ListenButton {pointed} />
+      {/if}
+    </div>
     {#if caution !== undefined}
       <p class="hint">
         {#if caution.listenFor === undefined}

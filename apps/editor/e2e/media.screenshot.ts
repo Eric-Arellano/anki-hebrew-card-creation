@@ -37,6 +37,36 @@ test('several-readings-one-picked', async ({ page }) => {
   await expectScreenshots(media(page), 'several-readings-one-picked');
 });
 
+test.describe('with a Hebrew voice on the computer', () => {
+  // The container's browser has none.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      speechSynthesis.getVoices = () => [
+        {
+          name: 'Carmit (Enhanced)',
+          lang: 'he-IL',
+          localService: true,
+          default: false,
+          voiceURI: 'Carmit (Enhanced)',
+        },
+      ];
+    });
+  });
+
+  test('listen', async ({ page }) => {
+    await startSefer(page);
+    await expect(media(page).getByRole('button', { name: 'Listen' })).toBeEnabled();
+    await expectScreenshots(media(page), 'listen');
+  });
+
+  test('listen-without-pointed-word', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'ספר');
+    await expect(media(page).getByRole('button', { name: 'Listen' })).toBeDisabled();
+    await expect(media(page).getByText('Check which one a recording says')).toBeVisible();
+    await expectScreenshots(media(page), 'listen-without-pointed-word');
+  });
+});
+
 test('recording', async ({ page }) => {
   await startSefer(page);
   await media(page)
