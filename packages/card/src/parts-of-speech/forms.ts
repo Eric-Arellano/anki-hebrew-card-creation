@@ -1,4 +1,8 @@
-import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
+import {
+  ankiFieldHtmlToText,
+  splitAtLineBreaks,
+  textToAnkiFieldHtml,
+} from '@anki-hebrew/anki/html.ts';
 import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import type { WordUsage } from '@anki-hebrew/hebrew/usage.ts';
 import type { CardInputsDraft } from '../inputs.ts';
@@ -19,7 +23,7 @@ export function formsHtml(lines: readonly FormLine[]): string {
  * left out, and of a label on two lines, the first.
  */
 export function formsByLabel(html: string): ReadonlyMap<string, string> {
-  const lines = html.split(/<br\s*\/?>/i).flatMap((line): FormLine[] => {
+  const lines = splitAtLineBreaks(html).flatMap((line): FormLine[] => {
     // Unlike `formsFieldLines`, only labels like those `formsHtml` writes count, since what this
     // finds refills a part of speech's inputs, and a hand-typed line must not land in one.
     const match = ankiFieldHtmlToText(line).match(/^([a-z.]+):\s*(.*)$/s);

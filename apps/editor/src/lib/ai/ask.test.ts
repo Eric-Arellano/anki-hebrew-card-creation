@@ -24,12 +24,7 @@ import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meaning
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { RouteError } from '#lib/api/http.ts';
 import { forwardToAnthropic } from '#lib/server/claude-pass-through.ts';
-import {
-  accessAfterFailure,
-  askForNoteCheck,
-  askForSuggestions,
-  askForVerbMeanings,
-} from './ask.ts';
+import { afterFailure, askForNoteCheck, askForSuggestions, askForVerbMeanings } from './ask.ts';
 
 const PAGE_ORIGIN = 'http://127.0.0.1:5173';
 
@@ -171,15 +166,20 @@ describe('askForNoteCheck', () => {
   });
 });
 
-describe('accessAfterFailure', () => {
-  test('is off once a spend limit is reached', () => {
-    expect(accessAfterFailure(new SpendLimitError('tier'))).toEqual({
+describe('afterFailure', () => {
+  test('gives the message and details, with access unchanged', () => {
+    expect(afterFailure(new AiError('Claude declined to answer.', { details: 'refusal' }))).toEqual(
+      {
+        failed: { kind: 'failed', message: 'Claude declined to answer.', details: 'refusal' },
+        access: undefined,
+      },
+    );
+  });
+
+  test('turns access off once a spend limit is reached', () => {
+    expect(afterFailure(new SpendLimitError('tier')).access).toEqual({
       kind: 'spendLimit',
       limit: 'tier',
     });
-  });
-
-  test('is unchanged after any other failure', () => {
-    expect(accessAfterFailure(new AiError('Claude declined to answer.'))).toBeUndefined();
   });
 });

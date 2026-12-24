@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Change } from '@anki-hebrew/card/changed-from.ts';
 import type { Snippet } from 'svelte';
+import LinkButton from './LinkButton.svelte';
 
 let {
   label,
@@ -49,14 +50,7 @@ const EDGE = {
           {change.was}
           ·
         {/if}
-        <button
-          type="button"
-          class="link border-0 bg-transparent p-0 hover:bg-transparent"
-          aria-label="Restore {label}"
-          onclick={onrestore}
-        >
-          Restore
-        </button>
+        <LinkButton aria-label="Restore {label}" onclick={onrestore}>Restore</LinkButton>
       {/if}
     </p>
   {/if}

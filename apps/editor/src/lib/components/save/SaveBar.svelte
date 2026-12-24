@@ -21,10 +21,11 @@ import {
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { onDestroy, untrack } from 'svelte';
-import { accessAfterFailure, askForNoteCheck } from '#lib/ai/ask.ts';
+import { afterFailure, askForNoteCheck } from '#lib/ai/ask.ts';
 import type { CheckRequest } from '#lib/ai/check.ts';
 import { addNote, type LoadedNote, saveNote, storeMedia } from '#lib/api/anki.ts';
-import { errorDetails, errorMessage, RouteError } from '#lib/api/http.ts';
+import { errorMessage, RouteError } from '#lib/api/http.ts';
+import { focusOnMount } from '#lib/focus-on-mount.ts';
 import { shortcutKeys } from '#lib/shortcut.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';
 import FieldLine from '../ui/FieldLine.svelte';
@@ -111,12 +112,9 @@ async function askClaude(request: CheckRequest) {
     if (!controller.signal.aborted) claude = { asked, checking: { kind: 'checked', findings } };
   } catch (error) {
     if (!controller.signal.aborted) {
-      claude = {
-        asked,
-        checking: { kind: 'failed', message: errorMessage(error), details: errorDetails(error) },
-      };
-      const off = accessAfterFailure(error);
-      if (off !== undefined) onclaudeoff?.(off);
+      const { failed, access } = afterFailure(error);
+      claude = { asked, checking: failed };
+      if (access !== undefined) onclaudeoff?.(access);
     }
   }
 }
@@ -331,10 +329,6 @@ $effect(() => {
   };
 });
 
-function focus(element: HTMLElement) {
-  element.focus();
-}
-
 // Not once the note is outdated, since the human is then editing a field. Untracked, so undoing an
 // edit doesn't pull focus out of that field either.
 function focusUnlessOutdated(element: HTMLElement) {
@@ -512,7 +506,7 @@ function focusUnlessOutdated(element: HTMLElement) {
       <button
         type="button"
         class={nextWordLeads ? 'button-primary' : undefined}
-        {@attach focus}
+        {@attach focusOnMount}
         onclick={onnextcard}
       >
         Next word

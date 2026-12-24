@@ -1,9 +1,16 @@
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
-import { GOVERNED_PREPOSITIONS, POINTED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
+import {
+  GOVERNED_PREPOSITIONS,
+  type GovernedPreposition,
+  POINTED_PREPOSITIONS,
+} from '@anki-hebrew/hebrew/preposition.ts';
 
 export const PREPOSITION_CHOICES = [...GOVERNED_PREPOSITIONS, 'none'] as const;
 
 export type PrepositionChoice = (typeof PREPOSITION_CHOICES)[number];
+
+/** What a verb's meanings choose their prepositions with: any the dictionary names for the verb. */
+export type VerbPrepositions = { suggested: readonly GovernedPreposition[] };
 
 /** Pointed, as the card shows it. */
 export function prepositionLabel(choice: PrepositionChoice): string {

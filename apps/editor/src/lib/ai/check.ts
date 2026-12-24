@@ -2,7 +2,7 @@
 // finding names a field, and the human applies any rewrite by hand. Only the note's text goes in
 // the request, never its images or audio.
 
-import { ankiFieldHtmlToText } from '@anki-hebrew/anki/html.ts';
+import { ankiFieldHtmlToText, splitAtLineBreaks } from '@anki-hebrew/anki/html.ts';
 import {
   FIELDS,
   type FieldKey,
@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { FIELD_HELP, GROUP_HELP, guidanceText } from '#lib/field-help.ts';
 import { type Homograph, homographLines } from './homographs.ts';
 import { REQUEST_SETTINGS } from './settings.ts';
-import { PREPOSITION_RULES, verbMeaningLines } from './verb-meanings.ts';
+import { PREPOSITION_RULES, verbMeaningLines } from './verb-prepositions.ts';
 
 // The note's fields as Anki will hold them, as HTML. Claude is sent only their text.
 export type CheckRequest = { partOfSpeech: PartOfSpeech; fields: FieldValues };
@@ -54,7 +54,7 @@ const SENT_FIELDS = [
 
 // What a finding may name: the fields the human wrote, and the two a contradiction in the
 // examples can call into question. The rest come from Wiktionary and are only context.
-// `Meanings` is the human's: the editor never fills it from the dictionary's glosses.
+// `Meanings` may hold Wiktionary's definitions or Claude's wording, but the human chose each one.
 const JUDGED_FIELDS = [
   'meanings',
   'gender',
@@ -109,8 +109,7 @@ function fieldText(key: FieldKey, html: string, partOfSpeech: PartOfSpeech): str
   if (key === 'meanings' && partOfSpeech === 'verb') {
     return verbMeaningLines(meaningsFromHtml(html));
   }
-  return html
-    .split(/<br\s*\/?>/i)
+  return splitAtLineBreaks(html)
     .map(ankiFieldHtmlToText)
     .filter((line) => line !== '')
     .join('\n');

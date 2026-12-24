@@ -6,12 +6,14 @@ import {
   withVerbMeaningsImproved,
 } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import type { Held } from '@anki-hebrew/card/changed-from.ts';
-import { isOffered, type MeaningLine } from '@anki-hebrew/card/meanings/line.ts';
+import {
+  isOffered,
+  type MeaningLine,
+  type VerbPrepositions,
+} from '@anki-hebrew/card/meanings/line.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { tick } from 'svelte';
-import { accessAfterFailure, askForVerbMeanings } from '#lib/ai/ask.ts';
-import { errorDetails, errorMessage } from '#lib/api/http.ts';
+import { afterFailure, askForVerbMeanings } from '#lib/ai/ask.ts';
 import ClaudeButton, { type Asking } from '../ui/ClaudeButton.svelte';
 import Section from '../ui/Section.svelte';
 import MeaningsInput from './MeaningsInput.svelte';
@@ -26,8 +28,8 @@ let {
 }: {
   meanings: MeaningLine[];
   held: Held<readonly MeaningLine[]>;
-  // Present for a verb, with any prepositions the dictionary suggests.
-  prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
+  // Present for a verb.
+  prepositions: VerbPrepositions | undefined;
   // What “Improve with Claude” would ask, for a verb while Claude is ready.
   verbMeanings: VerbMeaningsRequest | undefined;
   onclaudeoff?: (access: ClaudeAccess) => void;
@@ -57,9 +59,9 @@ async function improve(request: VerbMeaningsRequest) {
         'Choose one, or click “Improve with Claude” to ask again.',
     };
   } catch (error) {
-    asking = { kind: 'failed', message: errorMessage(error), details: errorDetails(error) };
-    const off = accessAfterFailure(error);
-    if (off !== undefined) onclaudeoff?.(off);
+    const { failed, access } = afterFailure(error);
+    asking = failed;
+    if (access !== undefined) onclaudeoff?.(access);
   }
 }
 

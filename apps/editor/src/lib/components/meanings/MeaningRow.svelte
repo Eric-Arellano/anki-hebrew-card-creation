@@ -1,7 +1,10 @@
 <script lang="ts">
 import { type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
-import { isBlankMeaning, type Meaning } from '@anki-hebrew/card/meanings/line.ts';
-import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
+import {
+  isBlankMeaning,
+  type Meaning,
+  type VerbPrepositions,
+} from '@anki-hebrew/card/meanings/line.ts';
 import { tick } from 'svelte';
 import ChangedFrom from '../ui/ChangedFrom.svelte';
 import PrepositionSelect from './PrepositionSelect.svelte';
@@ -29,8 +32,8 @@ let {
   isOnlyLine: boolean;
   // The meaning Anki holds for this row, blank for a row Anki lacks.
   held: Held<Meaning>;
-  // Present for a verb, whose every meaning takes a preposition, with any the dictionary suggests.
-  prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
+  // Present for a verb, whose every meaning takes a preposition.
+  prepositions: VerbPrepositions | undefined;
   englishId: string | undefined;
   prepositionId: string | undefined;
   english: Meaning['english'];

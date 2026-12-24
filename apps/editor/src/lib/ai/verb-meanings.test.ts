@@ -14,7 +14,6 @@ import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
 import {
   suggestVerbMeanings,
   toVerbMeaningSuggestions,
-  verbMeaningLines,
   verbMeaningsPrompt,
 } from './verb-meanings.ts';
 
@@ -46,18 +45,6 @@ function answerLine(line: Partial<AnswerLine> = {}): AnswerLine {
 function unanswered(english: string): DefinitionAsked {
   return { english, isCovered: false };
 }
-
-describe('verbMeaningLines', () => {
-  test('numbers each meaning, ending in its preposition, none, or that none is chosen', () => {
-    expect(
-      verbMeaningLines([
-        { english: 'to keep', preposition: 'את' },
-        { english: 'to sleep', preposition: 'none' },
-        { english: 'to guard' },
-      ]),
-    ).toBe('1. to keep [את]\n2. to sleep [none]\n3. to guard [not chosen]');
-  });
-});
 
 describe('verbMeaningsPrompt', () => {
   test('sends the verb, its niqqud, the dictionary’s definitions and the learner’s lines', () => {

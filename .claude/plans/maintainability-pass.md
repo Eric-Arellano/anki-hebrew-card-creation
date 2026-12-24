@@ -3,18 +3,17 @@
 ## Context
 
 The meanings revamp and the learner site moved a lot of code. This pass keeps the TypeScript and
-Svelte healthy before more features land. Only PR 5 changes behaviour, and Python is left alone.
+Svelte healthy before more features land. Only PR 4 changes behaviour, and Python is left alone.
 
-The structure held up. Every import boundary in `AGENTS.md` holds, the names are good, and one
-export is dead. What needs work is a few files that grew to hold several subjects, and a few patterns
-copied three or more times.
+The structure held up. Every import boundary in `AGENTS.md` holds, and the names are good. What needs
+work is a few files that grew to hold several subjects.
 
 ### Files that hold several subjects
 
 | File | Lines | What it mixes |
 | --- | --- | --- |
 | `apps/editor/evals/claude/cases.ts` | 1130 | the cases for three different questions to Claude |
-| `components/save/SaveBar.svelte` | 554 | saving, Claude's check, what blocks a save, the review, the buttons |
+| `components/save/SaveBar.svelte` | 548 | saving, Claude's check, what blocks a save, the review, the buttons |
 | `components/CardEditor.svelte` | 477 | the draft and its layout, plus picking an entry and showing variants |
 
 ## Decisions
@@ -22,7 +21,7 @@ copied three or more times.
 - **Every PR but the last leaves the editor as it is.** The screenshots don't change. A PR that moves code
   changes no test beyond its imports and the file it sits in.
 - **This plan lands before "Rename "verb meanings" to "meanings""** in `claude-suggests-meanings.md`,
-  which then renames files in their final places. PRs 1 and 4 touch the files it renames.
+  which then renames files in their final places. PR 3 touches the files it renames.
 - **A test takes a dictionary entry from the lookup**, through `realEntry` in
   `packages/dictionary/src/testing/real-entries.ts`, and changes it only where no real entry has the
   case. `fixture-candidates.ts` beside it lists the entries to choose from.
@@ -52,24 +51,7 @@ copied three or more times.
   - **One plain-text guard for Claude's output.** The two differ on `&` on purpose, as the last pass
     found.
 
-## PR 1: Share what three or more places repeat
-
-- **Splitting a field at its `<br>`s**, in four places, becomes a function in
-  `packages/anki/src/html.ts`.
-- **The button that looks like a link**, in five places, becomes `ui/LinkButton.svelte`.
-- **Focusing an element as it appears**, in three components, becomes one function in `src/lib/`.
-- **What to show and do when Claude fails**, in `SaveBar`, `MeaningsSection` and `SuggestButton`,
-  becomes one function in `ai/ask.ts`. It gives the message, the details, and any change in Claude's
-  access.
-- **The type of a verb's suggested prepositions**, in three components, gets a name.
-- **`PREPOSITION_RULES` and `verbMeaningLines`** leave `ai/verb-meanings.ts` for a module of their
-  own, since the prompts for the check and for suggestions use them too.
-- **`withRowMoved`** in `changed-from.ts` goes. Only its own test calls it.
-- **Comments:** `check.ts` says the editor never fills Meanings from the dictionary, which it now does.
-  Rewrap the ones that run far past the margin, in `claude-cost.ts`, `check-site-links.ts` and
-  `browser-container.ts`.
-
-## PR 2: Split the save bar
+## PR 1: Split the save bar
 
 `SaveBar.svelte` keeps what a save is doing, the buttons and the shortcut. The rest moves out:
 
@@ -82,10 +64,11 @@ copied three or more times.
 - **`save/SaveReview.svelte`** shows what a save will change and make. "The review step shows the
   cards" in `card-preview.md` builds on it.
 - **`ai/note-check.svelte.ts`** holds Claude's check. Unit tests cover reusing an answer, aborting,
-  and an answer that is out of date.
+  and an answer that is out of date. `afterFailure` in `ai/ask.ts` already gives what a failed check
+  shows, and any change in Claude's access.
 - **Storing the attachments** goes in `api/anki.ts`, beside `storeMedia`.
 
-## PR 3: Move `CardEditor`'s logic into `card`
+## PR 2: Move `CardEditor`'s logic into `card`
 
 `CardEditor` keeps the draft, the lookups and the layout. Two pieces of logic that only whole-page
 tests reach become pure modules with unit tests:
@@ -95,7 +78,7 @@ tests reach become pure modules with unit tests:
 - `packages/card/src/variants.ts`: which fields a variant has, and how many variants a card already
   uses.
 
-## PR 4: Split the evals by question
+## PR 3: Split the evals by question
 
 - `cases.ts` and the graders in `run.ts` become a folder each for the check, suggestions and verb
   meanings, holding `cases.ts` and `grade.ts`. The builders the cases share get a file.
@@ -104,7 +87,7 @@ tests reach become pure modules with unit tests:
 - A grader takes Claude's answer rather than asking for it, so tests can grade the recorded replies in
   `tests/fixtures/claude/`. Until now, only a billed run could show a grader was wrong.
 
-## PR 5: Tell Claude's check where Meanings come from
+## PR 4: Tell Claude's check where Meanings come from
 
 The prompt in `apps/editor/src/lib/ai/check.ts` says the learner "wrote the Meanings in their own
 words". That is no longer true of Wiktionary's definitions, or of Claude's wording, so Claude may
@@ -117,8 +100,8 @@ judge either as the learner's mistake.
 ## Verification
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`.
-- For PRs 1, 2 and 3, also run `pnpm test:screenshots`, which has to pass with no image rewritten,
+- For PRs 1 and 2, also run `pnpm test:screenshots`, which has to pass with no image rewritten,
   and run `svelte-autofixer` on each Svelte file written until it reports nothing.
-- PR 2: in `pnpm sandbox`, add a word, edit it, check it, change it after the check, and save it.
-- PR 4: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
+- PR 1: in `pnpm sandbox`, add a word, edit it, check it, change it after the check, and save it.
+- PR 3: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
   run.

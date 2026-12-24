@@ -10,7 +10,11 @@
 // The word is bolded in the Hebrew wherever `examplesWithoutWord` would find it, so the warning
 // and the bold can't disagree.
 
-import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
+import {
+  ankiFieldHtmlToText,
+  splitAtLineBreaks,
+  textToAnkiFieldHtml,
+} from '@anki-hebrew/anki/html.ts';
 import { usageRanges, type WordUsage } from '@anki-hebrew/hebrew/usage.ts';
 
 // Each part is plain text, as a meaning is, not HTML.
@@ -72,8 +76,7 @@ function exampleFromLine(line: string): Example {
 
 /** Each example in an `Examples` field, or one blank row when it holds none. */
 export function examplesFromHtml(html: string): Example[] {
-  const examples = html
-    .split(/<br\s*\/?>/i)
+  const examples = splitAtLineBreaks(html)
     .filter((line) => ankiFieldHtmlToText(line) !== '')
     .map(exampleFromLine);
   return examples.length === 0 ? [blankExample()] : examples;

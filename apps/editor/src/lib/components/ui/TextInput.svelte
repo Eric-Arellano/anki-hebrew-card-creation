@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
+import { focusOnMount } from '#lib/focus-on-mount.ts';
 import ChangedFrom from './ChangedFrom.svelte';
 import WiktionaryHas from './WiktionaryHas.svelte';
 
@@ -29,10 +30,6 @@ let {
   oninput?: () => void;
 } = $props();
 
-function focus(element: HTMLElement) {
-  element.focus();
-}
-
 function restore() {
   if (held === undefined) return;
   value = held;
@@ -50,7 +47,7 @@ function restore() {
         {lang}
         dir={lang === 'he' ? 'rtl' : 'ltr'}
         {required}
-        {@attach takesFocus ? focus : undefined}
+        {@attach takesFocus ? focusOnMount : undefined}
         bind:value
         {oninput}
       >
