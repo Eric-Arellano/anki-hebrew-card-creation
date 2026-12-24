@@ -1,10 +1,12 @@
+// @vitest-environment jsdom
+
 import { AnkiError, AnkiRefusal, UNREACHABLE_MESSAGE } from '@anki-hebrew/anki/client.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
 import { describe, expect, test, vi } from 'vitest';
 import { RouteError } from '#lib/api/http.ts';
-import { readOnlyAnki } from './anki.ts';
+import { readOnlyAnki, storeAttachments } from './anki.ts';
 
 function stubFetchReplyingWith(body: unknown, status = 200) {
   const fetch = vi.fn(async (_path: string, _init?: RequestInit) =>
@@ -63,6 +65,47 @@ describe('readOnlyAnki', () => {
         readOnlyAnki('updateNoteFields', { note: { id: 1, fields: {} } }),
       ).rejects.toThrow(new AnkiError('AnkiConnect action not allowed: updateNoteFields'));
       expect(fetch).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('storeAttachments', () => {
+  const attachments = ['paste-1.jpg', 'paste-2.jpg'].map((filename) => ({
+    kind: 'new' as const,
+    filename,
+    blob: new Blob([filename]),
+  }));
+
+  test('stores one file at a time, and gives the name Anki used for each', async () => {
+    let storing = 0;
+    const bodies: unknown[] = [];
+    vi.stubGlobal('fetch', async (_path: string, init: RequestInit) => {
+      expect(++storing).toBe(1);
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      await new Promise((resolve) => setTimeout(resolve));
+      storing--;
+      return Response.json({ filename: `stored-${body.filename}` });
+    });
+    expect(await storeAttachments(attachments)).toEqual(
+      new Map([
+        ['paste-1.jpg', 'stored-paste-1.jpg'],
+        ['paste-2.jpg', 'stored-paste-2.jpg'],
+      ]),
+    );
+    expect(bodies).toEqual([
+      { filename: 'paste-1.jpg', data: btoa('paste-1.jpg') },
+      { filename: 'paste-2.jpg', data: btoa('paste-2.jpg') },
+    ]);
+  });
+
+  describe('when Anki refuses a file', () => {
+    test('rejects, saying nothing was saved, without trying the rest', async () => {
+      const fetch = stubFetchReplyingWith({ message: 'collection is not available' }, 502);
+      await expect(storeAttachments(attachments)).rejects.toThrow(
+        "Not saved, because Anki couldn't store the images or audio. collection is not available",
+      );
+      expect(fetch).toHaveBeenCalledOnce();
     });
   });
 });

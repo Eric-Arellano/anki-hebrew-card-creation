@@ -1,14 +1,6 @@
-<script module lang="ts">
-import type { Finding } from '#lib/ai/check.ts';
-
-export type Checking =
-  | { kind: 'checking' }
-  | { kind: 'checked'; findings: Finding[] }
-  | { kind: 'failed'; message: string; details: string | undefined };
-</script>
-
 <script lang="ts">
 import { FIELDS } from '@anki-hebrew/anki/note-type.ts';
+import type { Checking } from '#lib/ai/note-check.svelte.ts';
 import CopyDetails from '../ui/CopyDetails.svelte';
 import FieldLine from '../ui/FieldLine.svelte';
 import InputLink from '../ui/InputLink.svelte';

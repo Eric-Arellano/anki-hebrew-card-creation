@@ -11,7 +11,7 @@ import mechonitOto from '@anki-hebrew/tests/fixtures/anki/notes-info-mechonit-ot
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { CARD_TYPES, type CardType, cardsMadeBy } from './card-types.ts';
+import { CARD_TYPES, type CardType, cardsAddedBy, cardsMadeBy } from './card-types.ts';
 import { type FieldKey, type FieldValues, fieldKeyNamed, fromAnkiFields } from './note-type.ts';
 import { realNote } from './testing/real-notes.ts';
 
@@ -77,6 +77,23 @@ describe('cardsMadeBy', () => {
       }).filter(({ anki, ours }) => JSON.stringify(anki) !== JSON.stringify(ours));
       expect(mismatches).toEqual([]);
     });
+  });
+});
+
+describe('cardsAddedBy', () => {
+  const kelev = fromAnkiFields(realNote('כלב'));
+  const withoutVariant = { ...kelev, variant1Answer: '' };
+
+  test('adds every card of a new note', () => {
+    expect(cardsAddedBy({}, kelev)).toEqual(['Reading', 'Production', 'Listening', 'Variant 1']);
+  });
+
+  test('adds only the cards an edit makes possible', () => {
+    expect(cardsAddedBy(withoutVariant, kelev)).toEqual(['Variant 1']);
+  });
+
+  test('adds none when a field empties', () => {
+    expect(cardsAddedBy(kelev, withoutVariant)).toEqual([]);
   });
 });
 

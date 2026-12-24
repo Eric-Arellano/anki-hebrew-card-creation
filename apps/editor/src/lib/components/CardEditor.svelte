@@ -53,6 +53,7 @@ import { errorMessage } from '#lib/api/http.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { inputId } from '#lib/input-ids.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
+import type { SaveBlocker } from '#lib/save-messages.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import FieldGroup from './fields/FieldGroup.svelte';
 import SuggestButton from './fields/SuggestButton.svelte';
@@ -61,7 +62,7 @@ import Header from './header/Header.svelte';
 import MeaningsSection from './meanings/MeaningsSection.svelte';
 import MediaSection from './media/MediaSection.svelte';
 import PartOfSpeechInput from './PartOfSpeechInput.svelte';
-import SaveBar, { type InputsBlocker } from './save/SaveBar.svelte';
+import SaveBar from './save/SaveBar.svelte';
 import ExternalLink from './ui/ExternalLink.svelte';
 import Section from './ui/Section.svelte';
 import TextInput from './ui/TextInput.svelte';
@@ -133,12 +134,15 @@ const sectionGroups = $derived(shownGroups.filter(({ group }) => group !== 'Gram
 const withVerbPast = $derived(holdsVerbPast(draft.inputs));
 const attachments = $derived(attachmentsToStore(draft.media, { shownFields, withVerbPast }));
 const ankiProblem = $derived(ankiStatus && ankiStatusProblem(ankiStatus));
-const inputsBlocker = $derived.by((): InputsBlocker | undefined => {
+const draftBlocker = $derived.by((): SaveBlocker | undefined => {
+  if (ankiProblem) return { kind: 'ankiProblem' };
   if (isUntouched(draft)) return { kind: 'untouched' };
   const needed = stillNeeded(draft);
-  if (needed.length === 0) return undefined;
-  const inputs = needed.map((input) => ({ input, name: neededName(input, draft.inputs) }));
-  return { kind: 'needed', inputs };
+  if (needed.length > 0) {
+    const inputs = needed.map((input) => ({ input, name: neededName(input, draft.inputs) }));
+    return { kind: 'needed', inputs };
+  }
+  return ankiStatus === undefined ? { kind: 'checkingAnki' } : undefined;
 });
 
 // English, or Hebrew spelled in English letters. Neither lookup could find it, and "no entry" would
@@ -470,8 +474,7 @@ onMount(checkAnki);
     onloadagain={loadAgain}
     {claudeReady}
     {onclaudeoff}
-    ankiBlocker={ankiStatus === undefined ? 'checking' : ankiProblem && 'problem'}
-    {inputsBlocker}
+    {draftBlocker}
     partOfSpeech={draft.inputs.partOfSpeech}
   />
 </main>

@@ -50,8 +50,8 @@ from the fields. The review step names the cards a word makes, from `cardsMadeBy
 
 ## PR 2: The review step shows the cards
 
-- The tabs and frames in the review step, for a new word and for an edit, below an edit's
-  changes.
+- The tabs and frames in the review step (`SaveReview.svelte`), for a new word and for an edit,
+  below an edit's changes.
 - Tests: a component test that previews a real fixture's fields with a new image, and screenshots
   of a noun, a verb, and a word with a variant.
 
