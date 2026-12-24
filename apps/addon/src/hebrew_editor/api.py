@@ -9,11 +9,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from anki.collection import Collection
 
-from . import ankiconnect, dictionary, writes
-from .api_response import ApiError, ApiResponse
+from . import ankiconnect, dictionary, forvo, writes
+from .api_response import ApiError, ApiResponse, FileBody
 from .draft import draft_file, read_draft, write_draft
 
 NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
@@ -24,12 +25,14 @@ class ReadOnlyFiles:
     """What `answer_without_collection` reads."""
 
     dictionary_index: Path
+    # The learner's folder, which is never written to.
+    downloads: Path
 
 
 def needs_collection(path: str) -> bool:
     """Whether the request to `path` is one for `answer_api_request`, which must run on Anki's main
     thread, rather than for `answer_without_collection`, which may block and so must not."""
-    return not path.startswith("/api/dictionary/")
+    return not path.startswith(("/api/dictionary/", "/api/forvo/"))
 
 
 def answer_api_request(
@@ -40,9 +43,9 @@ def answer_api_request(
 
 
 def answer_without_collection(
-    files: ReadOnlyFiles, method: str, path: str, body: bytes
+    files: ReadOnlyFiles, method: str, path_and_query: str, body: bytes
 ) -> ApiResponse:
-    return _or_refusal(lambda: _route_without_collection(files, method, path, body))
+    return _or_refusal(lambda: _route_without_collection(files, method, path_and_query, body))
 
 
 def _or_refusal(answer: Callable[[], ApiResponse]) -> ApiResponse:
@@ -54,12 +57,21 @@ def _or_refusal(answer: Callable[[], ApiResponse]) -> ApiResponse:
 
 
 def _route_without_collection(
-    files: ReadOnlyFiles, method: str, path: str, body: bytes
+    files: ReadOnlyFiles, method: str, path_and_query: str, body: bytes
 ) -> ApiResponse:
-    match method, path:
+    url = urlsplit(path_and_query)
+    match method, url.path:
         case "POST", "/api/dictionary/entries":
             reply = dictionary.query_entries(files.dictionary_index, _parse_json(body))
             return ApiResponse(HTTPStatus.OK, reply)
+        case "GET", "/api/forvo/downloads":
+            return ApiResponse(HTTPStatus.OK, forvo.list_downloads(files.downloads))
+        case "GET", "/api/forvo/downloads/file":
+            [filename] = parse_qs(url.query).get("filename", [None])
+            if filename is None:
+                raise ApiError(HTTPStatus.BAD_REQUEST, "filename is required")
+            content = forvo.read_download(files.downloads, filename)
+            return ApiResponse(HTTPStatus.OK, FileBody(content, "audio/mpeg"))
     raise ApiError(HTTPStatus.NOT_FOUND, "Not found")
 
 

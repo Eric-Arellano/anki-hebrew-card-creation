@@ -215,8 +215,9 @@ errors and status are left, below.
     named Hebrew" says no next step. Set up from `anki-setup-and-template-sync.md` is likely that step.
   - AnkiConnect's own failures ("AnkiConnect answered 500 to addNote", "unexpected reply") and
     `http.ts`'s "The server answered 500" are the app's bugs, so they get Copy details.
-  - The Downloads errors name a folder path, `FORVO_DOWNLOADS` and macOS settings. The stale index
-    asks for `pnpm build-index`. The add-on decides what replaces each.
+  - The Node server's Downloads errors name a folder path and `FORVO_DOWNLOADS`, and its stale index
+    asks for `pnpm build-index`. The add-on's `forvo.py` has a learner's wording for the first, and
+    its index is never stale, so both go when the Node server does.
   - The route 400s ("word is required") only appear when the app has a bug, so they get Copy
     details too.
 

@@ -5,9 +5,15 @@ from anki.collection import OpChanges
 
 
 @dataclass(frozen=True)
+class FileBody:
+    content: bytes
+    content_type: str
+
+
+@dataclass(frozen=True)
 class ApiResponse:
     status: HTTPStatus
-    # Sent as JSON.
+    # Sent as JSON, unless it is a `FileBody`.
     body: object
     # What the request changed in the collection, which Anki's own windows must hear of.
     changes: OpChanges | None = None

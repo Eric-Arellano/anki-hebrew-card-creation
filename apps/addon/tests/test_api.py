@@ -29,25 +29,18 @@ def test_answer_api_request_keeps_the_contract_it_shares_with_the_node_server(
     assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
 
 
-@pytest.mark.parametrize(
-    "case",
-    # The add-on doesn't answer the ones for Forvo yet.
-    [
-        case
-        for case in PAGE_FILES_CONTRACT["cases"]
-        if case["request"]["path"].startswith("/api/dictionary/")
-    ],
-    ids=lambda case: case["name"],
-)
+@pytest.mark.parametrize("case", PAGE_FILES_CONTRACT["cases"], ids=lambda case: case["name"])
 def test_answer_without_collection_keeps_the_contract_it_shares_with_the_node_server(
-    dictionary_index: Path, case: dict
+    dictionary_index: Path, tmp_path: Path, case: dict
 ) -> None:
+    for name in PAGE_FILES_CONTRACT["downloads"]:
+        (tmp_path / name).touch()
     request = case["request"]
     body = json.dumps(request["body"]).encode() if "body" in request else b""
 
     assert not api.needs_collection(request["path"])
     response = api.answer_without_collection(
-        api.ReadOnlyFiles(dictionary_index),
+        api.ReadOnlyFiles(dictionary_index, downloads=tmp_path),
         request["method"],
         request["path"],
         body,
@@ -58,7 +51,7 @@ def test_answer_without_collection_keeps_the_contract_it_shares_with_the_node_se
 
 def test_answer_without_collection_gives_a_refusals_details(tmp_path: Path) -> None:
     response = api.answer_without_collection(
-        api.ReadOnlyFiles(tmp_path / "missing.sqlite"),
+        api.ReadOnlyFiles(tmp_path / "missing.sqlite", downloads=tmp_path),
         "POST",
         "/api/dictionary/entries",
         b'{"lookupKeys": []}',
