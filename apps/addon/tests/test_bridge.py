@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from anki.collection import Collection, OpChanges
@@ -9,7 +10,8 @@ from hebrew_editor import bridge
 def answer(collection: Collection, message: str) -> tuple[bridge.BridgeReply, list[OpChanges]]:
     """The reply to `message`, and what it told of having changed."""
     heard: list[OpChanges] = []
-    reply = bridge.answer_message(collection, message, on_change=heard.append)
+    # No message here reaches the add-on's files.
+    reply = bridge.answer_message(collection, Path("/nonexistent"), message, on_change=heard.append)
     return reply, heard
 
 

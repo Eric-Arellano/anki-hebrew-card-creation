@@ -10,6 +10,7 @@ import {
   changedBeyondWord,
   copyDraft,
   emptyCardDraft,
+  hasChanged,
   isUntouched,
   neededName,
   stillNeeded,
@@ -38,6 +39,7 @@ import { findSameMeaningNotes } from '#lib/anki/same-meaning-notes.ts';
 import { type AnkiStatus, ankiStatusProblem, fieldOrder, getAnkiStatus } from '#lib/anki/status.ts';
 import { type LoadedNote, readOnlyAnki } from '#lib/api/anki.ts';
 import { dictionaryIndex } from '#lib/api/dictionary.ts';
+import { keepWordInProgress, type WordInProgress } from '#lib/api/draft.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { GROUP_HELP } from '#lib/field-help.ts';
 import { inputId } from '#lib/input-ids.ts';
@@ -61,6 +63,7 @@ import InfinitiveChoices from './word/InfinitiveChoices.svelte';
 
 let {
   note,
+  restoredWord,
   claude,
   onclaudeoff,
   onnextcard,
@@ -69,6 +72,8 @@ let {
   // The note this editor edits, or `undefined` for a new one. Read once, since the page remounts
   // the editor for each card.
   note?: LoadedNote;
+  // What the last window left unfinished of `note`, or of a new word. Read once too.
+  restoredWord?: Omit<WordInProgress, 'note'>;
   claude: ClaudeAccess;
   // Called when a reply says Claude can no longer answer, such as at a spend limit.
   onclaudeoff?: (access: ClaudeAccess) => void;
@@ -76,25 +81,26 @@ let {
   onopennote?: (note: LoadedNote) => void;
 } = $props();
 
-function startingDraft(): NoteDraft {
+function draftInAnki(): NoteDraft {
   return note === undefined ? { ...emptyCardDraft(), unoffered: {} } : draftFromNote(note.fields);
 }
 
-const { unoffered, ...start } = startingDraft();
+const { unoffered, ...inAnki } = draftInAnki();
+const start = untrack(() => restoredWord?.draft) ?? inAnki;
 const editedWord =
-  untrack(() => note) === undefined ? undefined : start.inputs.wordPointed || start.inputs.word;
+  untrack(() => note) === undefined ? undefined : inAnki.inputs.wordPointed || inAnki.inputs.word;
 const pageTitle = `${editedWord === undefined ? 'New word' : `Editing ${editedWord}`} · Hebrew card helper`;
 // The note as Anki last answered with it: as loaded, then as each save left it.
 let heldNote: LoadedNote | undefined = $state.raw(untrack(() => note));
 // A state proxy never writes back to `start`, so it stays what the editor began with.
 let draft: CardDraft = $state(start);
-// The draft as Anki last held it, which changes are marked against: `start`, then as each save
+// The draft as Anki last held it, which changes are marked against: as loaded, then as each save
 // left it, so the markers clear after a save.
-let baseline: CardDraft = $state.raw(start);
+let baseline: CardDraft = $state.raw(inAnki);
 // Only while there is a note in Anki to differ from.
 const marked = $derived(heldNote === undefined ? undefined : baseline);
 // Until the human undoes the pick or types another word.
-let picked: EntryPick | undefined = $state.raw();
+let picked: EntryPick | undefined = $state.raw(untrack(() => restoredWord?.picked));
 // `undefined` while Anki is being checked.
 let ankiStatus: AnkiStatus | undefined = $state.raw();
 let suggested: Suggestions = $state.raw({});
@@ -177,6 +183,10 @@ const sameMeaningSearch = $derived(
 );
 const replacesDraft = $derived(changedBeyondWord(baseline, draft));
 const claudeReady = $derived(claude.kind === 'ready');
+// What closing the window would lose, or `undefined` once Anki holds it all.
+const wordInProgress: WordInProgress | undefined = $derived(
+  hasChanged(baseline, draft) ? { note: heldNote, draft: copyDraft(draft), picked } : undefined,
+);
 
 // While editing, a pick fills only what the note leaves blank, rather than starting a new one.
 function pick(candidate: DictionaryCandidate) {
@@ -255,6 +265,9 @@ async function checkAnki() {
 }
 
 onMount(checkAnki);
+
+// This runs as a new word starts too, which drops the one the learner left unfinished.
+$effect(() => keepWordInProgress(wordInProgress));
 </script>
 
 <svelte:head>
@@ -267,6 +280,8 @@ onMount(checkAnki);
     word={draft.inputs.wordPointed.trim() === '' ? draft.inputs.word : draft.inputs.wordPointed}
     {meanings}
     editing={editedWord !== undefined}
+    canStartOver={editedWord !== undefined || restoredWord !== undefined}
+    {replacesDraft}
     {claude}
     {ankiStatus}
     {ankiProblem}
