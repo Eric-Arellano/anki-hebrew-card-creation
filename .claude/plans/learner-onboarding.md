@@ -15,16 +15,14 @@ Each step on the way is a place to give up:
 1. hearing what it is and seeing what it does;
 2. installing Anki, on the computer and on the phone;
 3. installing the add-on;
-4. setting up the deck;
-5. making a first card;
-6. studying: what to do each day, and typing Hebrew for Production;
-7. Claude, if they want it.
+4. making a first card;
+5. studying: what to do each day, and typing Hebrew for Production;
+6. Claude, if they want it.
 
-`anki-addon.md` removes the terminal from step 3, and Set up in
-`anki-setup-and-template-sync.md` removes the note type, decks and presets from step 4. This plan
-covers what's left: help that carries a learner through each step without a call with me, and
-messages in the editor that this learner can act on. The rules every message follows are
-`AGENTS.md` § What the editor says.
+`anki-addon.md` removes the terminal from step 3. Setting up the deck isn't a step, because the
+first word does it (`anki-setup-and-template-sync.md`). This plan covers what's left: help that
+carries a learner through each step without a call with me, and messages in the editor that this
+learner can act on. The rules every message follows are `AGENTS.md` § What the editor says.
 
 The first learner is my partner, who isn't using the app yet. Their first card may be their only
 one, so it has to go well before they see it. Their attention is the scarcest thing this plan
@@ -56,11 +54,11 @@ errors and status are left, below.
   count.
 - **Help lives where the learner is when they need it.** Where they are decides the medium:
   - *Before installing* (steps 1–3), they have only a link, so it's a page of the site: the home
-    page, the pitch, and then Get started. Get started ends at opening the editor from the Tools
-    menu.
-  - *In the editor* (steps 4–5), the editor itself shows them, in the moment: Set up and the first
-    card. No page repeats what the editor shows on screen.
-  - *Away from the editor* (steps 6–7), they are in Anki, often on the phone, in their device's
+    page, the pitch, and then Get started. Get started ends at opening the editor from Anki's top
+    bar.
+  - *In the editor* (step 4), the editor itself shows them, in the moment: the first card. No page
+    repeats what the editor shows on screen.
+  - *Away from the editor* (steps 5–6), they are in Anki, often on the phone, in their device's
     Settings, or in Anthropic's Console, and they come back to the steps later. Each task gets its
     own page of the site: `/he/studying/`, `/he/voice/` and `/he/claude/`.
   - The site is `apps/docs/`, and its Hebrew pages are Markdown in
@@ -70,9 +68,9 @@ errors and status are left, below.
     short link pastes well into a class chat and the sidebar's groups give structure.
 - **One repo and one site serve every language, and each language has its own plain name.** The repo
   is `anki-language-card-helper`. A Hebrew learner sees "Hebrew Card Helper" on the site and on
-  AnkiWeb, and “Hebrew card helper” in the Tools menu and on the tab. Spanish, if it comes, swaps
-  in its own language. *Rejected: a coined name, such as Headword or Kelev, because a plain name
-  says what the app does.*
+  AnkiWeb, and “Hebrew card helper” in Anki's top bar and Tools menu, and on the tab. Spanish, if it
+  comes, swaps in its own language. *Rejected: a coined name, such as Headword or Kelev, because a
+  plain name says what the app does.*
 - **Each language's pages sit under its code**: `/he/` now, and `/es/` if Spanish comes. The front
   page goes straight to `/he/` while Hebrew is the only language, and would ask which language once
   there are two. The add-on, and any link I share, name the language, so a learner who follows one
@@ -103,8 +101,9 @@ errors and status are left, below.
   waits for a release. The editor's interactive help works at the moment the learner acts, not on
   a page of its own.*
 - **The editor nudges only while the learner is acting, and is quiet otherwise.** A nudge appears
-  only when it changes what they do next. The whole list: Set up, the first-run prompt, the
-  message asking for Hebrew letters, the message after the first add, and the no-key Claude status.
+  only when it changes what they do next. The whole list: the first-run prompt, the
+  message asking for Hebrew letters, the review line that says the first word makes a deck, the
+  message after the first add, and the no-key Claude status.
   The "How this works" link is the only help that is always on screen. Anything not on that list,
   such as a tour, tips or a checklist, is noise.
 - **Anki's own manual covers Anki** (reviewing, the four answer buttons, syncing), and we link to
@@ -113,7 +112,7 @@ errors and status are left, below.
 - **One action per numbered step, with a screenshot wherever the learner must find something on
   screen.** The editor's screenshots come from `pnpm showcase`, so they are recaptured with the
   others. Anki's own windows are outside the sandbox, so `just anki-screens` captures them from the
-  desktop app on a scratch folder holding only the starter deck, never from my collection. A new
+  desktop app on a scratch folder holding only a few samples, never from my collection. A new
   picture of Anki is a step in `apps/addon/src/hebrew_editor/anki_screens/capture.py`. A phone's
   screens are taken by hand, on an iPhone, and so are a Mac's System Settings.
 - **A learner in a Hebrew class can add a Hebrew keyboard on their own.** Studying says they need
@@ -121,30 +120,24 @@ errors and status are left, below.
   `/keyboard/` page, because Apple, Microsoft and Google already document adding one.*
 - **Most reviewing happens on the phone.** Studying says to install AnkiMobile (paid, iPhone) or
   AnkiDroid (free) and sync through a free AnkiWeb account. Cards are made on the computer.
-- **The editor's first run comes from what is in Anki, not from a stored flag.** While the
-  `Hebrew` note type holds no note besides the starter deck's three samples, the editor offers a
-  short "make your first card" prompt with a word to try. After the first add, it says where the
-  card went, that it shows up when studying the `Hebrew` deck, and links to Studying.
+- **The editor's first run comes from what is in Anki, not from a stored flag.** While Anki
+  holds no word of ours, whether or not it has the note type yet, the editor offers a short "make
+  your first card" prompt with a word to try. After the first add, it says where the word went, that
+  Anki brings one of its cards today and the others on later days, and links to Studying.
   - A returning learner or a power user with a card of their own never sees it, in any browser,
     and clearing site data can't bring it back.
   - A learner who hasn't made a card yet sees it on each visit, which is right, because they still
     need it.
   - It sits in the empty word box, the way a placeholder does, and gives way once they type, so
     there is nothing to dismiss and no state to keep.
-  - The word to try isn't one of the samples, or the deck check would answer "already in your
-    deck".
 - *Rejected: a cookie or `localStorage` flag, because it lives in one browser, not with the
   learner. A power user would see the tutorial again after clearing data or switching between a tab
   and Anki's webview, and the flag could stick on or off.*
-- **The samples are recognized by their note IDs**, which `tests/scenarios/typed-in-anki.json`
-  lists. An import keeps
-  them: the sandbox finds the starter deck's notes by the IDs in their fixtures, and a sandbox
-  collection that already had a `Hebrew` deck kept them too.
 - **Anyone can ask for the prompt again** through a small "How this works" link in the header. It
   brings back the first-run prompt for the current card, and links to Studying and the Claude
   page. That one link is all a power user sees, and it remembers nothing.
 - **The path is a chain of links**, each step written once: the home page → Get started → the
-  editor (Set up, first card) → the message after the first add → Studying → the phone. Claude
+  editor (first card) → the message after the first add → Studying → the phone. Claude
   branches off it: the key dialog and the no-key Claude status both link to `/he/claude/`. The voice
   branches off it too, from The cards and from Studying.
 - **The Claude page** steps through making a Console account, adding a little credit, setting a
@@ -156,17 +149,18 @@ errors and status are left, below.
   are missing. The Claude page PR makes it link to `/he/claude/`.
 - **Reporting a bug needs no account.** Copy details puts what went wrong on the clipboard, and
   the learner pastes it to whoever pointed them at the app, by whatever they already use.
-- **Everything that doesn't need the add-on comes before it**: the pages and the first
-  run. I write them while working on other things, ahead of the add-on, and my partner can
-  try them on the editor I set up on their laptop. Only Get started and the errors and status wait
-  for the add-on.
-- **A page says what is true when it lands, and the PR that changes that rewrites it.** Two
-  passages name today's setup: `/he/claude/`'s last step, which "Claude in the add-on" in
-  `anki-addon.md` rewrites, and the home page's "Try the cards in your own Anki", which Get started
-  rewrites.
+- **My partner starts on the add-on**, from its first GitHub release, so their session tests what a
+  classmate will do. The pages and the first run land before that release. *Rejected: an earlier
+  session on the Node server, because I would set up their laptop by hand, move them to the add-on
+  later, and never see anyone install it.*
+- **A page says what is true when it lands, and the PR that changes that rewrites it.** Two passages
+  name today's setup: `/he/claude/`'s last step, which "Claude in the add-on" in `anki-addon.md`
+  rewrites, and the home page's "Try the cards in your own Anki". "Delete the starter deck" in
+  `anki-setup-and-template-sync.md` takes the samples out of that one, and Get started rewrites the
+  rest.
 - **Learners call the editor the card helper**, the name on its tab, since Anki's own Add and
   Browse windows are editors too. `AGENTS.md` § What the editor says holds the rule, and the add-on's
-  Tools menu item takes the name. "Editor" stays the code's name and this plan's.
+  top bar link and Tools menu item take the name. "Editor" stays the code's name and this plan's.
 - **The home page is a pitch with one idea, and a visitor tries it before reading about it.** They
   answer real cards, in the page. How the cards are designed is on `/he/cards/`, and steps are on the task
   pages. A picture shows something the prose can't, and something no other picture on its page
@@ -195,11 +189,14 @@ errors and status are left, below.
 
 ## PR 2: The first card, in the editor
 
+- Needs "The first word sets up Anki" in `anki-setup-and-template-sync.md`, whose status already
+  says whether Anki holds a word of ours.
 - The first-run prompt, the message after the first add and the "How this works" link, as under
-  Decisions. Recognizing the samples is a pure function in `packages/anki/src/`, tested with the
-  samples' notes as `notesInfo` returns them.
+  Decisions.
+- A sandbox scenario with an empty collection, for the screenshots, since the sandbox otherwise
+  starts with samples.
 - Component tests for:
-  - no notes, only the samples, and a note of the learner's own;
+  - no note type, the note type with no words, and a word of the learner's own;
   - the prompt giving way once the learner types;
   - "How this works" bringing it back when the learner has notes of their own.
 
@@ -211,8 +208,9 @@ errors and status are left, below.
   happened and what to do, and Copy details on those that are the app's bug. Component tests
   cover each state's message.
 - The audit's fixes:
-  - `ankiStatusProblem`'s drift message names `packages/anki/src/note-type.ts`. "Anki has no deck
-    named Hebrew" says no next step. Set up from `anki-setup-and-template-sync.md` is likely that step.
+  - `ankiStatusProblem`'s drift message sends the learner to whoever set up the app for them. A
+    classmate has no such person, so decide what it says instead. "The first word sets up Anki" in
+    `anki-setup-and-template-sync.md` settles its other messages.
   - AnkiConnect's own failures ("AnkiConnect answered 500 to addNote", "unexpected reply") and
     `http.ts`'s "The server answered 500" are the app's bugs, so they get Copy details.
   - The Downloads errors name a folder path, `FORVO_DOWNLOADS` and macOS settings. The stale index
@@ -222,10 +220,11 @@ errors and status are left, below.
 
 ## PR 4: Get started
 
-- Needs the AnkiWeb listing from `anki-addon.md` and Set up from
-  `anki-setup-and-template-sync.md`.
-- `/he/get-started/`: install Anki, install the add-on by its code, and open the editor from the
-  Tools menu, which takes it from there. A link at the top of the home page leads to it.
+- Needs the AnkiWeb listing and "Open the card helper from Anki's top bar" from `anki-addon.md`, and
+  "The first word sets up Anki" from `anki-setup-and-template-sync.md`.
+- `/he/get-started/`: install Anki, install the add-on by its code, restart Anki, and click “Hebrew
+  card helper” in the top bar, which takes it from there. The page says nothing of decks or
+  settings. A link at the top of the home page leads to it.
 - The home page's "Try the cards in your own Anki" stops saying that setting up takes a terminal, and leads
   to Get started. The card helper opens in an Anki window by then, and nothing else is installed.
 - The AnkiWeb listing is a short pitch and a link to the site, not a second copy of the steps.
@@ -237,9 +236,9 @@ errors and status are left, below.
   its links. Each editor PR adds a screenshot of each state it adds, and each page's PR a look at
   `pnpm site` at a phone's width.
 - After each PR, someone who hasn't seen that part does it alone while I watch and say nothing.
-  Every place they stop becomes a fix before the next person. My partner, for everything before
-  the add-on, on the editor I set up on their laptop; a classmate, on their own computer, for Get
-  started and the Claude page.
+  Every place they stop becomes a fix before the next person. My partner, from the
+  add-on's first GitHub release; a classmate, on their own computer, for Get started and the Claude
+  page.
 - Once, the whole path: a classmate goes from a link to the site to a first review on their phone.
 
 ## Before anyone sees it
@@ -255,11 +254,17 @@ landed. Two parts are left, both before my partner's first session:
 
 ## Watching someone use it
 
-My partner's first session is short and has one job: one card, a word they choose, without
-Claude. It comes once "The first card, in the editor" is in, so one sitting tests the first
-card and the messages. It runs before the add-on, so what it finds can still
-shape the add-on. I note which summaries they open: one opened often isn't enough on its own.
-Afterwards I ask one question: what was confusing? They can stop whenever they like.
+My partner's first session is short and has one job: install the add-on and make one card, a word
+they choose, without Claude. It comes with the add-on's first GitHub release ("Packaging, licensing
+and the first GitHub release" in `anki-addon.md`) and once "The first card, in the editor" is in. So
+one sitting tests the install, the first card and the messages. I send them Anki's download page and
+the add-on's file, since Get started waits for AnkiWeb, and say nothing more. I note which summaries
+they open: one opened often isn't enough on its own. Afterwards I ask one question: what was
+confusing? They can stop whenever they like.
+
+They start with their own word. Afterwards I send them my full deck, pictures and recordings
+included, as `/he/sharing/` says. Their first word has set up Anki by then, so my deck merges into
+theirs and the presets stay.
 
 If they come back, the next session is a card with Claude, which is what I most hope they keep.
 It shows whether the offer in the header and the cost notices make a key seem worth getting. A
