@@ -2,19 +2,24 @@ import type { MeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
 import type { Graded } from '../graded.ts';
 import type { MeaningsCase } from './cases.ts';
 
+// More than any card needs, though a meaning may carry a label and a few words in parentheses.
+const MAX_WORDS = 10;
+
 function isSameSet(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((index) => b.includes(index));
 }
 
 export function gradeMeanings(
-  { name, request, expected, combined, uncommon }: MeaningsCase,
+  { name, request, expected, combined, uncommon, first }: MeaningsCase,
   { meanings }: MeaningSuggestions,
 ): Graded {
   const wrongPrepositions = expected.flatMap((want) => {
     const matching = meanings.filter(({ english }) => english.includes(want.meaning));
     if (matching.length === 0) return [`MISSING ${name}: no meaning with “${want.meaning}”`];
     return matching.flatMap(({ english, preposition }) =>
-      want.takes.includes(preposition) ? [] : [`WRONG ${name}: “${english}” takes ${preposition}`],
+      want.takes === undefined || (preposition && want.takes.includes(preposition))
+        ? []
+        : [`WRONG ${name}: “${english}” takes ${preposition}`],
     );
   });
 
@@ -69,11 +74,27 @@ export function gradeMeanings(
       : [`REWORDED ${name}: “${english}”`],
   );
 
+  const firstProblems =
+    first === undefined || meanings[0]?.fromDefinitionIndices.includes(first)
+      ? []
+      : [`NOT FIRST ${name}: definition ${first + 1}`];
+
+  const improved = meanings.filter(({ fromRowIndex }) => fromRowIndex === undefined);
+  const longProblems = improved.flatMap(({ english }) =>
+    english.split(/\s+/).length > MAX_WORDS ? [`LONG ${name}: “${english}”`] : [],
+  );
+  // Only another preposition can give a word a meaning that Wiktionary lacks.
+  const addedProblems = improved.flatMap(({ english, fromDefinitionIndices }) =>
+    request.partOfSpeech !== 'verb' && fromDefinitionIndices.length === 0
+      ? [`ADDED ${name}: “${english}”`]
+      : [],
+  );
+
   const lines = [
     `${name}:`,
     ...meanings.flatMap(
       ({ english, preposition, fromRowIndex, fromDefinitionIndices, separately = [], note }) => [
-        `  ${english} [${preposition}] from ${[
+        `  ${english}${preposition === undefined ? '' : ` [${preposition}]`} from ${[
           ...(fromRowIndex === undefined ? [] : [`line ${fromRowIndex + 1}`]),
           ...fromDefinitionIndices.map((index) => `definition ${index + 1}`),
         ].join(', ')}${note === undefined ? '' : ` | ${note}`}`,
@@ -87,6 +108,9 @@ export function gradeMeanings(
       ...definitionProblems,
       ...combinationProblems,
       ...uncommonProblems,
+      ...firstProblems,
+      ...longProblems,
+      ...addedProblems,
       ...rowProblems,
     ],
     lines,

@@ -1,3 +1,4 @@
+import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import { meaningsRequest } from '@anki-hebrew/card/ai/meanings.ts';
 import type { MeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { withDefinitionsOffered } from '@anki-hebrew/card/meanings/edit-list.ts';
@@ -6,18 +7,22 @@ import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 
 /**
- * A verb to suggest meanings for, and the prepositions a right answer may give: every suggested
- * meaning whose English holds `meaning` takes one of `takes`, and at least one does hold it.
+ * A word to improve the meanings of. At least one meaning's English holds each `meaning` and, for a
+ * verb, every one that does takes one of `takes`.
  */
 export type MeaningsCase = {
   name: string;
   request: MeaningsRequest;
-  expected: { meaning: string; takes: PrepositionChoice[] }[];
+  expected: { meaning: string; takes?: PrepositionChoice[] }[];
   /** Indices of the definitions that say the same thing, and no others may combine. */
   combined: number[][];
   /** Indices of the definitions to label, and to list after the everyday ones. */
   uncommon: number[];
+  /** The index of the definition to list first, where Wiktionary doesn't. */
+  first?: number;
 };
+
+type Expectations = Partial<Pick<MeaningsCase, 'combined' | 'uncommon' | 'first'>>;
 
 // `lines` are the list before the definitions it lacks join it. One the learner typed that holds a
 // definition word for word stands for it, as checking it does.
@@ -29,32 +34,53 @@ function verb(
   expected: MeaningsCase['expected'],
   {
     prepositions = [],
-    combined = [],
-    uncommon = [],
-  }: {
-    prepositions?: GovernedPreposition[];
-    combined?: number[][];
-    uncommon?: number[];
-  } = {},
+    ...expectations
+  }: Expectations & { prepositions?: GovernedPreposition[] } = {},
 ): MeaningsCase {
   const entry: DictionaryCandidate = {
-    id: 1,
-    title: word,
-    pointed,
+    ...entryFor([word, pointed], definitions),
     wiktionaryPartOfSpeech: 'verb',
-    definitions,
-    roots: [],
-    alternatives: [],
     partOfSpeech: 'verb',
     verb: { binyan: undefined, infinitives: [], presents: [], futures: [], prepositions },
   };
   const meanings = withDefinitionsOffered(lines, definitions);
   return {
     name,
-    request: meaningsRequest({ word, pointed, meanings }, entry),
+    request: meaningsRequest({ partOfSpeech: 'verb', word, pointed, meanings }, entry),
     expected,
-    combined,
-    uncommon,
+    combined: [],
+    uncommon: [],
+    ...expectations,
+  };
+}
+
+function entryFor([title, pointed]: [string, string], definitions: string[]) {
+  return { id: 1, title, pointed, definitions, roots: [], alternatives: [] };
+}
+
+/** A word of another part of speech, with nothing typed beside its definitions. */
+function other(
+  name: string,
+  partOfSpeech: Exclude<PartOfSpeech, 'verb'>,
+  [word, pointed]: [string, string],
+  definitions: string[],
+  expected: string[],
+  expectations: Expectations = {},
+): MeaningsCase {
+  // Only the definitions of an entry that isn't a verb's reach the request.
+  const entry: DictionaryCandidate = {
+    ...entryFor([word, pointed], definitions),
+    wiktionaryPartOfSpeech: partOfSpeech,
+    partOfSpeech: 'other',
+  };
+  const meanings = withDefinitionsOffered([], definitions);
+  return {
+    name,
+    request: meaningsRequest({ partOfSpeech, word, pointed, meanings }, entry),
+    expected: expected.map((meaning) => ({ meaning })),
+    combined: [],
+    uncommon: [],
+    ...expectations,
   };
 }
 
@@ -334,5 +360,64 @@ export const MEANINGS_CASES: MeaningsCase[] = [
       { meaning: 'consume', takes: ['את'] },
       { meaning: 'devour', takes: ['את'] },
     ],
+  ),
+  other(
+    'kelev, for its long definition',
+    'noun',
+    ['כלב', 'כֶּלֶב'],
+    [
+      'dog (the species Canis familiaris (sometimes designated Canis lupus familiaris), ' +
+        'domesticated for thousands of years and of highly variable appearance because of human ' +
+        'breeding)',
+      '(derogatory) scoundrel, bitch',
+    ],
+    ['dog', 'scoundrel'],
+    { uncommon: [1] },
+  ),
+  other(
+    'rechov, for its Biblical sense',
+    'noun',
+    ['רחוב', 'רְחוֹב'],
+    [
+      '(Modern Israeli) street',
+      '(Biblical) open square, market (an open place in a town where trials and markets were held)',
+    ],
+    ['street', 'square'],
+    { uncommon: [1] },
+  ),
+  other(
+    'kesef, everyday “money” second',
+    'noun',
+    ['כסף', 'כֶּסֶף'],
+    [
+      '(uncountable) silver (a lustrous, white, metallic element, atomic number 47, atomic weight ' +
+        '107.87, symbol Ag)',
+      'money',
+    ],
+    ['money', 'silver'],
+    { first: 1 },
+  ),
+  other(
+    'kal, an adjective',
+    'adjective',
+    ['קל', 'קַל'],
+    [
+      'light (of low weight)',
+      '(figuratively) light (of low importance)',
+      '(figuratively) easy (not difficult)',
+    ],
+    ['light', 'easy'],
+  ),
+  other(
+    'rak, an adverb',
+    'adverb',
+    ['רק', 'רַק'],
+    [
+      'only',
+      '(Biblical, adversative, conjunctive) however, nonetheless',
+      '(Biblical, modal) indeed, truly',
+    ],
+    ['only', 'however', 'indeed'],
+    { uncommon: [1, 2] },
   ),
 ];

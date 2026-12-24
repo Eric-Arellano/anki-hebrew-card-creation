@@ -98,6 +98,18 @@ test.describe('with Claude off', () => {
   });
 });
 
+test.describe('with Claude improving the meanings of כלב', () => {
+  test.use({ anki: { scenario: 'claude-meanings-kelev' } });
+
+  test('claude-shortened-a-noun', async ({ page }) => {
+    await typeWordIntoNewCard(page, 'כלב');
+    await pickWiktionaryEntry(page, /^dog \(the species/);
+    await improve(page);
+    await expect(meanings(page).getByText('Wiktionary: “dog (the species')).toBeVisible();
+    await expectScreenshots(meanings(page), 'claude-shortened-a-noun');
+  });
+});
+
 test.describe('with Claude improving the meanings of לשמור', () => {
   test.use({ anki: { scenario: 'claude-meanings-lishmor' } });
 

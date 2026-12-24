@@ -9,6 +9,7 @@ import type { MeaningsCase } from './cases.ts';
 import { gradeMeanings } from './grade.ts';
 
 const request: MeaningsRequest = {
+  partOfSpeech: 'verb',
   word: 'לשבת',
   pointed: 'לָשֶׁבֶת',
   meanings: [],
@@ -81,6 +82,26 @@ describe('gradeMeanings', () => {
     expect(problemsWith({ uncommon: [0] })).toEqual([
       'UNLABELED lashevet: “to sit, sit down”',
       'TOO EARLY lashevet: “to sit, sit down”',
+    ]);
+  });
+
+  test('names a definition that should have come first', () => {
+    expect(problemsWith({ first: 0 })).toEqual([]);
+    expect(problemsWith({ first: 2 })).toEqual(['NOT FIRST lashevet: definition 3']);
+  });
+
+  test('names a wording too long for a card', () => {
+    const long = request.dictionaryDefinitions[0]?.english ?? '';
+    const [sit, ...rest] = answer.meanings;
+    const meanings = [{ ...sit, english: long, fromDefinitionIndices: [0, 1] }, ...rest];
+    expect(gradeMeanings({ ...lashevet, expected: [] }, { meanings }).problems).toContain(
+      `LONG lashevet: “${long}”`,
+    );
+  });
+
+  test('names a meaning added to a word that isn’t a verb', () => {
+    expect(problemsWith({ request: { ...request, partOfSpeech: 'noun' } })).toEqual([
+      'ADDED lashevet: “to work on, spend time on (a task)”',
     ]);
   });
 

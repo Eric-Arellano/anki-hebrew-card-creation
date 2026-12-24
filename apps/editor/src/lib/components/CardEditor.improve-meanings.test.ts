@@ -28,6 +28,7 @@ import {
 const amarEntry = realEntry('אמר', 'verb');
 const yashavEntry = realEntry('ישב', 'verb');
 const chikaEntry = realEntry('חיכה', 'verb');
+const kelevEntry = realEntry('כלב', 'noun');
 
 // As Claude split “to keep, guard” for לִשְׁמֹר when the reply in `tests/fixtures/claude/` was
 // first captured, on 2026-11-26.
@@ -80,6 +81,14 @@ const yashavCombined: MeaningSuggestions = {
   ],
 };
 
+// The reply in `tests/fixtures/claude/meanings-kelev.json`.
+const kelevShortened: MeaningSuggestions = {
+  meanings: [
+    { english: 'dog', fromDefinitionIndices: [0] },
+    { english: '(derogatory) scoundrel, bastard', fromDefinitionIndices: [1] },
+  ],
+};
+
 function improveButton() {
   return screen.getByRole('button', { name: 'Improve with Claude' }) as HTMLButtonElement;
 }
@@ -114,6 +123,40 @@ function choices(): [string, boolean][] {
 }
 
 describe('CardEditor', () => {
+  describe('improving a noun’s meanings', () => {
+    test('asks with the picked entry’s definitions, and shortens them', async () => {
+      await renderConnectedEditor({
+        lookup: foundInDictionary(kelevEntry),
+        improveMeanings: () => kelevShortened,
+      });
+      await pickEntry(kelevEntry);
+      expect(improveButton().title).not.toMatch(/preposition/);
+      await clickImprove();
+      expect(meaningsRequests()).toEqual([
+        {
+          partOfSpeech: 'noun',
+          word: 'כלב',
+          pointed: 'כֶּלֶב',
+          meanings: [],
+          dictionaryDefinitions: kelevEntry.definitions.map((english) => ({
+            english,
+            isCovered: false,
+          })),
+          dictionaryPrepositions: [],
+        },
+      ]);
+      expect(queryImproveButton()).toBeNull();
+      expect(englishMeanings()).toEqual(['dog', '(derogatory) scoundrel, bastard']);
+    });
+
+    test('shows no button for a meaning the learner typed', async () => {
+      await renderConnectedEditor();
+      await fillInputs({ word: 'כלב', pointed: 'כֶּלֶב', gloss: 'dog' });
+      await choosePartOfSpeech('Noun');
+      expect(queryImproveButton()).toBeNull();
+    });
+  });
+
   describe('improving a verb’s meanings', () => {
     test('asks with the verb, its niqqud, and each meaning with any preposition chosen', async () => {
       await renderConnectedEditor({
@@ -126,6 +169,7 @@ describe('CardEditor', () => {
       await clickImprove();
       expect(meaningsRequests()).toEqual([
         {
+          partOfSpeech: 'verb',
           word: 'לעזור',
           pointed: 'לַעֲזֹר',
           meanings: [{ english: 'to help', preposition: 'את' }, { english: 'to assist' }],
@@ -146,6 +190,7 @@ describe('CardEditor', () => {
       await clickImprove();
       expect(meaningsRequests()).toEqual([
         {
+          partOfSpeech: 'verb',
           word: 'לעזור',
           pointed: 'לַעֲזֹר',
           meanings: [{ english: 'to help' }],
@@ -161,6 +206,7 @@ describe('CardEditor', () => {
       await clickImprove();
       expect(meaningsRequests()).toEqual([
         {
+          partOfSpeech: 'verb',
           word: 'לחכות',
           pointed: 'לְחַכּוֹת',
           meanings: [],
@@ -398,7 +444,7 @@ describe('CardEditor', () => {
         await choosePartOfSpeech('Verb');
         await typeInto(input('English meaning'), 'to keep');
         expect(improveButton().disabled).toBe(true);
-        expect(status()).toBe('Type the verb first.');
+        expect(status()).toBe('Type the word first.');
       });
     });
   });
