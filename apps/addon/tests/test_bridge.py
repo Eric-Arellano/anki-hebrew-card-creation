@@ -6,6 +6,7 @@ import pytest
 from anki.collection import Collection, OpChanges
 
 from hebrew_editor import bridge
+from hebrew_editor.api import AddonFiles
 
 
 class Page:
@@ -20,7 +21,7 @@ class Page:
         bridge.answer_message(
             self.collection,
             # No message here reaches the add-on's own files.
-            Path("/nonexistent"),
+            AddonFiles(user_files=Path("/nonexistent")),
             message,
             run_script=self._run_script,
             on_change=self.changes.append,

@@ -5,6 +5,8 @@ request arrives. The cases in `tests/contract/` hold it to what the Node server 
 
 import json
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 
@@ -17,38 +19,54 @@ from .draft import draft_file, read_draft, write_draft
 NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
 
 
-def answer_api_request(
-    collection: Collection, user_files: Path, method: str, path: str, body: bytes
-) -> ApiResponse:
-    """`user_files` is the add-on's folder of that name, which its updates leave alone."""
-    try:
-        return _route(collection, user_files, method, path, body)
-    except ApiError as error:
-        return ApiResponse(error.status, {"message": error.message})
+@dataclass(frozen=True)
+class AddonFiles:
+    """Where the add-on finds what isn't in the collection."""
+
+    # The add-on's folder of that name, which its updates leave alone.
+    user_files: Path
 
 
-def _route(
-    collection: Collection, user_files: Path, method: str, path: str, body: bytes
-) -> ApiResponse:
+@dataclass(frozen=True)
+class OnMainThread:
+    """An answer given at once, on the only thread that may touch the collection."""
+
+    answer: Callable[[Collection], ApiResponse]
+
+
+def route(files: AddonFiles, method: str, path: str, body: bytes) -> OnMainThread:
+    """How to answer a request. An answer raises `ApiError` to refuse it."""
     match method, path:
         case "POST", "/api/anki/read":
-            return _answer_anki_read(collection, _parse_json(body))
+            return OnMainThread(lambda collection: _answer_anki_read(collection, _parse_json(body)))
         case "POST", "/api/anki/notes":
-            return writes.add_note(collection, _parse_json(body))
+            return OnMainThread(lambda collection: writes.add_note(collection, _parse_json(body)))
         case "POST", "/api/anki/media":
-            return writes.store_media(collection, _parse_json(body))
+            return OnMainThread(
+                lambda collection: writes.store_media(collection, _parse_json(body))
+            )
         case "GET", "/api/draft":
-            return ApiResponse(HTTPStatus.OK, read_draft(draft_file(user_files, collection)))
+            return OnMainThread(lambda collection: _answer_draft(collection, files.user_files))
         case "POST", "/api/draft":
-            write_draft(draft_file(user_files, collection), _parse_draft(body))
-            return ApiResponse(HTTPStatus.OK, None)
+            return OnMainThread(lambda collection: _keep_draft(collection, files.user_files, body))
         # No key can be set yet.
         case "GET", "/api/claude/access":
-            return ApiResponse(HTTPStatus.OK, {"kind": "noKey"})
+            return OnMainThread(lambda _: ApiResponse(HTTPStatus.OK, {"kind": "noKey"}))
     note_path = NOTE_PATH.fullmatch(path)
     if method == "POST" and note_path is not None:
-        return writes.save_note(collection, note_path[1], _parse_json(body))
-    raise ApiError(HTTPStatus.NOT_FOUND, "Not found")
+        return OnMainThread(
+            lambda collection: writes.save_note(collection, note_path[1], _parse_json(body))
+        )
+    return OnMainThread(lambda _: ApiResponse(HTTPStatus.NOT_FOUND, {"message": "Not found"}))
+
+
+def _answer_draft(collection: Collection, user_files: Path) -> ApiResponse:
+    return ApiResponse(HTTPStatus.OK, read_draft(draft_file(user_files, collection)))
+
+
+def _keep_draft(collection: Collection, user_files: Path, body: bytes) -> ApiResponse:
+    write_draft(draft_file(user_files, collection), _parse_draft(body))
+    return ApiResponse(HTTPStatus.OK, None)
 
 
 # Text that isn't JSON is `None`, which every write and read refuses as the wrong shape.

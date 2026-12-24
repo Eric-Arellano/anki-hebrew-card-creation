@@ -244,7 +244,7 @@ the add-on has to handle:
   a request that runs off the main thread needs another way back, such as Qt's `runJavaScript`. The
   Claude pass-through uses it too.
 - Listing and reading Forvo downloads. Both take a query, and the file is answered as bytes, so
-  `api.answer_api_request`, which matches a whole path and answers JSON, grows to handle each. The listing runs off the main thread, through
+  `api.route`, which matches a whole path and answers JSON, grows to handle each. The listing runs off the main thread, through
   `mw.taskman.run_in_background`, since it needs no collection, and macOS's
   permission question blocks whichever thread reads. A refused read is the listing's `unreadable`
   state, whose message names Anki under System Settings → Privacy & Security → Files & Folders, and
