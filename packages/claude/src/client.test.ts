@@ -11,10 +11,10 @@ import {
   AiError,
   askForStructured as askWith,
   type ClaudeMessages,
+  ClaudeOffError,
   claudeAccess,
   PASS_THROUGH_ERROR_TYPE,
   type RequestSettings,
-  SpendLimitError,
   type StructuredRequest,
 } from './client.ts';
 import { claudeMessage, failingClaude, fakeClaude, textBlock } from './testing/fake-claude.ts';
@@ -169,8 +169,8 @@ describe('askForStructured', () => {
       }).beta.messages;
 
       const rejection = askForStructured(request, anthropicAnswering);
-      await expect(rejection).rejects.toBeInstanceOf(SpendLimitError);
-      await expect(rejection).rejects.toHaveProperty('limit', limit);
+      await expect(rejection).rejects.toBeInstanceOf(ClaudeOffError);
+      await expect(rejection).rejects.toHaveProperty('access', { kind: 'spendLimit', limit });
     });
 
     test('lets an error from outside the SDK through', async () => {

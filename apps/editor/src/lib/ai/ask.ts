@@ -10,8 +10,8 @@ import type {
 import {
   type ClaudeAccess,
   type ClaudeMessages,
+  ClaudeOffError,
   passThroughMessages,
-  SpendLimitError,
 } from '@anki-hebrew/claude/client.ts';
 import { dictionaryIndex } from '#lib/api/dictionary.ts';
 import { errorDetails, errorMessage } from '#lib/api/http.ts';
@@ -61,7 +61,6 @@ export function afterFailure(error: unknown): {
 } {
   return {
     failed: { kind: 'failed', message: errorMessage(error), details: errorDetails(error) },
-    access:
-      error instanceof SpendLimitError ? { kind: 'spendLimit', limit: error.limit } : undefined,
+    access: error instanceof ClaudeOffError ? error.access : undefined,
   };
 }

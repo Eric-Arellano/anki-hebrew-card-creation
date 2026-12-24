@@ -9,10 +9,10 @@ import type { z } from 'zod';
 export type SpendLimit = 'own' | 'tier' | 'contract';
 
 // Whether the editor can ask Claude. When it can't, it hides what would ask.
-export type ClaudeAccess =
-  | { kind: 'ready' }
-  | { kind: 'noKey' }
-  | { kind: 'spendLimit'; limit: SpendLimit };
+export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' } | ClaudeOff;
+
+// Why Claude can't be asked any more, as a reply from Anthropic told it. Asking again won't help.
+export type ClaudeOff = { kind: 'spendLimit'; limit: SpendLimit };
 
 // The error type of an answer the editor's pass-through gives itself, rather than Anthropic. Its
 // message is already in words the editor can show.
@@ -36,14 +36,14 @@ export class AiError extends Error {
   }
 }
 
-/** Anthropic refused because the account reached a spend limit, so asking again won't help. */
-export class SpendLimitError extends AiError {
-  override name = 'SpendLimitError';
-  readonly limit: SpendLimit;
+/** Claude can't be asked any more, for the reason in `access`. */
+export class ClaudeOffError extends AiError {
+  override name = 'ClaudeOffError';
+  readonly access: ClaudeOff;
 
-  constructor(limit: SpendLimit, options?: ErrorOptions) {
+  constructor(access: ClaudeOff, options?: ErrorOptions) {
     super('Claude reached the Anthropic account’s spend limit.', options);
-    this.limit = limit;
+    this.access = access;
   }
 }
 
@@ -111,8 +111,8 @@ async function withSdkErrorsAsAiErrors<T>(call: () => Promise<T>): Promise<T> {
     return await call();
   } catch (cause) {
     if (!(cause instanceof Anthropic.AnthropicError)) throw cause;
-    const limit = reachedSpendLimit(cause);
-    if (limit !== undefined) throw new SpendLimitError(limit, { cause });
+    const off = whyClaudeIsOff(cause);
+    if (off !== undefined) throw new ClaudeOffError(off, { cause });
     // The learner was handed the key, so only whoever set up the app can replace it.
     if (cause instanceof Anthropic.AuthenticationError) {
       throw new AiError(
@@ -127,13 +127,17 @@ async function withSdkErrorsAsAiErrors<T>(call: () => Promise<T>): Promise<T> {
 // A tier's monthly cap and a contract's are 429s with their own error codes. A limit the account
 // set itself is a 400 with no code, so only its message tells it apart; Anthropic documents that
 // message as starting this way, for an organization's limit and a workspace's alike.
-function reachedSpendLimit(error: AnthropicError): SpendLimit | undefined {
-  if (error instanceof Anthropic.EnforcedSpendLimitReachedError) return 'tier';
-  if (error instanceof Anthropic.ContractSpendLimitReachedError) return 'contract';
+function whyClaudeIsOff(error: AnthropicError): ClaudeOff | undefined {
+  if (error instanceof Anthropic.EnforcedSpendLimitReachedError) {
+    return { kind: 'spendLimit', limit: 'tier' };
+  }
+  if (error instanceof Anthropic.ContractSpendLimitReachedError) {
+    return { kind: 'spendLimit', limit: 'contract' };
+  }
   const own =
     error instanceof Anthropic.BadRequestError &&
     (error.apiMessage ?? '').startsWith('You have reached your specified');
-  return own ? 'own' : undefined;
+  return own ? { kind: 'spendLimit', limit: 'own' } : undefined;
 }
 
 // Widened, since the SDK types only the types Anthropic answers with.

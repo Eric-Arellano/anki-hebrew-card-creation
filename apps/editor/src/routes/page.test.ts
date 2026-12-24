@@ -2,7 +2,7 @@
 
 import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { emptyCardDraft } from '@anki-hebrew/card/draft.ts';
-import { type SpendLimit, SpendLimitError } from '@anki-hebrew/claude/client.ts';
+import { ClaudeOffError, type SpendLimit } from '@anki-hebrew/claude/client.ts';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { MISSING_NOTE_MESSAGE } from '#lib/anki/notes.ts';
@@ -218,10 +218,10 @@ describe('the page', () => {
   });
 
   describe('once Claude reaches the spend limit', () => {
-    async function addWithCheckAtLimit(spendLimit: SpendLimit = 'own') {
+    async function addWithCheckAtLimit(limit: SpendLimit = 'own') {
       const requests = await renderPage({
         check: () => {
-          throw new SpendLimitError(spendLimit);
+          throw new ClaudeOffError({ kind: 'spendLimit', limit });
         },
       });
       await fillDag();
