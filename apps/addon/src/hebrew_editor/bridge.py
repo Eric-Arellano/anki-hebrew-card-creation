@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 def answer_message(
     collection: Collection,
     user_files: Path,
-    files: api.ReadOnlyFiles,
+    read_only_files: api.ReadOnlyFiles,
     message: str,
     *,
     run_in_background: Callable[
@@ -55,10 +55,10 @@ def answer_message(
         run_script(script)
 
     if api.needs_collection(path):
-        reply(lambda: api.answer_api_request(collection, user_files, method, path, body))
+        reply(lambda: api.answer_with_collection(collection, user_files, method, path, body))
     else:
         run_in_background(
-            lambda: api.answer_without_collection(files, method, path, body),
+            lambda: api.answer_without_collection(read_only_files, method, path, body),
             lambda done: reply(done.result),
         )
 

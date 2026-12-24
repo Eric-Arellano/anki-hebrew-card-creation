@@ -301,9 +301,10 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
 
 
 def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
-    type_word(window, "כלב")
+    # Not in the starter deck, whose own words show their niqqud without a lookup.
+    type_word(window, "ספר")
 
-    wait_until(lambda: evaluate(window, "document.body.innerText.includes('כֶּלֶב')"))
+    wait_until(lambda: evaluate(window, "document.body.innerText.includes('סֵפֶר')"))
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Anki leaves closing to Alt+F4 on Windows")
