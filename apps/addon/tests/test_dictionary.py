@@ -2,7 +2,7 @@ import json
 import re
 import shutil
 import sqlite3
-import subprocess
+from collections.abc import Callable
 from contextlib import closing
 from http import HTTPStatus
 from pathlib import Path
@@ -13,40 +13,31 @@ from hebrew_editor import dictionary
 from hebrew_editor.api_response import ApiError
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
-DICTIONARY_PACKAGE = REPO_ROOT / "packages" / "dictionary"
 
-
-def test_query_entries_answers_as_the_typescript_does(dictionary_index: Path) -> None:
+def test_query_entries_answers_as_the_typescript_does(
+    dictionary_index: Path, run_in_dictionary_package: Callable[..., str]
+) -> None:
     queries = [
         {"lookupKeys": ["כלב"]},
         {"lookupKeys": ["ספר", "חתול", "זזזז"]},
         {"defectiveKeys": ["שלחנ", "דבר"]},
         {"lookupKeys": []},
     ]
-    node = shutil.which("node")
-    assert node is not None
     script = """
       import { localIndex } from './src/local-index.ts';
       const [index, queries] = process.argv.slice(1);
       const ask = localIndex({ source: `${index}.missing`, index });
       console.log(JSON.stringify(await Promise.all(JSON.parse(queries).map(ask))));
     """
-    # ASCII, since Windows would pass the Hebrew on in another encoding.
-    asked = subprocess.run(
-        [node, "--input-type=module", "--eval", script, dictionary_index, json.dumps(queries)],
-        cwd=DICTIONARY_PACKAGE,
-        check=True,
-        capture_output=True,
-        encoding="utf-8",
-    )
-    expected = json.loads(asked.stdout)
+    asked = run_in_dictionary_package(script, dictionary_index, json.dumps(queries))
+    expected = json.loads(asked)
     assert [bool(reply["rows"]) for reply in expected] == [True, True, True, False]
 
     assert [dictionary.query_entries(dictionary_index, query) for query in queries] == expected
 
 
 def test_schema_version_is_the_one_the_typescript_builds() -> None:
-    build = (DICTIONARY_PACKAGE / "src" / "build.ts").read_text(encoding="utf-8")
+    build = (REPO_ROOT / "packages/dictionary/src/build.ts").read_text(encoding="utf-8")
 
     assert re.findall(r"INDEX_SCHEMA_VERSION = '(\d+)'", build) == [dictionary.SCHEMA_VERSION]
 

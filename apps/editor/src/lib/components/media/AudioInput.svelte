@@ -3,7 +3,7 @@ import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts'
 import { recordingCaution } from '@anki-hebrew/card/checks/recording.ts';
 import { untrack } from 'svelte';
 import { fetchReadings } from '#lib/api/dictionary.ts';
-import { type ForvoDownload, fetchForvoDownload, fetchForvoDownloads } from '#lib/api/forvo.ts';
+import { fetchForvoDownload, fetchForvoDownloads } from '#lib/api/forvo.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
 import {
@@ -12,6 +12,7 @@ import {
   playingForvoDownload,
   showingAttachment,
 } from '#lib/media/attach.ts';
+import type { ForvoDownload } from '#lib/media/forvo-filename.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
 import ExternalLink from '../ui/ExternalLink.svelte';
 
@@ -77,7 +78,7 @@ async function lookInDownloads() {
       () => wanted,
       () => Promise.all([fetchForvoDownloads(lookingFor), readingsOf(lookingFor)]),
     );
-    if (found === undefined || lookingFor !== wanted || audio !== undefined) return;
+    if (found === undefined || !stillLacks(lookingFor)) return;
     const [listing, pointedReadings] = found;
     readings = { spelling: lookingFor, pointed: pointedReadings };
     if (listing.kind === 'unreadable') {
@@ -93,8 +94,14 @@ async function lookInDownloads() {
       pickup = { kind: 'choices', downloads: listing.downloads };
     }
   } catch (error) {
-    pickup = { kind: 'problem', message: errorMessage(error) };
+    if (stillLacks(lookingFor)) pickup = { kind: 'problem', message: errorMessage(error) };
   }
+}
+
+// Asked of each answer, since a slow one can come after the learner typed another spelling or
+// attached a recording of their own.
+function stillLacks(lookedFor: string): boolean {
+  return audio === undefined && lookedFor === wanted;
 }
 
 // Looking again on each focus only needs the folder, since a spelling's readings don't change.
@@ -105,14 +112,14 @@ async function readingsOf(lookingFor: string): Promise<string[]> {
 async function attachDownload(download: ForvoDownload, forSpelling: string) {
   try {
     const file = await fetchForvoDownload(download);
-    if (forSpelling !== wanted) return;
+    if (!stillLacks(forSpelling)) return;
     const attachment = audioAttachment(file);
     audio = attachment && { ...attachment, foundInDownloads: true };
     foundFor = forSpelling;
     pickup = undefined;
     refusal = undefined;
   } catch (error) {
-    pickup = { kind: 'problem', message: errorMessage(error) };
+    if (stillLacks(forSpelling)) pickup = { kind: 'problem', message: errorMessage(error) };
   }
 }
 

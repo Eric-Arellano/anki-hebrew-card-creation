@@ -1,19 +1,16 @@
 // Our `/api/forvo/` endpoints: what each answers, and the browser's one way to call each.
 import { getBlob, getJson } from '#lib/api/http.ts';
-import { forvoDownloadOf } from '#lib/media/forvo-filename.ts';
+import { type ForvoDownload, forvoDownloadOf } from '#lib/media/forvo-filename.ts';
 
-type Unreadable = { kind: 'unreadable'; message: string };
+type UnreadableDownloads = { kind: 'unreadable'; message: string };
 
 /** The name of every Forvo download in Downloads, whatever its word, in name order. */
-export type ForvoFilenames = { kind: 'listed'; filenames: string[] } | Unreadable;
+export type ForvoFilenames = { kind: 'listed'; filenames: string[] } | UnreadableDownloads;
 
-/** A pronunciation in Downloads, and the name to store it under, without a browser's ` (1)`. */
-export type ForvoDownload = { filename: string; storeAs: string };
-
-export type ForvoListing = { kind: 'found'; downloads: ForvoDownload[] } | Unreadable;
+type FoundForvoDownloads = { kind: 'found'; downloads: ForvoDownload[] } | UnreadableDownloads;
 
 /** The pronunciations of `word` in Downloads, in name order. */
-export async function fetchForvoDownloads(word: string): Promise<ForvoListing> {
+export async function fetchForvoDownloads(word: string): Promise<FoundForvoDownloads> {
   const listing = await getJson<ForvoFilenames>('/api/forvo/downloads');
   if (listing.kind === 'unreadable') return listing;
   return {

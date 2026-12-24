@@ -2,6 +2,7 @@ import shutil
 from pathlib import Path
 
 import hebrew_editor
+from hebrew_editor.dictionary import INDEX_FILENAME
 from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
 
 PACKAGE = Path(hebrew_editor.__file__).parent
@@ -58,7 +59,7 @@ def install_addon(
     if with_build:
         shutil.copytree(EDITOR_BUILD, addon / "web")
     if dictionary_index is not None:
-        shutil.copyfile(dictionary_index, addon / "hebrew.sqlite")
+        shutil.copyfile(dictionary_index, addon / INDEX_FILENAME)
 
 
 # Anki's own update keeps `user_files/` too.

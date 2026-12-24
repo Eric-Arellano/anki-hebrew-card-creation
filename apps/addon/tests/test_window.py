@@ -311,9 +311,10 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
 
 
 def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
-    type_word(window, "כלב")
+    # Not in the starter deck, whose own words show their niqqud without a lookup.
+    type_word(window, "ספר")
 
-    wait_until(lambda: evaluate(window, "document.body.innerText.includes('כֶּלֶב')"))
+    wait_until(lambda: evaluate(window, "document.body.innerText.includes('סֵפֶר')"))
 
 
 def test_a_forvo_download_attaches_itself(window: Any, downloads: Path) -> None:
@@ -435,6 +436,26 @@ def test_a_dropped_file_is_attached(window: Any, file: Path, attached: str) -> N
     drop(window, file)
 
     wait_until(lambda: evaluate(window, f'document.querySelector("{attached}") !== null'))
+
+
+def test_a_dropped_recording_is_leveled(window: Any) -> None:
+    """Anki's browser leaves out some audio formats, so this checks that it decodes an MP3."""
+    # The page may not `fetch` a blob URL, so this reads the bytes as it makes one.
+    evaluate(
+        window,
+        """const createObjectURL = URL.createObjectURL;
+        URL.createObjectURL = (blob) => {
+          blob.arrayBuffer().then((buffer) => (window.played = [...new Uint8Array(buffer)]));
+          return createObjectURL(blob);
+        }; 0""",
+    )
+
+    drop(window, TONE)
+
+    wait_until(lambda: evaluate(window, "window.played !== undefined"))
+    played = bytes(int(byte) for byte in evaluate(window, "window.played"))
+    assert len(played) == TONE.stat().st_size
+    assert played != TONE.read_bytes()
 
 
 def drop(window: Any, file: Path) -> None:

@@ -30,16 +30,16 @@ class ReadOnlyFiles:
 
 
 def needs_collection(path: str) -> bool:
-    """Whether the request to `path` is one for `answer_api_request`, which must run on Anki's main
-    thread, rather than for `answer_without_collection`, which may block and so must not."""
+    """Whether `path` is for `answer_with_collection`, which must run on Anki's main thread. Any
+    other is for `answer_without_collection`, which may block and so must run off it."""
     return not path.startswith(("/api/dictionary/", "/api/forvo/"))
 
 
-def answer_api_request(
+def answer_with_collection(
     collection: Collection, user_files: Path, method: str, path: str, body: bytes
 ) -> ApiResponse:
     """`user_files` is the add-on's folder of that name, which its updates leave alone."""
-    return _or_refusal(lambda: _route(collection, user_files, method, path, body))
+    return _or_refusal(lambda: _route_with_collection(collection, user_files, method, path, body))
 
 
 def answer_without_collection(
@@ -75,7 +75,7 @@ def _route_without_collection(
     raise ApiError(HTTPStatus.NOT_FOUND, "Not found")
 
 
-def _route(
+def _route_with_collection(
     collection: Collection, user_files: Path, method: str, path: str, body: bytes
 ) -> ApiResponse:
     match method, path:

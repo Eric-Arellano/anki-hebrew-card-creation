@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { parseJsonBody, withAnkiErrorsAs502 } from '#lib/server/route-errors.ts';
 
 // Card webviews load from the media folder, so a stored `.html` or `.svg` could run script there.
-// These are the two kinds the editor sends: images re-encoded as JPEG, and MP3s as they came.
+// These are the two kinds the editor sends: images re-encoded as JPEG, and MP3s.
 const STORABLE_FILENAME = /^[^/\\]+\.(jpg|mp3)$/;
 
 const storeMediaRequestBodySchema = z.strictObject({

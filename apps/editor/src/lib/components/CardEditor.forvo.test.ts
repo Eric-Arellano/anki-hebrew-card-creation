@@ -226,6 +226,31 @@ describe('CardEditor', () => {
       });
     });
 
+    describe('when the learner attaches a recording while the found one is read', () => {
+      test.each([
+        ['is read', new Response('mp3 bytes')],
+        ['fails', Response.json({ message: 'Oops' }, { status: 500 })],
+      ])("keeps the learner's once the found one %s", async (_, response) => {
+        const forvoFile = Promise.withResolvers<Response>();
+        const requests = await renderConnectedEditor({
+          forvoFilenames: () => [DAG],
+          forvoFile: () => forvoFile.promise,
+        });
+        await fillDag();
+        await vi.waitFor(() =>
+          expect(requests.map(({ path }) => path)).toContainEqual(
+            expect.stringContaining('/api/forvo/downloads/file'),
+          ),
+        );
+
+        await dropFiles([new File(['mp3'], 'mine.mp3', { type: 'audio/mpeg' })]);
+        forvoFile.resolve(response);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(await attachedName()).toBe('mine.mp3');
+        expect(audioWidget().queryByText(/Couldn't look in Downloads/)).toBeNull();
+      });
+    });
+
     describe('when Downloads is unreadable', () => {
       test('says why', async () => {
         await renderConnectedEditor({
