@@ -8,6 +8,7 @@ import { readOnlyAnki } from '#lib/api/anki.ts';
 import { fetchForvoBytes } from '#lib/api/forvo.ts';
 import { forvoDownloadOf } from '#lib/media/forvo-filename.ts';
 import { encodeImage } from '#lib/media/image.ts';
+import { leveledRecording } from '#lib/media/level.ts';
 
 /** The files on a clipboard. Most copies carry none, and paste as usual. */
 export function pastedFiles(clipboard: DataTransfer | null): File[] {
@@ -29,8 +30,8 @@ export function isAudio(file: File): boolean {
 const MP3_NAME = /\.mp3$/i;
 
 /**
- * `file` under its own name, or `undefined` unless it is an MP3. Audio is stored as it came, and
- * every recording in the deck, like every Forvo download, is an MP3 that plays wherever Anki does.
+ * `file` under its own name, or `undefined` unless it is an MP3. Every recording in the deck,
+ * like every Forvo download, is an MP3, which plays wherever Anki does.
  */
 export function audioAttachment(file: File): NewAttachment | undefined {
   if (!MP3_NAME.test(file.name)) return undefined;
@@ -41,8 +42,12 @@ export function audioAttachment(file: File): NewAttachment | undefined {
 /** Points an `<img>` or `<audio>` at `attachment`, for as long as the element shows it. */
 export function showingAttachment(attachment: Attachment) {
   return (element: HTMLImageElement | HTMLAudioElement) => {
-    if (attachment.kind === 'new') return showBlob(element, attachment.blob);
-    return showOnceRead(element, readShowableMedia(attachment.filename));
+    if (attachment.kind === 'stored') {
+      return showOnceRead(element, readShowableMedia(attachment.filename));
+    }
+    return element instanceof HTMLAudioElement
+      ? showOnceRead(element, leveledRecording(attachment.blob))
+      : showBlob(element, attachment.blob);
   };
 }
 
@@ -56,7 +61,9 @@ export function playingForvoDownload(filename: string) {
   return (element: HTMLAudioElement) =>
     showOnceRead(
       element,
-      fetchForvoBytes(filename).catch(() => undefined),
+      fetchForvoBytes(filename)
+        .then(leveledRecording)
+        .catch(() => undefined),
     );
 }
 

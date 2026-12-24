@@ -1,8 +1,7 @@
 // Our `/api/anki/` endpoints: what each answers, and the browser's one way to call each.
 
 import { AnkiError, createAnkiReadClient } from '@anki-hebrew/anki/client.ts';
-import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
-import { errorMessage, postJsonForReply, RouteError } from '#lib/api/http.ts';
+import { postJsonForReply, RouteError } from '#lib/api/http.ts';
 
 /** Anki's read actions, by name, through our pass-through. */
 export const readOnlyAnki = createAnkiReadClient(async (action, params) => {
@@ -51,33 +50,11 @@ function toBase64(blob: Blob): Promise<string> {
   });
 }
 
-// Answers with the name Anki used, not the one asked.
-async function storeMedia(filename: string, blob: Blob): Promise<string> {
+/** Stores a file in Anki's media folder, and answers with the name Anki used, not the one asked. */
+export async function storeMedia(filename: string, blob: Blob): Promise<string> {
   const stored = await postJsonForReply<{ filename: string }>('/api/anki/media', {
     filename,
     data: await toBase64(blob),
   });
   return stored.filename;
-}
-
-/**
- * Stores each file in Anki's media folder, and answers with the name Anki used for each name
- * requested. Storing one twice is harmless, since the same bytes keep the same name.
- */
-export async function storeAttachments(
-  attachments: readonly NewAttachment[],
-): Promise<ReadonlyMap<string, string>> {
-  const stored: [requested: string, used: string][] = [];
-  try {
-    // One at a time, because each body can be megabytes and AnkiConnect handles one request at a
-    // time.
-    for (const { filename, blob } of attachments) {
-      stored.push([filename, await storeMedia(filename, blob)]);
-    }
-  } catch (error) {
-    throw new Error(
-      `Not saved, because Anki couldn't store the images or audio. ${errorMessage(error)}`,
-    );
-  }
-  return new Map(stored);
 }
