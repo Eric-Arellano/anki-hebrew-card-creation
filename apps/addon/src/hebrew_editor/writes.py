@@ -167,4 +167,4 @@ def _loaded_note(collection: Collection, note_id: int) -> LoadedNote:
 
 def _answer_with_note(collection: Collection, note_id: int, changes: OpChanges) -> ApiResponse:
     # Read again, since Anki may not keep a field exactly as it was sent.
-    return ApiResponse(HTTPStatus.OK, _loaded_note(collection, note_id), changes)
+    return ApiResponse(HTTPStatus.OK, _loaded_note(collection, note_id), changes=changes)

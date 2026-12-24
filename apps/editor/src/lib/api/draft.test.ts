@@ -9,10 +9,10 @@ import { stubPycmd } from './testing/stub-pycmd.ts';
 function stubAddon({ kept = 'null' }: { kept?: string } = {}) {
   const addon = { kept, writes: 0 };
   stubPycmd(({ method, body }) => {
-    if (method === 'GET') return { status: 200, body: JSON.parse(addon.kept) };
+    if (method === 'GET') return { status: 200, headers: {}, body: JSON.parse(addon.kept) };
     addon.kept = body;
     addon.writes += 1;
-    return { status: 200, body: null };
+    return { status: 200, headers: {}, body: null };
   });
   return addon;
 }
@@ -87,7 +87,7 @@ describe('fetchWordInProgress', () => {
   });
 
   test('answers with none when the add-on fails', async () => {
-    stubPycmd(() => ({ status: 500, body: { message: 'Internal Error' } }));
+    stubPycmd(() => ({ status: 500, headers: {}, body: { message: 'Internal Error' } }));
     expect(await fetchWordInProgress()).toBeUndefined();
   });
 });

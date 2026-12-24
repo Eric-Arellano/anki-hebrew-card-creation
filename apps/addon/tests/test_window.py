@@ -116,10 +116,16 @@ def has_read_the_collection(window: Any) -> bool:
     return evaluate(window, "!!document.body?.innerText.includes('Connected to Anki')")
 
 
+def bridge_message(request_id: str, method: str, path: str, body: str = "") -> str:
+    return json.dumps(
+        {"id": request_id, "method": method, "path": path, "headers": {}, "body": body}
+    )
+
+
 def ask_over_the_bridge(window: Any, path: str) -> Any:
     """The add-on's answer to a GET. For a path that needs the collection, it comes after every
     message the page sent before it."""
-    request = json.dumps(json.dumps({"id": "test", "method": "GET", "path": path, "body": ""}))
+    request = json.dumps(bridge_message("test", "GET", path))
     evaluate(
         window,
         f"""
@@ -138,7 +144,7 @@ def ask_over_the_bridge(window: Any, path: str) -> Any:
 def test_the_bridge_answers_the_page(window: Any) -> None:
     reply = ask_over_the_bridge(window, "/api/claude/access")
 
-    assert reply == {"status": 200, "body": {"kind": "noKey"}}
+    assert reply == {"status": 200, "headers": {}, "body": {"kind": "noKey"}}
 
 
 def type_word(window: Any, word: str) -> None:
@@ -279,9 +285,7 @@ def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) 
     aqt.dialogs.closeAll(lambda: None)
     body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False})
 
-    web.onBridgeCmd(
-        json.dumps({"id": "a", "method": "POST", "path": "/api/anki/notes", "body": body})
-    )
+    web.onBridgeCmd(bridge_message("a", "POST", "/api/anki/notes", body))
 
     assert aqt.mw.col.find_notes("Word:דג") == []
 
@@ -305,9 +309,7 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
 
     monkeypatch.setattr(dictionary, "query_entries", answer_slowly)
     web = window.web
-    web.onBridgeCmd(
-        json.dumps({"id": "a", "method": "POST", "path": "/api/dictionary/entries", "body": ""})
-    )
+    web.onBridgeCmd(bridge_message("a", "POST", "/api/dictionary/entries"))
     aqt.dialogs.closeAll(lambda: None)
     wait_until(lambda: sip.isdeleted(web))
 

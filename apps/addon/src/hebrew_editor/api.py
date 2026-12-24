@@ -5,7 +5,7 @@ request arrives. The cases in `tests/contract/` hold it to what the Node server 
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 from anki.collection import Collection
 
 from . import ankiconnect, dictionary, forvo, writes
-from .api_response import ApiError, ApiResponse, FileBody
+from .api_response import ApiError, ApiResponse
 from .draft import draft_file, read_draft, write_draft
 
 NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
@@ -32,6 +32,15 @@ class AddonFiles:
 
 
 @dataclass(frozen=True)
+class ApiRequest:
+    method: str
+    path_and_query: str
+    # By lowercase name.
+    headers: Mapping[str, str]
+    body: bytes
+
+
+@dataclass(frozen=True)
 class OnMainThread:
     """An answer given at once, on the only thread that may touch the collection."""
 
@@ -45,12 +54,11 @@ class InBackground:
     answer: Callable[[], ApiResponse]
 
 
-def route(
-    files: AddonFiles, method: str, path_and_query: str, body: bytes
-) -> OnMainThread | InBackground:
+def route(files: AddonFiles, request: ApiRequest) -> OnMainThread | InBackground:
     """How to answer a request. An answer raises `ApiError` to refuse it."""
-    url = urlsplit(path_and_query)
-    match method, url.path:
+    url = urlsplit(request.path_and_query)
+    body = request.body
+    match request.method, url.path:
         case "POST", "/api/anki/read":
             return OnMainThread(lambda collection: _answer_anki_read(collection, _parse_json(body)))
         case "POST", "/api/anki/notes":
@@ -77,7 +85,7 @@ def route(
         case "GET", "/api/forvo/downloads/file":
             return InBackground(lambda: _answer_forvo_file(files.downloads, url.query))
     note_path = NOTE_PATH.fullmatch(url.path)
-    if method == "POST" and note_path is not None:
+    if request.method == "POST" and note_path is not None:
         return OnMainThread(
             lambda collection: writes.save_note(collection, note_path[1], _parse_json(body))
         )
@@ -102,7 +110,7 @@ def _answer_forvo_file(downloads: Path, query: str) -> ApiResponse:
     if filename is None:
         raise ApiError(HTTPStatus.BAD_REQUEST, "filename is required")
     content = forvo.read_download(downloads, filename)
-    return ApiResponse(HTTPStatus.OK, FileBody(content, "audio/mpeg"))
+    return ApiResponse(HTTPStatus.OK, content, headers={"content-type": "audio/mpeg"})
 
 
 # Text that isn't JSON is `None`, which every write and read refuses as the wrong shape.

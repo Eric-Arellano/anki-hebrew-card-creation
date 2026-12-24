@@ -3,12 +3,12 @@
 
 import { fromBase64 } from './base64.ts';
 
-export type BridgeRequest = { method: 'POST'; headers: Record<string, string>; body: string };
+export type BridgeRequest = Pick<RequestInit, 'method' | 'headers'> & { body?: string };
 
 // A file's bytes come as base64, and anything else as JSON.
-export type BridgeReply = { status: number } & (
+export type BridgeReply = { status: number; headers: Record<string, string> } & (
   | { body: unknown }
-  | { base64: string; type: string }
+  | { base64: string }
 );
 
 // Anki's bridge: `pycmd` hands Python a string. Python then calls `receiveAnkiReply`, at once or
@@ -44,15 +44,17 @@ export async function askAnki(path: string, request?: BridgeRequest): Promise<Re
     id,
     method: request?.method ?? 'GET',
     path,
+    // Python reads them by lowercase name, as this lists them.
+    headers: Object.fromEntries(new Headers(request?.headers)),
     body: request?.body ?? '',
   });
   const reply = await new Promise<BridgeReply>((resolve) => {
     awaitingReply.set(id, resolve);
     pycmd(message);
   });
-  const { status } = reply;
-  if ('base64' in reply) return new Response(fromBase64(reply.base64, reply.type), { status });
-  return Response.json(reply.body, { status });
+  const { status, headers } = reply;
+  if ('base64' in reply) return new Response(fromBase64(reply.base64), { status, headers });
+  return Response.json(reply.body, { status, headers });
 }
 
 // Anki defines `pycmd` a moment after the page loads, with no event to wait for, and the page's

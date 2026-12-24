@@ -57,7 +57,7 @@ def test_requests_for_files_keep_the_contract_they_share_with_the_node_server(
 def test_what_may_be_slow_is_answered_in_the_background(
     files: api.AddonFiles, method: str, path: str
 ) -> None:
-    assert isinstance(api.route(files, method, path, b""), api.InBackground)
+    assert isinstance(api.route(files, api.ApiRequest(method, path, {}, b"")), api.InBackground)
 
 
 def test_a_refusal_gives_its_details(ask: Callable[[str, str, bytes], ApiResponse]) -> None:
