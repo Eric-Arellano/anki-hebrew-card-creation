@@ -317,16 +317,33 @@ def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
     wait_until(lambda: evaluate(window, "document.body.innerText.includes('סֵפֶר')"))
 
 
-def test_a_forvo_download_attaches_itself(window: Any, downloads: Path) -> None:
+def test_a_forvo_download_attaches_itself_once_the_learner_comes_back(
+    aqt: ModuleType, window: Any, downloads: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    forvo: Any = sys.modules[f"{ADDON_FOLDER}.forvo"]
+    list_downloads = forvo.list_downloads
+    listings: list[Any] = []
+
+    def list_and_record(folder: Path) -> Any:
+        listings.append(list_downloads(folder))
+        return listings[-1]
+
+    monkeypatch.setattr(forvo, "list_downloads", list_and_record)
+    type_word(window, "דג")
+    wait_until(lambda: listings)
+    assert listings == [{"kind": "listed", "filenames": []}]
+
+    # As going to the browser and back does.
+    aqt.mw.activateWindow()
     recording = downloads / "pronunciation_he_דג.mp3"
     shutil.copyfile(TONE, recording)
-
-    type_word(window, "דג")
-    player = "document.querySelector('audio[aria-label=\"Recording\"]')"
-    wait_until(lambda: evaluate(window, f"!!{player}?.src.startsWith('blob:')"))
-    assert evaluate(window, "document.body.innerText.includes('from Downloads')")
-
-    recording.unlink()
+    try:
+        window.activateWindow()
+        player = "document.querySelector('audio[aria-label=\"Recording\"]')"
+        wait_until(lambda: evaluate(window, f"!!{player}?.src.startsWith('blob:')"))
+        assert evaluate(window, "document.body.innerText.includes('from Downloads')")
+    finally:
+        recording.unlink()
 
 
 def test_downloads_is_found_where_qt_says(aqt: ModuleType) -> None:
@@ -335,9 +352,9 @@ def test_downloads_is_found_where_qt_says(aqt: ModuleType) -> None:
     # The add-on's own code, since the `aqt` fixture replaced the function.
     from hebrew_editor import window
 
-    [expected] = QStandardPaths.standardLocations(QStandardPaths.StandardLocation.DownloadLocation)[
-        :1
-    ]
+    expected, *_ = QStandardPaths.standardLocations(
+        QStandardPaths.StandardLocation.DownloadLocation
+    )
     assert window.downloads_folder() == Path(expected)
 
 

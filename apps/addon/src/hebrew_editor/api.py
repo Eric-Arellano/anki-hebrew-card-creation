@@ -67,7 +67,7 @@ def _route_without_collection(
         case "GET", "/api/forvo/downloads":
             return ApiResponse(HTTPStatus.OK, forvo.list_downloads(files.downloads))
         case "GET", "/api/forvo/downloads/file":
-            [filename] = parse_qs(url.query).get("filename", [None])
+            filename = parse_qs(url.query).get("filename", [None])[0]
             if filename is None:
                 raise ApiError(HTTPStatus.BAD_REQUEST, "filename is required")
             content = forvo.read_download(files.downloads, filename)
