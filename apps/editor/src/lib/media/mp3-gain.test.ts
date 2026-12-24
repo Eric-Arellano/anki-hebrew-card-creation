@@ -35,6 +35,11 @@ describe('withGain', () => {
     expect(withGain(louder, -4)).toEqual(mono);
   });
 
+  test('stops at the loudest and quietest a frame can say', () => {
+    expect(withGain(mono, 1000)).toEqual(withGain(mono, 255));
+    expect(withGain(mono, -1000)).toEqual(withGain(mono, -255));
+  });
+
   test('leaves the tags around the sound alone', () => {
     const trailingTag = joined(ascii('TAG'), new Uint8Array(125));
     expect(withGain(joined(leadingTag, leadingTag, mono, trailingTag), 4)).toEqual(

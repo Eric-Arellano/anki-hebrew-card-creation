@@ -8,7 +8,6 @@ export function stubAudioDecoding(...channels: Float32Array[]) {
       async decodeAudioData() {
         return {
           numberOfChannels: channels.length,
-          length: channels[0]?.length ?? 0,
           getChannelData: (channel: number) => channels[channel],
         };
       }
@@ -16,7 +15,7 @@ export function stubAudioDecoding(...channels: Float32Array[]) {
   );
 }
 
-/** A fifth of a second of a 1 kHz tone, whose samples reach `peak`. */
+/** A 1 kHz tone, whose samples reach `peak`. */
 export function toneSamples(peak: number, seconds = 0.2): Float32Array {
   return Float32Array.from(
     { length: 44_100 * seconds },

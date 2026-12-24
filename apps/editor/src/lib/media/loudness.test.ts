@@ -28,7 +28,7 @@ describe('stepsToLevel', () => {
     ['leaves silence', new Float32Array(44_100), 0],
     ['leaves a recording with no samples', new Float32Array(), 0],
   ])('%s', (_, samples, steps) => {
-    expect(stepsToLevel(samples)).toBe(steps);
+    expect(stepsToLevel([samples])).toBe(steps);
   });
 
   describe('when a click peaks far above the word', () => {
@@ -39,11 +39,15 @@ describe('stepsToLevel', () => {
     }
 
     test('turns it up only until the click would distort', () => {
-      expect(stepsToLevel(clicking(0.5))).toBe(3);
+      expect(stepsToLevel([clicking(0.5)])).toBe(3);
+    });
+
+    test('goes by the click even when only one channel has it', () => {
+      expect(stepsToLevel([clicking(0.5), QUIET_TONE])).toBe(3);
     });
 
     test('never turns it down for a click already too loud', () => {
-      expect(stepsToLevel(clicking(1))).toBe(0);
+      expect(stepsToLevel([clicking(1)])).toBe(0);
     });
   });
 });

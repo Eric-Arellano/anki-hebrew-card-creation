@@ -20,6 +20,7 @@ import {
 import { withGain } from './mp3-gain.ts';
 
 const png = new File(['png'], 'image.png', { type: 'image/png' });
+const pdf = new File(['pdf'], 'notes.pdf', { type: 'application/pdf' });
 const forvoTone = fixtureMedia('tone-forvo-mono.mp3');
 
 /** The bytes the page last gave an element to show. */
@@ -27,8 +28,6 @@ async function shownBytes() {
   const [blob] = vi.mocked(URL.createObjectURL).mock.lastCall ?? [];
   return blob instanceof Blob ? new Uint8Array(await blob.arrayBuffer()) : undefined;
 }
-
-const pdf = new File(['pdf'], 'notes.pdf', { type: 'application/pdf' });
 
 describe('pastedFiles', () => {
   function clipboard(...items: Partial<DataTransferItem>[]) {

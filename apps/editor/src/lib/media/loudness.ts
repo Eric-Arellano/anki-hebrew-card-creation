@@ -36,8 +36,21 @@ function filtered(samples: Float32Array, { b, a }: Biquad): Float32Array {
   });
 }
 
+// Not `Math.max(...values)`, which throws when a long recording gives it too many arguments.
+function peakOf(values: readonly number[] | Float32Array): number {
+  let peak = 0;
+  for (const value of values) peak = Math.max(peak, Math.abs(value));
+  return peak;
+}
+
 function mean(values: readonly number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function mixed(channels: readonly Float32Array[]): Float32Array {
+  return new Float32Array(channels[0]?.length ?? 0).map((_, index) =>
+    mean(channels.map((channel) => channel[index] ?? 0)),
+  );
 }
 
 /** The loudness of the word in `samples`, in decibels, leaving out the pauses around it. */
@@ -47,16 +60,17 @@ export function loudnessOf(samples: Float32Array): number {
     const window = heard.subarray(index * WINDOW_SAMPLES, (index + 1) * WINDOW_SAMPLES);
     return window.reduce((sum, sample) => sum + sample ** 2, 0) / window.length;
   });
-  const quietest = Math.max(0, ...powers) * 10 ** (-WORD_RANGE_DECIBELS / 10);
+  const quietest = peakOf(powers) * 10 ** (-WORD_RANGE_DECIBELS / 10);
   return -0.691 + 10 * Math.log10(mean(powers.filter((power) => power >= quietest)));
 }
 
-/** How many steps `withGain` should turn a recording of `samples`, without distorting its peak. */
-export function stepsToLevel(samples: Float32Array): number {
-  const loudness = loudnessOf(samples);
+/** How many steps `withGain` should turn a recording of `channels`, without distorting its peak. */
+export function stepsToLevel(channels: readonly Float32Array[]): number {
+  const loudness = loudnessOf(mixed(channels));
   // Silence, or no samples at all.
   if (!Number.isFinite(loudness)) return 0;
-  const peak = samples.reduce((highest, sample) => Math.max(highest, Math.abs(sample)), 0);
+  // Of each channel, because mixing them halves a peak that only one has.
+  const peak = peakOf(channels.map(peakOf));
   const wanted = Math.round((TARGET_DECIBELS - loudness) / DECIBELS_PER_STEP);
   const room = Math.floor((HIGHEST_PEAK_DECIBELS - 20 * Math.log10(peak)) / DECIBELS_PER_STEP);
   // A peak already over the limit is no reason to turn a quiet recording down.
