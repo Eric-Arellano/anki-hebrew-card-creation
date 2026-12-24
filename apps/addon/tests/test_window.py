@@ -96,8 +96,18 @@ def has_read_the_collection(window: Any) -> bool:
 
 def ask_over_the_bridge(window: Any, path: str) -> Any:
     """The add-on's answer to a GET, which comes after every message the page sent before it."""
-    request = json.dumps(json.dumps({"method": "GET", "path": path, "body": ""}))
-    evaluate(window, f"window.reply = undefined; pycmd({request}, (r) => (window.reply = r)); 0")
+    request = json.dumps(json.dumps({"id": "test", "method": "GET", "path": path, "body": ""}))
+    evaluate(
+        window,
+        f"""
+        window.reply = undefined;
+        window.receiveForPage ??= receiveAnkiReply;
+        receiveAnkiReply = (id, reply) =>
+          id === 'test' ? (window.reply = reply) : receiveForPage(id, reply);
+        pycmd({request});
+        0
+        """,
+    )
     wait_until(lambda: evaluate(window, "window.reply !== undefined"))
     return evaluate(window, "window.reply")
 
@@ -246,7 +256,9 @@ def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) 
     aqt.dialogs.closeAll(lambda: None)
     body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False})
 
-    web.onBridgeCmd(json.dumps({"method": "POST", "path": "/api/anki/notes", "body": body}))
+    web.onBridgeCmd(
+        json.dumps({"id": "a", "method": "POST", "path": "/api/anki/notes", "body": body})
+    )
 
     assert aqt.mw.col.find_notes("Word:דג") == []
 

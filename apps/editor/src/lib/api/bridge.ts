@@ -3,15 +3,24 @@
 
 export type BridgeRequest = { method: 'POST'; headers: Record<string, string>; body: string };
 
-type BridgeReply = { status: number; body: unknown };
+export type BridgeReply = { status: number; body: unknown };
 
-// Anki's bridge: `pycmd` hands Python a string, and `onReply` what Python returned.
-type AnkiGlobals = {
+// Anki's bridge: `pycmd` hands Python a string. Python then calls `receiveAnkiReply`
+// with its answer.
+export type AnkiGlobals = {
   qt?: unknown;
-  pycmd?: (message: string, onReply: (reply: BridgeReply) => void) => void;
+  pycmd?: (message: string) => void;
+  receiveAnkiReply?: (id: string, reply: BridgeReply) => void;
 };
 
 const ankiGlobals = globalThis as AnkiGlobals;
+
+const awaitingReply = new Map<string, (reply: BridgeReply) => void>();
+
+ankiGlobals.receiveAnkiReply = (id, reply) => {
+  awaitingReply.get(id)?.(reply);
+  awaitingReply.delete(id);
+};
 
 const PYCMD_POLL_MS = 10;
 
@@ -23,12 +32,18 @@ export function isInsideAnki(): boolean {
 /** What `fetch(path, request)` would answer, asked of the add-on. */
 export async function askAnki(path: string, request?: BridgeRequest): Promise<Response> {
   const pycmd = await loadedPycmd();
+  // Unique across loads of the page, so an answer to the last load can't pass for one to this.
+  const id = crypto.randomUUID();
   const message = JSON.stringify({
+    id,
     method: request?.method ?? 'GET',
     path,
     body: request?.body ?? '',
   });
-  const { status, body } = await new Promise<BridgeReply>((resolve) => pycmd(message, resolve));
+  const { status, body } = await new Promise<BridgeReply>((resolve) => {
+    awaitingReply.set(id, resolve);
+    pycmd(message);
+  });
   return Response.json(body, { status });
 }
 

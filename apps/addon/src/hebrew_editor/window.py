@@ -90,13 +90,31 @@ class EditorWebView(AnkiWebView):
         settings = page.settings()
         assert settings is not None
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
+        self._is_answering = True
         # Only this view's page reaches this. Anki's hook for bridge messages hears every page.
-        self.set_bridge_command(
-            lambda message: bridge.answer_message(
-                aqt.mw.col, USER_FILES, message, on_change=_tell_ankis_windows
-            ),
-            context=self,
+        self.set_bridge_command(self._answer, context=self)
+
+    def _answer(self, message: str) -> None:
+        # The page may run a moment after its window closes, and what it asks then would reach a
+        # collection already closed, or the next profile's.
+        if not self._is_answering:
+            return
+        bridge.answer_message(
+            aqt.mw.col,
+            USER_FILES,
+            message,
+            run_script=self._run_script,
+            on_change=_tell_ankis_windows,
         )
+
+    def _run_script(self, script: str) -> None:
+        page = self.page()
+        assert page is not None
+        # Not Anki's `eval`, which waits for a message only Anki's own pages send.
+        page.runJavaScript(script)
+
+    def stop_answering(self) -> None:
+        self._is_answering = False
 
     def load_url(self, url: QUrl) -> None:
         super().load_url(url)
@@ -134,9 +152,7 @@ class EditorWindow(QMainWindow):
 
     def closeWithCallback(self, onsuccess: Callable[[], None]) -> None:
         self.close()
-        # The page may run a moment longer, and what it asks then would reach a collection already
-        # closed, or the next profile's.
-        self.web.set_bridge_command(lambda _message: None, context=self)
+        self.web.stop_answering()
         self.web.cleanup()
         self.deleteLater()
         aqt.dialogs.markClosed(WINDOW_KEY)
