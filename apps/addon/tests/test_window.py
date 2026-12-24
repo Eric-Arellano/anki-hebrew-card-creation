@@ -82,6 +82,13 @@ def open_from_tools_menu(aqt: ModuleType) -> Any:
     return aqt.dialogs.getInstance("hebrewCardHelper")
 
 
+def click_top_bar_link(aqt: ModuleType) -> None:
+    link = "document.querySelector('.toolbar [aria-label=\"Hebrew card helper\"]')"
+    toolbar = aqt.mw.toolbar.web
+    wait_until(lambda: evaluate_in(toolbar, f"{link} !== null"))
+    evaluate_in(toolbar, f"{link}.click(); 0")
+
+
 def wait_until(is_done: Callable[[], object]) -> None:
     from PyQt6.QtTest import QTest
 
@@ -94,8 +101,12 @@ def wait_until(is_done: Callable[[], object]) -> None:
 
 
 def evaluate(window: Any, script: str) -> Any:
+    return evaluate_in(window.web, script)
+
+
+def evaluate_in(webview: Any, script: str) -> Any:
     results: list[object] = []
-    window.web.page().runJavaScript(script, results.append)
+    webview.page().runJavaScript(script, results.append)
     wait_until(lambda: results)
     return results[0]
 
@@ -374,6 +385,26 @@ def test_the_close_shortcut_hides_the_window(aqt: ModuleType, window: Any) -> No
 
 def test_the_menu_item_brings_back_a_window_already_open(aqt: ModuleType, window: Any) -> None:
     assert open_from_tools_menu(aqt) is window
+
+
+def test_the_top_bar_link_opens_the_window(aqt: ModuleType) -> None:
+    assert aqt.dialogs.getInstance("hebrewCardHelper") is None
+
+    click_top_bar_link(aqt)
+
+    wait_until(lambda: aqt.dialogs.getInstance("hebrewCardHelper"))
+    opened = aqt.dialogs.getInstance("hebrewCardHelper")
+    wait_until(lambda: has_read_the_collection(opened))
+    aqt.dialogs.closeAll(lambda: None)
+
+
+def test_the_top_bar_link_brings_back_a_closed_window(aqt: ModuleType, window: Any) -> None:
+    window.close()
+
+    click_top_bar_link(aqt)
+
+    wait_until(window.isVisible)
+    assert aqt.dialogs.getInstance("hebrewCardHelper") is window
 
 
 def test_escape_leaves_the_window_open(aqt: ModuleType, window: Any) -> None:
