@@ -2,10 +2,10 @@ import type { NoteInfo, ReadAction } from '@anki-hebrew/anki/client.ts';
 import { FIELD_NAMES, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import { closedAnkiMessage, type FakeActionHandlers } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import type {
+  MeaningSuggestions,
+  MeaningsRequest,
   Suggestions,
   SuggestRequest,
-  VerbMeaningSuggestions,
-  VerbMeaningsRequest,
 } from '@anki-hebrew/card/ai/requests.ts';
 import { AiError } from '@anki-hebrew/claude/client.ts';
 import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
@@ -14,7 +14,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
   type: 'json',
 };
 import { vi } from 'vitest';
-import { askForNoteCheck, askForSuggestions, askForVerbMeanings } from '#lib/ai/ask.ts';
+import { askForMeanings, askForNoteCheck, askForSuggestions } from '#lib/ai/ask.ts';
 import type { CheckRequest, NoteCheck } from '#lib/ai/check.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import type { ForvoListing } from '#lib/api/forvo.ts';
@@ -29,7 +29,7 @@ vi.mock('@anki-hebrew/dictionary/lookup.ts', () => ({ lookUp: vi.fn() }));
 vi.mock('#lib/ai/ask.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('#lib/ai/ask.ts')>()),
   askForSuggestions: vi.fn(),
-  askForVerbMeanings: vi.fn(),
+  askForMeanings: vi.fn(),
   askForNoteCheck: vi.fn(),
 }));
 
@@ -90,9 +90,7 @@ export type ServerReplies = {
   forvoFile?: (filename: string) => Response;
   // By default, Claude suggests nothing and finds no problems.
   suggest?: (request: SuggestRequest) => Suggestions | Promise<Suggestions>;
-  verbMeanings?: (
-    request: VerbMeaningsRequest,
-  ) => VerbMeaningSuggestions | Promise<VerbMeaningSuggestions>;
+  improveMeanings?: (request: MeaningsRequest) => MeaningSuggestions | Promise<MeaningSuggestions>;
   check?: (request: CheckRequest, signal?: AbortSignal) => NoteCheck | Promise<NoteCheck>;
 };
 
@@ -110,7 +108,7 @@ export function stubServer({
   forvoDownloads = () => ({ kind: 'found', downloads: [] }),
   forvoFile = () => new Response('mp3 bytes'),
   suggest = () => ({}),
-  verbMeanings = () => ({ meanings: [] }),
+  improveMeanings = () => ({ meanings: [] }),
   check = () => ({ findings: [] }),
 }: ServerReplies = {}) {
   const requests: ServerRequest[] = [];
@@ -124,9 +122,9 @@ export function stubServer({
   vi.mocked(askForSuggestions)
     .mockReset()
     .mockImplementation(async (request) => suggest(request));
-  vi.mocked(askForVerbMeanings)
+  vi.mocked(askForMeanings)
     .mockReset()
-    .mockImplementation(async (request) => verbMeanings(request));
+    .mockImplementation(async (request) => improveMeanings(request));
   vi.mocked(askForNoteCheck)
     .mockReset()
     .mockImplementation(async (request, signal) => check(request, signal));
@@ -236,8 +234,8 @@ export function suggestRequests(): SuggestRequest[] {
   return vi.mocked(askForSuggestions).mock.calls.map(([request]) => request);
 }
 
-export function verbMeaningsRequests(): VerbMeaningsRequest[] {
-  return vi.mocked(askForVerbMeanings).mock.calls.map(([request]) => request);
+export function meaningsRequests(): MeaningsRequest[] {
+  return vi.mocked(askForMeanings).mock.calls.map(([request]) => request);
 }
 
 export function checkRequests(): CheckRequest[] {

@@ -1,5 +1,5 @@
-import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
-import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
+import { meaningsRequest } from '@anki-hebrew/card/ai/meanings.ts';
+import type { MeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { withDefinitionsOffered } from '@anki-hebrew/card/meanings/edit-list.ts';
 import type { MeaningLine, PrepositionChoice } from '@anki-hebrew/card/meanings/line.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
@@ -9,9 +9,9 @@ import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
  * A verb to suggest meanings for, and the prepositions a right answer may give: every suggested
  * meaning whose English holds `meaning` takes one of `takes`, and at least one does hold it.
  */
-export type VerbMeaningsCase = {
+export type MeaningsCase = {
   name: string;
-  request: VerbMeaningsRequest;
+  request: MeaningsRequest;
   expected: { meaning: string; takes: PrepositionChoice[] }[];
   /** Indices of the definitions that say the same thing, and no others may combine. */
   combined: number[][];
@@ -26,7 +26,7 @@ function verb(
   [word, pointed]: [string, string],
   definitions: string[],
   lines: MeaningLine[],
-  expected: VerbMeaningsCase['expected'],
+  expected: MeaningsCase['expected'],
   {
     prepositions = [],
     combined = [],
@@ -36,7 +36,7 @@ function verb(
     combined?: number[][];
     uncommon?: number[];
   } = {},
-): VerbMeaningsCase {
+): MeaningsCase {
   const entry: DictionaryCandidate = {
     id: 1,
     title: word,
@@ -51,7 +51,7 @@ function verb(
   const meanings = withDefinitionsOffered(lines, definitions);
   return {
     name,
-    request: verbMeaningsRequest({ word, pointed, meanings }, entry),
+    request: meaningsRequest({ word, pointed, meanings }, entry),
     expected,
     combined,
     uncommon,
@@ -63,7 +63,7 @@ const LISHMOR: [string, string] = ['לשמור', 'לִשְׁמֹר'];
 const LISHMOR_DEFINITIONS = ['to guard', '(by extension) to keep', '(computing) to save'];
 const LEHISTAKEL: [string, string] = ['להסתכל', 'לְהִסְתַּכֵּל'];
 
-export const VERB_MEANINGS_CASES: VerbMeaningsCase[] = [
+export const MEANINGS_CASES: MeaningsCase[] = [
   verb('lishmor, blank', LISHMOR, LISHMOR_DEFINITIONS, [], [{ meaning: 'guard', takes: ['על'] }]),
   verb(
     'lishmor, one typed',

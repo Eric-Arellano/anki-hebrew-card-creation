@@ -99,7 +99,7 @@ test.describe('with Claude off', () => {
 });
 
 test.describe('with Claude improving the meanings of לשמור', () => {
-  test.use({ anki: { scenario: 'claude-verb-meanings-lishmor' } });
+  test.use({ anki: { scenario: 'claude-meanings-lishmor' } });
 
   test('claude-meanings', async ({ page }) => {
     await askAboutLishmor(page);
@@ -119,7 +119,7 @@ test.describe('with Claude improving the meanings of לשמור', () => {
 });
 
 test.describe('with Claude improving the meanings of אמר', () => {
-  test.use({ anki: { scenario: 'claude-verb-meanings-amar' } });
+  test.use({ anki: { scenario: 'claude-meanings-amar' } });
 
   test('claude-reworded-wiktionary', async ({ page }) => {
     await typeWordIntoNewCard(page, 'אמר');
@@ -138,7 +138,7 @@ test.describe('with Claude improving the meanings of אמר', () => {
 });
 
 test.describe('with Claude improving the meanings of ישב', () => {
-  test.use({ anki: { scenario: 'claude-verb-meanings-yashav' } });
+  test.use({ anki: { scenario: 'claude-meanings-yashav' } });
 
   test('claude-combined-meanings', async ({ page }) => {
     await typeWordIntoNewCard(page, 'ישב');

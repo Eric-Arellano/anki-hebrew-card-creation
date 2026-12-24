@@ -15,10 +15,10 @@ import {
   typeInto,
   wholeText,
 } from './testing/editor-page.ts';
-import { checkRequests, suggestRequests, verbMeaningsRequests } from './testing/stub-server.ts';
+import { checkRequests, meaningsRequests, suggestRequests } from './testing/stub-server.ts';
 
 function claudeRequests() {
-  return [...suggestRequests(), ...verbMeaningsRequests(), ...checkRequests()];
+  return [...suggestRequests(), ...meaningsRequests(), ...checkRequests()];
 }
 
 function buttonNames(): string[] {

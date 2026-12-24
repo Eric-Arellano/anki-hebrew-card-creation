@@ -2,21 +2,21 @@ import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { describe, expect, test } from 'vitest';
 import { withWordingSwapped } from '../meanings/claudes-wording.ts';
 import type { Meaning, MeaningLine, OfferedLine } from '../meanings/line.ts';
-import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 import {
-  canImproveVerbMeanings,
-  isAboutSameVerb,
-  verbMeaningsRequest,
-  withVerbMeaningsImproved,
-} from './verb-meanings.ts';
+  canImproveMeanings,
+  isAboutSameWord,
+  meaningsRequest,
+  withMeaningsImproved,
+} from './meanings.ts';
+import type { MeaningsRequest, SuggestedMeaning } from './requests.ts';
 
 const diber = realEntry('דיבר', 'verb');
 const amar = realEntry('אמר', 'verb');
 
-describe('verbMeaningsRequest', () => {
+describe('meaningsRequest', () => {
   test('sends the filled meanings, trimmed, and the picked verb’s prepositions', () => {
     expect(
-      verbMeaningsRequest(
+      meaningsRequest(
         {
           word: ' לחכות ',
           pointed: 'לְחַכּוֹת ',
@@ -40,7 +40,7 @@ describe('verbMeaningsRequest', () => {
   describe('with a definition', () => {
     const speak = offered('to speak (say words)');
 
-    test.each<[string, MeaningLine, VerbMeaningsRequest['dictionaryDefinitions'][number]]>([
+    test.each<[string, MeaningLine, MeaningsRequest['dictionaryDefinitions'][number]]>([
       ['only offered', speak, { english: speak.key, isCovered: false }],
       ['checked', { ...speak, checked: true }, { english: speak.key, isCovered: false }],
       ['typed word for word', { english: speak.key }, { english: speak.key, isCovered: false }],
@@ -55,7 +55,7 @@ describe('verbMeaningsRequest', () => {
         { english: speak.key, isCovered: false },
       ],
     ])('%s, sends it to be answered about, and no line', (_, line, expected) => {
-      const request = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [line] }, diber);
+      const request = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [line] }, diber);
       expect(request.dictionaryDefinitions).toEqual([expected]);
       expect(request.meanings).toEqual([]);
     });
@@ -64,7 +64,7 @@ describe('verbMeaningsRequest', () => {
       ['edited', { ...speak, english: 'to speak up', checked: true }],
       ['Claude answered about', { ...speak, english: 'to speak', checked: true, claude: {} }],
     ])('%s, sends the line in its place', (_, line) => {
-      const request = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [line] }, diber);
+      const request = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [line] }, diber);
       expect(request.dictionaryDefinitions).toEqual([{ english: speak.key, isCovered: true }]);
       expect(request.meanings).toEqual([{ english: line.english }]);
     });
@@ -73,7 +73,7 @@ describe('verbMeaningsRequest', () => {
   describe('with an entry that isn’t a verb', () => {
     test('sends its definitions, as the editor lists them, but no prepositions', () => {
       const kelev = realEntry('כלב', 'noun');
-      const request = verbMeaningsRequest({ word: 'כלב', pointed: '', meanings: [] }, kelev);
+      const request = meaningsRequest({ word: 'כלב', pointed: '', meanings: [] }, kelev);
       expect(request.dictionaryDefinitions).toEqual(
         kelev.definitions.map((english) => ({ english, isCovered: true })),
       );
@@ -83,14 +83,14 @@ describe('verbMeaningsRequest', () => {
 
   describe('with no entry', () => {
     test('sends no definitions or prepositions', () => {
-      const request = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, undefined);
+      const request = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, undefined);
       expect(request.dictionaryDefinitions).toEqual([]);
       expect(request.dictionaryPrepositions).toEqual([]);
     });
   });
 });
 
-describe('canImproveVerbMeanings', () => {
+describe('canImproveMeanings', () => {
   test.each<[string, MeaningLine[], boolean]>([
     ['a definition Claude hasn’t been asked about', [offered('to mean')], true],
     ['a typed meaning with no preposition', [{ english: 'to talk' }], true],
@@ -99,35 +99,35 @@ describe('canImproveVerbMeanings', () => {
     ['every preposition chosen', [{ english: 'to talk', preposition: 'עם' }], false],
     ['nothing but a blank row', [{ english: '' }], false],
   ])('with %s', (_, lines, expected) => {
-    expect(canImproveVerbMeanings(lines)).toBe(expected);
+    expect(canImproveMeanings(lines)).toBe(expected);
   });
 });
 
-describe('isAboutSameVerb', () => {
-  const asked = verbMeaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, diber);
+describe('isAboutSameWord', () => {
+  const asked = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, diber);
 
   test('ignores a change to the niqqud, the meanings or a definition’s line', () => {
     const line = offered('to speak (say words)', { preposition: 'עם' });
     const meanings = [{ english: 'to talk' }, line];
-    const now = verbMeaningsRequest({ word: 'לדבר', pointed: 'לְדַבֵּר', meanings }, diber);
-    expect(isAboutSameVerb(asked, now)).toBe(true);
+    const now = meaningsRequest({ word: 'לדבר', pointed: 'לְדַבֵּר', meanings }, diber);
+    expect(isAboutSameWord(asked, now)).toBe(true);
   });
 
   test('tells another word, or another entry, apart', () => {
-    expect(isAboutSameVerb(asked, { ...asked, word: 'לספר' })).toBe(false);
-    expect(isAboutSameVerb(asked, { ...asked, dictionaryDefinitions: [] })).toBe(false);
+    expect(isAboutSameWord(asked, { ...asked, word: 'לספר' })).toBe(false);
+    expect(isAboutSameWord(asked, { ...asked, dictionaryDefinitions: [] })).toBe(false);
   });
 });
 
 const AMAR = amar.definitions;
 
-// What Claude made of the first in `tests/fixtures/claude/verb-meanings-amar.json`.
-const toSay: SuggestedVerbMeaning = {
+// What Claude made of the first in `tests/fixtures/claude/meanings-amar.json`.
+const toSay: SuggestedMeaning = {
   english: 'to say',
   preposition: 'את',
   fromDefinitionIndices: [0],
 };
-const toTell: SuggestedVerbMeaning = {
+const toTell: SuggestedMeaning = {
   english: 'to tell (someone)',
   preposition: 'ל',
   fromDefinitionIndices: [0],
@@ -153,7 +153,7 @@ function answered(definition: string, line: Partial<OfferedLine> = {}): OfferedL
 
 /** `suggestion` as the line of its `definition`, or a line beside it. */
 function reworded(
-  { english, preposition }: SuggestedVerbMeaning,
+  { english, preposition }: SuggestedMeaning,
   definition: string,
   line: Partial<OfferedLine> = {},
 ): OfferedLine {
@@ -169,7 +169,7 @@ function reworded(
 }
 
 function added(
-  { english, preposition }: SuggestedVerbMeaning,
+  { english, preposition }: SuggestedMeaning,
   definitions: string[] = [],
   check: Partial<OfferedLine> = STARTED,
 ): OfferedLine {
@@ -200,21 +200,21 @@ function part(key: string, definition: string, english = definition): OfferedLin
 function requestFor(
   lines: readonly MeaningLine[],
   dictionaryDefinitions: string[] = [],
-): VerbMeaningsRequest {
+): MeaningsRequest {
   const entry = { ...amar, definitions: dictionaryDefinitions };
-  return verbMeaningsRequest({ word: 'לומר', pointed: '', meanings: lines }, entry);
+  return meaningsRequest({ word: 'לומר', pointed: '', meanings: lines }, entry);
 }
 
 /** Claude's answer about `lines`, applied with nothing changed since. */
 function improve(
   lines: readonly MeaningLine[],
-  suggested: readonly SuggestedVerbMeaning[],
+  suggested: readonly SuggestedMeaning[],
   definitions?: string[],
 ): MeaningLine[] {
-  return withVerbMeaningsImproved(lines, requestFor(lines, definitions), suggested);
+  return withMeaningsImproved(lines, requestFor(lines, definitions), suggested);
 }
 
-describe('withVerbMeaningsImproved', () => {
+describe('withMeaningsImproved', () => {
   const [say, intend, mean] = AMAR.map((definition) => offered(definition)) as [
     OfferedLine,
     OfferedLine,
@@ -258,8 +258,8 @@ describe('withVerbMeaningsImproved', () => {
   });
 
   describe('with a definition Claude labels rare', () => {
-    // As Claude labelled it in `tests/fixtures/claude/verb-meanings-amar.json`.
-    const toIntend: SuggestedVerbMeaning = {
+    // As Claude labelled it in `tests/fixtures/claude/meanings-amar.json`.
+    const toIntend: SuggestedMeaning = {
       english: '(literary) to intend',
       preposition: 'none',
       fromDefinitionIndices: [1],
@@ -289,7 +289,7 @@ describe('withVerbMeaningsImproved', () => {
 
   describe('with a definition whose wording Claude keeps', () => {
     test('has no other wording to offer', () => {
-      const kept: SuggestedVerbMeaning = { ...toSay, english: 'to say, tell' };
+      const kept: SuggestedMeaning = { ...toSay, english: 'to say, tell' };
       expect(improve([say], [kept], AMAR)).toEqual([
         { ...say, preposition: 'את', claude: { english: 'to say, tell' } },
       ]);
@@ -297,7 +297,7 @@ describe('withVerbMeaningsImproved', () => {
   });
 
   describe('with definitions Claude combines', () => {
-    const toMeanIt: SuggestedVerbMeaning = {
+    const toMeanIt: SuggestedMeaning = {
       english: 'to mean',
       preposition: 'את',
       fromDefinitionIndices: [1, 2],
@@ -403,7 +403,7 @@ describe('withVerbMeaningsImproved', () => {
   });
 
   describe('with a preposition the learner chose', () => {
-    const toHelp: SuggestedVerbMeaning = {
+    const toHelp: SuggestedMeaning = {
       english: 'to help',
       preposition: 'ל',
       fromRowIndex: 0,
@@ -433,7 +433,7 @@ describe('withVerbMeaningsImproved', () => {
   });
 
   describe('with a meaning Claude adds', () => {
-    const toOrder: SuggestedVerbMeaning = {
+    const toOrder: SuggestedMeaning = {
       english: 'to order',
       preposition: 'ל',
       fromDefinitionIndices: [],
@@ -466,32 +466,30 @@ describe('withVerbMeaningsImproved', () => {
 
     test('leaves alone a typed line since edited', () => {
       const edited = { english: 'to shout' };
-      expect(withVerbMeaningsImproved([edited], requestFor([typed]), [fromRow])).toEqual([edited]);
+      expect(withMeaningsImproved([edited], requestFor([typed]), [fromRow])).toEqual([edited]);
     });
 
     test('brings back no line since removed', () => {
-      expect(withVerbMeaningsImproved([blank], requestFor([typed]), [fromRow])).toEqual([blank]);
+      expect(withMeaningsImproved([blank], requestFor([typed]), [fromRow])).toEqual([blank]);
     });
 
     test('keeps a definition as since edited, and still fills its preposition', () => {
       const edited: OfferedLine = { ...say, english: 'to say aloud', checked: true };
       expect(
-        withVerbMeaningsImproved([edited], requestFor([{ ...say, checked: true }], AMAR), [toSay]),
+        withMeaningsImproved([edited], requestFor([{ ...say, checked: true }], AMAR), [toSay]),
       ).toEqual([{ ...edited, preposition: 'את', claude: {} }]);
     });
 
     test('keeps a definition since unchecked off the card', () => {
       expect(
-        withVerbMeaningsImproved([say, blank], requestFor([{ ...say, checked: true }], AMAR), [
-          toSay,
-        ]),
+        withMeaningsImproved([say, blank], requestFor([{ ...say, checked: true }], AMAR), [toSay]),
       ).toEqual([reworded(toSay, 'to say, tell'), blank]);
     });
 
     test('fills neither of two alike once one is gone', () => {
       const left: MeaningLine = { english: 'to say' };
       expect(
-        withVerbMeaningsImproved([left], requestFor([{ ...typed, preposition: 'ל' }, typed]), [
+        withMeaningsImproved([left], requestFor([{ ...typed, preposition: 'ל' }, typed]), [
           fromRow,
         ]),
       ).toEqual([left]);

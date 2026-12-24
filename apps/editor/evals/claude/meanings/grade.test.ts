@@ -1,14 +1,14 @@
-import type { DefinitionAsked, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
+import type { DefinitionAsked, MeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
-import verbMeaningsYashav from '@anki-hebrew/tests/fixtures/claude/verb-meanings-yashav.json' with {
+import meaningsYashav from '@anki-hebrew/tests/fixtures/claude/meanings-yashav.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
-import { suggestVerbMeanings } from '#lib/ai/verb-meanings.ts';
-import type { VerbMeaningsCase } from './cases.ts';
-import { gradeVerbMeanings } from './grade.ts';
+import { suggestMeanings } from '#lib/ai/meanings.ts';
+import type { MeaningsCase } from './cases.ts';
+import { gradeMeanings } from './grade.ts';
 
-const request: VerbMeaningsRequest = {
+const request: MeaningsRequest = {
   word: 'לשבת',
   pointed: 'לָשֶׁבֶת',
   meanings: [],
@@ -21,7 +21,7 @@ const request: VerbMeaningsRequest = {
 };
 
 // What the recorded reply gets right.
-const lashevet: VerbMeaningsCase = {
+const lashevet: MeaningsCase = {
   name: 'lashevet',
   request,
   expected: [{ meaning: 'sit', takes: ['none'] }],
@@ -29,15 +29,15 @@ const lashevet: VerbMeaningsCase = {
   uncommon: [2],
 };
 
-const answer = await suggestVerbMeanings(request, fakeClaude(verbMeaningsYashav));
+const answer = await suggestMeanings(request, fakeClaude(meaningsYashav));
 
-function problemsWith(expectations: Partial<VerbMeaningsCase>): string[] {
-  return gradeVerbMeanings({ ...lashevet, ...expectations }, answer).problems;
+function problemsWith(expectations: Partial<MeaningsCase>): string[] {
+  return gradeMeanings({ ...lashevet, ...expectations }, answer).problems;
 }
 
-describe('gradeVerbMeanings', () => {
+describe('gradeMeanings', () => {
   test('passes a right answer, and lists it to read', () => {
-    expect(gradeVerbMeanings(lashevet, answer)).toEqual({
+    expect(gradeMeanings(lashevet, answer)).toEqual({
       problems: [],
       lines: [
         'lashevet:',
@@ -72,7 +72,7 @@ describe('gradeVerbMeanings', () => {
 
   test('names a combination with no wording for each definition alone', () => {
     const meanings = answer.meanings.map(({ separately: _, ...meaning }) => meaning);
-    expect(gradeVerbMeanings(lashevet, { meanings }).problems).toEqual([
+    expect(gradeMeanings(lashevet, { meanings }).problems).toEqual([
       'NOT SEPARATELY lashevet: “to sit, sit down”',
     ]);
   });
@@ -86,7 +86,7 @@ describe('gradeVerbMeanings', () => {
 
   test('names a definition the answer skips', () => {
     const meanings = answer.meanings.slice(0, 2);
-    expect(gradeVerbMeanings(lashevet, { meanings }).problems).toEqual([
+    expect(gradeMeanings(lashevet, { meanings }).problems).toEqual([
       'SKIPPED lashevet: “to settle, to establish a residence”',
     ]);
   });

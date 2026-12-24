@@ -4,8 +4,8 @@
 
 Meanings is one list, in `MeaningsInput.svelte`: Wiktionary's definitions of the picked entry, each
 a checkbox that opens into a row while checked, and the rows the learner typed. For a verb, "Improve
-with Claude" edits that list in place, through `withVerbMeaningsImproved` in
-`packages/card/src/ai/verb-meanings.ts`. Claude answers about every definition.
+with Claude" edits that list in place, through `withMeaningsImproved` in
+`packages/card/src/ai/meanings.ts`. Claude answers about every definition.
 
 Which meanings to learn is the learner's choice, and Claude guesses it wrong. For לאכול it once left
 out "to consume, to use up", which I wanted. Someone learning Torah wants the Biblical sense of רחוב,
@@ -124,22 +124,24 @@ A line is **on the card** when it is checked, or when the learner typed it.
   Claude answers, and comes back if the learner types another verb meaning.
 - **Only a click asks Claude**, never picking an entry, because every call costs money and picks are
   often undone. With Claude off, Meanings never mentions it.
-- **One request and one prompt serve every part of speech.** The prompt adds the preposition rules
-  only for a verb.
+- **One request and one prompt serve every part of speech, but each reads only its own rules.** The
+  prompt in `apps/editor/src/lib/ai/meanings.ts` holds the rules that every word shares. Whatever
+  depends on the part of speech, down to its examples, is a `MeaningRules` in `meaning-rules.ts`
+  beside it, so a noun's prompt never mentions a verb or a preposition.
 
-## PR 1: Rename "verb meanings" to "meanings"
+## PR 1: Have Claude improve every part of speech's meanings
 
-A prefactor, so that PR 2's diff shows only new behaviour.
-
-- Rename the request's types, the modules in `lib/ai/`, the pure functions, the eval and the fixtures.
-
-## PR 2: Have Claude improve every part of speech's meanings
-
-- Add the part of speech to the request. For a word that isn't a verb, the prompt leaves out the
-  prepositions and the English "to", and a meaning has no preposition.
-- Show the button for every part of speech, by widening `canImproveVerbMeanings`. With no entry
+- Add the part of speech to the request, and choose the `MeaningRules` by it. For a word that isn't a
+  verb, the answer's schema has no preposition or note, and neither has a `SuggestedMeaning`.
+- Write the other parts of speech's rules, with examples of their own for the labels, for when
+  definitions combine and for the wording. Parts of speech that would read the same can share one.
+  The user message calls the word "Verb" too.
+- Leave the verb's prompt as it is, which the test on `meanings.verb-prompt.txt` holds it to. Test that
+  a noun's holds none of the verb's rules.
+- Show the button for every part of speech, by widening `canImproveMeanings`. With no entry
   picked, only a verb gives Claude something to do.
-- Add eval cases:
+- Add eval cases in `apps/editor/evals/claude/meanings/`, whose builder and grader expect a verb with
+  a preposition for each meaning:
   - כלב, for its long definition;
   - רחוב, for its Biblical sense;
   - כסף, whose everyday "money" Wiktionary lists second;

@@ -1,10 +1,10 @@
 <script lang="ts">
-import type { VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import {
-  canImproveVerbMeanings,
-  isAboutSameVerb,
-  withVerbMeaningsImproved,
-} from '@anki-hebrew/card/ai/verb-meanings.ts';
+  canImproveMeanings,
+  isAboutSameWord,
+  withMeaningsImproved,
+} from '@anki-hebrew/card/ai/meanings.ts';
+import type { MeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import type { Held } from '@anki-hebrew/card/changed-from.ts';
 import {
   isOffered,
@@ -13,7 +13,7 @@ import {
 } from '@anki-hebrew/card/meanings/line.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { tick } from 'svelte';
-import { afterFailure, askForVerbMeanings } from '#lib/ai/ask.ts';
+import { afterFailure, askForMeanings } from '#lib/ai/ask.ts';
 import ClaudeButton, { type Asking } from '../ui/ClaudeButton.svelte';
 import Section from '../ui/Section.svelte';
 import MeaningsInput from './MeaningsInput.svelte';
@@ -23,7 +23,7 @@ let {
   meanings = $bindable(),
   held,
   prepositions,
-  verbMeanings,
+  claudeRequest,
   onclaudeoff,
 }: {
   meanings: MeaningLine[];
@@ -31,17 +31,17 @@ let {
   // Present for a verb.
   prepositions: VerbPrepositions | undefined;
   // What “Improve with Claude” would ask, for a verb while Claude is ready.
-  verbMeanings: VerbMeaningsRequest | undefined;
+  claudeRequest: MeaningsRequest | undefined;
   onclaudeoff?: (access: ClaudeAccess) => void;
 } = $props();
 
 let asking: Asking = $state.raw({ kind: 'idle' });
 
-async function improve(request: VerbMeaningsRequest) {
+async function improve(request: MeaningsRequest) {
   asking = { kind: 'asking' };
   try {
-    const answer = await askForVerbMeanings(request);
-    if (verbMeanings === undefined || !isAboutSameVerb(request, verbMeanings)) {
+    const answer = await askForMeanings(request);
+    if (claudeRequest === undefined || !isAboutSameWord(request, claudeRequest)) {
       asking = {
         kind: 'answered',
         message:
@@ -50,7 +50,7 @@ async function improve(request: VerbMeaningsRequest) {
       };
       return;
     }
-    await replaceLines(withVerbMeaningsImproved(meanings, request, answer.meanings));
+    await replaceLines(withMeaningsImproved(meanings, request, answer.meanings));
     // Seen only while the button still shows, since it goes once Claude has nothing left to do.
     asking = {
       kind: 'answered',
@@ -89,15 +89,14 @@ async function replaceLines(improved: MeaningLine[]) {
     : undefined}
 >
   {#snippet actions()}
-    {#if verbMeanings !== undefined &&
-      (asking.kind === 'asking' || canImproveVerbMeanings(meanings))}
+    {#if claudeRequest !== undefined && (asking.kind === 'asking' || canImproveMeanings(meanings))}
       <ClaudeButton
         label="Improve with Claude"
         title="Claude shortens the wording, fills in the prepositions and may add meanings. You choose which ones to keep."
-        blocker={verbMeanings.word === '' ? 'Type the verb first.' : undefined}
+        blocker={claudeRequest.word === '' ? 'Type the verb first.' : undefined}
         {asking}
         failure="Claude couldn't improve the meanings."
-        onclick={() => improve(verbMeanings)}
+        onclick={() => improve(claudeRequest)}
       />
     {/if}
   {/snippet}
