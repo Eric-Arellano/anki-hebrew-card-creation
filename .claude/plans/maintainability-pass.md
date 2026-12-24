@@ -3,24 +3,18 @@
 ## Context
 
 The meanings revamp and the learner site moved a lot of code. This pass keeps the TypeScript and
-Svelte healthy before more features land. Only PR 3 changes behaviour, and Python is left alone.
+Svelte healthy before more features land. Only PR 2 changes behaviour, and Python is left alone.
 
-The structure held up. Every import boundary in `AGENTS.md` holds, and the names are good. What needs
-work is a few files that grew to hold several subjects.
-
-### Files that hold several subjects
-
-| File | Lines | What it mixes |
-| --- | --- | --- |
-| `apps/editor/evals/claude/cases.ts` | 1130 | the cases for three different questions to Claude |
-| `components/CardEditor.svelte` | 480 | the draft and its layout, plus picking an entry and showing variants |
+The structure held up. Every import boundary in `AGENTS.md` holds, and the names are good. What's
+left to split is `apps/editor/evals/claude/cases.ts`, whose 1130 lines mix the cases for three
+different questions to Claude.
 
 ## Decisions
 
 - **Every PR but the last leaves the editor as it is.** The screenshots don't change. A PR that moves code
   changes no test beyond its imports and the file it sits in.
 - **This plan lands before "Rename "verb meanings" to "meanings""** in `claude-suggests-meanings.md`,
-  which then renames files in their final places. PR 2 touches the files it renames.
+  which then renames files in their final places. PR 1 touches the files it renames.
 - **A test takes a dictionary entry from the lookup**, through `realEntry` in
   `packages/dictionary/src/testing/real-entries.ts`, and changes it only where no real entry has the
   case. `fixture-candidates.ts` beside it lists the entries to choose from.
@@ -45,17 +39,7 @@ work is a few files that grew to hold several subjects.
   - **One plain-text guard for Claude's output.** The two differ on `&` on purpose, as the last pass
     found.
 
-## PR 1: Move `CardEditor`'s logic into `card`
-
-`CardEditor` keeps the draft, the lookups and the layout. Two pieces of logic that only whole-page
-tests reach become pure modules with unit tests:
-
-- `packages/card/src/entry-pick.ts`: picking an entry, undoing the pick, and typing another word
-  after it.
-- `packages/card/src/variants.ts`: which fields a variant has, and how many variants a card already
-  uses.
-
-## PR 2: Split the evals by question
+## PR 1: Split the evals by question
 
 - `cases.ts` and the graders in `run.ts` become a folder each for the check, suggestions and verb
   meanings, holding `cases.ts` and `grade.ts`. The builders the cases share get a file.
@@ -64,7 +48,7 @@ tests reach become pure modules with unit tests:
 - A grader takes Claude's answer rather than asking for it, so tests can grade the recorded replies in
   `tests/fixtures/claude/`. Until now, only a billed run could show a grader was wrong.
 
-## PR 3: Tell Claude's check where Meanings come from
+## PR 2: Tell Claude's check where Meanings come from
 
 The prompt in `apps/editor/src/lib/ai/check.ts` says the learner "wrote the Meanings in their own
 words". That is no longer true of Wiktionary's definitions, or of Claude's wording, so Claude may
@@ -77,7 +61,5 @@ judge either as the learner's mistake.
 ## Verification
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`.
-- For PR 1, also run `pnpm test:screenshots`, which has to pass with no image rewritten,
-  and run `svelte-autofixer` on each Svelte file written until it reports nothing.
-- PR 2: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
+- PR 1: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
   run.

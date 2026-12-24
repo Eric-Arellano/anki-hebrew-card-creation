@@ -1,0 +1,52 @@
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
+import { describe, expect, test } from 'vitest';
+import { inputsForAnotherWord, pickEntry } from './entry-pick.ts';
+import { type CardInputsDraft, emptyInputsDraft } from './inputs.ts';
+import { prefillBlanks, prefillDraft } from './prefill.ts';
+
+const kelev = realEntry('כלב', 'noun');
+const shulchan = realEntry('שולחן', 'noun');
+const tiyel = realEntry('טייל', 'verb');
+
+const typed: CardInputsDraft = {
+  ...emptyInputsDraft(),
+  word: 'כלבים',
+  meanings: [{ english: 'dog' }],
+};
+
+describe('pickEntry', () => {
+  test('fills a new card from the entry, and holds what undoes it', () => {
+    const { draft, choices } = prefillDraft(typed, kelev);
+    expect(pickEntry(typed, kelev, { editing: false })).toEqual({
+      inputs: draft,
+      picked: { candidate: kelev, choices, before: typed, filledWord: 'כלב' },
+    });
+  });
+
+  test('fills only the blanks of a note being edited, whose word stays', () => {
+    const { draft, choices } = prefillBlanks(typed, kelev);
+    expect(pickEntry(typed, kelev, { editing: true })).toEqual({
+      inputs: draft,
+      picked: { candidate: kelev, choices, before: typed, filledWord: 'כלבים' },
+    });
+  });
+});
+
+describe('inputsForAnotherWord', () => {
+  test.each([
+    ['another word', 'חתול'],
+    ['only the start of the word', 'כל'],
+    ['nothing', ''],
+  ])('restores the inputs from before the pick, with the word typed, for %s', (_, word) => {
+    const { picked } = pickEntry(typed, kelev, { editing: false });
+    expect(inputsForAnotherWord(picked, word)).toEqual({ ...typed, word });
+  });
+
+  test.each([
+    ['another spelling of the word filled', shulchan, 'שלחן'],
+    ['a word the entry left blank', tiyel, 'ל'],
+  ])('keeps the entry for %s', (_, entry, word) => {
+    const { picked } = pickEntry(typed, entry, { editing: false });
+    expect(inputsForAnotherWord(picked, word)).toBeUndefined();
+  });
+});

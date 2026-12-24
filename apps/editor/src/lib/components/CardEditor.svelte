@@ -1,11 +1,5 @@
 <script lang="ts">
-import {
-  type FieldKey,
-  type PartOfSpeech,
-  shownFieldGroups,
-  VARIANT_ANSWERS,
-  type VariantPrompt,
-} from '@anki-hebrew/anki/note-type.ts';
+import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
 import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
@@ -20,10 +14,10 @@ import {
   neededName,
   stillNeeded,
 } from '@anki-hebrew/card/draft.ts';
+import { type EntryPick, inputsForAnotherWord, pickEntry } from '@anki-hebrew/card/entry-pick.ts';
 import { examplesToAnkiFieldHtml } from '@anki-hebrew/card/examples.ts';
 import { draftFromNote, type NoteDraft } from '@anki-hebrew/card/from-note.ts';
 import {
-  type CardInputsDraft,
   completeInputs,
   draftRoot,
   holdsVerbPast,
@@ -32,13 +26,8 @@ import {
 } from '@anki-hebrew/card/inputs.ts';
 import { filledMeanings } from '@anki-hebrew/card/meanings/filled.ts';
 import { wordUsage } from '@anki-hebrew/card/parts-of-speech/forms.ts';
-import {
-  type PrefillChoices,
-  prefillBlanks,
-  prefillDraft,
-  stillSpellsEntry,
-} from '@anki-hebrew/card/prefill.ts';
 import { attachmentsToStore, noteFields } from '@anki-hebrew/card/to-note.ts';
+import { VARIANT_PROMPTS, variantFields, variantsUsed } from '@anki-hebrew/card/variants.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { lookUp } from '@anki-hebrew/dictionary/lookup.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
@@ -104,16 +93,8 @@ let draft: CardDraft = $state(start);
 let baseline: CardDraft = $state.raw(start);
 // Only while there is a note in Anki to differ from.
 const marked = $derived(heldNote === undefined ? undefined : baseline);
-// The dictionary entry the inputs were last filled from, until the human types another word. The
-// inputs from before, and the word the entry filled in, are what undo it.
-let picked:
-  | {
-      candidate: DictionaryCandidate;
-      choices: PrefillChoices;
-      before: CardInputsDraft;
-      filledWord: string;
-    }
-  | undefined = $state.raw();
+// Until the human undoes the pick or types another word.
+let picked: EntryPick | undefined = $state.raw();
 // `undefined` while Anki is being checked.
 let ankiStatus: AnkiStatus | undefined = $state.raw();
 let suggested: Suggestions = $state.raw({});
@@ -199,42 +180,31 @@ const claudeReady = $derived(claude.kind === 'ready');
 
 // While editing, a pick fills only what the note leaves blank, rather than starting a new one.
 function pick(candidate: DictionaryCandidate) {
-  const before = $state.snapshot(draft.inputs);
-  const prefill = (note === undefined ? prefillDraft : prefillBlanks)(before, candidate);
-  draft.inputs = prefill.draft;
-  picked = { candidate, choices: prefill.choices, before, filledWord: prefill.draft.word };
+  const filled = pickEntry($state.snapshot(draft.inputs), candidate, {
+    editing: note !== undefined,
+  });
+  draft.inputs = filled.inputs;
+  picked = filled.picked;
 }
 
-// Back to the inputs as they were before the pick, Meanings too, since one entry's definitions are
-// wrong for another. The word as typed offers its entries again.
+// The word as typed offers its entries again.
 function unpick() {
   if (picked === undefined) return;
   draft.inputs = picked.before;
   picked = undefined;
 }
 
-// Another word, which the entry's forms don't fit.
 function retype() {
-  if (picked === undefined || stillSpellsEntry(draft.inputs.word, picked.filledWord)) return;
-  draft.inputs = { ...picked.before, word: draft.inputs.word };
+  const inputs = picked && inputsForAnotherWord(picked, draft.inputs.word);
+  if (inputs === undefined) return;
+  draft.inputs = inputs;
   picked = undefined;
 }
 
 // Most words use neither variant, so each waits behind a button. Whatever writes into one shows it
 // for good: a held note, typing, or the plural hint, the last two through `setEdit`. Emptying it
 // again never pulls a field out from under the cursor.
-const VARIANT_PROMPTS = ['variant1Prompt', 'variant2Prompt'] as const;
-function variantFields(prompt: VariantPrompt): FieldKey[] {
-  return [prompt, VARIANT_ANSWERS[prompt]];
-}
-// How many variants show, the first before the second.
-let variantsShown = $state(
-  VARIANT_PROMPTS.findLastIndex(
-    (prompt) =>
-      variantFields(prompt).some((field) => (start.edits[field] ?? '').trim() !== '') ||
-      start.media.promptImages[prompt].length > 0,
-  ) + 1,
-);
+let variantsShown = $state(variantsUsed(start));
 const hiddenVariantFields = $derived(VARIANT_PROMPTS.slice(variantsShown).flatMap(variantFields));
 
 async function showVariant() {
@@ -246,9 +216,7 @@ async function showVariant() {
 
 function setEdit(field: FieldKey, value: string) {
   draft.edits[field] = value;
-  if (value.trim() === '') return;
-  const variant = VARIANT_PROMPTS.findIndex((prompt) => variantFields(prompt).includes(field));
-  if (variant >= variantsShown) variantsShown = variant + 1;
+  variantsShown = Math.max(variantsShown, variantsUsed(draft));
 }
 
 function ankiFields(storedAs: ReadonlyMap<string, string>) {
