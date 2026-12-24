@@ -110,10 +110,9 @@ the add-on has to handle:
   - The Forvo listing names every download, and the page picks out the word's, since matching a word
     takes `packages/hebrew`. The page also looks up the word's readings itself.
 - **Every answer comes back one way**: Python has the page run `receiveAnkiReply` with the request's id,
-  so an answer can come at once or from a thread. `api.needs_collection` says which. A request that
-  needs the collection runs on Anki's main thread, and any other in the background through
-  `api.answer_without_collection`, which is never handed the collection. An answer that comes after
-  the window closes is dropped.
+  so an answer can come at once or from a thread. `api.route` says which. One that needs the
+  collection runs on Anki's main thread. One that may be slow runs in the background, and is never
+  handed the collection. An answer that comes after the window closes is dropped.
 - **The add-on reads the index as `hebrew.sqlite` in its own folder.** `just anki` copies it there from
   `data/`. It sits outside `web/`, which Anki serves to any page.
 - **The write checks are in Python, in `writes.py`, rather than left to the page**, because they are

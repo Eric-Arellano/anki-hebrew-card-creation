@@ -10,7 +10,7 @@ import pytest
 from anki.collection import Collection, OpChanges
 
 from hebrew_editor import bridge
-from hebrew_editor.api import ReadOnlyFiles
+from hebrew_editor.api import AddonFiles
 from hebrew_editor.api_response import ApiResponse
 
 
@@ -20,7 +20,12 @@ class Page:
 
     def __init__(self, collection: Collection, folder: Path) -> None:
         self.collection = collection
-        self.files = ReadOnlyFiles(folder / "hebrew.sqlite", downloads=folder)
+        self.files = AddonFiles(
+            # No message here reaches the add-on's own files.
+            user_files=Path("/nonexistent"),
+            dictionary_index=folder / "hebrew.sqlite",
+            downloads=folder,
+        )
         self.replies: dict[str, dict] = {}
         self.changes: list[OpChanges] = []
         self.waiting: list[Callable[[], None]] = []
@@ -28,8 +33,6 @@ class Page:
     def send(self, message: str) -> None:
         bridge.answer_message(
             self.collection,
-            # No message here reaches the add-on's own files.
-            Path("/nonexistent"),
             self.files,
             message,
             run_in_background=self._run_in_background,

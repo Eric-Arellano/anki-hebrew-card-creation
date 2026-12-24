@@ -1,5 +1,6 @@
 import base64
 import json
+from collections.abc import Callable
 from http import HTTPStatus
 from pathlib import Path
 
@@ -7,7 +8,6 @@ import pytest
 from anki.collection import Collection
 from anki.notes import NoteId
 
-from hebrew_editor import api
 from hebrew_editor.api_response import ApiResponse
 from hebrew_editor.note_type import DECK, FIELD_NAMES, NOTE_TYPE
 from hebrew_editor.sandbox.collection import REPO_ROOT, NoteEdit, edit_notes, saved_notes
@@ -40,19 +40,13 @@ def media_in(collection: Collection) -> dict[str, bytes]:
 
 
 @pytest.mark.parametrize("case", PAGE_WRITES_CONTRACT["cases"], ids=lambda case: case["name"])
-def test_answer_with_collection_keeps_the_contract_for_writes_it_shares_with_the_node_server(
-    collection: Collection, tmp_path: Path, case: dict
+def test_writes_keep_the_contract_they_share_with_the_node_server(
+    collection: Collection, ask: Callable[[str, str, bytes], ApiResponse], case: dict
 ) -> None:
     request, expected = case["request"], case["expectedAnswer"]
     notes, media = notes_in(collection), media_in(collection)
 
-    response = api.answer_with_collection(
-        collection,
-        tmp_path,
-        request["method"],
-        request["path"],
-        json.dumps(request["body"]).encode(),
-    )
+    response = ask(request["method"], request["path"], json.dumps(request["body"]).encode())
 
     assert response.status == expected["status"]
     if "body" in expected:
@@ -86,7 +80,9 @@ def assert_answers_with_note(
     assert response.changes is not None and response.changes.note
 
 
-def test_add_note_puts_its_cards_in_the_deck(collection: Collection, tmp_path: Path) -> None:
+def test_add_note_puts_its_cards_in_the_deck(
+    collection: Collection, ask: Callable[[str, str, bytes], ApiResponse]
+) -> None:
     note_type = collection.models.by_name(NOTE_TYPE)
     assert note_type is not None
     # The import left each deck override naming a deck this collection lacks, which Anki reads as
@@ -96,7 +92,7 @@ def test_add_note_puts_its_cards_in_the_deck(collection: Collection, tmp_path: P
     collection.models.update_dict(note_type)
     body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False}).encode()
 
-    response = api.answer_with_collection(collection, tmp_path, "POST", "/api/anki/notes", body)
+    response = ask("POST", "/api/anki/notes", body)
 
     assert response.status == HTTPStatus.OK
     [note_id] = collection.find_notes("Word:דג")
@@ -104,7 +100,9 @@ def test_add_note_puts_its_cards_in_the_deck(collection: Collection, tmp_path: P
     assert {collection.decks.name(card.did) for card in cards} == {DECK}
 
 
-def test_save_note_refuses_a_note_of_another_type(collection: Collection, tmp_path: Path) -> None:
+def test_save_note_refuses_a_note_of_another_type(
+    collection: Collection, ask: Callable[[str, str, bytes], ApiResponse]
+) -> None:
     basic = collection.models.by_name("Basic")
     assert basic is not None
     note = collection.new_note(basic)
@@ -114,14 +112,14 @@ def test_save_note_refuses_a_note_of_another_type(collection: Collection, tmp_pa
     collection.add_note(note, deck_id)
     body = json.dumps({"fields": {"Word": "חתול"}, "mod": note.mod}).encode()
 
-    response = api.answer_with_collection(
-        collection, tmp_path, "POST", f"/api/anki/notes/{note.id}", body
-    )
+    response = ask("POST", f"/api/anki/notes/{note.id}", body)
 
     assert response.status == HTTPStatus.NOT_FOUND
 
 
-def test_a_write_whose_body_is_not_json_is_refused(collection: Collection, tmp_path: Path) -> None:
+def test_a_write_whose_body_is_not_json_is_refused(
+    ask: Callable[[str, str, bytes], ApiResponse],
+) -> None:
     for path in ("/api/anki/notes", f"/api/anki/notes/{KELEV['noteId']}", "/api/anki/media"):
-        response = api.answer_with_collection(collection, tmp_path, "POST", path, b"Word=\xff")
+        response = ask("POST", path, b"Word=\xff")
         assert response.status == HTTPStatus.BAD_REQUEST
