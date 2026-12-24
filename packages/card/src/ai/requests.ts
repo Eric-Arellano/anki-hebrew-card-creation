@@ -32,14 +32,16 @@ export type Suggestions = { examples?: Example[] } & Partial<
 
 /**
  * One of the picked entry's definitions. A covered one already has a line, which the learner worded
- * or Claude answered about before, so it is sent only to tell Claude about the verb.
+ * or Claude answered about before, so it is sent only to tell Claude about the word.
  */
 export type DefinitionAsked = { english: string } & (
   | { isCovered: true }
   | { isCovered: false; preposition?: PrepositionChoice }
 );
 
+// Only a verb's meanings and definitions carry the prepositions the learner chose.
 export type MeaningsRequest = {
+  partOfSpeech: PartOfSpeech;
   word: string;
   pointed: string;
   /**
@@ -52,13 +54,14 @@ export type MeaningsRequest = {
    * when no entry is picked.
    */
   dictionaryDefinitions: DefinitionAsked[];
-  /** The prepositions the picked entry names for the whole verb, not for any one meaning. */
+  /** The prepositions a verb's picked entry names for the whole verb, not for any one meaning. */
   dictionaryPrepositions: GovernedPreposition[];
 };
 
 export type SuggestedMeaning = {
   english: string;
-  preposition: PrepositionChoice;
+  /** Present for a verb. */
+  preposition?: PrepositionChoice;
   /** The index of the request's row this keeps, or gives another preposition. */
   fromRowIndex?: number;
   /** The indices of the request's `dictionaryDefinitions` this is drawn from, each once. */

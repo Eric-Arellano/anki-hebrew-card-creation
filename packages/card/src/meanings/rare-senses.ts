@@ -9,6 +9,7 @@ function isRareSense(english: string): boolean {
   return SELDOM_SAID.test(label) || (OLDER_HEBREW.test(label) && !/modern israeli/i.test(label));
 }
 
+// *Rejected: starting with nothing checked, because checking each one is tedious.*
 /** Which of these meanings start checked: all but the rare senses, or all if every one is rare. */
 export function startingMeanings(meanings: readonly string[]): ReadonlySet<string> {
   const everyday = meanings.filter((english) => !isRareSense(english));

@@ -12,6 +12,8 @@ Replies from the Anthropic API, saved as the SDK's `beta.messages.create` return
   definitions of אָמַר, the first of which Claude made three meanings of, captured on 2026-12-21.
 - `meanings-yashav.json`: the meanings for לָשֶׁבֶת with no lines and the three Wiktionary
   definitions of יָשַׁב, the first two of which Claude combined, captured on 2026-12-21.
+- `meanings-kelev.json`: the meanings for כֶּלֶב with no lines and its two Wiktionary definitions, the
+  first of which Claude shortened from 24 words to “dog”, captured on 2026-12-24.
 
 Error bodies, as the API answered with them:
 

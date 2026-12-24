@@ -94,7 +94,7 @@ def test_a_read_reports_params_its_action_does_not_take(
 
 
 def test_an_unknown_request_is_not_found(ask: Callable[[str, str, bytes], ApiResponse]) -> None:
-    for method, path in [("GET", "/api/unknown"), ("GET", "/api/dictionary/entries")]:
+    for method, path in [("GET", "/api/unknown"), ("GET", "/api/anki/read")]:
         assert ask(method, path, b"") == ApiResponse(HTTPStatus.NOT_FOUND, {"message": "Not found"})
 
 

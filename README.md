@@ -70,10 +70,10 @@ Review and delete cards in Anki.
 
 ### Claude
 
-Claude is optional. It suggests examples and hints, and it shortens a verb's meanings and fills in
-their prepositions. It also checks a note before each add or save, and you can save past what it
-finds. The suggestions and the check need the dictionary index. Without an Anthropic API key, the
-editor hides Claude, and everything else works.
+Claude is optional. It suggests examples and hints. It shortens Wiktionary's meanings, and for a verb
+it fills in their prepositions. It also checks a note before each add or save, and you can save past
+what it finds. The suggestions and the check need the dictionary index. Without an Anthropic API key,
+the editor hides Claude, and everything else works.
 
 To turn Claude on, create a key in the [Claude Console](https://platform.claude.com/) and set a
 monthly spend limit there. Put the key in a `.env` file at the top of this folder, which git
@@ -206,7 +206,7 @@ To see how Claude does after you change a prompt or its settings, run an eval. E
 key, a dollar or two a run.
 
 - `pnpm eval check` reviews a set of notes with mistakes planted in them.
-- `pnpm eval meanings` grades the prepositions Claude suggests for a set of verbs.
+- `pnpm eval meanings` grades how Claude improves the meanings of a set of words.
 - `pnpm eval suggest` prints suggestions for you to read.
 
 ### The site

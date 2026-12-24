@@ -18,6 +18,7 @@ describe('meaningsRequest', () => {
     expect(
       meaningsRequest(
         {
+          partOfSpeech: 'verb',
           word: ' לחכות ',
           pointed: 'לְחַכּוֹת ',
           meanings: [
@@ -29,6 +30,7 @@ describe('meaningsRequest', () => {
         realEntry('חיכה', 'verb'),
       ),
     ).toEqual({
+      partOfSpeech: 'verb',
       word: 'לחכות',
       pointed: 'לְחַכּוֹת',
       meanings: [{ english: 'to await', preposition: 'ל' }, { english: 'to await' }],
@@ -55,7 +57,10 @@ describe('meaningsRequest', () => {
         { english: speak.key, isCovered: false },
       ],
     ])('%s, sends it to be answered about, and no line', (_, line, expected) => {
-      const request = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [line] }, diber);
+      const request = meaningsRequest(
+        { partOfSpeech: 'verb', word: 'לדבר', pointed: '', meanings: [line] },
+        diber,
+      );
       expect(request.dictionaryDefinitions).toEqual([expected]);
       expect(request.meanings).toEqual([]);
     });
@@ -64,7 +69,10 @@ describe('meaningsRequest', () => {
       ['edited', { ...speak, english: 'to speak up', checked: true }],
       ['Claude answered about', { ...speak, english: 'to speak', checked: true, claude: {} }],
     ])('%s, sends the line in its place', (_, line) => {
-      const request = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [line] }, diber);
+      const request = meaningsRequest(
+        { partOfSpeech: 'verb', word: 'לדבר', pointed: '', meanings: [line] },
+        diber,
+      );
       expect(request.dictionaryDefinitions).toEqual([{ english: speak.key, isCovered: true }]);
       expect(request.meanings).toEqual([{ english: line.english }]);
     });
@@ -73,7 +81,10 @@ describe('meaningsRequest', () => {
   describe('with an entry that isn’t a verb', () => {
     test('sends its definitions, as the editor lists them, but no prepositions', () => {
       const kelev = realEntry('כלב', 'noun');
-      const request = meaningsRequest({ word: 'כלב', pointed: '', meanings: [] }, kelev);
+      const request = meaningsRequest(
+        { partOfSpeech: 'noun', word: 'כלב', pointed: '', meanings: [] },
+        kelev,
+      );
       expect(request.dictionaryDefinitions).toEqual(
         kelev.definitions.map((english) => ({ english, isCovered: true })),
       );
@@ -81,9 +92,30 @@ describe('meaningsRequest', () => {
     });
   });
 
+  describe('with a word that is no longer a verb', () => {
+    test('sends no preposition, neither one chosen before nor the entry’s', () => {
+      const chika = realEntry('חיכה', 'verb');
+      const [toWait = ''] = chika.definitions;
+      const meanings: MeaningLine[] = [
+        { english: 'to await', preposition: 'ל' },
+        offered(toWait, { preposition: 'ל' }),
+      ];
+      const request = meaningsRequest(
+        { partOfSpeech: 'other', word: 'לחכות', pointed: '', meanings },
+        chika,
+      );
+      expect(request.meanings).toEqual([{ english: 'to await' }]);
+      expect(request.dictionaryDefinitions).toEqual([{ english: toWait, isCovered: false }]);
+      expect(request.dictionaryPrepositions).toEqual([]);
+    });
+  });
+
   describe('with no entry', () => {
     test('sends no definitions or prepositions', () => {
-      const request = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, undefined);
+      const request = meaningsRequest(
+        { partOfSpeech: 'verb', word: 'לדבר', pointed: '', meanings: [] },
+        undefined,
+      );
       expect(request.dictionaryDefinitions).toEqual([]);
       expect(request.dictionaryPrepositions).toEqual([]);
     });
@@ -98,23 +130,38 @@ describe('canImproveMeanings', () => {
     ['only an unchecked one with no preposition', [answered('to mean')], false],
     ['every preposition chosen', [{ english: 'to talk', preposition: 'עם' }], false],
     ['nothing but a blank row', [{ english: '' }], false],
-  ])('with %s', (_, lines, expected) => {
-    expect(canImproveMeanings(lines)).toBe(expected);
+  ])('for a verb, with %s', (_, lines, expected) => {
+    expect(canImproveMeanings(lines, 'verb')).toBe(expected);
+  });
+
+  test.each<[string, MeaningLine[], boolean]>([
+    ['a definition Claude hasn’t been asked about', [offered('wing')], true],
+    ['only one Claude answered about', [answered('wing', { checked: true })], false],
+    ['only a typed meaning', [{ english: 'wing' }], false],
+  ])('for a noun, with %s', (_, lines, expected) => {
+    expect(canImproveMeanings(lines, 'noun')).toBe(expected);
   });
 });
 
 describe('isAboutSameWord', () => {
-  const asked = meaningsRequest({ word: 'לדבר', pointed: '', meanings: [] }, diber);
+  const asked = meaningsRequest(
+    { partOfSpeech: 'verb', word: 'לדבר', pointed: '', meanings: [] },
+    diber,
+  );
 
   test('ignores a change to the niqqud, the meanings or a definition’s line', () => {
     const line = offered('to speak (say words)', { preposition: 'עם' });
     const meanings = [{ english: 'to talk' }, line];
-    const now = meaningsRequest({ word: 'לדבר', pointed: 'לְדַבֵּר', meanings }, diber);
+    const now = meaningsRequest(
+      { partOfSpeech: 'verb', word: 'לדבר', pointed: 'לְדַבֵּר', meanings },
+      diber,
+    );
     expect(isAboutSameWord(asked, now)).toBe(true);
   });
 
-  test('tells another word, or another entry, apart', () => {
+  test('tells another word, part of speech or entry apart', () => {
     expect(isAboutSameWord(asked, { ...asked, word: 'לספר' })).toBe(false);
+    expect(isAboutSameWord(asked, { ...asked, partOfSpeech: 'noun' })).toBe(false);
     expect(isAboutSameWord(asked, { ...asked, dictionaryDefinitions: [] })).toBe(false);
   });
 });
@@ -202,7 +249,10 @@ function requestFor(
   dictionaryDefinitions: string[] = [],
 ): MeaningsRequest {
   const entry = { ...amar, definitions: dictionaryDefinitions };
-  return meaningsRequest({ word: 'לומר', pointed: '', meanings: lines }, entry);
+  return meaningsRequest(
+    { partOfSpeech: 'verb', word: 'לומר', pointed: '', meanings: lines },
+    entry,
+  );
 }
 
 /** Claude's answer about `lines`, applied with nothing changed since. */
@@ -457,6 +507,32 @@ describe('withMeaningsImproved', () => {
     test('offers it where the list has it with another preposition', () => {
       const typed: MeaningLine = { english: 'to order', preposition: 'את' };
       expect(improve([typed], [toOrder])).toEqual([typed, added(toOrder)]);
+    });
+  });
+
+  describe('with a noun', () => {
+    const [dog = '', scoundrel = ''] = realEntry('כלב', 'noun').definitions;
+    // As Claude answered in `tests/fixtures/claude/meanings-kelev.json`.
+    const toDog: SuggestedMeaning = { english: 'dog', fromDefinitionIndices: [0] };
+
+    test('shortens a definition, choosing no preposition', () => {
+      const [line, ...others] = improve([offered(dog, STARTED)], [toDog], [dog, scoundrel]);
+      expect(others).toEqual([]);
+      expect(line).toStrictEqual({
+        english: 'dog',
+        key: dog,
+        definitions: [dog],
+        ...STARTED,
+        claude: { english: 'dog' },
+        otherWording: { source: 'wiktionary', english: dog },
+      });
+    });
+
+    test('keeps a preposition chosen while the word was a verb, saying nothing of it', () => {
+      const chosen = offered(dog, { checked: true, preposition: 'ל' });
+      expect(improve([chosen], [toDog], [dog, scoundrel])).toEqual([
+        reworded({ ...toDog, preposition: 'ל' }, dog, { checked: true }),
+      ]);
     });
   });
 
