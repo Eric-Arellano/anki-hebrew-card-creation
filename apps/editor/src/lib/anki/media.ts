@@ -1,4 +1,5 @@
 import type { AnkiReadClient } from '@anki-hebrew/anki/client.ts';
+import { fromBase64 } from '#lib/api/base64.ts';
 
 // The kinds of file the deck's notes hold, under whatever case their extensions came in. The media
 // folder can hold anything, and a blob URL takes this page's origin, so an SVG or HTML file opened
@@ -32,6 +33,5 @@ export async function readStoredMedia(
   if (type === undefined) return undefined;
   const data = await anki('retrieveMediaFile', { filename });
   if (data === false) return undefined;
-  // `Uint8Array.fromBase64` is newer than the Chromium in Anki's webview.
-  return new Blob([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], { type });
+  return fromBase64(data, type);
 }

@@ -1,6 +1,7 @@
 import json
 import re
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
 from anki.collection import Collection
@@ -16,31 +17,35 @@ PAGE_READS_CONTRACT = json.loads(
 
 @pytest.mark.parametrize("case", PAGE_READS_CONTRACT["cases"], ids=lambda case: case["name"])
 def test_answer_api_request_keeps_the_contract_it_shares_with_the_node_server(
-    collection: Collection, case: dict
+    collection: Collection, tmp_path: Path, case: dict
 ) -> None:
     request = case["request"]
     body = json.dumps(request["body"]).encode() if "body" in request else b""
 
-    response = api.answer_api_request(collection, request["method"], request["path"], body)
+    response = api.answer_api_request(
+        collection, tmp_path, request["method"], request["path"], body
+    )
 
     assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
 
 
 @pytest.mark.parametrize("body", [b"", b"{", b'["version"]', b"\xff"])
 def test_answer_api_request_refuses_a_read_whose_body_is_not_a_json_object(
-    collection: Collection, body: bytes
+    collection: Collection, tmp_path: Path, body: bytes
 ) -> None:
-    response = api.answer_api_request(collection, "POST", "/api/anki/read", body)
+    response = api.answer_api_request(collection, tmp_path, "POST", "/api/anki/read", body)
 
     assert response.status == HTTPStatus.BAD_REQUEST
 
 
 def test_answer_api_request_reports_params_an_action_does_not_take_as_a_refusal(
-    collection: Collection,
+    collection: Collection, tmp_path: Path
 ) -> None:
     body = json.dumps({"action": "version", "params": {"query": ""}}).encode()
 
-    assert api.answer_api_request(collection, "POST", "/api/anki/read", body) == ApiResponse(
+    assert api.answer_api_request(
+        collection, tmp_path, "POST", "/api/anki/read", body
+    ) == ApiResponse(
         HTTPStatus.OK,
         {"result": None, "error": "version: got an unexpected keyword argument 'query'"},
     )
@@ -52,3 +57,32 @@ def test_read_actions_are_the_apps_read_allowlist() -> None:
     assert match is not None
 
     assert set(ankiconnect.READ_ACTIONS) == set(re.findall(r"'(\w+)'", match.group(1)))
+
+
+def ask_for_the_draft(collection: Collection, user_files: Path) -> ApiResponse:
+    return api.answer_api_request(collection, user_files, "GET", "/api/draft", b"")
+
+
+def send_draft(collection: Collection, user_files: Path, body: bytes) -> ApiResponse:
+    return api.answer_api_request(collection, user_files, "POST", "/api/draft", body)
+
+
+def test_answer_api_request_keeps_the_draft_until_it_is_sent_null(
+    collection: Collection, tmp_path: Path
+) -> None:
+    draft = {"word": "כֶּלֶב"}
+
+    assert send_draft(collection, tmp_path, json.dumps(draft).encode()).status == HTTPStatus.OK
+    assert ask_for_the_draft(collection, tmp_path) == ApiResponse(HTTPStatus.OK, draft)
+
+    assert send_draft(collection, tmp_path, b"null").status == HTTPStatus.OK
+    assert ask_for_the_draft(collection, tmp_path) == ApiResponse(HTTPStatus.OK, None)
+
+
+def test_answer_api_request_keeps_the_last_draft_when_sent_one_that_is_not_json(
+    collection: Collection, tmp_path: Path
+) -> None:
+    send_draft(collection, tmp_path, b'"kelev"')
+
+    assert send_draft(collection, tmp_path, b"{").status == HTTPStatus.BAD_REQUEST
+    assert ask_for_the_draft(collection, tmp_path).body == "kelev"

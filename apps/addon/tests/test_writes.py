@@ -41,13 +41,14 @@ def media_in(collection: Collection) -> dict[str, bytes]:
 
 @pytest.mark.parametrize("case", PAGE_WRITES_CONTRACT["cases"], ids=lambda case: case["name"])
 def test_answer_api_request_keeps_the_contract_for_writes_it_shares_with_the_node_server(
-    collection: Collection, case: dict
+    collection: Collection, tmp_path: Path, case: dict
 ) -> None:
     request, expected = case["request"], case["expectedAnswer"]
     notes, media = notes_in(collection), media_in(collection)
 
     response = api.answer_api_request(
         collection,
+        tmp_path,
         request["method"],
         request["path"],
         json.dumps(request["body"]).encode(),
@@ -85,7 +86,7 @@ def assert_answers_with_note(
     assert response.changes is not None and response.changes.note
 
 
-def test_add_note_puts_its_cards_in_the_deck(collection: Collection) -> None:
+def test_add_note_puts_its_cards_in_the_deck(collection: Collection, tmp_path: Path) -> None:
     note_type = collection.models.by_name(NOTE_TYPE)
     assert note_type is not None
     # The import left each deck override naming a deck this collection lacks, which Anki reads as
@@ -95,7 +96,7 @@ def test_add_note_puts_its_cards_in_the_deck(collection: Collection) -> None:
     collection.models.update_dict(note_type)
     body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False}).encode()
 
-    response = api.answer_api_request(collection, "POST", "/api/anki/notes", body)
+    response = api.answer_api_request(collection, tmp_path, "POST", "/api/anki/notes", body)
 
     assert response.status == HTTPStatus.OK
     [note_id] = collection.find_notes("Word:דג")
@@ -103,7 +104,7 @@ def test_add_note_puts_its_cards_in_the_deck(collection: Collection) -> None:
     assert {collection.decks.name(card.did) for card in cards} == {DECK}
 
 
-def test_save_note_refuses_a_note_of_another_type(collection: Collection) -> None:
+def test_save_note_refuses_a_note_of_another_type(collection: Collection, tmp_path: Path) -> None:
     basic = collection.models.by_name("Basic")
     assert basic is not None
     note = collection.new_note(basic)
@@ -113,12 +114,14 @@ def test_save_note_refuses_a_note_of_another_type(collection: Collection) -> Non
     collection.add_note(note, deck_id)
     body = json.dumps({"fields": {"Word": "חתול"}, "mod": note.mod}).encode()
 
-    response = api.answer_api_request(collection, "POST", f"/api/anki/notes/{note.id}", body)
+    response = api.answer_api_request(
+        collection, tmp_path, "POST", f"/api/anki/notes/{note.id}", body
+    )
 
     assert response.status == HTTPStatus.NOT_FOUND
 
 
-def test_a_write_whose_body_is_not_json_is_refused(collection: Collection) -> None:
+def test_a_write_whose_body_is_not_json_is_refused(collection: Collection, tmp_path: Path) -> None:
     for path in ("/api/anki/notes", f"/api/anki/notes/{KELEV['noteId']}", "/api/anki/media"):
-        response = api.answer_api_request(collection, "POST", path, b"Word=\xff")
+        response = api.answer_api_request(collection, tmp_path, "POST", path, b"Word=\xff")
         assert response.status == HTTPStatus.BAD_REQUEST

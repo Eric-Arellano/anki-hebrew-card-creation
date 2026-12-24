@@ -73,7 +73,7 @@ test('replace-what-you-typed', async ({ page }) => {
   await typeWordIntoNewCard(page, 'כלב');
   await typeEnglishMeaning(page, 'dog');
   await wordSection(page).getByRole('button').filter({ hasText: 'Edit' }).click();
-  await expect(page.getByText("replaces what you've typed here")).toBeVisible();
+  await expect(page.getByText("would replace what you've typed here")).toBeVisible();
   await expectScreenshots(wordSection(page), 'replace-what-you-typed');
 });
 

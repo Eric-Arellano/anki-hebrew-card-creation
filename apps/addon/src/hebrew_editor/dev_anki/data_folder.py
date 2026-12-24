@@ -45,7 +45,23 @@ def install_addon(base: Path, *, with_build: bool = True) -> None:
         raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
     addon = base / "addons21" / ADDON_FOLDER
     if addon.exists():
-        shutil.rmtree(addon)
-    shutil.copytree(PACKAGE, addon, ignore=shutil.ignore_patterns("__pycache__", *DEV_ONLY))
+        _remove_last_install(addon)
+    shutil.copytree(
+        PACKAGE,
+        addon,
+        ignore=shutil.ignore_patterns("__pycache__", *DEV_ONLY),
+        dirs_exist_ok=True,
+    )
     if with_build:
         shutil.copytree(EDITOR_BUILD, addon / "web")
+
+
+# Anki's own update keeps `user_files/` too.
+def _remove_last_install(addon: Path) -> None:
+    for path in addon.iterdir():
+        if path.name == "user_files":
+            continue
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()

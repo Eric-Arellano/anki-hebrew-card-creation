@@ -2,6 +2,7 @@
 
 import { AnkiError, createAnkiReadClient } from '@anki-hebrew/anki/client.ts';
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
+import { toBase64 } from '#lib/api/base64.ts';
 import { errorMessage, postJsonForReply, RouteError } from '#lib/api/http.ts';
 
 /** Anki's read actions, by name, through our pass-through. */
@@ -39,16 +40,6 @@ export function addNote(
   { allowDuplicate }: { allowDuplicate: boolean },
 ): Promise<LoadedNote> {
   return postJsonForReply('/api/anki/notes', { fields, allowDuplicate });
-}
-
-function toBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    // The result is a data URL, and only what follows its comma is the bytes.
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }
 
 // Answers with the name Anki used, not the one asked.

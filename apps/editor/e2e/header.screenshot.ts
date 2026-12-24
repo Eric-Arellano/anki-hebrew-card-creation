@@ -97,6 +97,13 @@ test('editing', async ({ page }) => {
   await expectScreenshots(editorHeader(page), 'editing');
 });
 
+test('asks-before-new-word', async ({ page }) => {
+  await openNoteFromDeck(page, 'כלב');
+  await typeEnglishMeaning(page, 'hound');
+  await editorHeader(page).getByRole('button', { name: 'Start a new word' }).click();
+  await expectScreenshots(editorHeader(page), 'asks-before-new-word');
+});
+
 async function expectAnkiProblem(page: Page, name: string) {
   await openEditor(page);
   await expect(editorHeader(page).getByRole('alert')).toBeVisible();

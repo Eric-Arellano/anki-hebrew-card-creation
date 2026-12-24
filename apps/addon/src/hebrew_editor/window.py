@@ -1,6 +1,7 @@
 """The Anki window the editor runs in, and the Tools menu item that opens it."""
 
 from collections.abc import Callable
+from pathlib import Path
 
 import aqt
 from anki.collection import OpChanges
@@ -27,6 +28,8 @@ TITLE = "Hebrew card helper"
 # What Anki files the window under: among its open windows, and for the size and place it saves.
 WINDOW_KEY = "hebrewCardHelper"
 DEFAULT_SIZE = (960, 900)
+# The one folder an update of the add-on keeps.
+USER_FILES = Path(__file__).parent / "user_files"
 
 
 def add_menu_item() -> None:
@@ -90,7 +93,7 @@ class EditorWebView(AnkiWebView):
         # Only this view's page reaches this. Anki's hook for bridge messages hears every page.
         self.set_bridge_command(
             lambda message: bridge.answer_message(
-                aqt.mw.col, message, on_change=_tell_ankis_windows
+                aqt.mw.col, USER_FILES, message, on_change=_tell_ankis_windows
             ),
             context=self,
         )

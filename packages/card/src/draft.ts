@@ -143,3 +143,8 @@ export function changedBeyondWord(start: CardDraft, now: CardDraft): boolean {
     { ...start, inputs: withoutUnchecked(start.inputs) },
   );
 }
+
+/** Whether `now` holds anything typed, chosen or attached that `start` doesn't. */
+export function hasChanged(start: CardDraft, now: CardDraft): boolean {
+  return now.inputs.word !== start.inputs.word || changedBeyondWord(start, now);
+}
