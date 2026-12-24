@@ -176,6 +176,38 @@ After a change to the editor or the Python, quit it and run both commands again.
 To see each change to the editor as you save it, run `just anki-dev` instead. It opens the same Anki
 with the editor from a dev server, and needs no build. A change to the Python still needs a restart.
 
+### Releasing the add-on
+
+A release is one file, `hebrew-card-helper.ankiaddon`, which someone installs by opening it. To build
+it from your checkout, which builds the editor and the dictionary index first, run:
+
+```sh
+just package    # apps/addon/dist/hebrew-card-helper.ankiaddon
+```
+
+To release what is on `main`, push a tag. CI builds the file and drafts a GitHub Release with it,
+which you then publish on GitHub:
+
+```sh
+git fetch origin && git tag v0.1.0 origin/main && git push origin v0.1.0
+```
+
+Every release ships the dictionary that
+[`dictionary-source.json`](apps/addon/src/hebrew_editor/packaging/dictionary-source.json) names, and
+`just package` refuses any other. CI takes it from a GitHub Release of its own. To ship a newer one:
+
+1. Download it into `data/`, as in [Run the editor](#run-the-editor).
+2. Put the date of its Wiktionary dump, which kaikki.org's page gives, and its `shasum -a 256` in
+   `dictionary-source.json`.
+3. Upload it, with that date in place of this one, and then merge the change:
+
+   ```sh
+   gzip --keep data/kaikki.org-dictionary-Hebrew.jsonl
+   gh release create dictionary-2026-10-01 data/kaikki.org-dictionary-Hebrew.jsonl.gz \
+     --latest=false --title "Dictionary, 2026-10-01" \
+     --notes "Hebrew entries of English Wiktionary (https://en.wiktionary.org/), by its contributors, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Extracted by https://kaikki.org/dictionary/Hebrew/ from the 2026-10-01 dump."
+   ```
+
 ### Screenshot tests
 
 `apps/editor/e2e/__screenshots__/` holds an image of each state of the editor that the specs

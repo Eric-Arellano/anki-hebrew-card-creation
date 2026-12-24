@@ -56,6 +56,9 @@ export default defineConfig({
   // The server can add and edit notes in the human's Anki, so nothing off this machine may reach it.
   server: { host: '127.0.0.1' },
 
+  // The licenses of the packages bundled into the page, which most of them ask to travel with it.
+  build: { license: { fileName: 'licenses.md' } },
+
   plugins: [
     devRefuseFraming(),
     devApi(),

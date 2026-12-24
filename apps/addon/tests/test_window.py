@@ -13,8 +13,14 @@ from typing import Any
 
 import pytest
 
-from hebrew_editor.dev_anki.data_folder import ADDON_FOLDER, install_addon, make_data_folder
+from hebrew_editor.dev_anki.data_folder import (
+    ADDON_FOLDER,
+    DEV_ONLY,
+    install_addon,
+    make_data_folder,
+)
 from hebrew_editor.dev_anki.dev_server import dev_server, load_editor_from
+from hebrew_editor.packaging.addon_file import PACKAGE_NAME, write_addon_file
 from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, TONE
 
 TIMEOUT_SECONDS = 30
@@ -272,6 +278,26 @@ def test_installing_the_addon_again_keeps_its_user_files(tmp_path: Path) -> None
     assert (addon / "user_files" / "draft.json").exists()
     assert not (addon / "gone.py").exists()
     assert (addon / "note-type.json").exists()
+
+
+def test_anki_installs_the_file_a_release_ships(
+    aqt: ModuleType, tmp_path: Path, dictionary_index: Path
+) -> None:
+    from aqt.addons import InstallOk
+
+    file = tmp_path / "hebrew-card-helper.ankiaddon"
+    write_addon_file(file, version="0.1.0", dictionary_index=dictionary_index)
+
+    addons = aqt.mw.addonManager
+    assert addons.install(str(file)) == InstallOk(
+        name="Hebrew card helper", conflicts=set(), compatible=True
+    )
+    assert addons.addon_meta(PACKAGE_NAME).human_version == "0.1.0"
+    installed = Path(addons.addonsFolder(PACKAGE_NAME))
+    shipped = {path.name for path in installed.iterdir()}
+    assert shipped >= {"__init__.py", "hebrew.sqlite", "LICENSE", "LICENSE-dictionary.txt", "web"}
+    assert shipped.isdisjoint({"__pycache__", "user_files", *DEV_ONLY})
+    assert {"index.html", "licenses.md"} <= {path.name for path in (installed / "web").iterdir()}
 
 
 def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) -> None:

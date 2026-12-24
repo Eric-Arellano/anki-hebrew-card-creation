@@ -256,8 +256,8 @@ landed. Two parts are left, both before my partner's first session:
 ## Watching someone use it
 
 My partner's first session is short and has one job: install the add-on and make one card, a word
-he chooses, without Claude. It comes with the add-on's first GitHub release ("Packaging, licensing
-and the first GitHub release" in `anki-addon.md`) and once "The first card, in the editor" is in. So
+he chooses, without Claude. It comes with the add-on's first GitHub release ("The first
+GitHub release" in `anki-addon.md`) and once "The first card, in the editor" is in. So
 one sitting tests the install, the first card and the messages. I send him Anki's download page and
 the add-on's file, since Get started waits for AnkiWeb. I note which summaries he opens: one opened
 often isn't enough on its own. Afterwards I ask one question: what was confusing? He can stop

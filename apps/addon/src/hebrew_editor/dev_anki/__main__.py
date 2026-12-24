@@ -4,13 +4,11 @@ there are still there the next time. Delete the folder to start over."""
 import os
 import sys
 
-from hebrew_editor.dev_anki.data_folder import install_addon, make_data_folder
+from hebrew_editor.dev_anki.data_folder import DICTIONARY_INDEX, install_addon, make_data_folder
 from hebrew_editor.dev_anki.dev_server import dev_server, load_editor_from
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
 DATA_FOLDER = REPO_ROOT / "apps" / "addon" / ".anki"
-# As `pnpm build-index` leaves it.
-DICTIONARY_INDEX = REPO_ROOT / "data" / "hebrew.sqlite"
 
 
 def main() -> None:

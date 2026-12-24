@@ -46,6 +46,13 @@ anki:
 anki-dev:
     uv run python -m hebrew_editor.dev_anki --dev-server
 
+# Build everything a learner installs into apps/addon/dist/hebrew-card-helper.ankiaddon.
+package version="dev":
+    pnpm --dir ../.. install --frozen-lockfile
+    pnpm --dir ../.. build
+    pnpm --dir ../.. build-index
+    uv run package-addon "{{ version }}"
+
 # Rewrite the site's pictures of Anki's own windows, from Anki desktop on a scratch folder.
 anki-screens:
     uv run anki-screens
