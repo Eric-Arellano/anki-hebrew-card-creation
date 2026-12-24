@@ -1,12 +1,11 @@
 import json
 import re
+from collections.abc import Callable
 from http import HTTPStatus
-from pathlib import Path
 
 import pytest
-from anki.collection import Collection
 
-from hebrew_editor import ankiconnect, api
+from hebrew_editor import ankiconnect
 from hebrew_editor.api_response import ApiResponse
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
@@ -16,39 +15,40 @@ PAGE_READS_CONTRACT = json.loads(
 
 
 @pytest.mark.parametrize("case", PAGE_READS_CONTRACT["cases"], ids=lambda case: case["name"])
-def test_answer_api_request_keeps_the_contract_it_shares_with_the_node_server(
-    collection: Collection, tmp_path: Path, case: dict
+def test_reads_keep_the_contract_they_share_with_the_node_server(
+    ask: Callable[[str, str, bytes], ApiResponse], case: dict
 ) -> None:
     request = case["request"]
     body = json.dumps(request["body"]).encode() if "body" in request else b""
 
-    response = api.answer_api_request(
-        collection, tmp_path, request["method"], request["path"], body
-    )
+    response = ask(request["method"], request["path"], body)
 
     assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
 
 
 @pytest.mark.parametrize("body", [b"", b"{", b'["version"]', b"\xff"])
-def test_answer_api_request_refuses_a_read_whose_body_is_not_a_json_object(
-    collection: Collection, tmp_path: Path, body: bytes
+def test_a_read_whose_body_is_not_a_json_object_is_refused(
+    ask: Callable[[str, str, bytes], ApiResponse], body: bytes
 ) -> None:
-    response = api.answer_api_request(collection, tmp_path, "POST", "/api/anki/read", body)
+    response = ask("POST", "/api/anki/read", body)
 
     assert response.status == HTTPStatus.BAD_REQUEST
 
 
-def test_answer_api_request_reports_params_an_action_does_not_take_as_a_refusal(
-    collection: Collection, tmp_path: Path
+def test_a_read_reports_params_its_action_does_not_take(
+    ask: Callable[[str, str, bytes], ApiResponse],
 ) -> None:
     body = json.dumps({"action": "version", "params": {"query": ""}}).encode()
 
-    assert api.answer_api_request(
-        collection, tmp_path, "POST", "/api/anki/read", body
-    ) == ApiResponse(
+    assert ask("POST", "/api/anki/read", body) == ApiResponse(
         HTTPStatus.OK,
         {"result": None, "error": "version: got an unexpected keyword argument 'query'"},
     )
+
+
+def test_an_unknown_request_is_not_found(ask: Callable[[str, str, bytes], ApiResponse]) -> None:
+    for method, path in [("GET", "/api/unknown"), ("GET", "/api/anki/read")]:
+        assert ask(method, path, b"") == ApiResponse(HTTPStatus.NOT_FOUND, {"message": "Not found"})
 
 
 def test_read_actions_are_the_apps_read_allowlist() -> None:
@@ -59,30 +59,22 @@ def test_read_actions_are_the_apps_read_allowlist() -> None:
     assert set(ankiconnect.READ_ACTIONS) == set(re.findall(r"'(\w+)'", match.group(1)))
 
 
-def ask_for_the_draft(collection: Collection, user_files: Path) -> ApiResponse:
-    return api.answer_api_request(collection, user_files, "GET", "/api/draft", b"")
-
-
-def send_draft(collection: Collection, user_files: Path, body: bytes) -> ApiResponse:
-    return api.answer_api_request(collection, user_files, "POST", "/api/draft", body)
-
-
-def test_answer_api_request_keeps_the_draft_until_it_is_sent_null(
-    collection: Collection, tmp_path: Path
+def test_the_draft_is_kept_until_the_page_sends_null(
+    ask: Callable[[str, str, bytes], ApiResponse],
 ) -> None:
     draft = {"word": "כֶּלֶב"}
 
-    assert send_draft(collection, tmp_path, json.dumps(draft).encode()).status == HTTPStatus.OK
-    assert ask_for_the_draft(collection, tmp_path) == ApiResponse(HTTPStatus.OK, draft)
+    assert ask("POST", "/api/draft", json.dumps(draft).encode()).status == HTTPStatus.OK
+    assert ask("GET", "/api/draft", b"") == ApiResponse(HTTPStatus.OK, draft)
 
-    assert send_draft(collection, tmp_path, b"null").status == HTTPStatus.OK
-    assert ask_for_the_draft(collection, tmp_path) == ApiResponse(HTTPStatus.OK, None)
+    assert ask("POST", "/api/draft", b"null").status == HTTPStatus.OK
+    assert ask("GET", "/api/draft", b"") == ApiResponse(HTTPStatus.OK, None)
 
 
-def test_answer_api_request_keeps_the_last_draft_when_sent_one_that_is_not_json(
-    collection: Collection, tmp_path: Path
+def test_the_last_draft_is_kept_when_the_next_is_not_json(
+    ask: Callable[[str, str, bytes], ApiResponse],
 ) -> None:
-    send_draft(collection, tmp_path, b'"kelev"')
+    ask("POST", "/api/draft", b'"kelev"')
 
-    assert send_draft(collection, tmp_path, b"{").status == HTTPStatus.BAD_REQUEST
-    assert ask_for_the_draft(collection, tmp_path).body == "kelev"
+    assert ask("POST", "/api/draft", b"{").status == HTTPStatus.BAD_REQUEST
+    assert ask("GET", "/api/draft", b"").body == "kelev"

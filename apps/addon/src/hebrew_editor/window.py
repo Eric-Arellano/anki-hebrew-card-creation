@@ -23,6 +23,7 @@ from aqt.utils import restoreGeom, saveGeom, tr
 from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 
 from . import bridge
+from .api import AddonFiles
 
 TITLE = "Hebrew card helper"
 # What Anki files the window under: among its open windows, and for the size and place it saves.
@@ -101,7 +102,7 @@ class EditorWebView(AnkiWebView):
             return
         bridge.answer_message(
             aqt.mw.col,
-            USER_FILES,
+            AddonFiles(user_files=USER_FILES),
             message,
             run_script=self._run_script,
             on_change=_tell_ankis_windows,

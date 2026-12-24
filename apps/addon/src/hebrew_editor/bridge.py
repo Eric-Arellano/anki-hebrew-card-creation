@@ -5,19 +5,18 @@ import json
 import logging
 from collections.abc import Callable
 from http import HTTPStatus
-from pathlib import Path
 
 from anki.collection import Collection, OpChanges
 
 from . import api
-from .api_response import ApiResponse
+from .api_response import ApiResponse, answer_or_refusal
 
 logger = logging.getLogger(__name__)
 
 
 def answer_message(
     collection: Collection,
-    user_files: Path,
+    files: api.AddonFiles,
     message: str,
     *,
     run_script: Callable[[str], None],
@@ -36,7 +35,9 @@ def answer_message(
 
     # The page would wait for good if this raised.
     try:
-        response = api.answer_api_request(collection, user_files, method, path, body)
+        response = answer_or_refusal(
+            lambda: api.route(files, method, path, body).answer(collection)
+        )
         if response.changes is not None:
             on_change(response.changes)
         script = _reply_script(request_id, response)
