@@ -3,17 +3,16 @@
 import { emptyCardDraft } from '@anki-hebrew/card/draft.ts';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { fetchWordInProgress, keepWordInProgress, type WordInProgress } from './draft.ts';
+import { stubPycmd } from './testing/stub-pycmd.ts';
 
 /** The add-on, holding `kept` as `/api/draft` does, through JSON as the bridge carries it. */
 function stubAddon({ kept = 'null' }: { kept?: string } = {}) {
   const addon = { kept, writes: 0 };
-  vi.stubGlobal('qt', {});
-  vi.stubGlobal('pycmd', (message: string, onReply: (reply: unknown) => void) => {
-    const { method, body } = JSON.parse(message);
-    if (method === 'GET') return onReply({ status: 200, body: JSON.parse(addon.kept) });
+  stubPycmd(({ method, body }) => {
+    if (method === 'GET') return { status: 200, body: JSON.parse(addon.kept) };
     addon.kept = body;
     addon.writes += 1;
-    onReply({ status: 200, body: null });
+    return { status: 200, body: null };
   });
   return addon;
 }
@@ -88,10 +87,7 @@ describe('fetchWordInProgress', () => {
   });
 
   test('answers with none when the add-on fails', async () => {
-    vi.stubGlobal('qt', {});
-    vi.stubGlobal('pycmd', (_: string, onReply: (reply: unknown) => void) =>
-      onReply({ status: 500, body: { message: 'Internal Error' } }),
-    );
+    stubPycmd(() => ({ status: 500, body: { message: 'Internal Error' } }));
     expect(await fetchWordInProgress()).toBeUndefined();
   });
 });
