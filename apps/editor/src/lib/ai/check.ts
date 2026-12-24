@@ -199,8 +199,8 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
       '- The Notes show under the answer too.\n' +
       (isVerb ? VERB_STUDY : '') +
       'The word, its niqqud, Gender, Binyan, Root and Forms come from Wiktionary. The learner ' +
-      'wrote the Meanings in their own words, and the other fields with this help beside ' +
-      'each:\n' +
+      'chose each of the Meanings, whose wording may be their own, Wiktionary’s or Claude’s. ' +
+      'They wrote the other fields with this help beside each:\n' +
       `- Production context: ${guidanceText(FIELD_HELP.productionContext[partOfSpeech])}\n` +
       `- Reading context: ${guidanceText(FIELD_HELP.readingContext[partOfSpeech])}\n` +
       `- Variants: ${GROUP_HELP['Unusual variants']}\n` +
