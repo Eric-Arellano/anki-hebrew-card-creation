@@ -28,29 +28,36 @@ def test_reads_keep_the_contract_they_share_with_the_node_server(
     assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
 
 
-@pytest.mark.parametrize(
-    "case",
-    # The add-on doesn't answer the ones for Forvo yet.
-    [
-        case
-        for case in PAGE_FILES_CONTRACT["cases"]
-        if case["request"]["path"].startswith("/api/dictionary/")
-    ],
-    ids=lambda case: case["name"],
-)
-def test_lookups_keep_the_contract_they_share_with_the_node_server(
+@pytest.mark.parametrize("case", PAGE_FILES_CONTRACT["cases"], ids=lambda case: case["name"])
+def test_requests_for_files_keep_the_contract_they_share_with_the_node_server(
     ask: Callable[[str, str, bytes], ApiResponse],
     files: api.AddonFiles,
     dictionary_index: Path,
     case: dict,
 ) -> None:
     shutil.copyfile(dictionary_index, files.dictionary_index)
+    for name in PAGE_FILES_CONTRACT["downloads"]:
+        (files.downloads / name).touch()
     request = case["request"]
     body = json.dumps(request["body"]).encode() if "body" in request else b""
 
     response = ask(request["method"], request["path"], body)
 
     assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("POST", "/api/dictionary/entries"),
+        ("GET", "/api/forvo/downloads"),
+        ("GET", "/api/forvo/downloads/file?filename=a.mp3"),
+    ],
+)
+def test_what_may_be_slow_is_answered_in_the_background(
+    files: api.AddonFiles, method: str, path: str
+) -> None:
+    assert isinstance(api.route(files, method, path, b""), api.InBackground)
 
 
 def test_a_refusal_gives_its_details(ask: Callable[[str, str, bytes], ApiResponse]) -> None:

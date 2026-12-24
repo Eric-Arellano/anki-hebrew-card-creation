@@ -20,9 +20,13 @@ def collection(tmp_path: Path) -> Iterator[Collection]:
 
 @pytest.fixture
 def files(tmp_path: Path) -> api.AddonFiles:
-    """None of these exist until a test puts them there."""
+    """Only `downloads` exists until a test puts the others there."""
+    downloads = tmp_path / "Downloads"
+    downloads.mkdir()
     return api.AddonFiles(
-        user_files=tmp_path / "user_files", dictionary_index=tmp_path / "hebrew.sqlite"
+        user_files=tmp_path / "user_files",
+        dictionary_index=tmp_path / "hebrew.sqlite",
+        downloads=downloads,
     )
 
 

@@ -13,6 +13,7 @@ from aqt.qt import (
     QCloseEvent,
     QMainWindow,
     QMenu,
+    QStandardPaths,
     Qt,
     QTimer,
     QUrl,
@@ -65,6 +66,12 @@ def editor_url() -> QUrl:
     return QUrl(f"{aqt.mw.serverURL()}_addons/{package}/web/index.html")
 
 
+# Asked of Qt, because a learner can move the folder, and Windows and Linux can name it in their
+# language. The tests replace this, so none reads the real one.
+def downloads_folder() -> Path:
+    return Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation))
+
+
 def _run_in_background(
     task: Callable[[], ApiResponse], on_done: Callable[[Future[ApiResponse]], None]
 ) -> None:
@@ -113,7 +120,11 @@ class EditorWebView(AnkiWebView):
             return
         bridge.answer_message(
             aqt.mw.col,
-            AddonFiles(user_files=USER_FILES, dictionary_index=DICTIONARY_INDEX),
+            AddonFiles(
+                user_files=USER_FILES,
+                dictionary_index=DICTIONARY_INDEX,
+                downloads=downloads_folder(),
+            ),
             message,
             run_in_background=_run_in_background,
             run_script=self._run_script,

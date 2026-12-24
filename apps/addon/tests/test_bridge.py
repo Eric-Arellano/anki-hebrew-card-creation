@@ -1,8 +1,10 @@
+import base64
 import json
 import re
 from collections.abc import Callable
 from concurrent.futures import Future
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from anki.collection import Collection, OpChanges
@@ -22,6 +24,7 @@ class Page:
             # No message here reaches the add-on's own files.
             user_files=Path("/nonexistent"),
             dictionary_index=folder / "hebrew.sqlite",
+            downloads=folder,
         )
         self.replies: dict[str, dict] = {}
         self.changes: list[OpChanges] = []
@@ -113,6 +116,21 @@ def test_answer_message_answers_500_when_a_background_task_fails(page: Page) -> 
     assert page.replies["/api/dictionary/entries"] == {
         "status": 500,
         "body": {"message": "Internal Error"},
+    }
+
+
+def test_answer_message_sends_a_files_bytes_as_base64(page: Page) -> None:
+    (page.files.downloads / "pronunciation_he_דג (1).mp3").write_bytes(b"\xff\xfb")
+    path = f"/api/forvo/downloads/file?filename={quote('pronunciation_he_דג (1).mp3')}"
+
+    page.ask("GET", path)
+    [run] = page.waiting
+    run()
+
+    assert page.replies[path] == {
+        "status": 200,
+        "base64": base64.b64encode(b"\xff\xfb").decode(),
+        "type": "audio/mpeg",
     }
 
 

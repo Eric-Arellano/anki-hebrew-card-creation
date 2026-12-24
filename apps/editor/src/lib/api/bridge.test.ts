@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { getJson, postJsonForReply, RouteError } from './http.ts';
+import { getBlob, getJson, postJsonForReply, RouteError } from './http.ts';
 import { replyToPage, stubPycmd } from './testing/stub-pycmd.ts';
 
 describe('a request made inside Anki', () => {
@@ -24,6 +24,15 @@ describe('a request made inside Anki', () => {
     await expect(getJson('/api/forvo/downloads')).rejects.toEqual(
       new RouteError({ message: 'Not found' }, 404),
     );
+  });
+
+  test("answers with a file's bytes and type", async () => {
+    stubPycmd(() => ({ status: 200, base64: btoa('mp3 bytes'), type: 'audio/mpeg' }));
+    const blob = await getBlob('/api/forvo/downloads/file?filename=a.mp3');
+    expect({ type: blob.type, text: await blob.text() }).toEqual({
+      type: 'audio/mpeg',
+      text: 'mp3 bytes',
+    });
   });
 
   test('gets its own answer when a later request is answered first', async () => {

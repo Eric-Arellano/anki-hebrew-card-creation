@@ -23,7 +23,15 @@ FIRST_FIELD = "document.querySelector('input')"
 
 
 @pytest.fixture(scope="module")
-def aqt(tmp_path_factory: pytest.TempPathFactory, dictionary_index: Path) -> Iterator[ModuleType]:
+def downloads(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The folder that stands in for the real Downloads, which no test may read."""
+    return tmp_path_factory.mktemp("downloads")
+
+
+@pytest.fixture(scope="module")
+def aqt(
+    tmp_path_factory: pytest.TempPathFactory, dictionary_index: Path, downloads: Path
+) -> Iterator[ModuleType]:
     """Anki, running on a data folder that holds the starter deck and the add-on."""
     # Set before the import, because `aqt` and Qt read them as they load.
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -39,6 +47,8 @@ def aqt(tmp_path_factory: pytest.TempPathFactory, dictionary_index: Path) -> Ite
     app = aqt._run(["anki", "-b", str(base)], exec=False)
     assert app is not None
     wait_until(lambda: aqt.mw.state == "deckBrowser")
+    addon_window: Any = sys.modules[f"{ADDON_FOLDER}.window"]
+    addon_window.downloads_folder = lambda: downloads
     yield aqt
     from aqt.qt import sip
 
@@ -305,6 +315,47 @@ def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
     type_word(window, "ספר")
 
     wait_until(lambda: evaluate(window, "document.body.innerText.includes('סֵפֶר')"))
+
+
+def test_a_forvo_download_attaches_itself_once_the_learner_comes_back(
+    aqt: ModuleType, window: Any, downloads: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    forvo: Any = sys.modules[f"{ADDON_FOLDER}.forvo"]
+    list_downloads = forvo.list_downloads
+    listings: list[Any] = []
+
+    def list_and_record(folder: Path) -> Any:
+        listings.append(list_downloads(folder))
+        return listings[-1]
+
+    monkeypatch.setattr(forvo, "list_downloads", list_and_record)
+    type_word(window, "דג")
+    wait_until(lambda: listings)
+    assert listings == [{"kind": "listed", "filenames": []}]
+
+    # As going to the browser and back does.
+    aqt.mw.activateWindow()
+    recording = downloads / "pronunciation_he_דג.mp3"
+    shutil.copyfile(TONE, recording)
+    try:
+        window.activateWindow()
+        player = "document.querySelector('audio[aria-label=\"Recording\"]')"
+        wait_until(lambda: evaluate(window, f"!!{player}?.src.startsWith('blob:')"))
+        assert evaluate(window, "document.body.innerText.includes('from Downloads')")
+    finally:
+        recording.unlink()
+
+
+def test_downloads_is_found_where_qt_says(aqt: ModuleType) -> None:
+    from aqt.qt import QStandardPaths
+
+    # The add-on's own code, since the `aqt` fixture replaced the function.
+    from hebrew_editor import window
+
+    expected, *_ = QStandardPaths.standardLocations(
+        QStandardPaths.StandardLocation.DownloadLocation
+    )
+    assert window.downloads_folder() == Path(expected)
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Anki leaves closing to Alt+F4 on Windows")

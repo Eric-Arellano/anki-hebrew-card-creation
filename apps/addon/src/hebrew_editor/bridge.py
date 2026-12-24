@@ -1,6 +1,7 @@
 """The page's requests as they arrive over Anki's bridge, which `apps/editor/src/lib/api/bridge.ts`
 sends, and the answers it waits for."""
 
+import base64
 import json
 import logging
 from collections.abc import Callable
@@ -10,7 +11,7 @@ from http import HTTPStatus
 from anki.collection import Collection, OpChanges
 
 from . import api
-from .api_response import ApiResponse, answer_or_refusal
+from .api_response import ApiResponse, FileBody, answer_or_refusal
 
 logger = logging.getLogger(__name__)
 
@@ -62,5 +63,10 @@ def answer_message(
 
 
 def _reply_script(request_id: str, response: ApiResponse) -> str:
-    reply = {"status": response.status, "body": response.body}
+    if isinstance(response.body, FileBody):
+        content = base64.b64encode(response.body.content).decode("ascii")
+        payload = {"base64": content, "type": response.body.content_type}
+    else:
+        payload = {"body": response.body}
+    reply = {"status": response.status, **payload}
     return f"receiveAnkiReply({json.dumps(request_id)}, {json.dumps(reply)})"
