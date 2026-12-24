@@ -1,28 +1,21 @@
 // @vitest-environment jsdom
 import { screen } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import type { LoadedNote } from '#lib/api/anki.ts';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
+import { kelevNote } from '#tests/real-notes.ts';
 import {
   CARDS_FOR_DAG,
-  checkRequests,
   choosePartOfSpeech,
   fillDag,
   fillInputs,
   input,
-  kelevNote,
   pressCmdEnter,
-  renderConnectedEditor,
+  renderWithoutKey,
   skipImage,
-  suggestRequests,
   typeInto,
-  verbMeaningsRequests,
   wholeText,
-} from './CardEditor.harness.ts';
-
-async function renderWithoutKey(replies: { notes?: LoadedNote[] } = {}, note?: LoadedNote) {
-  return renderConnectedEditor(replies, note, { kind: 'noKey' });
-}
+} from './testing/editor-page.ts';
+import { checkRequests, suggestRequests, verbMeaningsRequests } from './testing/stub-server.ts';
 
 function claudeRequests() {
   return [...suggestRequests(), ...verbMeaningsRequests(), ...checkRequests()];
@@ -70,7 +63,7 @@ describe('CardEditor', () => {
     });
 
     test('saves an edit through the review, without asking Claude', async () => {
-      await renderWithoutKey({ notes: [kelevNote()] }, kelevNote());
+      await renderWithoutKey(kelevNote());
       await typeInto(input('English meaning'), 'hound');
       expect(buttonNames().filter((name) => /Claude|[Cc]heck/.test(name))).toEqual([]);
       expect(screen.getByRole('button', { name: 'Save' }).className).toContain('button-primary');

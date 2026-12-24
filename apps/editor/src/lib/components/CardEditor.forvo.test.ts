@@ -4,17 +4,19 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ForvoDownload, ForvoDownloads, ForvoListing } from '#lib/api/forvo.ts';
 import {
   addToDeck,
+  audioWidget,
   choosePreposition,
+  dropFiles,
   fillDag,
   fillInputs,
   fillVerb,
   input,
-  mediaRequests,
   renderConnectedEditor,
   skipImage,
   typeInto,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import { mediaRequests } from './testing/stub-server.ts';
 
 const DAG = 'pronunciation_he_דג.mp3';
 const DAG_AGAIN = 'pronunciation_he_דג (1).mp3';
@@ -34,10 +36,6 @@ function downloadsOfDag(downloads: () => ForvoDownload[]) {
     kind: 'found',
     downloads: word === 'דג' ? downloads() : [],
   });
-}
-
-function audioWidget(name: 'Audio' | 'Infinitive audio' = 'Audio') {
-  return within(screen.getByRole('group', { name }));
 }
 
 async function attachedName(name?: 'Infinitive audio') {
@@ -222,9 +220,7 @@ describe('CardEditor', () => {
         await renderConnectedEditor();
         await fillDag();
         const mp3 = new File(['mp3'], 'mine.mp3', { type: 'audio/mpeg' });
-        await fireEvent.drop(document.body, {
-          dataTransfer: { items: [], types: ['Files'], files: [mp3] },
-        });
+        await dropFiles([mp3]);
         await typeInto(input('Hebrew word, without niqqud'), 'דגל');
         expect(await attachedName()).toBe('mine.mp3');
       });

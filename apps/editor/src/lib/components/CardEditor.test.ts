@@ -1,14 +1,10 @@
 // @vitest-environment jsdom
 import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
-import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import { describe, expect, test, vi } from 'vitest';
-import { FIELD_HELP, GROUP_HELP } from '#lib/field-help.ts';
-import { loadedNote } from '#tests/real-notes.ts';
+import { fireEvent, screen, within } from '@testing-library/svelte';
+import { describe, expect, test } from 'vitest';
+import { FIELD_HELP } from '#lib/field-help.ts';
 import {
   addToDeck,
-  addVariant,
-  ankiSearches,
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
@@ -16,23 +12,19 @@ import {
   fillDag,
   fillInputs,
   fillVerb,
+  imagesWidget,
   input,
-  kelevNote,
   noteField,
   renderConnectedEditor,
+  renderEditor,
   skipImage,
-  stubServer,
   typeExample,
   typeInto,
-} from './CardEditor.harness.ts';
-import CardEditor from './CardEditor.svelte';
-
-function imagesBox() {
-  return screen.getByRole('group', { name: 'Images' });
-}
+} from './testing/editor-page.ts';
+import { stubServer } from './testing/stub-server.ts';
 
 function imageSearches() {
-  return within(imagesBox())
+  return imagesWidget()
     .getAllByRole('link')
     .map((link) => [link.textContent?.trim(), link.getAttribute('href')]);
 }
@@ -160,95 +152,6 @@ describe('CardEditor', () => {
       });
     });
 
-    describe('for the variants', () => {
-      test('explain with examples for the part of speech', async () => {
-        await renderConnectedEditor();
-        await choosePartOfSpeech('Verb');
-        await addVariant();
-        const answer = noteField('Variant 1: Hebrew answer, with niqqud');
-        expect(
-          document.getElementById(answer.getAttribute('aria-describedby') ?? '')?.textContent,
-        ).toBe(FIELD_HELP.variant1Answer.verb.summary);
-      });
-    });
-
-    describe('for the production context', () => {
-      const mechonit = noteInfo('מכונית');
-      const otoSearch = String.raw`"note:Hebrew" "Meanings:re:\bcar\b"`;
-
-      async function fillOto() {
-        await fillInputs({ word: 'אוטו', pointed: 'אוֹטוֹ', gloss: 'car' });
-        await choosePartOfSpeech('Other');
-      }
-
-      test('asks for a hint while the deck has another word for the English', async () => {
-        const requests = await renderConnectedEditor({ foundByMeaning: [mechonit] });
-        await fillOto();
-        const listed = await screen.findByText(/also means/);
-        expect(listed.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-          'מְכוֹנִית also means “car”, and has no hint yet.',
-        );
-        expect(
-          screen.getByText(/so say which one you want/).closest('.text-amber-400'),
-        ).toBeTruthy();
-        expect(ankiSearches(requests)).toContain(otoSearch);
-
-        await typeInto(noteField('Hint for remembering the Hebrew'), 'slang');
-        expect(screen.getByText('Make sure your hint tells your word apart from:')).toBeTruthy();
-        expect(screen.queryByText(/so say which one you want/)).toBeNull();
-      });
-
-      test("shows the other word's hint", async () => {
-        await renderConnectedEditor({
-          foundByMeaning: [
-            {
-              ...mechonit,
-              fields: { ...mechonit.fields, 'Production context': { value: 'formal', order: 4 } },
-            },
-          ],
-        });
-        await fillOto();
-        expect((await screen.findByText(/also means/)).textContent).toContain(
-          'with the hint “formal”.',
-        );
-      });
-
-      test('says nothing while the deck has no other word for the English', async () => {
-        const requests = await renderConnectedEditor();
-        await fillOto();
-        await vi.waitFor(() => expect(ankiSearches(requests)).toContain(otoSearch));
-        // The reply lands after the request is made.
-        await new Promise((resolve) => setTimeout(resolve));
-        expect(screen.queryByText(/also means/)).toBeNull();
-      });
-
-      describe('when a verb meaning’s preposition is chosen', () => {
-        test('keeps the notice, without searching again', async () => {
-          const requests = await renderConnectedEditor({ foundByMeaning: [mechonit] });
-          await fillInputs({ word: 'אוטו', pointed: 'אוֹטוֹ', gloss: 'car' });
-          await choosePartOfSpeech('Verb');
-          await screen.findByText(/also means/);
-
-          await choosePreposition('car', 'אֶת');
-          expect(screen.getByText(/also means/)).toBeTruthy();
-          await new Promise((resolve) => setTimeout(resolve, 400));
-          expect(ankiSearches(requests).filter((query) => query === otoSearch)).toHaveLength(1);
-        });
-      });
-
-      test('leaves out the note being edited', async () => {
-        const oto = loadedNote('אוטו');
-        await renderConnectedEditor(
-          { foundByMeaning: [noteInfo('אוטו'), mechonit], notes: [oto] },
-          oto,
-        );
-        await choosePartOfSpeech('Other');
-        expect((await screen.findAllByText(/also means/)).map((item) => item.textContent)).toEqual([
-          expect.stringContaining('מְכוֹנִית'),
-        ]);
-      });
-    });
-
     describe('for the examples', () => {
       test('warn of a row that uses no form of the word, until it does', async () => {
         await renderConnectedEditor();
@@ -295,24 +198,6 @@ describe('CardEditor', () => {
         expect(clear().disabled).toBe(true);
       });
     });
-
-    describe('for a variant', () => {
-      test('search images for its prompt, once there is one', async () => {
-        await renderConnectedEditor();
-        await choosePartOfSpeech('Other');
-        await addVariant();
-        const prompt = noteField('Variant 1: English prompt');
-        const promptField = prompt.closest('[data-image-field]') as HTMLElement;
-        const promptImages = within(promptField).getByRole('group', {
-          name: 'Images for Variant 1: English prompt',
-        });
-        expect(within(promptImages).getByText('English').title).toBe('Type the prompt first');
-        await typeInto(prompt, 'good tables');
-        expect(
-          within(promptImages).getByRole('link', { name: 'good tables' }).getAttribute('href'),
-        ).toBe('https://www.google.com/search?udm=2&q=good%20tables');
-      });
-    });
   });
 
   describe('for a new word', () => {
@@ -342,7 +227,7 @@ describe('CardEditor', () => {
     describe('with a problem', () => {
       test('says it, and checks again on Check again', async () => {
         const requests = stubServer({ ankiForReads: 'closed' });
-        render(CardEditor, { claude: { kind: 'ready' } });
+        renderEditor();
         expect((await screen.findByRole('alert')).textContent).toBe(closedAnkiMessage);
         await fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
         const versionReads = requests.filter(
@@ -433,87 +318,6 @@ describe('CardEditor', () => {
     });
   });
 
-  describe('the variants', () => {
-    function prompt(variant: 1 | 2) {
-      return screen.queryByLabelText(`Variant ${variant}: English prompt`, {
-        selector: 'textarea',
-      }) as HTMLTextAreaElement | null;
-    }
-
-    function variantButton() {
-      return screen.queryByRole('button', { name: /^\+ (Add a|Another) variant$/ });
-    }
-
-    test('wait behind a button each, which shows one and moves to it', async () => {
-      await renderConnectedEditor();
-      await fillDag();
-      expect(screen.getByText(GROUP_HELP['Unusual variants'] ?? '')).toBeTruthy();
-      expect(prompt(1)).toBeNull();
-
-      expect(variantButton()?.textContent?.trim()).toBe('+ Add a variant');
-      await fireEvent.click(variantButton() as HTMLElement);
-      expect(document.activeElement).toBe(prompt(1));
-      expect(prompt(2)).toBeNull();
-
-      expect(variantButton()?.textContent?.trim()).toBe('+ Another variant');
-      await fireEvent.click(variantButton() as HTMLElement);
-      expect(document.activeElement).toBe(prompt(2));
-      expect(variantButton()).toBeNull();
-    });
-
-    describe('for a note that has one', () => {
-      test('shows the first, and offers the second', async () => {
-        await renderConnectedEditor({}, kelevNote());
-        expect(prompt(1)?.value).toBe('female dog');
-        expect(prompt(2)).toBeNull();
-        expect(variantButton()?.textContent?.trim()).toBe('+ Another variant');
-      });
-
-      test('shows the second, and the first before it', async () => {
-        await renderConnectedEditor(
-          {},
-          kelevNote({
-            'Variant 1 prompt': '',
-            'Variant 1 answer': '',
-            'Variant 2 prompt': 'dogs',
-            'Variant 2 answer': 'כְּלָבִים',
-          }),
-        );
-        expect(prompt(1)?.value).toBe('');
-        expect(prompt(2)?.value).toBe('dogs');
-        expect(variantButton()).toBeNull();
-      });
-    });
-
-    describe('for a note without one', () => {
-      test('shows neither', async () => {
-        await renderConnectedEditor(
-          {},
-          kelevNote({ 'Variant 1 prompt': '', 'Variant 1 answer': '' }),
-        );
-        expect(prompt(1)).toBeNull();
-        expect(variantButton()?.textContent?.trim()).toBe('+ Add a variant');
-      });
-    });
-
-    describe('once the plural hint fills one', () => {
-      test('shows it, and keeps it when it is emptied again', async () => {
-        await renderConnectedEditor();
-        await fillInputs({ word: 'שולחן', pointed: 'שֻׁלְחָן', gloss: 'table' });
-        await chooseNoun('Masculine');
-        await typeInto(input('Masculine plural, with niqqud'), 'שֻׁלְחָנוֹת');
-        const hint = screen.getByRole('region', { name: 'Irregular plural' });
-        await fireEvent.click(within(hint).getByRole('button', { name: /as Variant 1/ }));
-        expect(prompt(1)?.value).toBe('good tables');
-        expect(prompt(2)).toBeNull();
-
-        await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), '');
-        await typeInto(noteField('Variant 1: English prompt'), '');
-        expect(prompt(1)).not.toBeNull();
-      });
-    });
-  });
-
   describe('the lookup links', () => {
     test('sit beside what they feed', async () => {
       await renderConnectedEditor();
@@ -536,12 +340,12 @@ describe('CardEditor', () => {
       expect(within(grammar).getByText('Pealim').title).toBe(
         'Type the Hebrew word without niqqud first',
       );
-      expect(within(imagesBox()).getByText('Hebrew').title).toBe(
+      expect(imagesWidget().getByText('Hebrew').title).toBe(
         'Type the Hebrew word without niqqud first',
       );
       await typeInto(input('Hebrew word, without niqqud'), 'דג');
-      expect(within(imagesBox()).getByRole('link', { name: 'דג' })).toBeTruthy();
-      expect(within(imagesBox()).getByText('English').title).toBe('Type the meaning first');
+      expect(imagesWidget().getByRole('link', { name: 'דג' })).toBeTruthy();
+      expect(imagesWidget().getByText('English').title).toBe('Type the meaning first');
     });
   });
 });

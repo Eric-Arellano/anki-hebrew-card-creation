@@ -6,3 +6,20 @@ export function loadedNote(word: string): LoadedNote {
   const { noteId, mod } = noteInfo(word);
   return { noteId, mod, fields: realNote(word) };
 }
+
+/**
+ * כלב with the part of speech and pointed answer the fixture predates filled in, as the app saves
+ * it, and `fields` over it.
+ */
+export function kelevNote(fields: Record<string, string> = {}): LoadedNote {
+  const note = loadedNote('כלב');
+  return {
+    ...note,
+    fields: {
+      ...note.fields,
+      'Part of speech': 'noun',
+      'Answer pointed': 'כֶּלֶב טוֹב',
+      ...fields,
+    },
+  };
+}

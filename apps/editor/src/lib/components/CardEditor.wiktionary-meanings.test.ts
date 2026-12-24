@@ -4,37 +4,32 @@ import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import { input, renderConnectedEditor, typeInto } from './CardEditor.harness.ts';
+import {
+  englishMeanings,
+  input,
+  meaningsList,
+  pickEntry,
+  renderConnectedEditor,
+  typeInto,
+} from './testing/editor-page.ts';
+import { foundInDictionary } from './testing/stub-server.ts';
 
 const amarEntry = realEntry('אמר', 'verb');
 const chikaEntry = realEntry('חיכה', 'verb');
 
-function englishMeanings(): string[] {
-  return screen
-    .queryAllByRole('textbox', { name: /^English meaning/ })
-    .map((element) => (element as HTMLInputElement).value);
-}
-
 function definition(name: string): HTMLInputElement {
-  const list = screen.getByRole('group', { name: /^English meaning/ });
-  return within(list).getByRole('checkbox', { name }) as HTMLInputElement;
+  return meaningsList().getByRole('checkbox', { name }) as HTMLInputElement;
 }
 
-async function pick(entry: DictionaryCandidate) {
-  await renderConnectedEditor({
-    lookup: { match: 'exact', candidates: [entry], titleHasEntry: true, staleIndex: false },
-  });
-  await typeInto(input('Hebrew word, without niqqud'), entry.title);
-  const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-  await fireEvent.click(
-    await within(dictionary).findByRole('button', { name: new RegExp(entry.pointed ?? '') }),
-  );
+async function renderAndPick(entry: DictionaryCandidate) {
+  await renderConnectedEditor({ lookup: foundInDictionary(entry) });
+  await pickEntry(entry);
 }
 
 describe('CardEditor', () => {
   describe("with Wiktionary's meanings of the entry picked", () => {
     test('starts each one checked, as a row, which turns into text when unchecked', async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       expect(englishMeanings()).toEqual(['to say, tell', 'to intend', 'to mean']);
       expect(definition('to say, tell').checked).toBe(true);
       expect(screen.queryByRole('button', { name: /^(Remove|Clear) English meaning/ })).toBeNull();
@@ -48,7 +43,7 @@ describe('CardEditor', () => {
     });
 
     test('shows no blank row once none is checked, and links the save bar to the list', async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       for (const name of ['to say, tell', 'to intend', 'to mean']) {
         await fireEvent.click(definition(name));
       }
@@ -58,7 +53,7 @@ describe('CardEditor', () => {
     });
 
     test('lets the learner remove a blank row they added while none is checked', async () => {
-      await pick(chikaEntry);
+      await renderAndPick(chikaEntry);
       await fireEvent.click(definition('to wait, wait for [with לְ־ ‘for’]'));
       await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
       expect(englishMeanings()).toEqual(['']);
@@ -67,7 +62,7 @@ describe('CardEditor', () => {
     });
 
     test('names one after its meaning as edited, and keeps the edit after unchecking', async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       await typeInto(input('English meaning'), 'to say');
       expect(definition('to say').checked).toBe(true);
 
@@ -78,13 +73,13 @@ describe('CardEditor', () => {
     });
 
     test("names an emptied one after Wiktionary's wording", async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       await typeInto(input('English meaning 3'), '');
       expect(definition('to mean').checked).toBe(true);
     });
 
     test('gives a typed meaning a button to remove it, after the ones checked', async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
       await typeInto(input('English meaning 4'), 'to order');
       expect(englishMeanings()).toEqual(['to say, tell', 'to intend', 'to mean', 'to order']);
@@ -94,7 +89,7 @@ describe('CardEditor', () => {
     });
 
     test('keeps the focus on a checkbox as it is unchecked', async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       const checkbox = definition('to mean');
       checkbox.focus();
       await fireEvent.click(checkbox);
@@ -103,7 +98,7 @@ describe('CardEditor', () => {
     });
 
     test('keeps the focus on the arrows of a meaning as it moves', async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       const last = screen.getByRole('button', { name: 'Move English meaning 3 up' });
       last.focus();
       await fireEvent.click(last);
@@ -115,7 +110,7 @@ describe('CardEditor', () => {
     });
 
     test('hides them after choosing another', async () => {
-      await pick(amarEntry);
+      await renderAndPick(amarEntry);
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       const list = screen.getByRole('group', { name: /^English meaning/ });
       expect(within(list).queryByRole('checkbox')).toBeNull();
@@ -124,13 +119,13 @@ describe('CardEditor', () => {
 
   describe('with an entry of one definition picked', () => {
     test('fills Meanings with it, checked', async () => {
-      await pick(chikaEntry);
+      await renderAndPick(chikaEntry);
       expect(englishMeanings()).toEqual(['to wait, wait for [with לְ־ ‘for’]']);
       expect(definition('to wait, wait for [with לְ־ ‘for’]').checked).toBe(true);
     });
 
     test('empties Meanings again after choosing another', async () => {
-      await pick(chikaEntry);
+      await renderAndPick(chikaEntry);
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       expect(englishMeanings()).toEqual(['']);
     });

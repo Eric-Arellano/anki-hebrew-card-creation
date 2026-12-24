@@ -1,18 +1,17 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import { loadedNote } from '#tests/real-notes.ts';
+import { kelevNote, loadedNote } from '#tests/real-notes.ts';
 import {
   choosePartOfSpeech,
   choosePreposition,
   chosenPreposition,
   input,
-  kelevNote,
   noteField,
   renderConnectedEditor,
   trackShownFiles,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
 
 // As the fixture holds it, without a part of speech.
 const kelev = loadedNote('כלב');

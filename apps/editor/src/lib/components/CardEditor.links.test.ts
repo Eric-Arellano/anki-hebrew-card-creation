@@ -3,27 +3,24 @@
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { NoteCheck } from '#lib/ai/check.ts';
+import { kelevNote } from '#tests/real-notes.ts';
 import {
   choosePartOfSpeech,
   choosePreposition,
   fillInputs,
   fillVerb,
   input,
-  kelevNote,
   noteField,
   renderConnectedEditor,
+  saveBar,
   skipImage,
   typeInto,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:recording');
   URL.revokeObjectURL = vi.fn();
 });
-
-function saveBar() {
-  return within(screen.getByRole('region', { name: 'Save' }));
-}
 
 async function clickName(name: string) {
   await fireEvent.click(saveBar().getByRole('link', { name }));

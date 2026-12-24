@@ -2,15 +2,14 @@
 import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import { loadedNote } from '#tests/real-notes.ts';
+import { kelevNote, loadedNote } from '#tests/real-notes.ts';
 import {
-  ankiSearches,
   choosePartOfSpeech,
   input,
-  kelevNote,
   renderConnectedEditor,
   typeInto,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import { ankiSearches } from './testing/stub-server.ts';
 
 describe('CardEditor', () => {
   describe('when the word is in the deck', () => {

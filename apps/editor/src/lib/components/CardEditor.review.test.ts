@@ -1,28 +1,21 @@
 // @vitest-environment jsdom
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import type { LoadedNote } from '#lib/api/anki.ts';
+import { kelevNote } from '#tests/real-notes.ts';
 import {
-  addRequests,
   addVariant,
   CARDS_FOR_DAG,
   fillDag,
   input,
-  kelevNote,
   noteField,
   pressCmdEnter,
-  renderConnectedEditor,
+  renderWithoutKey,
+  saveBar,
   skipImage,
   typeInto,
   wholeText,
-} from './CardEditor.harness.ts';
-
-// Without Claude, so the review shows as soon as it opens.
-async function renderWithoutKey(note?: LoadedNote) {
-  return renderConnectedEditor({ notes: note === undefined ? [] : [note] }, note, {
-    kind: 'noKey',
-  });
-}
+} from './testing/editor-page.ts';
+import { addRequests } from './testing/stub-server.ts';
 
 async function fillVariant1(prompt: string, answer: string) {
   await addVariant();
@@ -34,10 +27,6 @@ function changedFields(): string[] {
   return [...document.querySelectorAll('dt')].map(
     (term) => term.parentElement?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
   );
-}
-
-function saveBar() {
-  return screen.getByRole('region', { name: 'Save' });
 }
 
 describe('CardEditor', () => {
@@ -100,7 +89,7 @@ describe('CardEditor', () => {
 
   describe('after adding', () => {
     function button(name: string) {
-      return within(saveBar()).getByRole('button', { name });
+      return saveBar().getByRole('button', { name });
     }
 
     test('leads with Next word until the word changes', async () => {

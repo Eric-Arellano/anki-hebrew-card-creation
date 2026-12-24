@@ -4,26 +4,23 @@ import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
-import { loadedNote } from '#tests/real-notes.ts';
+import { kelevNote, loadedNote } from '#tests/real-notes.ts';
 import {
   addButton,
-  addRequests,
   claudeAnswered,
   fillDag,
   input,
-  kelevNote,
   pressCmdEnter,
   renderConnectedEditor,
-  saveRequests,
+  renderEditor,
   skipImage,
-  stubServer,
   typeExample,
   typeInto,
   wholeText,
-} from './CardEditor.harness.ts';
-import CardEditor from './CardEditor.svelte';
+} from './testing/editor-page.ts';
+import { addRequests, saveRequests, stubServer } from './testing/stub-server.ts';
 
 const kelev = kelevNote();
 
@@ -214,7 +211,7 @@ describe('CardEditor', () => {
     describe('while Anki has a problem', () => {
       test('is disabled and says why', async () => {
         const requests = stubServer({ ankiForReads: 'closed' });
-        render(CardEditor, { claude: { kind: 'ready' } });
+        renderEditor();
         await screen.findByText(closedAnkiMessage);
         await fillDag();
         await skipImage();
@@ -313,7 +310,7 @@ describe('CardEditor', () => {
             ),
         });
         const onopennote = vi.fn();
-        render(CardEditor, { note: kelev, claude: { kind: 'ready' }, onopennote });
+        renderEditor({ note: kelev, onopennote });
         await screen.findByText('Connected to Anki');
         await changeMeaning('hound');
         await pressCmdEnter();

@@ -1,30 +1,31 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { kelevNote } from '#tests/real-notes.ts';
 import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
   addButton,
-  addRequests,
   addToDeck,
   addVariant,
   choosePartOfSpeech,
   claudeAnswered,
+  dropFiles,
+  emptyTransfer,
   fillDag,
+  imagesWidget,
   input,
-  kelevNote,
-  mediaRequests,
   noteField,
+  png,
   renderConnectedEditor,
   skipImage,
   typeInto,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import { addRequests, mediaRequests } from './testing/stub-server.ts';
 
 // `printf 'jpeg bytes' | shasum`, since the stub's every image encodes to those bytes.
 const FILENAME = 'paste-2ee409c930850cda2ff3a3f17c6e40a3ffa2dd60.jpg';
 const BASE64 = btoa('jpeg bytes');
-const png = new File(['png'], 'image.png', { type: 'image/png' });
-const emptyTransfer = { items: [], files: [], types: [] };
 
 beforeEach(() => {
   stubImageDecoding();
@@ -42,10 +43,6 @@ async function pasteImage(target: Element | Window = window) {
 
 function thumbnails() {
   return screen.queryAllByRole('img');
-}
-
-function imagesWidget(name: string) {
-  return screen.getByRole('group', { name });
 }
 
 const VARIANT_1_IMAGES = 'Images for Variant 1: English prompt';
@@ -99,9 +96,7 @@ describe('CardEditor', () => {
     describe('by dropping', () => {
       test('takes a file anywhere on the page', async () => {
         await renderConnectedEditor();
-        await fireEvent.drop(document.body, {
-          dataTransfer: { ...emptyTransfer, types: ['Files'], files: [png] },
-        });
+        await dropFiles([png]);
         expect(await screen.findByRole('img')).toBeTruthy();
       });
 
@@ -158,9 +153,7 @@ describe('CardEditor', () => {
           return { width: 10, height: 10, close: () => {} };
         });
         const pdf = new File(['pdf'], 'notes.pdf', { type: 'application/pdf' });
-        await fireEvent.drop(document.body, {
-          dataTransfer: { ...emptyTransfer, types: ['Files'], files: [pdf, png] },
-        });
+        await dropFiles([pdf, png]);
         expect((await screen.findByRole('alert')).textContent).toBe(
           "Couldn't read notes.pdf as an image.",
         );
@@ -245,7 +238,7 @@ describe('CardEditor', () => {
     const twice = kelevNote({ Images: `<img src="${stored}"><img src="${stored}">` });
 
     function sources() {
-      return within(imagesWidget('Images'))
+      return imagesWidget()
         .getAllByRole('img')
         .map((image) => image.getAttribute('src'));
     }
@@ -319,8 +312,8 @@ describe('CardEditor', () => {
       await renderWithVariants();
       noteField('Variant 1: English prompt').focus();
       await pasteImage(noteField('Variant 1: English prompt'));
-      expect(await within(imagesWidget(VARIANT_1_IMAGES)).findByRole('img')).toBeTruthy();
-      expect(within(imagesWidget('Images')).queryAllByRole('img')).toEqual([]);
+      expect(await imagesWidget(VARIANT_1_IMAGES).findByRole('img')).toBeTruthy();
+      expect(imagesWidget().queryAllByRole('img')).toEqual([]);
     });
 
     test('takes a paste after a click anywhere in its block', async () => {
@@ -328,37 +321,33 @@ describe('CardEditor', () => {
       const block = noteField('Variant 1: English prompt').closest('[data-image-field]');
       (block as HTMLElement).focus();
       await pasteImage(document.body);
-      expect(await within(imagesWidget(VARIANT_1_IMAGES)).findByRole('img')).toBeTruthy();
+      expect(await imagesWidget(VARIANT_1_IMAGES).findByRole('img')).toBeTruthy();
     });
 
     test('leaves a paste from anywhere else to Images', async () => {
       await renderWithVariants();
       noteField('Notes').focus();
       await pasteImage(noteField('Notes'));
-      expect(await within(imagesWidget('Images')).findByRole('img')).toBeTruthy();
-      expect(within(imagesWidget(VARIANT_1_IMAGES)).queryAllByRole('img')).toEqual([]);
+      expect(await imagesWidget().findByRole('img')).toBeTruthy();
+      expect(imagesWidget(VARIANT_1_IMAGES).queryAllByRole('img')).toEqual([]);
     });
 
     test('says which widget a paste will go to', async () => {
       await renderWithVariants();
       noteField('Notes').focus();
-      await waitFor(() =>
-        expect(within(imagesWidget('Images')).queryByText('pastes here')).toBeTruthy(),
-      );
+      await waitFor(() => expect(imagesWidget().queryByText('pastes here')).toBeTruthy());
       noteField('Variant 1: English prompt').focus();
       await waitFor(() =>
-        expect(within(imagesWidget(VARIANT_1_IMAGES)).queryByText('pastes here')).toBeTruthy(),
+        expect(imagesWidget(VARIANT_1_IMAGES).queryByText('pastes here')).toBeTruthy(),
       );
-      expect(within(imagesWidget('Images')).queryByText('pastes here')).toBeNull();
+      expect(imagesWidget().queryByText('pastes here')).toBeNull();
     });
 
     test('takes a file dropped on the prompt', async () => {
       await renderWithVariants();
-      await fireEvent.drop(noteField('Variant 1: English prompt'), {
-        dataTransfer: { ...emptyTransfer, types: ['Files'], files: [png] },
-      });
-      expect(await within(imagesWidget(VARIANT_1_IMAGES)).findByRole('img')).toBeTruthy();
-      expect(within(imagesWidget('Images')).queryAllByRole('img')).toEqual([]);
+      await dropFiles([png], noteField('Variant 1: English prompt'));
+      expect(await imagesWidget(VARIANT_1_IMAGES).findByRole('img')).toBeTruthy();
+      expect(imagesWidget().queryAllByRole('img')).toEqual([]);
     });
 
     describe('without an answer', () => {
@@ -366,7 +355,7 @@ describe('CardEditor', () => {
         await renderWithVariants();
         noteField('Variant 1: English prompt').focus();
         await pasteImage();
-        await within(imagesWidget(VARIANT_1_IMAGES)).findByRole('img');
+        await imagesWidget(VARIANT_1_IMAGES).findByRole('img');
         const warning = /No card shows these images/;
         expect(screen.getByText(warning)).toBeTruthy();
         await typeInto(noteField('Variant 1: Hebrew answer, with niqqud'), 'דָּגָה');
@@ -385,7 +374,7 @@ describe('CardEditor', () => {
       await typeInto(noteField('Variant 1: English prompt'), 'female fish');
       noteField('Variant 1: English prompt').focus();
       await pasteImage();
-      await within(imagesWidget(VARIANT_1_IMAGES)).findByRole('img');
+      await imagesWidget(VARIANT_1_IMAGES).findByRole('img');
 
       expect(await addToDeck(requests)).toMatchObject({
         fields: { 'Variant 1 prompt': `female fish<div><img src="${stored}"></div>` },
@@ -401,7 +390,7 @@ describe('CardEditor', () => {
         await skipImage();
         noteField('Variant 1: English prompt').focus();
         await pasteImage();
-        await within(imagesWidget(VARIANT_1_IMAGES)).findByRole('img');
+        await imagesWidget(VARIANT_1_IMAGES).findByRole('img');
 
         await choosePartOfSpeech('Adverb');
         expect(await addToDeck(requests)).toMatchObject({ fields: { 'Variant 1 prompt': '' } });
@@ -412,11 +401,11 @@ describe('CardEditor', () => {
         await renderWithVariants();
         noteField('Variant 1: English prompt').focus();
         await pasteImage();
-        await within(imagesWidget(VARIANT_1_IMAGES)).findByRole('img');
+        await imagesWidget(VARIANT_1_IMAGES).findByRole('img');
 
         await choosePartOfSpeech('Adverb');
         await choosePartOfSpeech('Other');
-        expect(within(imagesWidget(VARIANT_1_IMAGES)).getAllByRole('img')).toHaveLength(1);
+        expect(imagesWidget(VARIANT_1_IMAGES).getAllByRole('img')).toHaveLength(1);
       });
     });
   });

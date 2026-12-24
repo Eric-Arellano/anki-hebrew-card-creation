@@ -5,7 +5,7 @@ import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebre
 };
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import { loadedNote } from '#tests/real-notes.ts';
+import { kelevNote, loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
   addVariant,
@@ -16,13 +16,12 @@ import {
   fillInputs,
   fillVerb,
   input,
-  kelevNote,
   noteField,
   renderConnectedEditor,
   skipImage,
   typeInto,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
 
 describe('CardEditor', () => {
   describe('a noun', () => {

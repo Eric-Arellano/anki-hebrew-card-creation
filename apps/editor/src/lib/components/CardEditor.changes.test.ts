@@ -3,20 +3,22 @@
 import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { fireEvent, screen, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
-import { loadedNote } from '#tests/real-notes.ts';
+import { kelevNote, loadedNote } from '#tests/real-notes.ts';
 import {
   choosePartOfSpeech,
   claudeAnswered,
+  dictionarySection,
   exampleRows,
   fillInputs,
   input,
-  kelevNote,
   noteField,
   pressCmdEnter,
   renderConnectedEditor,
+  saveBar,
   typeExample,
   typeInto,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import { foundInDictionary } from './testing/stub-server.ts';
 
 const kelevEntry = realEntry('כלב', 'noun');
 
@@ -33,10 +35,6 @@ function marker(label: string) {
 
 function groupMarker(name: string) {
   return markerAfter(screen.getByRole('group', { name }));
-}
-
-function saveBar() {
-  return screen.getByRole('region', { name: 'Save' });
 }
 
 describe('CardEditor', () => {
@@ -60,18 +58,12 @@ describe('CardEditor', () => {
     test('marks a blank filled from the dictionary as added', async () => {
       await renderConnectedEditor(
         {
-          lookup: {
-            match: 'exact',
-            candidates: [kelevEntry],
-            titleHasEntry: true,
-            staleIndex: false,
-          },
+          lookup: foundInDictionary(kelevEntry),
         },
         kelevNote({ Forms: '' }),
       );
       await fireEvent.click(await screen.findByText(/Fill blanks from Wiktionary/));
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      await fireEvent.click(within(dictionary).getByRole('button', { name: /כֶּלֶב/ }));
+      await fireEvent.click(dictionarySection().getByRole('button', { name: /כֶּלֶב/ }));
 
       expect(input(PLURAL).value).toBe('כְּלָבִים');
       expect(marker(PLURAL)).toBe('Added');
@@ -88,7 +80,7 @@ describe('CardEditor', () => {
     test('lists the fields a save would change', async () => {
       await renderConnectedEditor({}, kelevNote());
       await typeInto(input(PLURAL), 'כְּלָבוֹת');
-      expect(within(saveBar()).getByText('Will change: Other forms')).toBeTruthy();
+      expect(saveBar().getByText('Will change: Other forms')).toBeTruthy();
     });
 
     test('names each field the review changes as the editor does', async () => {
@@ -96,7 +88,7 @@ describe('CardEditor', () => {
       await typeInto(noteField('Hint for remembering the Hebrew'), 'the animal that barks');
       await typeInto(input('Hebrew word, with niqqud'), 'כֶלֶב');
       await pressCmdEnter();
-      const terms = within(saveBar())
+      const terms = saveBar()
         .getAllByRole('term')
         .map((term) => term.textContent);
       expect(terms).toEqual([

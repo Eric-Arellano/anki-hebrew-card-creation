@@ -5,21 +5,23 @@ import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
   addToDeck,
   addVariant,
+  audioWidget,
   choosePreposition,
+  dropFiles,
   fillDag,
   fillInputs,
   fillVerb,
-  mediaRequests,
+  imagesWidget,
   noteField,
+  png,
   renderConnectedEditor,
   skipImage,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import { mediaRequests } from './testing/stub-server.ts';
 
 const FILENAME = 'pronunciation_he_דג.mp3';
 const mp3 = new File(['mp3 bytes'], FILENAME, { type: 'audio/mpeg' });
-const png = new File(['png'], 'image.png', { type: 'image/png' });
-const emptyTransfer = { items: [], files: [], types: [] };
 const READ_ALOUD = 'Optional. Without a recording, Anki reads the pointed word aloud.';
 
 beforeEach(() => {
@@ -27,18 +29,6 @@ beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:recording');
   URL.revokeObjectURL = vi.fn();
 });
-
-async function drop(files: File[], target: Element = document.body) {
-  await fireEvent.drop(target, { dataTransfer: { ...emptyTransfer, types: ['Files'], files } });
-}
-
-function audioWidget() {
-  return within(screen.getByRole('group', { name: 'Audio' }));
-}
-
-function imagesWidget() {
-  return within(screen.getByRole('group', { name: 'Images' }));
-}
 
 const LALECHET = new File(['infinitive'], 'pronunciation_he_ללכת.mp3', { type: 'audio/mpeg' });
 const HALACH = new File(['past'], 'pronunciation_he_הלך.mp3', { type: 'audio/mpeg' });
@@ -49,12 +39,12 @@ async function fillLalechet() {
   await choosePreposition('to go', 'None');
 }
 
-function box(name: 'Audio' | 'Infinitive audio' | 'Past audio') {
+function box(name: 'Infinitive audio' | 'Past audio') {
   return screen.getByRole('group', { name });
 }
 
 function attachedIn(name: 'Audio' | 'Infinitive audio' | 'Past audio') {
-  return within(box(name)).queryByLabelText('Recording')?.nextElementSibling?.textContent;
+  return audioWidget(name).queryByLabelText('Recording')?.nextElementSibling?.textContent;
 }
 
 function player() {
@@ -66,7 +56,7 @@ describe('CardEditor', () => {
     describe('by dropping', () => {
       test('plays it and names it, and attaches no image', async () => {
         await renderConnectedEditor();
-        await drop([mp3]);
+        await dropFiles([mp3]);
         expect(player()?.getAttribute('src')).toBe('blob:recording');
         expect(audioWidget().getByText(FILENAME)).toBeTruthy();
         expect(imagesWidget().queryAllByRole('img')).toEqual([]);
@@ -77,13 +67,13 @@ describe('CardEditor', () => {
         await renderConnectedEditor();
         await fillDag();
         await addVariant();
-        await drop([mp3], noteField('Variant 1: English prompt'));
+        await dropFiles([mp3], noteField('Variant 1: English prompt'));
         expect(player()).not.toBeNull();
       });
 
       test('sorts the audio from the images in one drop', async () => {
         await renderConnectedEditor();
-        await drop([png, mp3]);
+        await dropFiles([png, mp3]);
         expect(await imagesWidget().findByRole('img')).toBeTruthy();
         expect(player()).not.toBeNull();
       });
@@ -113,7 +103,7 @@ describe('CardEditor', () => {
     describe('when it is not an MP3', () => {
       test('refuses it, naming the file', async () => {
         await renderConnectedEditor();
-        await drop([new File(['ogg'], 'a.ogg', { type: 'audio/ogg' })]);
+        await dropFiles([new File(['ogg'], 'a.ogg', { type: 'audio/ogg' })]);
         expect(audioWidget().getByRole('alert').textContent).toBe(
           "Couldn't attach a.ogg: only MP3 audio is stored.",
         );
@@ -124,7 +114,7 @@ describe('CardEditor', () => {
     describe('when several recordings come at once', () => {
       test('refuses them all', async () => {
         await renderConnectedEditor();
-        await drop([mp3, new File(['mp3'], 'other.mp3', { type: 'audio/mpeg' })]);
+        await dropFiles([mp3, new File(['mp3'], 'other.mp3', { type: 'audio/mpeg' })]);
         expect(audioWidget().getByRole('alert').textContent).toBe(
           'Attach one recording at a time.',
         );
@@ -137,7 +127,7 @@ describe('CardEditor', () => {
     test('says Anki reads the word aloud, until a recording is attached', async () => {
       await renderConnectedEditor();
       expect(screen.getByText(READ_ALOUD)).toBeTruthy();
-      await drop([mp3]);
+      await dropFiles([mp3]);
       expect(screen.queryByText(READ_ALOUD)).toBeNull();
     });
 
@@ -154,7 +144,7 @@ describe('CardEditor', () => {
       const requests = await renderConnectedEditor();
       await fillDag();
       await skipImage();
-      await drop([mp3]);
+      await dropFiles([mp3]);
       await fireEvent.click(screen.getByRole('button', { name: 'Remove audio' }));
       expect(player()).toBeNull();
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:recording');
@@ -171,7 +161,7 @@ describe('CardEditor', () => {
       });
       await fillDag();
       await skipImage();
-      await drop([mp3]);
+      await dropFiles([mp3]);
 
       expect(await addToDeck(requests)).toMatchObject({ fields: { Audio: `[sound:${stored}]` } });
       expect(mediaRequests(requests)).toEqual([
@@ -196,7 +186,7 @@ describe('CardEditor', () => {
     test('takes a drop on a box into that box', async () => {
       await renderConnectedEditor();
       await fillLalechet();
-      await drop([HALACH], box('Past audio'));
+      await dropFiles([HALACH], box('Past audio'));
       expect(attachedIn('Past audio')).toBe(HALACH.name);
       expect(attachedIn('Infinitive audio')).toBeUndefined();
     });
@@ -204,10 +194,10 @@ describe('CardEditor', () => {
     test('sends a Forvo download elsewhere to the form its name spells', async () => {
       await renderConnectedEditor();
       await fillLalechet();
-      await drop([HALACH]);
+      await dropFiles([HALACH]);
       expect(attachedIn('Past audio')).toBe(HALACH.name);
       expect(attachedIn('Infinitive audio')).toBeUndefined();
-      await drop([LALECHET]);
+      await dropFiles([LALECHET]);
       expect(attachedIn('Infinitive audio')).toBe(LALECHET.name);
       expect(screen.queryByRole('alert')).toBeNull();
     });
@@ -215,7 +205,7 @@ describe('CardEditor', () => {
     test('sends two Forvo downloads dropped together each to its own box', async () => {
       await renderConnectedEditor();
       await fillLalechet();
-      await drop([HALACH, LALECHET]);
+      await dropFiles([HALACH, LALECHET]);
       expect(attachedIn('Infinitive audio')).toBe(LALECHET.name);
       expect(attachedIn('Past audio')).toBe(HALACH.name);
     });
@@ -223,9 +213,9 @@ describe('CardEditor', () => {
     test('sends a Forvo download to the form it names even when both boxes are full', async () => {
       await renderConnectedEditor();
       await fillLalechet();
-      await drop([LALECHET, HALACH]);
+      await dropFiles([LALECHET, HALACH]);
       const again = new File(['again'], 'pronunciation_he_הלך (1).mp3', { type: 'audio/mpeg' });
-      await drop([again]);
+      await dropFiles([again]);
       expect(attachedIn('Past audio')).toBe(again.name);
       expect(attachedIn('Infinitive audio')).toBe(LALECHET.name);
       expect(screen.queryByRole('alert')).toBeNull();
@@ -234,8 +224,8 @@ describe('CardEditor', () => {
     test('takes a drop elsewhere into the one box still empty', async () => {
       await renderConnectedEditor();
       await fillLalechet();
-      await drop([LALECHET], box('Infinitive audio'));
-      await drop([HALACH]);
+      await dropFiles([LALECHET], box('Infinitive audio'));
+      await dropFiles([HALACH]);
       expect(attachedIn('Past audio')).toBe(HALACH.name);
     });
 
@@ -255,10 +245,10 @@ describe('CardEditor', () => {
       await fillLalechet();
       const [word, past] = held;
       if (word && past) {
-        await drop([word], box('Infinitive audio'));
-        await drop([past], box('Past audio'));
+        await dropFiles([word], box('Infinitive audio'));
+        await dropFiles([past], box('Past audio'));
       }
-      await drop([new File(['other'], 'other.mp3', { type: 'audio/mpeg' })]);
+      await dropFiles([new File(['other'], 'other.mp3', { type: 'audio/mpeg' })]);
       expect(screen.getByRole('alert').textContent).toBe(refusal);
       expect(attachedIn('Infinitive audio')).toBe(word?.name);
       expect(attachedIn('Past audio')).toBe(past?.name);
@@ -268,8 +258,8 @@ describe('CardEditor', () => {
       const requests = await renderConnectedEditor();
       await fillLalechet();
       await skipImage();
-      await drop([HALACH], box('Past audio'));
-      await drop([LALECHET], box('Infinitive audio'));
+      await dropFiles([HALACH], box('Past audio'));
+      await dropFiles([LALECHET], box('Infinitive audio'));
       expect(await addToDeck(requests)).toMatchObject({
         fields: { Audio: `[sound:${LALECHET.name}][sound:${HALACH.name}]` },
       });
@@ -279,7 +269,7 @@ describe('CardEditor', () => {
       await renderConnectedEditor();
       await fillLalechet();
       await skipImage();
-      await drop([HALACH], box('Past audio'));
+      await dropFiles([HALACH], box('Past audio'));
       expect(screen.getByText(wholeText('Still needed: audio'))).toBeTruthy();
     });
   });

@@ -2,23 +2,28 @@
 
 import type { VerbMeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
 import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
-import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
-import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import {
   choosePartOfSpeech,
   choosePreposition,
   chosenPreposition,
   descriptions,
+  englishMeanings,
   fillInputs,
-  heldReply,
   input,
+  meaningsList,
+  pickEntry,
   renderConnectedEditor,
-  throwClaudeDeclined,
   typeInto,
-  verbMeaningsRequests,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import {
+  foundInDictionary,
+  heldReply,
+  throwClaudeDeclined,
+  verbMeaningsRequests,
+} from './testing/stub-server.ts';
 
 const amarEntry = realEntry('אמר', 'verb');
 const yashavEntry = realEntry('ישב', 'verb');
@@ -98,31 +103,9 @@ async function typeVerb(word: string, pointed: string, gloss: string) {
   await choosePartOfSpeech('Verb');
 }
 
-async function pickEntry(entry: DictionaryCandidate) {
-  await typeInto(input('Hebrew word, without niqqud'), entry.title);
-  const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-  await fireEvent.click(
-    await within(dictionary).findByRole('button', { name: new RegExp(entry.pointed ?? '') }),
-  );
-}
-
-function lookupOf(entry: DictionaryCandidate) {
-  return { match: 'exact' as const, candidates: [entry], titleHasEntry: true, staleIndex: false };
-}
-
-function meaningsList() {
-  return screen.getByRole('group', { name: /^English meaning/ });
-}
-
-function meaningInputs(): string[] {
-  return screen
-    .getAllByLabelText(/^English meaning( \d+)?$/, { selector: 'input' })
-    .map((element) => (element as HTMLInputElement).value);
-}
-
 /** Each checkbox's words, with whether it is checked. */
 function choices(): [string, boolean][] {
-  return within(meaningsList())
+  return meaningsList()
     .queryAllByRole<HTMLInputElement>('checkbox')
     .map((checkbox) => [
       checkbox.closest('label')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
@@ -173,7 +156,7 @@ describe('CardEditor', () => {
     });
 
     test('asks with the picked entry’s definitions and prepositions', async () => {
-      await renderConnectedEditor({ lookup: lookupOf(chikaEntry) });
+      await renderConnectedEditor({ lookup: foundInDictionary(chikaEntry) });
       await pickEntry(chikaEntry);
       await clickImprove();
       expect(verbMeaningsRequests()).toEqual([
@@ -192,13 +175,13 @@ describe('CardEditor', () => {
     describe('with a definition Claude makes two meanings of', () => {
       async function improveAmar() {
         await renderConnectedEditor({
-          lookup: lookupOf(amarEntry),
+          lookup: foundInDictionary(amarEntry),
           verbMeanings: () => amarSplit,
         });
         await pickEntry(amarEntry);
         await typeInto(input('Infinitive, without niqqud'), 'לומר');
         for (const name of ['to intend', 'to mean']) {
-          await fireEvent.click(within(meaningsList()).getByRole('checkbox', { name }));
+          await fireEvent.click(meaningsList().getByRole('checkbox', { name }));
         }
         await clickImprove();
       }
@@ -211,36 +194,34 @@ describe('CardEditor', () => {
           ['to intend', false],
           ['to mean', false],
         ]);
-        expect(meaningInputs()).toEqual(['to say', 'to tell (someone)']);
+        expect(englishMeanings()).toEqual(['to say', 'to tell (someone)']);
         expect(chosenPreposition('to say')).toBe('אֶת');
         expect(chosenPreposition('to tell (someone)')).toBe('לְ־');
         expect(
-          within(meaningsList()).getAllByText(wholeText('Wiktionary: “to say, tell” · Use this')),
+          meaningsList().getAllByText(wholeText('Wiktionary: “to say, tell” · Use this')),
         ).toHaveLength(1);
         expect(
-          within(meaningsList()).getAllByText(wholeText('Split by Claude from “to say, tell”')),
+          meaningsList().getAllByText(wholeText('Split by Claude from “to say, tell”')),
         ).toHaveLength(1);
       });
 
       test('swaps between the two wordings, keeping an edit to each', async () => {
         await improveAmar();
         await typeInto(input('English meaning'), 'to say aloud');
-        const useThis = within(meaningsList()).getByRole('button', { name: /^Use this/ });
+        const useThis = meaningsList().getByRole('button', { name: /^Use this/ });
         useThis.focus();
         await fireEvent.click(useThis);
-        expect(meaningInputs()).toEqual(['to say, tell', 'to tell (someone)']);
+        expect(englishMeanings()).toEqual(['to say, tell', 'to tell (someone)']);
         expect(chosenPreposition('to say, tell')).toBe('אֶת');
         expect(document.activeElement).toBe(useThis);
         expect(
-          within(meaningsList()).getByText(
-            wholeText('Claude, with your edits: “to say aloud” · Use this'),
-          ),
+          meaningsList().getByText(wholeText('Claude, with your edits: “to say aloud” · Use this')),
         ).toBeTruthy();
 
         await fireEvent.click(useThis);
-        expect(meaningInputs()).toEqual(['to say aloud', 'to tell (someone)']);
+        expect(englishMeanings()).toEqual(['to say aloud', 'to tell (someone)']);
         expect(
-          within(meaningsList()).getByText(wholeText('Wiktionary: “to say, tell” · Use this')),
+          meaningsList().getByText(wholeText('Wiktionary: “to say, tell” · Use this')),
         ).toBeTruthy();
       });
 
@@ -259,51 +240,51 @@ describe('CardEditor', () => {
     describe('with definitions Claude combines', () => {
       test('separates them and combines them again, keeping the focus on the way back', async () => {
         await renderConnectedEditor({
-          lookup: lookupOf(yashavEntry),
+          lookup: foundInDictionary(yashavEntry),
           verbMeanings: () => yashavCombined,
         });
         await pickEntry(yashavEntry);
         await clickImprove();
         const settle = 'to settle, to establish a residence';
-        expect(meaningInputs()).toEqual(['to sit, sit down', settle]);
+        expect(englishMeanings()).toEqual(['to sit, sit down', settle]);
 
-        await fireEvent.click(within(meaningsList()).getByRole('button', { name: 'Separate' }));
-        expect(meaningInputs()).toEqual(['to be sitting', 'to sit down', settle]);
+        await fireEvent.click(meaningsList().getByRole('button', { name: 'Separate' }));
+        expect(englishMeanings()).toEqual(['to be sitting', 'to sit down', settle]);
         expect(
-          within(meaningsList()).getByText(
+          meaningsList().getByText(
             wholeText('Claude combined these 2 as “to sit, sit down” · Combine again'),
           ),
         ).toBeTruthy();
-        const combineAgain = within(meaningsList()).getByRole('button', { name: 'Combine again' });
+        const combineAgain = meaningsList().getByRole('button', { name: 'Combine again' });
         await waitFor(() => expect(document.activeElement).toBe(combineAgain));
 
         await fireEvent.click(combineAgain);
-        expect(meaningInputs()).toEqual(['to sit, sit down', settle]);
+        expect(englishMeanings()).toEqual(['to sit, sit down', settle]);
         await waitFor(() =>
           expect(document.activeElement).toBe(
-            within(meaningsList()).getByRole('button', { name: 'Separate' }),
+            meaningsList().getByRole('button', { name: 'Separate' }),
           ),
         );
       });
 
       test('hides the way back while another meaning is between them', async () => {
         await renderConnectedEditor({
-          lookup: lookupOf(yashavEntry),
+          lookup: foundInDictionary(yashavEntry),
           verbMeanings: () => yashavCombined,
         });
         await pickEntry(yashavEntry);
         await clickImprove();
-        await fireEvent.click(within(meaningsList()).getByRole('button', { name: 'Separate' }));
-        const moveUp = within(meaningsList()).getByRole('button', {
+        await fireEvent.click(meaningsList().getByRole('button', { name: 'Separate' }));
+        const moveUp = meaningsList().getByRole('button', {
           name: 'Move English meaning 3 up',
         });
         moveUp.focus();
         await fireEvent.click(moveUp);
-        expect(within(meaningsList()).queryByRole('button', { name: 'Combine again' })).toBeNull();
+        expect(meaningsList().queryByRole('button', { name: 'Combine again' })).toBeNull();
         await waitFor(() => expect(document.activeElement).toBe(moveUp));
 
         await fireEvent.click(moveUp);
-        expect(within(meaningsList()).getByRole('button', { name: 'Combine again' })).toBeTruthy();
+        expect(meaningsList().getByRole('button', { name: 'Combine again' })).toBeTruthy();
       });
     });
 
@@ -315,10 +296,10 @@ describe('CardEditor', () => {
         await fireEvent.click(improveButton());
         row.focus();
         await waitFor(() => expect(queryImproveButton()).toBeNull());
-        expect(meaningInputs()).toEqual(['to keep, guard', 'to guard, look after']);
+        expect(englishMeanings()).toEqual(['to keep, guard', 'to guard, look after']);
         expect(chosenPreposition('to keep, guard')).toBe('אֶת');
         expect(choices()).toEqual([['to guard, look after', true]]);
-        expect(within(meaningsList()).getByText('Added by Claude')).toBeTruthy();
+        expect(meaningsList().getByText('Added by Claude')).toBeTruthy();
         expect(document.activeElement).toBe(row);
         expect(input('English meaning')).toBe(row);
       });
@@ -373,7 +354,7 @@ describe('CardEditor', () => {
         await typeInto(input('English meaning 2'), 'to save');
         send(lishmorSplit);
         await waitFor(() => expect(chosenPreposition('to keep, guard')).toBe('אֶת'));
-        expect(meaningInputs()).toEqual(['to keep, guard', 'to save', 'to guard, look after']);
+        expect(englishMeanings()).toEqual(['to keep, guard', 'to save', 'to guard, look after']);
       });
     });
 
