@@ -10,9 +10,9 @@ from hebrew_editor import ankiconnect, api
 from hebrew_editor.api_response import ApiResponse
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
-PAGE_READS_CONTRACT = json.loads(
-    (REPO_ROOT / "tests" / "contract" / "page-reads.json").read_text(encoding="utf-8")
-)
+CONTRACTS = REPO_ROOT / "tests" / "contract"
+PAGE_READS_CONTRACT = json.loads((CONTRACTS / "page-reads.json").read_text(encoding="utf-8"))
+PAGE_FILES_CONTRACT = json.loads((CONTRACTS / "page-files.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("case", PAGE_READS_CONTRACT["cases"], ids=lambda case: case["name"])
@@ -27,6 +27,51 @@ def test_answer_api_request_keeps_the_contract_it_shares_with_the_node_server(
     )
 
     assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
+
+
+@pytest.mark.parametrize(
+    "case",
+    # The add-on doesn't answer the ones for Forvo yet.
+    [
+        case
+        for case in PAGE_FILES_CONTRACT["cases"]
+        if case["request"]["path"].startswith("/api/dictionary/")
+    ],
+    ids=lambda case: case["name"],
+)
+def test_answer_without_collection_keeps_the_contract_it_shares_with_the_node_server(
+    dictionary_index: Path, case: dict
+) -> None:
+    request = case["request"]
+    body = json.dumps(request["body"]).encode() if "body" in request else b""
+
+    assert not api.needs_collection(request["path"])
+    response = api.answer_without_collection(
+        api.ReadOnlyFiles(dictionary_index),
+        request["method"],
+        request["path"],
+        body,
+    )
+
+    assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
+
+
+def test_answer_without_collection_gives_a_refusals_details(tmp_path: Path) -> None:
+    response = api.answer_without_collection(
+        api.ReadOnlyFiles(tmp_path / "missing.sqlite"),
+        "POST",
+        "/api/dictionary/entries",
+        b'{"lookupKeys": []}',
+    )
+
+    assert response == ApiResponse(
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        {
+            "message": "This app can't look words up in Wiktionary yet. "
+            "Send the details to whoever set up the app for you.",
+            "details": "The add-on has no dictionary index.",
+        },
+    )
 
 
 @pytest.mark.parametrize("body", [b"", b"{", b'["version"]', b"\xff"])

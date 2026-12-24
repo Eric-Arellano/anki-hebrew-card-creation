@@ -5,8 +5,8 @@ export type BridgeRequest = { method: 'POST'; headers: Record<string, string>; b
 
 export type BridgeReply = { status: number; body: unknown };
 
-// Anki's bridge: `pycmd` hands Python a string. Python then calls `receiveAnkiReply`
-// with its answer.
+// Anki's bridge: `pycmd` hands Python a string. Python then calls `receiveAnkiReply`, at once or
+// when a slower answer is ready.
 export type AnkiGlobals = {
   qt?: unknown;
   pycmd?: (message: string) => void;

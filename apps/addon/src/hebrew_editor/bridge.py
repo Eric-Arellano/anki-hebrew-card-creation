@@ -4,6 +4,7 @@ sends, and the answers it waits for."""
 import json
 import logging
 from collections.abc import Callable
+from concurrent.futures import Future
 from http import HTTPStatus
 from pathlib import Path
 
@@ -18,13 +19,19 @@ logger = logging.getLogger(__name__)
 def answer_message(
     collection: Collection,
     user_files: Path,
+    files: api.ReadOnlyFiles,
     message: str,
     *,
+    run_in_background: Callable[
+        [Callable[[], ApiResponse], Callable[[Future[ApiResponse]], None]], None
+    ],
     run_script: Callable[[str], None],
     on_change: Callable[[OpChanges], None],
 ) -> None:
     """Answer `message`, the JSON of a request's id, method, path and body, by having the page run a
-    script. `on_change` hears what the request changed in the collection, if anything."""
+    script. That happens before this returns, unless the request goes to `run_in_background`, which
+    takes a task and what to call on this thread once it is done. `on_change` hears what the request
+    changed in the collection, if anything."""
     try:
         request = json.loads(message)
         request_id, method, path = request["id"], request["method"], request["path"]
@@ -34,17 +41,26 @@ def answer_message(
         logger.exception("Failed to read the page's message")
         return
 
-    # The page would wait for good if this raised.
-    try:
-        response = api.answer_api_request(collection, user_files, method, path, body)
-        if response.changes is not None:
-            on_change(response.changes)
-        script = _reply_script(request_id, response)
-    except Exception:
-        logger.exception("Failed to answer the page")
-        error = ApiResponse(HTTPStatus.INTERNAL_SERVER_ERROR, {"message": "Internal Error"})
-        script = _reply_script(request_id, error)
-    run_script(script)
+    def reply(answer: Callable[[], ApiResponse]) -> None:
+        # The page would wait for good if this raised.
+        try:
+            response = answer()
+            if response.changes is not None:
+                on_change(response.changes)
+            script = _reply_script(request_id, response)
+        except Exception:
+            logger.exception("Failed to answer the page")
+            error = ApiResponse(HTTPStatus.INTERNAL_SERVER_ERROR, {"message": "Internal Error"})
+            script = _reply_script(request_id, error)
+        run_script(script)
+
+    if api.needs_collection(path):
+        reply(lambda: api.answer_api_request(collection, user_files, method, path, body))
+    else:
+        run_in_background(
+            lambda: api.answer_without_collection(files, method, path, body),
+            lambda done: reply(done.result),
+        )
 
 
 def _reply_script(request_id: str, response: ApiResponse) -> str:
