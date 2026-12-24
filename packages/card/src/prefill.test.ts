@@ -421,6 +421,26 @@ describe('prefillBlanks', () => {
     });
   });
 
+  describe('for a verb', () => {
+    const note = { ...emptyInputsDraft(), word: 'לדבר', wordPointed: 'לְדַבֵּר' };
+
+    test.each([
+      ['word', { ...note, word: '' }],
+      ['niqqud', { ...note, wordPointed: '' }],
+    ])('fills the infinitive’s %s where the note leaves it blank', (_, blank) => {
+      const { draft, choices } = prefillBlanks(blank, diber);
+      expect([draft.word, draft.wordPointed]).toEqual(['לדבר', 'לְדַבֵּר']);
+      expect(choices).toEqual({});
+    });
+
+    test('keeps another infinitive, offering the entry’s', () => {
+      const other = { ...note, word: 'לומר', wordPointed: 'לוֹמַר' };
+      const { draft, choices } = prefillBlanks(other, diber);
+      expect([draft.word, draft.wordPointed]).toEqual(['לומר', 'לוֹמַר']);
+      expect(choices).toEqual({ infinitives: diber.verb.infinitives });
+    });
+  });
+
   describe('for a verb filed under its past', () => {
     test('keeps the word, and offers the infinitive', () => {
       const past = { ...emptyInputsDraft(), word: 'דיבר', wordPointed: 'דִּבֵּר' };

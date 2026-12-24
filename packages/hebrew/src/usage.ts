@@ -166,7 +166,7 @@ function rootRanges(words: readonly Word[], root: string): TextRange[] {
   );
 }
 
-// In order, with overlapping or touching ranges joined, so `בית` and `בית ספר` bold once.
+// In order, with overlapping ranges joined, so `בית` and `בית ספר` bold once.
 function merged(ranges: readonly TextRange[]): TextRange[] {
   return ranges
     .toSorted((a, b) => a.start - b.start)

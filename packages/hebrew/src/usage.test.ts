@@ -24,7 +24,15 @@ describe('usageRanges', () => {
       ['a form in quotes, without them', 'הוא אמר "רכבת".', ['רכבת'], ['רכבת']],
       ['every use', 'רכבת אחרי רכבת', ['רכבת'], ['רכבת', 'רכבת']],
       ['each of several forms', 'רכבת אחת, שתי רכבות', ['רכבת', 'רכבות'], ['רכבת', 'רכבות']],
+      [
+        'forms listed out of their order in the text',
+        'רכבת ואז רכבות',
+        ['רכבות', 'רכבת'],
+        ['רכבת', 'רכבות'],
+      ],
       ['a form inside another once', 'אני בבית ספר', ['בית', 'בית ספר'], ['בבית ספר']],
+      ['a form inside one listed before it', 'אני בבית ספר', ['בית ספר', 'בית'], ['בבית ספר']],
+      ['forms that overlap as one', 'יש בית ספר חדש', ['ספר חדש', 'בית ספר'], ['בית ספר חדש']],
       ['ו inside a word as ktiv male would add it', 'קראתי סיפור', ['ספר'], ['סיפור']],
     ])('finds %s', (_, text, forms, words) => {
       expect(used(text, { forms })).toEqual(words);
@@ -88,6 +96,7 @@ describe('usageRanges', () => {
       ['a first י become a hif’il’s ו', 'הוא מוציא כסף', 'י־צ־א', ['מוציא']],
       ['a first נ dropped, with a י for it', 'מחר ניסע לים', 'נ־ס־ע', ['ניסע']],
       ['a first נ dropped in a hif’il', 'אני מכיר אותו', 'נ־כ־ר', ['מכיר']],
+      ['a first ל dropped as a first נ is', 'מחר אקח ספר', 'ל־ק־ח', ['אקח']],
       ['a last נ dropped into a ת', 'נתתי לו ספר', 'נ־ת־ן', ['נתתי']],
       ['a first and a last נ both dropped', 'אפשר לתת לו', 'נ־ת־ן', ['לתת']],
       ['“and when” before a dropped first letter', 'וכשאלך הביתה', 'ה־ל־ך', ['וכשאלך']],
@@ -111,6 +120,7 @@ describe('usageRanges', () => {
       ['a ש with nothing for a dropped first letter', 'הספר שלך', 'ה־ל־ך'],
       ['a command spelled like “to you”', 'זה לך', 'ה־ל־ך'],
       ['a command spelled like “they came back”', 'הם שבו הביתה', 'י־ש־ב'],
+      ['a first letter that never drops', 'הוא אמר שלום', 'ש־מ־ר'],
       ['a prefix letter before a command', 'ורד אדום', 'י־ר־ד'],
       ['a command’s letters inside a longer word', 'תנאי', 'נ־ת־ן'],
     ])('misses %s', (_, text, root) => {

@@ -252,8 +252,9 @@ function stringArg(template: Template | undefined, name: string): string | undef
   return typeof value === 'string' ? value : undefined;
 }
 
-// A form entry's page section is "Noun form", "Verb forms" and the like: `לדבר`'s only sense is
-// "To-infinitive of דיבר", which has no `form_of`, so its head template is what marks it.
+// A form entry's page section is "Noun form", "Verb forms" and the like. The sense of the verb form
+// `פורץ`, "third-person masculine singular present of פָּרַץ", has no `form_of`, so its head template
+// is what marks it.
 function isFormEntry(headTemplates: readonly Template[]): boolean {
   return headTemplates.some(
     (template) =>

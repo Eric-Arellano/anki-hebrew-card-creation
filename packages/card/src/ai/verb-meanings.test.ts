@@ -342,6 +342,26 @@ describe('withVerbMeaningsImproved', () => {
       ]);
     });
 
+    test('takes none into a line the learner edited', () => {
+      const edited: OfferedLine = { ...intend, english: 'to intend to', checked: true };
+      expect(improve([edited, mean], [toMeanIt], AMAR)).toEqual([
+        { ...edited, preposition: 'את', claude: {} },
+        answered('to mean'),
+      ]);
+    });
+
+    test('takes none into a line with another preposition chosen', () => {
+      const chosen: OfferedLine = { ...intend, checked: true, preposition: 'ל' };
+      expect(improve([chosen, mean], [toMeanIt], AMAR)).toEqual([
+        reworded(toMeanIt, 'to intend', {
+          checked: true,
+          preposition: 'ל',
+          claude: { english: 'to mean', note: { preposition: 'ל', instead: 'את' } },
+        }),
+        answered('to mean'),
+      ]);
+    });
+
     test('checks a line beside another’s, where it takes in a checked definition', () => {
       const toSayOrMean = { ...toMeanIt, english: 'to say, mean', fromDefinitionIndices: [0, 2] };
       const lines = [
@@ -436,6 +456,11 @@ describe('withVerbMeaningsImproved', () => {
       expect(improve([typed], [toOrder])).toEqual([typed]);
       const edited = { ...added(toOrder), english: 'to command' };
       expect(improve([edited], [toOrder])).toEqual([edited]);
+    });
+
+    test('offers it where the list has it with another preposition', () => {
+      const typed: MeaningLine = { english: 'to order', preposition: 'את' };
+      expect(improve([typed], [toOrder])).toEqual([typed, added(toOrder)]);
     });
   });
 

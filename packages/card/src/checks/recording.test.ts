@@ -11,6 +11,15 @@ describe('recordingCaution', () => {
     });
   });
 
+  describe('when the spelling has two readings', () => {
+    test('names one to listen for, apart from the other', () => {
+      expect(recordingCaution(['שֶׁקֶט', 'שָׁקֵט'], 'שֶׁקֶט')).toEqual({
+        listenFor: 'שֶׁקֶט',
+        others: ['שָׁקֵט'],
+      });
+    });
+  });
+
   describe('when the note’s niqqud is one of the readings', () => {
     test('names it to listen for, apart from the others', () => {
       expect(recordingCaution(SEFER_READINGS, 'סַפָּר')).toEqual({

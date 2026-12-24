@@ -33,6 +33,15 @@ describe('spellingReadings', () => {
     expect(spellingReadings(await lookupOf('כלב'), 'כלב')).toEqual(['כֶּלֶב']);
   });
 
+  describe('for a spelling that only leaves out a title’s ו', () => {
+    test('finds none, though the lookup finds the entry', async () => {
+      const lookup = await lookupOf('חם');
+      expect(lookup.match).toBe('exact');
+      expect(lookup.candidates.map(({ title }) => title)).toEqual(['חום']);
+      expect(spellingReadings(lookup, 'חם')).toEqual([]);
+    });
+  });
+
   describe('when the match is only possible', () => {
     test('finds none', async () => {
       expect(spellingReadings({ ...(await lookupOf('ספר')), match: 'possible' }, 'ספר')).toEqual(
