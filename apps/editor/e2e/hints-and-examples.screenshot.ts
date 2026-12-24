@@ -91,8 +91,9 @@ test.describe('with Claude suggesting for סֵפֶר', () => {
   });
 });
 
-test.describe('with Anthropic refusing the API key', () => {
-  test.use({ anki: { scenario: 'claude-key-refused' } });
+// A refused key would turn Claude off, and hide the button.
+test.describe('with Claude answering another question', () => {
+  test.use({ anki: { scenario: 'claude-meanings-kelev' } });
 
   test('suggest-failed', async ({ page }) => {
     await startSefer(page);

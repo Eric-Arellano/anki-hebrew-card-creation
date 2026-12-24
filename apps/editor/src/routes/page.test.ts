@@ -2,7 +2,7 @@
 
 import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { emptyCardDraft } from '@anki-hebrew/card/draft.ts';
-import { ClaudeOffError, type SpendLimit } from '@anki-hebrew/claude/client.ts';
+import { type ClaudeOff, ClaudeOffError } from '@anki-hebrew/claude/client.ts';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { MISSING_NOTE_MESSAGE } from '#lib/anki/notes.ts';
@@ -217,11 +217,11 @@ describe('the page', () => {
     });
   });
 
-  describe('once Claude reaches the spend limit', () => {
-    async function addWithCheckAtLimit(limit: SpendLimit = 'own') {
+  describe('once a reply turns Claude off', () => {
+    async function addWithCheckFindingOff(access: ClaudeOff) {
       const requests = await renderPage({
         check: () => {
-          throw new ClaudeOffError({ kind: 'spendLimit', limit });
+          throw new ClaudeOffError(access);
         },
       });
       await fillDag();
@@ -230,14 +230,16 @@ describe('the page', () => {
       return requests;
     }
 
+    function claudeStatus(): string[] {
+      return screen
+        .getAllByText(/Claude is off/)
+        .map((line) => line.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+    }
+
     test('says so once, in the header, and still adds the note', async () => {
-      const requests = await addWithCheckAtLimit();
-      expect(
-        screen
-          .getAllByText(/Claude is off/)
-          .map((line) => line.textContent?.replace(/\s+/g, ' ').trim()),
-      ).toEqual([
-        'Claude is off because the Anthropic account reached its spend limit. Adding and saving still work. Raise the limit, then reload.',
+      const requests = await addWithCheckFindingOff({ kind: 'spendLimit', limit: 'own' });
+      expect(claudeStatus()).toEqual([
+        'Claude is off because the Anthropic account reached its spend limit. Adding and saving still work. Raise the limit, then click “Turn on Claude”.',
       ]);
       expect(screen.getByRole('link', { name: 'Raise the limit' }).getAttribute('href')).toBe(
         'https://platform.claude.com/settings/spend-limits',
@@ -245,27 +247,50 @@ describe('the page', () => {
       expect(requests.filter(({ path }) => path === '/api/anki/notes')).toHaveLength(1);
     });
 
-    test('offers no raise for the cap of its tier, which only a new month lifts', async () => {
-      await addWithCheckAtLimit('tier');
-      expect(
-        screen
-          .getByText(/Claude is off/)
-          .textContent?.replace(/\s+/g, ' ')
-          .trim(),
-      ).toBe(
-        "Claude is off because the Anthropic account used up this month's allowance. Adding and saving still work, and Claude is back next month.",
+    test('says where to add credit once the balance is spent', async () => {
+      await addWithCheckFindingOff({ kind: 'noCredit' });
+      expect(claudeStatus()).toEqual([
+        'Claude is off because the Anthropic account is out of credit. Adding and saving still work. Add credit, then click “Turn on Claude”.',
+      ]);
+      expect(screen.getByRole('link', { name: 'Add credit' }).getAttribute('href')).toBe(
+        'https://platform.claude.com/settings/billing',
       );
-      expect(screen.queryByRole('link', { name: 'Raise the limit' })).toBeNull();
+    });
+
+    test.each<[string, ClaudeOff, string]>([
+      [
+        'the cap of its tier, which only a new month lifts',
+        { kind: 'spendLimit', limit: 'tier' },
+        "Claude is off because the Anthropic account used up this month's allowance. Adding and saving still work, and Claude is back next month.",
+      ],
+      [
+        'a refused key, which only a new key replaces',
+        { kind: 'keyRefused' },
+        'Claude is off because Anthropic refused the key this app uses. Adding and saving still work. Ask whoever set up the app for you for a new key.',
+      ],
+    ])('doesn’t offer to turn Claude on after %s', async (_, access, status) => {
+      await addWithCheckFindingOff(access);
+      expect(claudeStatus()).toEqual([status]);
+      expect(screen.queryByRole('button', { name: 'Turn on Claude' })).toBeNull();
     });
 
     test('keeps Claude off for the next word', async () => {
-      await addWithCheckAtLimit();
+      await addWithCheckFindingOff({ kind: 'spendLimit', limit: 'own' });
       await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
       await screen.findByText('Connected to Anki');
 
       expect(screen.getByText(/Claude is off/)).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
       expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    });
+
+    test('turns Claude on when asked, keeping the word', async () => {
+      await addWithCheckFindingOff({ kind: 'noCredit' });
+      await fireEvent.click(screen.getByRole('button', { name: 'Turn on Claude' }));
+
+      expect(screen.queryByText(/Claude is off/)).toBeNull();
+      expect(screen.getByRole('button', { name: /^Check and save/ })).toBeTruthy();
+      expect(input('Hebrew word, without niqqud').value).toBe('דג');
     });
   });
 

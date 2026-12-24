@@ -64,33 +64,42 @@ test.describe('with Claude off', () => {
   });
 });
 
-test.describe('with the Anthropic account at its spend limit', () => {
-  test.use({ anki: { scenario: 'claude-spend-limit' } });
+for (const { situation, scenario, status } of [
+  {
+    situation: 'the Anthropic account at its spend limit',
+    scenario: 'claude-spend-limit',
+    status: 'reached its spend limit',
+  },
+  {
+    situation: 'the Anthropic account past its tier’s monthly cap',
+    scenario: 'claude-spend-cap',
+    status: 'Claude is back next month',
+  },
+  {
+    situation: 'the Anthropic account out of credit',
+    scenario: 'claude-no-credit',
+    status: 'is out of credit',
+  },
+  {
+    situation: 'Anthropic refusing the API key',
+    scenario: 'claude-key-refused',
+    status: 'refused the key this app uses. Adding',
+  },
+]) {
+  test.describe(`with ${situation}`, () => {
+    test.use({ anki: { scenario } });
 
-  test('claude-spend-limit', async ({ page }) => {
-    await typeWordIntoNewCard(page, 'ספר');
-    await pickWiktionaryEntry(page, 'book');
-    await typeEnglishMeaning(page, 'book');
-    await attachImages(page, 'Images', 'tabby-cat.jpg');
-    await saveBar(page).getByRole('button', { name: 'Check and add' }).click();
-    await expect(editorHeader(page).getByText('reached its spend limit')).toBeVisible();
-    await expectScreenshots(editorHeader(page), 'claude-spend-limit');
+    test(scenario, async ({ page }) => {
+      await typeWordIntoNewCard(page, 'ספר');
+      await pickWiktionaryEntry(page, 'book');
+      await typeEnglishMeaning(page, 'book');
+      await attachImages(page, 'Images', 'tabby-cat.jpg');
+      await saveBar(page).getByRole('button', { name: 'Check and add' }).click();
+      await expect(editorHeader(page).getByText(status)).toBeVisible();
+      await expectScreenshots(editorHeader(page), scenario);
+    });
   });
-});
-
-test.describe('with the Anthropic account past its tier’s monthly cap', () => {
-  test.use({ anki: { scenario: 'claude-spend-cap' } });
-
-  test('claude-spend-cap', async ({ page }) => {
-    await typeWordIntoNewCard(page, 'ספר');
-    await pickWiktionaryEntry(page, 'book');
-    await typeEnglishMeaning(page, 'book');
-    await attachImages(page, 'Images', 'tabby-cat.jpg');
-    await saveBar(page).getByRole('button', { name: 'Check and add' }).click();
-    await expect(editorHeader(page).getByText('Claude is back next month')).toBeVisible();
-    await expectScreenshots(editorHeader(page), 'claude-spend-cap');
-  });
-});
+}
 
 test('editing', async ({ page }) => {
   await openNoteFromDeck(page, 'כלב');
