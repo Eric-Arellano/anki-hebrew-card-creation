@@ -10,16 +10,15 @@ import {
   fillDag,
   input,
   noteField,
-  type ServerReplies,
   skipImage,
-  stubServer,
   typeInto,
-} from '#lib/components/CardEditor.harness.ts';
+} from '#lib/components/testing/editor-page.ts';
+import { type ServerReplies, stubServer } from '#lib/components/testing/stub-server.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import Page from './+page.svelte';
 
-async function renderPage(replies: Omit<ServerReplies, 'status'> = {}) {
+async function renderPage(replies: ServerReplies = {}) {
   const requests = stubServer(replies);
   render(Page, { data: { claude: { kind: 'ready' } }, params: {} });
   await screen.findByText('Connected to Anki');
@@ -29,7 +28,7 @@ async function renderPage(replies: Omit<ServerReplies, 'status'> = {}) {
 const kelev = loadedNote('כלב');
 
 // The deck check finds כלב, and Anki holds it.
-async function renderPageFindingKelev(replies: Omit<ServerReplies, 'status'> = {}) {
+async function renderPageFindingKelev(replies: ServerReplies = {}) {
   const requests = await renderPage({
     ...replies,
     foundByWord: [noteInfo('כלב')],

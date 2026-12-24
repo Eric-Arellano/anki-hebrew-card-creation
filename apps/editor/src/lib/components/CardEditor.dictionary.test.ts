@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
 import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
-import type { DictionaryCandidate, DictionaryLookup } from '@anki-hebrew/dictionary/types.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
@@ -11,39 +10,31 @@ import { RouteError } from '#lib/api/http.ts';
 import { loadedNote } from '#tests/real-notes.ts';
 import {
   addToDeck,
-  ankiSearches,
   choosePartOfSpeech,
   chosenPreposition,
+  dictionarySection,
   fillVerb,
   input,
-  lookedUpWords,
+  pickEntry,
   renderConnectedEditor,
   skipImage,
   typeInto,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import { ankiSearches, foundInDictionary, lookedUpWords } from './testing/stub-server.ts';
 
 const kelevEntry = realEntry('כלב', 'noun');
 const amarEntry = realEntry('אמר', 'verb');
 const chikaEntry = realEntry('חיכה', 'verb');
+const chadarEntry = realEntry('חדר', 'verb');
+const shulchanEntry = realEntry('שולחן', 'noun');
+const yisraeliEntry = realEntry('ישראלי', 'adjective');
 
 describe('CardEditor', () => {
-  function found(...candidates: DictionaryCandidate[]): DictionaryLookup {
-    return { match: 'exact', candidates, titleHasEntry: true, staleIndex: false };
-  }
-
-  async function pick(typed: string, pointed: string) {
-    await typeInto(input('Hebrew word, without niqqud'), typed);
-    const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-    await fireEvent.click(
-      await within(dictionary).findByRole('button', { name: new RegExp(pointed) }),
-    );
-  }
-
   test('fills a noun’s inputs from the entry picked, and shows its meanings', async () => {
-    const requests = await renderConnectedEditor({ lookup: found(kelevEntry) });
+    const requests = await renderConnectedEditor({ lookup: foundInDictionary(kelevEntry) });
     await typeInto(input('English meaning'), 'dog');
-    await pick('כלבים', 'כֶּלֶב');
+    await pickEntry(kelevEntry, 'כלבים');
 
     expect(input('Hebrew word, without niqqud').value).toBe('כלב');
     // Beside the meaning typed, each starts unchecked.
@@ -69,7 +60,7 @@ describe('CardEditor', () => {
 
   describe('while editing a note', () => {
     test('offers to fill in the blanks, without offering a new note', async () => {
-      await renderConnectedEditor({ lookup: found(kelevEntry) }, loadedNote('כלב'));
+      await renderConnectedEditor({ lookup: foundInDictionary(kelevEntry) }, loadedNote('כלב'));
       expect(
         await screen.findByText('Fill blanks from Wiktionary (1 entry)', { selector: 'summary' }),
       ).toBeTruthy();
@@ -78,7 +69,7 @@ describe('CardEditor', () => {
 
     describe('without a part of speech yet', () => {
       test('shows the entries', async () => {
-        await renderConnectedEditor({ lookup: found(kelevEntry) }, loadedNote('כלב'));
+        await renderConnectedEditor({ lookup: foundInDictionary(kelevEntry) }, loadedNote('כלב'));
         const summary = await screen.findByText(/Fill blanks from Wiktionary/);
         expect(summary.closest('details')?.open).toBe(true);
       });
@@ -88,14 +79,13 @@ describe('CardEditor', () => {
       test('collapses the entries, leaving the Wiktionary link out', async () => {
         const note = loadedNote('כלב');
         await renderConnectedEditor(
-          { lookup: found(kelevEntry) },
+          { lookup: foundInDictionary(kelevEntry) },
           { ...note, fields: { ...note.fields, 'Part of speech': 'noun' } },
         );
         const summary = await screen.findByText(/Fill blanks from Wiktionary/);
         const details = summary.closest('details');
         expect(details?.open).toBe(false);
-        const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-        const link = within(dictionary).getByRole('link', { name: /Wiktionary/ });
+        const link = dictionarySection().getByRole('link', { name: /Wiktionary/ });
         expect(details?.contains(link)).toBe(false);
       });
     });
@@ -103,11 +93,10 @@ describe('CardEditor', () => {
     test("keeps the note's values, offering the entry's beside them", async () => {
       const note = loadedNote('כלב');
       await renderConnectedEditor(
-        { lookup: found(kelevEntry) },
+        { lookup: foundInDictionary(kelevEntry) },
         { ...note, fields: { ...note.fields, 'Word pointed': '(ms) כֶּלֶב' } },
       );
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      await fireEvent.click(await within(dictionary).findByRole('button', { name: /כֶּלֶב/ }));
+      await fireEvent.click(await dictionarySection().findByRole('button', { name: /כֶּלֶב/ }));
 
       expect(screen.getByText('Filled in the blanks from Wiktionary:')).toBeTruthy();
       expect(input('Hebrew word, with niqqud').value).toBe('(ms) כֶּלֶב');
@@ -120,12 +109,11 @@ describe('CardEditor', () => {
     test("offers the entry's infinitive under the word of a verb filed under its past", async () => {
       const note = loadedNote('ללכת');
       await renderConnectedEditor(
-        { lookup: found(realEntry('הלך', 'verb')) },
+        { lookup: foundInDictionary(realEntry('הלך', 'verb')) },
         { ...note, fields: { ...note.fields, Word: 'הלך', 'Word pointed': 'הָלַךְ' } },
       );
       await fireEvent.click(await screen.findByText(/Fill blanks from Wiktionary/));
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      await fireEvent.click(await within(dictionary).findByRole('button', { name: /הָלַךְ/ }));
+      await fireEvent.click(await dictionarySection().findByRole('button', { name: /הָלַךְ/ }));
       expect(input('Infinitive, without niqqud').value).toBe('הלך');
 
       const word = screen.getByRole('region', { name: 'Word' });
@@ -141,12 +129,11 @@ describe('CardEditor', () => {
     test("keeps the note's part of speech, offering the entry's", async () => {
       const note = loadedNote('כלב');
       await renderConnectedEditor(
-        { lookup: found(kelevEntry) },
+        { lookup: foundInDictionary(kelevEntry) },
         { ...note, fields: { ...note.fields, 'Part of speech': 'adjective' } },
       );
       await fireEvent.click(await screen.findByText(/Fill blanks from Wiktionary/));
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      await fireEvent.click(await within(dictionary).findByRole('button', { name: /כֶּלֶב/ }));
+      await fireEvent.click(await dictionarySection().findByRole('button', { name: /כֶּלֶב/ }));
 
       expect(screen.getByRole('radio', { name: 'Adjective', checked: true })).toBeTruthy();
       const offered = screen.getByRole('group', { name: 'Choices for Part of speech' });
@@ -157,8 +144,8 @@ describe('CardEditor', () => {
 
   describe('once another word is typed over the one it filled', () => {
     test('looks that word up, and clears what the entry filled', async () => {
-      await renderConnectedEditor({ lookup: found(kelevEntry) });
-      await pick('כלבים', 'כֶּלֶב');
+      await renderConnectedEditor({ lookup: foundInDictionary(kelevEntry) });
+      await pickEntry(kelevEntry, 'כלבים');
       expect(lookedUpWords()).toEqual(['כלבים']);
 
       await typeInto(input('Hebrew word, without niqqud'), 'חתול');
@@ -177,9 +164,9 @@ describe('CardEditor', () => {
   describe('once another spelling of the word it filled is typed', () => {
     test('keeps the entry and what it filled', async () => {
       await renderConnectedEditor({
-        lookup: found(realEntry('שולחן', 'noun')),
+        lookup: foundInDictionary(shulchanEntry),
       });
-      await pick('שולחנות', 'שֻׁלְחָן');
+      await pickEntry(shulchanEntry, 'שולחנות');
       await typeInto(input('Hebrew word, without niqqud'), 'שלחן');
 
       expect(screen.getByText('Filled in from Wiktionary:')).toBeTruthy();
@@ -190,8 +177,8 @@ describe('CardEditor', () => {
 
   describe('after choosing another', () => {
     test('offers the entries for the word as typed, and clears what the entry filled', async () => {
-      await renderConnectedEditor({ lookup: found(kelevEntry) });
-      await pick('כלבים', 'כֶּלֶב');
+      await renderConnectedEditor({ lookup: foundInDictionary(kelevEntry) });
+      await pickEntry(kelevEntry, 'כלבים');
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
 
       expect(input('Hebrew word, without niqqud').value).toBe('כלבים');
@@ -201,14 +188,13 @@ describe('CardEditor', () => {
           wholeText('Which כלבים do you mean? Pick one to start from Wiktionary.'),
         ),
       ).toBeTruthy();
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      expect(within(dictionary).getByRole('button', { name: /כֶּלֶב/ })).toBeTruthy();
+      expect(dictionarySection().getByRole('button', { name: /כֶּלֶב/ })).toBeTruthy();
     });
   });
 
   test('fills a verb’s infinitive, forms, binyan and root, and only suggests its preposition', async () => {
-    const requests = await renderConnectedEditor({ lookup: found(chikaEntry) });
-    await pick('חיכה', 'חִכָּה');
+    const requests = await renderConnectedEditor({ lookup: foundInDictionary(chikaEntry) });
+    await pickEntry(chikaEntry);
 
     expect(input('Infinitive, without niqqud').value).toBe('לחכות');
     expect(input('Infinitive, with niqqud').value).toBe('לְחַכּוֹת');
@@ -251,8 +237,8 @@ describe('CardEditor', () => {
     }
 
     test('empties the word, offering both under it, and says why', async () => {
-      await renderConnectedEditor({ lookup: found(amarEntry) });
-      await pick('אמר', 'אָמַר');
+      await renderConnectedEditor({ lookup: foundInDictionary(amarEntry) });
+      await pickEntry(amarEntry);
       expect(input('Infinitive, without niqqud').value).toBe('');
       expect(input('Infinitive, with niqqud').value).toBe('');
       expect(
@@ -266,8 +252,8 @@ describe('CardEditor', () => {
     });
 
     test('fills both spellings from the one chosen, and from another chosen after', async () => {
-      await renderConnectedEditor({ lookup: found(amarEntry) });
-      await pick('אמר', 'אָמַר');
+      await renderConnectedEditor({ lookup: foundInDictionary(amarEntry) });
+      await pickEntry(amarEntry);
       await fireEvent.click(infinitive('לוֹמַר'));
       expect(input('Infinitive, without niqqud').value).toBe('לומר');
       expect(input('Infinitive, with niqqud').value).toBe('לוֹמַר');
@@ -282,9 +268,9 @@ describe('CardEditor', () => {
     test('leaves the unpointed spelling blank for one Wiktionary gives only pointed', async () => {
       const infinitives = [...amarEntry.verb.infinitives.slice(0, 1), { pointed: 'לֵאמֹר' }];
       await renderConnectedEditor({
-        lookup: found({ ...amarEntry, verb: { ...amarEntry.verb, infinitives } }),
+        lookup: foundInDictionary({ ...amarEntry, verb: { ...amarEntry.verb, infinitives } }),
       });
-      await pick('אמר', 'אָמַר');
+      await pickEntry(amarEntry);
       await fireEvent.click(infinitive('לֵאמֹר'));
       expect(input('Infinitive, without niqqud').value).toBe('');
       expect(input('Infinitive, with niqqud').value).toBe('לֵאמֹר');
@@ -295,9 +281,9 @@ describe('CardEditor', () => {
   describe('for a verb with two futures', () => {
     test('offers both, and choosing one fills the future', async () => {
       await renderConnectedEditor({
-        lookup: found(realEntry('חדר', 'verb')),
+        lookup: foundInDictionary(chadarEntry),
       });
-      await pick('חדר', 'חָדַר');
+      await pickEntry(chadarEntry);
       expect(input('Future for “he”, with niqqud').value).toBe('');
 
       await fireEvent.click(screen.getByRole('button', { name: 'יַחְדֹּר' }));
@@ -307,8 +293,8 @@ describe('CardEditor', () => {
 
   describe('for a verb, after choosing another', () => {
     test('clears the forms it filled', async () => {
-      await renderConnectedEditor({ lookup: found(chikaEntry) });
-      await pick('חיכה', 'חִכָּה');
+      await renderConnectedEditor({ lookup: foundInDictionary(chikaEntry) });
+      await pickEntry(chikaEntry);
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
       await choosePartOfSpeech('Verb');
 
@@ -320,8 +306,8 @@ describe('CardEditor', () => {
 
   describe('for a noun with a root', () => {
     test('fills the root, and undoes it with the rest', async () => {
-      await renderConnectedEditor({ lookup: found(realEntry('שולחן', 'noun')) });
-      await pick('שולחנות', 'שֻׁלְחָן');
+      await renderConnectedEditor({ lookup: foundInDictionary(shulchanEntry) });
+      await pickEntry(shulchanEntry, 'שולחנות');
       expect(input('Root, like דבר or ד.ב.ר').value).toBe('ש־ל־ח');
 
       await fireEvent.click(screen.getByRole('button', { name: 'Undo and choose another' }));
@@ -332,8 +318,8 @@ describe('CardEditor', () => {
 
   describe('for an adjective with two masculine plurals', () => {
     test('fills its forms, and choosing one fills that form', async () => {
-      await renderConnectedEditor({ lookup: found(realEntry('ישראלי', 'adjective')) });
-      await pick('ישראלית', 'יִשְׂרְאֵלִי');
+      await renderConnectedEditor({ lookup: foundInDictionary(yisraeliEntry) });
+      await pickEntry(yisraeliEntry, 'ישראלית');
       expect(screen.getByRole('radio', { name: 'Adjective', checked: true })).toBeTruthy();
       expect(input('Feminine singular, with niqqud').value).toBe('יִשְׂרְאֵלִית');
       expect(input('Feminine plural, with niqqud').value).toBe('יִשְׂרְאֵלִיּוֹת');
@@ -346,15 +332,16 @@ describe('CardEditor', () => {
 
   describe('for a word found only spelled differently', () => {
     test('names the word as typed, and offers the entries', async () => {
-      await renderConnectedEditor({ lookup: { ...found(kelevEntry), match: 'possible' } });
+      await renderConnectedEditor({
+        lookup: { ...foundInDictionary(kelevEntry), match: 'possible' },
+      });
       await typeInto(input('Hebrew word, without niqqud'), 'כלבב');
       expect(
         await screen.findByText(
           wholeText('Wiktionary has no entry spelled כלבב. Did you mean one of these?'),
         ),
       ).toBeTruthy();
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      expect(within(dictionary).getByRole('button', { name: /כֶּלֶב/ })).toBeTruthy();
+      expect(dictionarySection().getByRole('button', { name: /כֶּלֶב/ })).toBeTruthy();
     });
   });
 
@@ -394,8 +381,7 @@ describe('CardEditor', () => {
           ),
         ),
       ).toBeTruthy();
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      expect(within(dictionary).getByRole('link', { name: /Wiktionary/ }).textContent).toContain(
+      expect(dictionarySection().getByRole('link', { name: /Wiktionary/ }).textContent).toContain(
         'no entry',
       );
     });
@@ -403,11 +389,10 @@ describe('CardEditor', () => {
 
   describe('once an entry is picked', () => {
     test('points the Wiktionary link at its page', async () => {
-      await renderConnectedEditor({ lookup: found(kelevEntry) });
-      await pick('כלבים', 'כֶּלֶב');
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
+      await renderConnectedEditor({ lookup: foundInDictionary(kelevEntry) });
+      await pickEntry(kelevEntry, 'כלבים');
       expect(
-        within(dictionary).getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
+        dictionarySection().getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
       ).toBe(`https://en.wiktionary.org/wiki/${encodeURIComponent('כלב')}#Hebrew`);
     });
   });
@@ -415,24 +400,24 @@ describe('CardEditor', () => {
   describe('for an infinitive, which Wiktionary has no page for', () => {
     test('points the Wiktionary link at the past typed', async () => {
       await renderConnectedEditor({
-        lookup: { ...found(chikaEntry, kelevEntry), titleHasEntry: false },
+        lookup: { ...foundInDictionary(chikaEntry, kelevEntry), titleHasEntry: false },
       });
       await typeInto(input('Hebrew word, without niqqud'), 'לחכות');
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      await within(dictionary).findByRole('button', { name: /חִכָּה/ });
+      await dictionarySection().findByRole('button', { name: /חִכָּה/ });
       await fillVerb("pi'el", '', 'חיכה');
       expect(
-        within(dictionary).getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
+        dictionarySection().getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
       ).toBe(`https://en.wiktionary.org/wiki/${encodeURIComponent('חיכה')}#Hebrew`);
     });
 
     test('points the Wiktionary link at its sole lemma’s page', async () => {
-      await renderConnectedEditor({ lookup: { ...found(chikaEntry), titleHasEntry: false } });
+      await renderConnectedEditor({
+        lookup: { ...foundInDictionary(chikaEntry), titleHasEntry: false },
+      });
       await typeInto(input('Hebrew word, without niqqud'), 'לחכות');
-      const dictionary = screen.getByRole('region', { name: 'Dictionary' });
-      await within(dictionary).findByRole('button', { name: /חִכָּה/ });
+      await dictionarySection().findByRole('button', { name: /חִכָּה/ });
       expect(
-        within(dictionary).getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
+        dictionarySection().getByRole('link', { name: 'Wiktionary' }).getAttribute('href'),
       ).toBe(`https://en.wiktionary.org/wiki/${encodeURIComponent('חיכה')}#Hebrew`);
     });
   });

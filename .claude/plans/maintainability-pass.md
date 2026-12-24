@@ -3,7 +3,7 @@
 ## Context
 
 The meanings revamp and the learner site moved a lot of code. This pass keeps the TypeScript and
-Svelte healthy before more features land. Only PR 7 changes behaviour, and Python is left alone.
+Svelte healthy before more features land. Only PR 6 changes behaviour, and Python is left alone.
 
 The structure held up. Every import boundary in `AGENTS.md` holds, the names are good, and one
 export is dead. What needs work is a few files that grew to hold several subjects, and a few patterns
@@ -14,7 +14,6 @@ copied three or more times.
 | File | Lines | What it mixes |
 | --- | --- | --- |
 | `apps/editor/evals/claude/cases.ts` | 1134 | the cases for three different questions to Claude |
-| `components/CardEditor.harness.ts` | 496 | a stub server, and what drives the page |
 | `components/save/SaveBar.svelte` | 554 | saving, Claude's check, what blocks a save, the review, the buttons |
 | `packages/card/src/meanings.ts` | 498 | a line, the list, Claude's wording, separating lines, Anki's HTML |
 | `components/CardEditor.svelte` | 476 | the draft and its layout, plus picking an entry and showing variants |
@@ -24,7 +23,7 @@ copied three or more times.
 - **Every PR but the last leaves the editor as it is.** The screenshots don't change. A PR that moves code
   changes no test beyond its imports and the file it sits in.
 - **This plan lands before "Rename "verb meanings" to "meanings""** in `claude-suggests-meanings.md`,
-  which then renames files in their final places. PRs 1, 2, 3 and 6 touch the files it renames.
+  which then renames files in their final places. PRs 1, 2 and 5 touch the files it renames.
 - **A test takes a dictionary entry from the lookup**, through `realEntry` in
   `packages/dictionary/src/testing/real-entries.ts`, and changes it only where no real entry has the
   case. `fixture-candidates.ts` beside it lists the entries to choose from.
@@ -54,22 +53,7 @@ copied three or more times.
   - **One plain-text guard for Claude's output.** The two differ on `&` on purpose, as the last pass
     found.
 
-## PR 1: Split the component tests' harness
-
-- `CardEditor.harness.ts` becomes `components/testing/`, named like the packages' `testing/`:
-  - `stub-server.ts`: the mocks, the replies, and what the editor asked for;
-  - `editor-page.ts`: what fills in, clicks and reads the page.
-- Helpers that several test files each define move there:
-  - picking an entry (three copies);
-  - finding the save bar (three);
-  - rendering without a key (two);
-  - reading the meanings' inputs (two);
-  - finding the audio widget (two);
-  - the blank drop and the PNG (two).
-- `CardEditor.test.ts` holds 39 tests on many topics. Its variants, and its notices about other words
-  for the same English, become `CardEditor.variants.test.ts` and `CardEditor.same-meaning.test.ts`.
-
-## PR 2: Split `meanings.ts` by subject
+## PR 1: Split `meanings.ts` by subject
 
 `packages/card/src/meanings.ts` becomes a folder. Every file but `rare-senses.ts` imports `line.ts`.
 Beyond that, `list.ts` imports `rare-senses.ts` and `html.ts` imports a type from `complete.ts`, so
@@ -87,7 +71,7 @@ there is no cycle.
 The 609-line test splits the same way. `AGENTS.md` § Where code goes names the folder beside
 `parts-of-speech/`.
 
-## PR 3: Share what three or more places repeat
+## PR 2: Share what three or more places repeat
 
 - **Splitting a field at its `<br>`s**, in four places, becomes a function in
   `packages/anki/src/html.ts`.
@@ -104,7 +88,7 @@ The 609-line test splits the same way. `AGENTS.md` § Where code goes names the 
   Rewrap the ones that run far past the margin, in `claude-cost.ts`, `check-site-links.ts` and
   `browser-container.ts`.
 
-## PR 4: Split the save bar
+## PR 3: Split the save bar
 
 `SaveBar.svelte` keeps what a save is doing, the buttons and the shortcut. The rest moves out:
 
@@ -120,7 +104,7 @@ The 609-line test splits the same way. `AGENTS.md` § Where code goes names the 
   and an answer that is out of date.
 - **Storing the attachments** goes in `api/anki.ts`, beside `storeMedia`.
 
-## PR 5: Move `CardEditor`'s logic into `card`
+## PR 4: Move `CardEditor`'s logic into `card`
 
 `CardEditor` keeps the draft, the lookups and the layout. Two pieces of logic that only whole-page
 tests reach become pure modules with unit tests:
@@ -130,7 +114,7 @@ tests reach become pure modules with unit tests:
 - `packages/card/src/variants.ts`: which fields a variant has, and how many variants a card already
   uses.
 
-## PR 6: Split the evals by question
+## PR 5: Split the evals by question
 
 - `cases.ts` and the graders in `run.ts` become a folder each for the check, suggestions and verb
   meanings, holding `cases.ts` and `grade.ts`. The builders the cases share get a file.
@@ -139,7 +123,7 @@ tests reach become pure modules with unit tests:
 - A grader takes Claude's answer rather than asking for it, so tests can grade the recorded replies in
   `tests/fixtures/claude/`. Until now, only a billed run could show a grader was wrong.
 
-## PR 7: Tell Claude's check where Meanings come from
+## PR 6: Tell Claude's check where Meanings come from
 
 The prompt in `apps/editor/src/lib/ai/check.ts` says the learner "wrote the Meanings in their own
 words". That is no longer true of Wiktionary's definitions, or of Claude's wording, so Claude may
@@ -152,9 +136,9 @@ judge either as the learner's mistake.
 ## Verification
 
 - For each PR, run `pnpm lint && pnpm check && pnpm test`.
-- For PRs 3, 4 and 5, also run `pnpm test:screenshots`, which has to pass with no image rewritten,
+- For PRs 2, 3 and 4, also run `pnpm test:screenshots`, which has to pass with no image rewritten,
   and run `svelte-autofixer` on each Svelte file written until it reports nothing.
-- PRs 1 and 2: the number of tests is the same before and after.
-- PR 4: in `pnpm sandbox`, add a word, edit it, check it, change it after the check, and save it.
-- PR 6: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
+- PR 1: the number of tests is the same before and after.
+- PR 3: in `pnpm sandbox`, add a word, edit it, check it, change it after the check, and save it.
+- PR 5: `pnpm eval` with no arguments still prints its usage, which costs nothing. Ask before a billed
   run.

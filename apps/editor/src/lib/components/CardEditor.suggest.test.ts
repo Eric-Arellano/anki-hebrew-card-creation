@@ -6,22 +6,20 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import {
+  type ConnectedReplies,
   chooseNoun,
   choosePartOfSpeech,
   choosePreposition,
   descriptions,
   exampleRows,
   fillInputs,
-  heldReply,
   input,
   noteField,
   renderConnectedEditor,
-  type ServerReplies,
-  suggestRequests,
-  throwClaudeDeclined,
   typeExample,
   typeInto,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import { heldReply, suggestRequests, throwClaudeDeclined } from './testing/stub-server.ts';
 
 // As Claude's suggestions come back for סֵפֶר, from the captured reply in `tests/fixtures/claude/`.
 const seferSuggestions: Suggestions = {
@@ -47,7 +45,7 @@ function isMarkedSuggested(fieldName: string): boolean {
   return descriptions(noteField(fieldName)).includes('Suggested');
 }
 
-async function renderWithSuggestions(replies: Omit<ServerReplies, 'status'> = {}) {
+async function renderWithSuggestions(replies: ConnectedReplies = {}) {
   return renderConnectedEditor({
     suggest: () => seferSuggestions,
     ...replies,

@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
+import { screen } from '@testing-library/svelte';
+import { describe, expect, test, vi } from 'vitest';
+import { loadedNote } from '#tests/real-notes.ts';
+import {
+  choosePartOfSpeech,
+  choosePreposition,
+  fillInputs,
+  noteField,
+  renderConnectedEditor,
+  typeInto,
+} from './testing/editor-page.ts';
+import { ankiSearches } from './testing/stub-server.ts';
+
+describe('CardEditor', () => {
+  describe('for the production context', () => {
+    const mechonit = noteInfo('מכונית');
+    const otoSearch = String.raw`"note:Hebrew" "Meanings:re:\bcar\b"`;
+
+    async function fillOto() {
+      await fillInputs({ word: 'אוטו', pointed: 'אוֹטוֹ', gloss: 'car' });
+      await choosePartOfSpeech('Other');
+    }
+
+    test('asks for a hint while the deck has another word for the English', async () => {
+      const requests = await renderConnectedEditor({ foundByMeaning: [mechonit] });
+      await fillOto();
+      const listed = await screen.findByText(/also means/);
+      expect(listed.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'מְכוֹנִית also means “car”, and has no hint yet.',
+      );
+      expect(screen.getByText(/so say which one you want/).closest('.text-amber-400')).toBeTruthy();
+      expect(ankiSearches(requests)).toContain(otoSearch);
+
+      await typeInto(noteField('Hint for remembering the Hebrew'), 'slang');
+      expect(screen.getByText('Make sure your hint tells your word apart from:')).toBeTruthy();
+      expect(screen.queryByText(/so say which one you want/)).toBeNull();
+    });
+
+    test("shows the other word's hint", async () => {
+      await renderConnectedEditor({
+        foundByMeaning: [
+          {
+            ...mechonit,
+            fields: { ...mechonit.fields, 'Production context': { value: 'formal', order: 4 } },
+          },
+        ],
+      });
+      await fillOto();
+      expect((await screen.findByText(/also means/)).textContent).toContain(
+        'with the hint “formal”.',
+      );
+    });
+
+    test('says nothing while the deck has no other word for the English', async () => {
+      const requests = await renderConnectedEditor();
+      await fillOto();
+      await vi.waitFor(() => expect(ankiSearches(requests)).toContain(otoSearch));
+      // The reply lands after the request is made.
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(screen.queryByText(/also means/)).toBeNull();
+    });
+
+    describe('when a verb meaning’s preposition is chosen', () => {
+      test('keeps the notice, without searching again', async () => {
+        const requests = await renderConnectedEditor({ foundByMeaning: [mechonit] });
+        await fillInputs({ word: 'אוטו', pointed: 'אוֹטוֹ', gloss: 'car' });
+        await choosePartOfSpeech('Verb');
+        await screen.findByText(/also means/);
+
+        await choosePreposition('car', 'אֶת');
+        expect(screen.getByText(/also means/)).toBeTruthy();
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        expect(ankiSearches(requests).filter((query) => query === otoSearch)).toHaveLength(1);
+      });
+    });
+
+    test('leaves out the note being edited', async () => {
+      const oto = loadedNote('אוטו');
+      await renderConnectedEditor(
+        { foundByMeaning: [noteInfo('אוטו'), mechonit], notes: [oto] },
+        oto,
+      );
+      await choosePartOfSpeech('Other');
+      expect((await screen.findAllByText(/also means/)).map((item) => item.textContent)).toEqual([
+        expect.stringContaining('מְכוֹנִית'),
+      ]);
+    });
+  });
+});

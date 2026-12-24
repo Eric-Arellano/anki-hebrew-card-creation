@@ -9,26 +9,30 @@ import { describe, expect, test } from 'vitest';
 import type { NoteCheck } from '#lib/ai/check.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
+import { kelevNote } from '#tests/real-notes.ts';
 import {
-  addRequests,
   CARDS_FOR_DAG,
-  checkRequests,
+  type ConnectedReplies,
   claudeAnswered,
   descriptions,
   fillDag,
-  heldReply,
   input,
-  kelevNote,
   pressCmdEnter,
   renderConnectedEditor,
-  type ServerReplies,
-  saveRequests,
+  saveBar,
   skipImage,
-  throwClaudeDeclined,
   typeExample,
   typeInto,
   wholeText,
-} from './CardEditor.harness.ts';
+} from './testing/editor-page.ts';
+import {
+  addRequests,
+  checkRequests,
+  heldReply,
+  type ServerReplies,
+  saveRequests,
+  throwClaudeDeclined,
+} from './testing/stub-server.ts';
 
 const wrongGender: NoteCheck = {
   findings: [
@@ -44,7 +48,7 @@ function checkSection() {
   return screen.getByRole('region', { name: "Claude's check" });
 }
 
-async function renderWithClaude(replies: Omit<ServerReplies, 'status'> = {}, note?: LoadedNote) {
+async function renderWithClaude(replies: ConnectedReplies = {}, note?: LoadedNote) {
   return renderConnectedEditor({ check: () => wrongGender, ...replies }, note);
 }
 
@@ -221,7 +225,7 @@ describe('CardEditor', () => {
     }
 
     function buttonNames() {
-      return within(screen.getByRole('region', { name: 'Save' }))
+      return saveBar()
         .getAllByRole('button')
         .map((button) => button.textContent?.replace(/\s+/g, ' ').trim());
     }
