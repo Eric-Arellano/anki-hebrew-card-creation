@@ -14,6 +14,7 @@ import {
   SpendLimitError,
 } from '@anki-hebrew/claude/client.ts';
 import { dictionaryIndex } from '#lib/api/dictionary.ts';
+import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { type CheckRequest, checkNote, fieldTexts, type NoteCheck } from './check.ts';
 import { lookUpHomographs } from './homographs.ts';
 import { suggest } from './suggest.ts';
@@ -53,7 +54,14 @@ export async function askForNoteCheck(
   return checkNote(request, homographs, claudeThroughOurServer(signal));
 }
 
-/** Claude's access once asking failed with `error`, or `undefined` when it is unchanged. */
-export function accessAfterFailure(error: unknown): ClaudeAccess | undefined {
-  return error instanceof SpendLimitError ? { kind: 'spendLimit', limit: error.limit } : undefined;
+/** What to show once asking failed with `error`, and Claude's access, if the failure changed it. */
+export function afterFailure(error: unknown): {
+  failed: { kind: 'failed'; message: string; details: string | undefined };
+  access: ClaudeAccess | undefined;
+} {
+  return {
+    failed: { kind: 'failed', message: errorMessage(error), details: errorDetails(error) },
+    access:
+      error instanceof SpendLimitError ? { kind: 'spendLimit', limit: error.limit } : undefined,
+  };
 }

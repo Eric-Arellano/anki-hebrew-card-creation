@@ -29,6 +29,11 @@ export function ankiFieldHtmlToText(html: string): string {
   return decodeHtmlEntities(html.replace(LINE_BREAK, ' ').replace(/<[^>]*>/g, '')).trim();
 }
 
+/** The HTML of each line of an Anki field, blank ones included. */
+export function splitAtLineBreaks(html: string): string[] {
+  return html.split(LINE_BREAK);
+}
+
 /** Plain text as Anki field HTML, so a `<` or `&` the human typed shows as itself. */
 export function textToAnkiFieldHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   ankiFieldHtmlToText,
   ankiFieldHtmlToTextarea,
+  splitAtLineBreaks,
   textareaToAnkiFieldHtml,
   textToAnkiFieldHtml,
 } from './html.ts';
@@ -28,6 +29,17 @@ describe('ankiFieldHtmlToText', () => {
 
   test('trims', () => {
     expect(ankiFieldHtmlToText(' <div>דג</div> ')).toBe('דג');
+  });
+});
+
+describe('splitAtLineBreaks', () => {
+  test('splits at each way of writing a line break, keeping the HTML and blank lines', () => {
+    expect(splitAtLineBreaks('f: <b>גְּדוֹלָה</b><br>m.pl: גְּדוֹלִים<BR />f.pl: גְּדוֹלוֹת<br/>')).toEqual([
+      'f: <b>גְּדוֹלָה</b>',
+      'm.pl: גְּדוֹלִים',
+      'f.pl: גְּדוֹלוֹת',
+      '',
+    ]);
   });
 });
 

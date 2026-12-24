@@ -27,16 +27,17 @@ import {
   type MeaningLine,
   type OfferedLine,
   prepositionLabel,
+  type VerbPrepositions,
 } from '@anki-hebrew/card/meanings/line.ts';
 import {
   separatedLines,
   withLineSeparated,
   withLinesCombined,
 } from '@anki-hebrew/card/meanings/separate-and-combine.ts';
-import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { tick, untrack } from 'svelte';
 import { inputId } from '#lib/input-ids.ts';
 import Checkbox from '../ui/Checkbox.svelte';
+import LinkButton from '../ui/LinkButton.svelte';
 import RemovedRow from '../ui/RemovedRow.svelte';
 import ClaudeOnMeaning from './ClaudeOnMeaning.svelte';
 import MeaningRow from './MeaningRow.svelte';
@@ -49,8 +50,8 @@ let {
   meanings: MeaningLine[];
   // Marked meaning by meaning.
   held?: Held<readonly MeaningLine[]>;
-  // Present for a verb, whose every meaning takes a preposition, with any the dictionary suggests.
-  prepositions: { suggested: readonly GovernedPreposition[] } | undefined;
+  // Present for a verb, whose every meaning takes a preposition.
+  prepositions: VerbPrepositions | undefined;
 } = $props();
 
 const rows = $derived(linesOnCard(meanings));
@@ -148,14 +149,12 @@ const pairing = $derived(
             Claude combined these {separated.length} as “<bdi class="break-words" lang="en"
               >{englishOrOffered(line.combinedAs)}</bdi
             >” ·
-            <button
-              type="button"
-              class="link border-0 bg-transparent p-0 hover:bg-transparent"
+            <LinkButton
               data-regroup
               onclick={() => regroup(withLinesCombined(meanings, line), meanings.indexOf(line))}
             >
               Combine again
-            </button>
+            </LinkButton>
           </p>
         {/if}
         <div class="flex items-start gap-2">

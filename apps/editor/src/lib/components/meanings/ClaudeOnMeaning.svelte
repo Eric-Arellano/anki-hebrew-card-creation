@@ -4,6 +4,7 @@ import type {
   swappableWording,
 } from '@anki-hebrew/card/meanings/claudes-wording.ts';
 import { type PrepositionNote, prepositionLabel } from '@anki-hebrew/card/meanings/line.ts';
+import LinkButton from '../ui/LinkButton.svelte';
 
 let {
   combined,
@@ -29,14 +30,7 @@ let {
   <div class="hint">
     <p>
       Combines {combined.length} of Wiktionary’s meanings ·
-      <button
-        type="button"
-        class="link border-0 bg-transparent p-0 hover:bg-transparent"
-        data-regroup
-        onclick={onseparate}
-      >
-        Separate
-      </button>
+      <LinkButton data-regroup onclick={onseparate}>Separate</LinkButton>
     </p>
     <ul class="list-disc ps-5">
       {#each combined as definition (definition)}
@@ -63,14 +57,9 @@ let {
     {otherWording.source === 'claude' ? 'Claude' : 'Wiktionary'}{otherWording.isEdited
       ? ', with your edits'
       : ''}: “<bdi class="break-words" lang="en">{otherWording.english}</bdi>” ·
-    <button
-      type="button"
-      class="link border-0 bg-transparent p-0 hover:bg-transparent"
-      aria-label="Use this wording: {otherWording.english}"
-      onclick={onswap}
-    >
+    <LinkButton aria-label="Use this wording: {otherWording.english}" onclick={onswap}>
       Use this
-    </button>
+    </LinkButton>
   </p>
 {/if}
 {#if note !== undefined}

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
+import LinkButton from './LinkButton.svelte';
 
 let {
   label,
@@ -17,12 +18,5 @@ let {
 <!-- Edged like a cleared value in `ChangedFrom`, which the rows above it are marked with. -->
 <p class="hint -ms-2.5 border-s-2 border-red-500 ps-2">
   Removed: {@render children()} ·
-  <button
-    type="button"
-    class="link border-0 bg-transparent p-0 hover:bg-transparent"
-    aria-label="Restore {label}"
-    onclick={onrestore}
-  >
-    Restore
-  </button>
+  <LinkButton aria-label="Restore {label}" onclick={onrestore}>Restore</LinkButton>
 </p>

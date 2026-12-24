@@ -16,7 +16,11 @@
 // *Rejected: parentheses, because Meanings already use them for English notes ("(computing) to
 // save"), so a preposition in them is easy to skim past.*
 
-import { ankiFieldHtmlToText, textToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
+import {
+  ankiFieldHtmlToText,
+  splitAtLineBreaks,
+  textToAnkiFieldHtml,
+} from '@anki-hebrew/anki/html.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import {
   GOVERNED_PREPOSITIONS,
@@ -63,8 +67,7 @@ function lineFromHtml(html: string): Meaning {
 
 /** Each meaning in a `Meanings` field, without the numbers composition adds. */
 export function meaningsFromHtml(html: string): Meaning[] {
-  const lines = html
-    .split(/<br\s*\/?>/i)
+  const lines = splitAtLineBreaks(html)
     .map(lineFromHtml)
     .filter(({ english }) => english !== '');
   // Only a list numbered from 1 is one composition wrote, so a meaning like `1. Kings` stays.

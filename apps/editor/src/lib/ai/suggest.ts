@@ -15,7 +15,7 @@ import { FIELD_HELP, guidanceText } from '#lib/field-help.ts';
 import { type Homograph, homographLines } from './homographs.ts';
 import { isPlainLine, isUnpointedHebrew } from './plain-text.ts';
 import { REQUEST_SETTINGS } from './settings.ts';
-import { verbMeaningLines } from './verb-meanings.ts';
+import { verbMeaningLines } from './verb-prepositions.ts';
 
 const exampleSchema = z.object({ hebrew: z.string(), english: z.string() });
 const answerSchema = z.object({
@@ -59,7 +59,7 @@ function formVariety(partOfSpeech: PartOfSpeech): string {
   );
 }
 
-// The rules for which preposition a meaning takes are `verb-meanings.ts`'s, and the human has
+// The rules for which preposition a meaning takes are `verb-prepositions.ts`'s, and the human has
 // already chosen them, so this only asks for them to be shown.
 const VERB_EXAMPLES =
   '- A verb’s meanings each end in the preposition it takes in that meaning, in brackets. ' +
