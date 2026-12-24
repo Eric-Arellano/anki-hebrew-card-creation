@@ -255,25 +255,28 @@ landed. Two parts are left, both before my partner's first session:
 ## Watching someone use it
 
 My partner's first session is short and has one job: install the add-on and make one card, a word
-they choose, without Claude. It comes with the add-on's first GitHub release ("Packaging, licensing
+he chooses, without Claude. It comes with the add-on's first GitHub release ("Packaging, licensing
 and the first GitHub release" in `anki-addon.md`) and once "The first card, in the editor" is in. So
-one sitting tests the install, the first card and the messages. I send them Anki's download page and
-the add-on's file, since Get started waits for AnkiWeb, and say nothing more. I note which summaries
-they open: one opened often isn't enough on its own. Afterwards I ask one question: what was
-confusing? They can stop whenever they like.
+one sitting tests the install, the first card and the messages. I send him Anki's download page and
+the add-on's file, since Get started waits for AnkiWeb. I note which summaries he opens: one opened
+often isn't enough on its own. Afterwards I ask one question: what was confusing? He can stop
+whenever he likes.
 
-They start with their own word. Afterwards I send them my full deck, pictures and recordings
-included, as `/he/sharing/` says. Their first word has set up Anki by then, so my deck merges into
-theirs and the presets stay.
+Between the install and the card, we import my full deck together, pictures and recordings included,
+as `/he/sharing/` says. It has to come before his first word (`anki-setup-and-template-sync.md`). So
+his session doesn't test the first-run prompt or setup from nothing, which a classmate's has to.
 
-If they come back, the next session is a card with Claude, which is what I most hope they keep.
+If he comes back, the next session is a card with Claude, which is what I most hope he keeps.
 It shows whether the offer in the header and the cost notices make a key seem worth getting. A
 classmate's first session, after Get started, is the first card on their own computer.
 
 ## Sharing it
 
 Once a classmate has made it through alone, send the site to the rest of the class. Posting it
-where Hebrew learners on Anki gather is optional, and comes after.
+where Hebrew learners on Anki gather, such as Reddit, is optional, and comes after. A post links to
+the site, whose home page lets anyone try the cards, and never to my deck. *Rejected: publishing my
+deck, because its pictures and recordings aren't mine to publish, and its words are the ones I
+needed.*
 
 ## Open
 

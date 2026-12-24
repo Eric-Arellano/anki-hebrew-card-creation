@@ -19,8 +19,9 @@ this itself. The starter deck then has no job left:
 - its `Hebrew Production` preset is identical to Anki's default in every setting;
 - its three samples are words the learner didn't choose, and would have to delete.
 
-My own deck isn't a substitute. Its pictures and recordings aren't mine to publish, and each learner
-wants different words. Sending it privately, as the site's `/he/sharing/` says, still has to work.
+My own deck isn't a substitute, and I won't publish it. Its pictures and recordings aren't mine to
+publish, and each learner wants different words. My partner is the one exception: I send him my full
+deck, media included, again and again, while he adds words of his own. `/he/sharing/` is for him.
 
 ### What was established
 
@@ -32,23 +33,21 @@ Tried in throwaway collections on `anki` 26.9.5, 2026-12-24:
 - **None of it asks for a full sync.** The collection's schema time (`scm`) stays the same through
   creating the note type, changing a template, the Styling or an override, and turning FSRS on.
   Adding or removing a field or card type on an existing note type does change it.
-- **A shared deck merges only when the note type, field and card type IDs all match.** Otherwise the
-  import adds a second note type, `Hebrew+`, which the app can't see. My collection's note type
-  still has the starter deck's ID, 1751684861154.
-- **`col.models.add_dict` always picks a new ID.** `col.models.update(note_type,
-  preserve_usn=True)`, which Anki marks deprecated, creates one under the ID it is given. It has
-  three catches:
-  - it keeps the `usn` and `mod` it is given, so set them to -1 and now, or Anki has nothing marked
-    to sync;
-  - it clears Anki's undo history, so the first word's Undo leaves the deck and note type behind;
-  - it makes ours the note type Anki's Add window opens on, so the old one has to be set back.
+- **Resharing my deck works when his first import comes before his first word.** The import brings my
+  note type, IDs included, so each later one merges. Tried with my real deck, 2026-12-24: he imported
+  it, added a word, I added a word and changed the Styling, and he imported again. He had one note
+  type, my new word, my new Styling and his own word.
+  - If he makes a word first, his Anki has a note type of its own, and my deck arrives as a second
+    one, `Hebrew+`, which the app can't see.
+  - With presets included on both sides, the first import brings mine, and a later one leaves his
+    changes to them alone.
+- **`col.models.add_dict` creates the note type, and Undo takes it back** along with the deck and the
+  word.
 - **An import that carries a newer note type breaks the Deck Overrides.** They then name the
   sender's decks, which don't exist here, and every card of a new word lands in Default. The
   README's setup has this problem today, each time I change a template and share my deck again.
 - **One `update_dict` repairs the overrides and updates the templates**, and
   `merge_undo_entries` folds it into the add's own Undo.
-- **An import leaves the presets of decks that exist alone.** Decks the import creates get Anki's
-  default.
 - **FSRS is off in a new collection**, where the `fsrs` config key is unset. It is one switch for
   every deck.
 - **Recall is harder than recognition at every interval.** Of my reviews a day or more apart,
@@ -80,12 +79,13 @@ Tried in throwaway collections on `anki` 26.9.5, 2026-12-24:
 - **Anki is where I edit templates; the repo is where they're recorded.** `pnpm snapshot-note-type`
   still copies them from my Anki.
 - **The add-on reads the whole note type from its generated `note-type.json`**, which grows to hold
-  the templates, the Styling, their versions, the IDs, and each field's direction and description.
+  the templates, the Styling, their versions, and each field's direction and description.
   `note-type.test.ts` writes it and fails when it is stale, so a template changed without it can't
   land. That takes over from `tests/test_starter_deck.py`.
-- **Every learner's note type has my collection's IDs**, so shared decks merge, mine to my partner's
-  included. It is cheap now and hard to add once people have decks. The call it needs is deprecated,
-  so a test that shares a deck between two collections says when an Anki update breaks it.
+- **The app does nothing special for sharing.** Setup gives each learner a note type of their own. My
+  partner imports my deck before his first word, and his add then finds the note type there.
+  *Rejected: giving every learner my collection's IDs, because it needs a deprecated Anki call for
+  the sake of learners who each set up alone and then swap decks.*
 - **Learners get my two decks with my settings.** Everything else stays at Anki's defaults:
 
   | Deck                 | Preset              | Retention | New cards a day | Bury siblings |
@@ -117,14 +117,13 @@ Tried in throwaway collections on `anki` 26.9.5, 2026-12-24:
 | Someone else's note type named `Hebrew`           | A message that asks them to rename theirs                   |
 | Our note type with a field renamed                | Today's message                                             |
 
-The page can't see a renamed note type, because its reads go by name. The add-on finds it by ID, and
-the draft survives the refusal.
+The page can't see a renamed note type, because its reads go by name. The add-on knows it by its
+fields, and the draft survives the refusal.
 
 ## PR 1: The first word sets up Anki
 
-- Needs "Export my deck" under Steps for me.
-- The IDs, directions and descriptions, read once from that export into `packages/anki/`, and the
-  larger `note-type.json`.
+- Each field's direction and description, read once from the starter deck into `packages/anki/`, and
+  the larger `note-type.json`.
 - `set_up.py`, taking a `Collection`: the note type, the decks with their presets and overrides, and
   FSRS. `writes.add_note` calls it, and passes on what it changed, so Anki's deck list shows the new
   deck at once.
@@ -140,7 +139,7 @@ the draft survives the refusal.
   - an empty collection, one with a `Hebrew` deck of the learner's own, and each row of the table;
   - FSRS with no reviews, with reviews, and already chosen;
   - a second run changes nothing, and none of it changes `scm`;
-  - two collections set up apart share a deck, and the words merge.
+  - Undo after the first word leaves the collection as it was.
 
 ## PR 2: Later words keep Anki current
 
@@ -150,8 +149,8 @@ the draft survives the refusal.
 - The hash matches `hashPart` in `packages/anki/src/note-type-snapshot.ts`, line endings included. A
   test compares the two on the snapshot's own files. That file's comments name the editor as the
   reader of the versions, which is now the add-on.
-- `/he/sharing/` says to make a word of your own before you add a deck someone sent you, since decks
-  an import creates get Anki's default presets.
+- `/he/sharing/` says to import the deck before making a first word, and to include presets on both
+  sides: “Include deck presets” when exporting, and “Import any deck presets” when importing.
 - Tests: a part that is current, behind and customized; an import with a newer note type, then an
   add whose cards land in the right decks; and an override that names another deck, left alone.
 
@@ -182,21 +181,15 @@ the draft survives the refusal.
   2. Study it. Only its Reading card comes up that day.
   3. Put an older version of a template in by hand, and add a word. The template is current again.
   4. Edit a template by hand, and add a word. The edit is still there.
-- Import my own exported deck into a collection the add-on set up. It holds one note type, `Hebrew`,
-  and a new word's cards land in the right decks.
+- In an empty collection, import my real deck, add a word, then import a newer export of my deck. It
+  still holds one note type, `Hebrew`, and the next word's cards land in the right decks.
 - On a profile that syncs to a throwaway AnkiWeb account, the first word syncs with no question
   about uploading or downloading.
-
-## Steps for me
-
-- **Export my deck, before PR 1.** In Anki, File › Export, the `Hebrew` deck, without scheduling
-  or media, into `data/`. This file is only for reading IDs from, once. It isn't the deck I send my
-  partner, which has its media. The add-on needs my collection's field and card type IDs, which
-  AnkiConnect doesn't give. The starter deck's may differ, for a field I added to each by hand.
 
 ## Open
 
 - **Open:** how a new field or card type reaches learners. Anki asks for a full sync when one is
   added, and the app refuses to save while the fields disagree, so a release that needs one stops
-  every learner until they add it. It also needs my collection's ID to keep sharing working. Decide
-  with the first change that needs one.
+  every learner until they add it. It also stops my partner's reshares from merging: after I add a
+  field, my deck arrives as `Hebrew+`. Decide with the first change that needs one, starting with
+  whether Anki's option to merge note types on import handles it.

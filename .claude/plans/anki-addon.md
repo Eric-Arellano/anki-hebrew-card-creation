@@ -290,7 +290,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 ## PR 5: Packaging, licensing and the first GitHub release
 
 - Needs "The first word sets up Anki" and "Later words keep Anki current" from
-  `anki-setup-and-template-sync.md`, since my partner starts from an empty Anki.
+  `anki-setup-and-template-sync.md`, since importing my deck breaks my partner's Deck Overrides.
 
 - The release workflows under Decisions.
 - A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, a license file
