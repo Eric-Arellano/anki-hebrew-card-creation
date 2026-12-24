@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { fetchFromAnki } from './bridge.ts';
 import { getBlob, getJson, postJsonForReply, RouteError } from './http.ts';
 import { replyToPage, stubPycmd } from './testing/stub-pycmd.ts';
 
@@ -59,5 +60,52 @@ describe('a request made inside Anki', () => {
     stubPycmd(() => ({ status: 200, headers: {}, body: { kind: 'noKey' } }));
     await vi.advanceTimersByTimeAsync(50);
     expect(await answer).toEqual({ kind: 'noKey' });
+  });
+});
+
+describe('fetchFromAnki', () => {
+  const messagesUrl = 'http://127.0.0.1:5173/api/claude/v1/messages?beta=true';
+
+  test('asks the add-on for the path of a whole URL', async () => {
+    const pycmd = stubPycmd(() => ({
+      status: 429,
+      headers: { 'content-type': 'application/json', 'retry-after': '30' },
+      base64: btoa('{"type":"error"}'),
+    }));
+    const response = await fetchFromAnki(messagesUrl, {
+      method: 'POST',
+      headers: new Headers({ 'Anthropic-Version': '2026-10-21' }),
+      body: '{}',
+    });
+    expect(JSON.parse(pycmd.mock.calls[0]?.[0] ?? '')).toEqual({
+      id: expect.any(String),
+      method: 'POST',
+      path: '/api/claude/v1/messages?beta=true',
+      headers: { 'anthropic-version': '2026-10-21' },
+      body: '{}',
+    });
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBe('30');
+    expect(await response.json()).toEqual({ type: 'error' });
+  });
+
+  test('stops waiting once aborted, and drops the answer', async () => {
+    const pycmd = stubPycmd(() => undefined);
+    const controller = new AbortController();
+    const answer = fetchFromAnki(messagesUrl, { method: 'POST', signal: controller.signal });
+    await vi.waitFor(() => expect(pycmd).toHaveBeenCalledOnce());
+    controller.abort();
+    await expect(answer).rejects.toHaveProperty('name', 'AbortError');
+
+    const { id } = JSON.parse(pycmd.mock.calls[0]?.[0] ?? '');
+    expect(() => replyToPage(id, { status: 200, headers: {}, body: null })).not.toThrow();
+  });
+
+  test('asks nothing when aborted before it starts', async () => {
+    const pycmd = stubPycmd(() => undefined);
+    await expect(
+      fetchFromAnki(messagesUrl, { method: 'POST', signal: AbortSignal.abort() }),
+    ).rejects.toHaveProperty('name', 'AbortError');
+    expect(pycmd).not.toHaveBeenCalled();
   });
 });

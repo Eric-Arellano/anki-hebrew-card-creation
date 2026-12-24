@@ -70,14 +70,19 @@ export function claudeAccess(apiKey: string | undefined): ClaudeAccess {
 }
 
 /**
- * Claude, asked through the pass-through at `baseURL`, until `signal` aborts. The SDK demands a key
- * and an opt-in in a browser, but the key here is a placeholder: the pass-through adds the real one.
+ * Claude, asked through the pass-through at `baseURL`, until `signal` aborts. Requests go by `fetch`,
+ * or the browser's own without one. The SDK demands a key and an opt-in in a browser, but the key
+ * here is a placeholder: the pass-through adds the real one.
  */
-export function passThroughMessages(baseURL: string, signal?: AbortSignal): ClaudeMessages {
+export function passThroughMessages(
+  baseURL: string,
+  { signal, fetch }: { signal?: AbortSignal; fetch?: typeof globalThis.fetch } = {},
+): ClaudeMessages {
   const { messages } = new Anthropic({
     apiKey: 'placeholder',
     baseURL,
     dangerouslyAllowBrowser: true,
+    fetch,
   }).beta;
   return { create: (params) => messages.create(params, { signal }) };
 }

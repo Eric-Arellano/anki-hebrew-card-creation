@@ -39,7 +39,7 @@ async function failure(response: Response): Promise<RouteError> {
   );
 }
 
-// Every request the page makes under `/api/`, except Claude's, which the SDK sends.
+// Every request the page makes under `/api/`, except Claude's, which the SDK sends from `ai/ask.ts`.
 function send(path: string, init?: BridgeRequest, fetch = globalThis.fetch): Promise<Response> {
   return isInsideAnki() ? askAnki(path, init) : fetch(path, init);
 }
