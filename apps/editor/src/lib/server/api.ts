@@ -1,6 +1,6 @@
 // The contract between the page and its backend: every request the page makes under `/api/`, except
-// `/api/draft`, which it makes only inside Anki. The add-on will answer the same requests, so nothing
-// here depends on how the page is served.
+// `/api/draft`, which it makes only inside Anki. The add-on answers the same requests, so nothing here
+// depends on how the page is served.
 import { createAnkiClient } from '@anki-hebrew/anki/client.ts';
 import { claudeAccess } from '@anki-hebrew/claude/client.ts';
 import { dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';
@@ -11,7 +11,7 @@ import { saveNote } from './anki/save-note.ts';
 import { storeMedia } from './anki/store-media.ts';
 import { forwardToAnthropic } from './claude-pass-through.ts';
 import { queryEntries } from './dictionary-entries.ts';
-import { listForvoDownloads, sendForvoDownload } from './forvo-routes.ts';
+import { sendForvoDownload, sendForvoFilenames } from './forvo-routes.ts';
 import { whyRequestIsRefused } from './request-guard.ts';
 import type { Settings } from './settings.ts';
 
@@ -46,7 +46,7 @@ async function route(settings: Settings, request: Request): Promise<Response> {
     case 'POST /api/dictionary/entries':
       return queryEntries(dictionary, request);
     case 'GET /api/forvo/downloads':
-      return listForvoDownloads(forvoDirectory, dictionary, url);
+      return sendForvoFilenames(forvoDirectory);
     case 'GET /api/forvo/downloads/file':
       return sendForvoDownload(forvoDirectory, url);
     case 'GET /api/claude/access':

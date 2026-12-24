@@ -1,48 +1,130 @@
+import base64
 import json
+import re
+from collections.abc import Callable
+from concurrent.futures import Future
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 from anki.collection import Collection, OpChanges
 
 from hebrew_editor import bridge
+from hebrew_editor.api import ReadOnlyFiles
+from hebrew_editor.api_response import ApiResponse
 
 
-def answer(collection: Collection, message: str) -> tuple[bridge.BridgeReply, list[OpChanges]]:
-    """The reply to `message`, and what it told of having changed."""
-    heard: list[OpChanges] = []
-    # No message here reaches the add-on's files.
-    reply = bridge.answer_message(collection, Path("/nonexistent"), message, on_change=heard.append)
-    return reply, heard
+class Page:
+    """The page's end of the bridge, and what it and Anki hear. A background task waits in
+    `waiting` until the test runs it."""
+
+    def __init__(self, collection: Collection, downloads: Path) -> None:
+        self.collection = collection
+        self.files = ReadOnlyFiles(downloads / "missing.sqlite", downloads)
+        self.replies: dict[str, dict] = {}
+        self.changes: list[OpChanges] = []
+        self.waiting: list[Callable[[], None]] = []
+
+    def send(self, message: str) -> None:
+        bridge.answer_message(
+            self.collection,
+            # No message here reaches the add-on's own files.
+            Path("/nonexistent"),
+            self.files,
+            message,
+            run_in_background=self._run_in_background,
+            run_script=self._run_script,
+            on_change=self.changes.append,
+        )
+
+    def ask(self, method: str, path: str, body: str = "") -> None:
+        """Send a request whose id is its path."""
+        self.send(json.dumps({"id": path, "method": method, "path": path, "body": body}))
+
+    def _run_in_background(
+        self,
+        task: Callable[[], ApiResponse],
+        on_done: Callable[[Future[ApiResponse]], None],
+    ) -> None:
+        def run() -> None:
+            future: Future[ApiResponse] = Future()
+            try:
+                future.set_result(task())
+            except Exception as error:
+                future.set_exception(error)
+            on_done(future)
+
+        self.waiting.append(run)
+
+    def _run_script(self, script: str) -> None:
+        call = re.fullmatch(r"receiveAnkiReply\((.*)\)", script)
+        assert call is not None
+        request_id, reply = json.loads(f"[{call[1]}]")
+        self.replies[request_id] = reply
 
 
-def test_answer_message_answers_a_read_with_its_hebrew_intact(collection: Collection) -> None:
+@pytest.fixture
+def page(collection: Collection, tmp_path: Path) -> Page:
+    return Page(collection, tmp_path)
+
+
+def test_answer_message_answers_a_read_with_its_hebrew_intact(page: Page) -> None:
     body = json.dumps({"action": "findNotes", "params": {"query": "Word:כלב"}}, ensure_ascii=False)
-    message = json.dumps({"method": "POST", "path": "/api/anki/read", "body": body})
+    page.ask("POST", "/api/anki/read", body)
 
-    reply, heard = answer(collection, message)
-
-    assert reply == {
-        "status": 200,
-        "body": {"result": list(collection.find_notes("Word:כלב")), "error": None},
+    found = list(page.collection.find_notes("Word:כלב"))
+    assert len(found) == 1
+    assert page.replies == {
+        "/api/anki/read": {"status": 200, "body": {"result": found, "error": None}}
     }
-    assert len(collection.find_notes("Word:כלב")) == 1
-    assert heard == []
+    assert page.changes == []
 
 
-def test_answer_message_tells_what_adding_a_note_changed(collection: Collection) -> None:
-    body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False})
-
-    reply, heard = answer(
-        collection, json.dumps({"method": "POST", "path": "/api/anki/notes", "body": body})
+def test_answer_message_tells_what_adding_a_note_changed(page: Page) -> None:
+    page.ask(
+        "POST",
+        "/api/anki/notes",
+        json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False}),
     )
 
-    assert reply["status"] == 200
-    [changes] = heard
+    assert page.replies["/api/anki/notes"]["status"] == 200
+    [changes] = page.changes
     assert changes.note
 
 
-@pytest.mark.parametrize("message", ["domDone", "{}", '{"method": "GET", "path": "/", "body": 1}'])
-def test_answer_message_answers_what_it_cannot_read_rather_than_raising(
-    collection: Collection, message: str
-) -> None:
-    assert answer(collection, message)[0]["status"] == 500
+def test_answer_message_reads_a_download_in_the_background(page: Page) -> None:
+    (page.files.downloads / "pronunciation_he_דג (1).mp3").write_bytes(b"\xff\xfb")
+    path = f"/api/forvo/downloads/file?filename={quote('pronunciation_he_דג (1).mp3')}"
+
+    page.ask("GET", path)
+    page.ask("GET", "/api/claude/access")
+    assert list(page.replies) == ["/api/claude/access"]
+
+    [run] = page.waiting
+    run()
+    assert page.replies[path] == {
+        "status": 200,
+        "base64": base64.b64encode(b"\xff\xfb").decode(),
+        "type": "audio/mpeg",
+    }
+
+
+def test_answer_message_answers_500_when_a_background_task_fails(page: Page) -> None:
+    # A folder where a file should be.
+    (page.files.downloads / "pronunciation_he_a.mp3").mkdir()
+    path = "/api/forvo/downloads/file?filename=pronunciation_he_a.mp3"
+
+    page.ask("GET", path)
+    [run] = page.waiting
+    run()
+
+    assert page.replies[path] == {"status": 500, "body": {"message": "Internal Error"}}
+
+
+@pytest.mark.parametrize(
+    "message", ["domDone", "{}", '{"id": "a", "method": "GET", "path": "/", "body": 1}']
+)
+def test_answer_message_ignores_what_it_cannot_read(page: Page, message: str) -> None:
+    page.send(message)
+
+    assert page.replies == {}

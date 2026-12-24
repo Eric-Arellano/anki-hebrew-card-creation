@@ -2,6 +2,7 @@
 import type { Attachment, RecordedForm } from '@anki-hebrew/card/attachments.ts';
 import { recordingCaution } from '@anki-hebrew/card/checks/recording.ts';
 import { untrack } from 'svelte';
+import { fetchReadings } from '#lib/api/dictionary.ts';
 import { type ForvoDownload, fetchForvoDownload, fetchForvoDownloads } from '#lib/api/forvo.ts';
 import { errorMessage } from '#lib/api/http.ts';
 import { buildLinkUrl, LINKS } from '#lib/links.ts';
@@ -74,25 +75,31 @@ async function lookInDownloads() {
     const found = await afterTypingPauses(
       lookingFor,
       () => wanted,
-      () => fetchForvoDownloads(lookingFor),
+      () => Promise.all([fetchForvoDownloads(lookingFor), readingsOf(lookingFor)]),
     );
     if (found === undefined || lookingFor !== wanted || audio !== undefined) return;
-    readings = { spelling: lookingFor, pointed: found.readings };
-    if (found.kind === 'unreadable') {
-      pickup = { kind: 'problem', message: found.message };
+    const [listing, pointedReadings] = found;
+    readings = { spelling: lookingFor, pointed: pointedReadings };
+    if (listing.kind === 'unreadable') {
+      pickup = { kind: 'problem', message: listing.message };
       return;
     }
-    const [only, ...others] = found.downloads;
+    const [only, ...others] = listing.downloads;
     if (only === undefined) {
       pickup = undefined;
-    } else if (others.length === 0 && found.readings.length < 2 && declinedFor !== lookingFor) {
+    } else if (others.length === 0 && pointedReadings.length < 2 && declinedFor !== lookingFor) {
       await attachDownload(only, lookingFor);
     } else {
-      pickup = { kind: 'choices', downloads: found.downloads };
+      pickup = { kind: 'choices', downloads: listing.downloads };
     }
   } catch (error) {
     pickup = { kind: 'problem', message: errorMessage(error) };
   }
+}
+
+// Looking again on each focus only needs the folder, since a spelling's readings don't change.
+async function readingsOf(lookingFor: string): Promise<string[]> {
+  return readings?.spelling === lookingFor ? readings.pointed : fetchReadings(lookingFor);
 }
 
 async function attachDownload(download: ForvoDownload, forSpelling: string) {

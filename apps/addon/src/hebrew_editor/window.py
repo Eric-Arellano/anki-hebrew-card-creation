@@ -1,6 +1,7 @@
 """The Anki window the editor runs in, and the Tools menu item that opens it."""
 
 from collections.abc import Callable
+from concurrent.futures import Future
 from pathlib import Path
 
 import aqt
@@ -12,6 +13,7 @@ from aqt.qt import (
     QCloseEvent,
     QMainWindow,
     QMenu,
+    QStandardPaths,
     Qt,
     QTimer,
     QUrl,
@@ -23,6 +25,8 @@ from aqt.utils import restoreGeom, saveGeom, tr
 from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 
 from . import bridge
+from .api import ReadOnlyFiles
+from .api_response import ApiResponse
 
 TITLE = "Hebrew card helper"
 # What Anki files the window under: among its open windows, and for the size and place it saves.
@@ -30,6 +34,7 @@ WINDOW_KEY = "hebrewCardHelper"
 DEFAULT_SIZE = (960, 900)
 # The one folder an update of the add-on keeps.
 USER_FILES = Path(__file__).parent / "user_files"
+DICTIONARY_INDEX = Path(__file__).parent / "hebrew.sqlite"
 
 
 def add_menu_item() -> None:
@@ -58,6 +63,19 @@ def _add_paste(webview: AnkiWebView, menu: QMenu) -> None:
 def editor_url() -> QUrl:
     package = aqt.mw.addonManager.addonFromModule(__name__)
     return QUrl(f"{aqt.mw.serverURL()}_addons/{package}/web/index.html")
+
+
+# Asked of Qt, because a learner can move the folder, and Windows and Linux can name it in their
+# language. The tests replace this, so none reads the real one.
+def downloads_folder() -> Path:
+    return Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation))
+
+
+def _run_in_background(
+    task: Callable[[], ApiResponse], on_done: Callable[[Future[ApiResponse]], None]
+) -> None:
+    """Run `task` on a thread of its own, then `on_done` on the main one."""
+    aqt.mw.taskman.run_in_background(task, on_done, uses_collection=False)
 
 
 def _tell_ankis_windows(changes: OpChanges) -> None:
@@ -90,13 +108,36 @@ class EditorWebView(AnkiWebView):
         settings = page.settings()
         assert settings is not None
         settings.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
+        self._is_answering = True
         # Only this view's page reaches this. Anki's hook for bridge messages hears every page.
-        self.set_bridge_command(
-            lambda message: bridge.answer_message(
-                aqt.mw.col, USER_FILES, message, on_change=_tell_ankis_windows
-            ),
-            context=self,
+        self.set_bridge_command(self._answer, context=self)
+
+    def _answer(self, message: str) -> None:
+        # The page may run a moment after its window closes, and what it asks then would reach a
+        # collection already closed, or the next profile's.
+        if not self._is_answering:
+            return
+        bridge.answer_message(
+            aqt.mw.col,
+            USER_FILES,
+            ReadOnlyFiles(DICTIONARY_INDEX, downloads_folder()),
+            message,
+            run_in_background=_run_in_background,
+            run_script=self._run_script,
+            on_change=_tell_ankis_windows,
         )
+
+    def _run_script(self, script: str) -> None:
+        # An answer a thread was slow to find can come once the page is gone.
+        if not self._is_answering:
+            return
+        page = self.page()
+        assert page is not None
+        # Not Anki's `eval`, which waits for a message only Anki's own pages send.
+        page.runJavaScript(script)
+
+    def stop_answering(self) -> None:
+        self._is_answering = False
 
     def load_url(self, url: QUrl) -> None:
         super().load_url(url)
@@ -134,9 +175,7 @@ class EditorWindow(QMainWindow):
 
     def closeWithCallback(self, onsuccess: Callable[[], None]) -> None:
         self.close()
-        # The page may run a moment longer, and what it asks then would reach a collection already
-        # closed, or the next profile's.
-        self.web.set_bridge_command(lambda _message: None, context=self)
+        self.web.stop_answering()
         self.web.cleanup()
         self.deleteLater()
         aqt.dialogs.markClosed(WINDOW_KEY)

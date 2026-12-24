@@ -39,8 +39,11 @@ def make_data_folder(base: Path) -> None:
     starter_collection(profile_folder).close()
 
 
-def install_addon(base: Path, *, with_build: bool = True) -> None:
-    """Put a copy of the add-on, with the built editor, in the data folder's add-ons."""
+def install_addon(
+    base: Path, *, with_build: bool = True, dictionary_index: Path | None = None
+) -> None:
+    """Put a copy of the add-on, with the built editor, in the data folder's add-ons. Without
+    `dictionary_index`, the add-on can't look words up."""
     if with_build and not (EDITOR_BUILD / "index.html").is_file():
         raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
     addon = base / "addons21" / ADDON_FOLDER
@@ -54,6 +57,8 @@ def install_addon(base: Path, *, with_build: bool = True) -> None:
     )
     if with_build:
         shutil.copytree(EDITOR_BUILD, addon / "web")
+    if dictionary_index is not None:
+        shutil.copyfile(dictionary_index, addon / "hebrew.sqlite")
 
 
 # Anki's own update keeps `user_files/` too.

@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -22,7 +23,15 @@ FIRST_FIELD = "document.querySelector('input')"
 
 
 @pytest.fixture(scope="module")
-def aqt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ModuleType]:
+def downloads(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The folder that stands in for the real Downloads, which no test may read."""
+    return tmp_path_factory.mktemp("downloads")
+
+
+@pytest.fixture(scope="module")
+def aqt(
+    tmp_path_factory: pytest.TempPathFactory, dictionary_index: Path, downloads: Path
+) -> Iterator[ModuleType]:
     """Anki, running on a data folder that holds the starter deck and the add-on."""
     # Set before the import, because `aqt` and Qt read them as they load.
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -33,11 +42,13 @@ def aqt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ModuleType]:
 
     base = tmp_path_factory.mktemp("anki") / "base"
     make_data_folder(base)
-    install_addon(base)
+    install_addon(base, dictionary_index=dictionary_index)
     # Held here, since Qt stops when Python drops the app.
     app = aqt._run(["anki", "-b", str(base)], exec=False)
     assert app is not None
     wait_until(lambda: aqt.mw.state == "deckBrowser")
+    addon_window: Any = sys.modules[f"{ADDON_FOLDER}.window"]
+    addon_window.downloads_folder = lambda: downloads
     yield aqt
     from aqt.qt import sip
 
@@ -95,9 +106,20 @@ def has_read_the_collection(window: Any) -> bool:
 
 
 def ask_over_the_bridge(window: Any, path: str) -> Any:
-    """The add-on's answer to a GET, which comes after every message the page sent before it."""
-    request = json.dumps(json.dumps({"method": "GET", "path": path, "body": ""}))
-    evaluate(window, f"window.reply = undefined; pycmd({request}, (r) => (window.reply = r)); 0")
+    """The add-on's answer to a GET. For a path that needs the collection, it comes after every
+    message the page sent before it."""
+    request = json.dumps(json.dumps({"id": "test", "method": "GET", "path": path, "body": ""}))
+    evaluate(
+        window,
+        f"""
+        window.reply = undefined;
+        window.receiveForPage ??= receiveAnkiReply;
+        receiveAnkiReply = (id, reply) =>
+          id === 'test' ? (window.reply = reply) : receiveForPage(id, reply);
+        pycmd({request});
+        0
+        """,
+    )
     wait_until(lambda: evaluate(window, "window.reply !== undefined"))
     return evaluate(window, "window.reply")
 
@@ -246,9 +268,76 @@ def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) 
     aqt.dialogs.closeAll(lambda: None)
     body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False})
 
-    web.onBridgeCmd(json.dumps({"method": "POST", "path": "/api/anki/notes", "body": body}))
+    web.onBridgeCmd(
+        json.dumps({"id": "a", "method": "POST", "path": "/api/anki/notes", "body": body})
+    )
 
     assert aqt.mw.col.find_notes("Word:דג") == []
+
+
+def test_an_answer_that_comes_after_the_window_closes_is_dropped(
+    aqt: ModuleType, window: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from aqt.qt import sip
+
+    # Where Qt sends what a callback raises, as running a script on a deleted page would.
+    raised: list[object] = []
+    monkeypatch.setattr(sys, "excepthook", lambda *error: raised.append(error))
+    may_answer = threading.Event()
+    answered = threading.Event()
+    forvo: Any = sys.modules[f"{ADDON_FOLDER}.forvo"]
+
+    def list_slowly(_downloads: Path) -> object:
+        may_answer.wait(TIMEOUT_SECONDS)
+        answered.set()
+        return {"kind": "listed", "filenames": []}
+
+    monkeypatch.setattr(forvo, "list_downloads", list_slowly)
+    web = window.web
+    web.onBridgeCmd(
+        json.dumps({"id": "a", "method": "GET", "path": "/api/forvo/downloads", "body": ""})
+    )
+    aqt.dialogs.closeAll(lambda: None)
+    wait_until(lambda: sip.isdeleted(web))
+
+    may_answer.set()
+    wait_until(answered.is_set)
+    # Anki calls back on the main thread, in the order the tasks finished.
+    called_back: list[object] = []
+    aqt.mw.taskman.run_in_background(lambda: None, called_back.append, uses_collection=False)
+    wait_until(lambda: called_back)
+
+    assert raised == []
+
+
+def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
+    type_word(window, "כלב")
+
+    wait_until(lambda: evaluate(window, "document.body.innerText.includes('כֶּלֶב')"))
+
+
+def test_a_forvo_download_attaches_itself(window: Any, downloads: Path) -> None:
+    recording = downloads / "pronunciation_he_דג.mp3"
+    shutil.copyfile(TONE, recording)
+
+    type_word(window, "דג")
+    player = "document.querySelector('audio[aria-label=\"Recording\"]')"
+    wait_until(lambda: evaluate(window, f"!!{player}?.src.startsWith('blob:')"))
+    assert evaluate(window, "document.body.innerText.includes('from Downloads')")
+
+    recording.unlink()
+
+
+def test_downloads_is_found_where_qt_says(aqt: ModuleType) -> None:
+    from aqt.qt import QStandardPaths
+
+    # The add-on's own code, since the `aqt` fixture replaced the function.
+    from hebrew_editor import window
+
+    [expected] = QStandardPaths.standardLocations(QStandardPaths.StandardLocation.DownloadLocation)[
+        :1
+    ]
+    assert window.downloads_folder() == Path(expected)
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Anki leaves closing to Alt+F4 on Windows")

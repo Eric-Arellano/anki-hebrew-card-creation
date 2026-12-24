@@ -1,20 +1,12 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 import { isHttpError } from '@sveltejs/kit';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { listForvoDownloads, sendForvoDownload } from './forvo-routes.ts';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { sendForvoDownload } from './forvo-routes.ts';
 
 const FILENAME = 'pronunciation_he_דג.mp3';
 let directory: string;
-let index: Awaited<ReturnType<typeof buildFixtureIndex>>;
-
-beforeAll(async () => {
-  index = await buildFixtureIndex();
-});
-
-afterAll(() => index.remove());
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'forvo-route-'));
@@ -28,57 +20,6 @@ afterEach(async () => {
 function url(path: string) {
   return new URL(`http://127.0.0.1:5173/api/forvo/downloads${path}`);
 }
-
-describe('listForvoDownloads', () => {
-  test('answers with the downloads of the word', async () => {
-    const response = await listForvoDownloads(
-      directory,
-      index,
-      url(`?word=${encodeURIComponent('דג')}`),
-    );
-    expect(await response.json()).toEqual({
-      kind: 'found',
-      downloads: [{ filename: FILENAME, storeAs: FILENAME }],
-      readings: [],
-    });
-  });
-
-  test('answers with each reading of the word', async () => {
-    const response = await listForvoDownloads(
-      directory,
-      index,
-      url(`?word=${encodeURIComponent('ספר')}`),
-    );
-    expect(await response.json()).toEqual({
-      kind: 'found',
-      downloads: [],
-      readings: ['סֵפֶר', 'סַפָּר', 'סָפַר', 'סְפָר'],
-    });
-  });
-
-  describe('without the dictionary', () => {
-    test('answers with no readings', async () => {
-      const missing = {
-        source: join(directory, 'none.jsonl'),
-        index: join(directory, 'none.sqlite'),
-      };
-      const response = await listForvoDownloads(
-        directory,
-        missing,
-        url(`?word=${encodeURIComponent('ספר')}`),
-      );
-      expect(await response.json()).toEqual({ kind: 'found', downloads: [], readings: [] });
-    });
-  });
-
-  describe('without a word', () => {
-    test.each(['', '?word=', '?word=%20'])('answers 400 to %j', async (query) => {
-      await expect(listForvoDownloads(directory, index, url(query))).rejects.toSatisfy((error) =>
-        isHttpError(error, 400),
-      );
-    });
-  });
-});
 
 describe('sendForvoDownload', () => {
   test('answers with the bytes, as audio no other site may load', async () => {
