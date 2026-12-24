@@ -5,7 +5,7 @@ import type { MeaningLine, OfferedLine } from './line.ts';
 import { separatedLines, withLineSeparated, withLinesCombined } from './separate-and-combine.ts';
 
 describe('separating a line that combines definitions', () => {
-  // As Claude combined them in `tests/fixtures/claude/verb-meanings-yashav.json`.
+  // As Claude combined them in `tests/fixtures/claude/meanings-yashav.json`.
   const BE_SITTING = 'to sit, to be in a position with the torso upright and the legs supported';
   const SIT_DOWN = 'to sit, to move into such a position';
 

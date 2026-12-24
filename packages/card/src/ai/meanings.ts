@@ -26,23 +26,23 @@ import {
   type PrepositionNote,
 } from '../meanings/line.ts';
 import { startingMeanings } from '../meanings/rare-senses.ts';
-import type { DefinitionAsked, SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
+import type { DefinitionAsked, MeaningsRequest, SuggestedMeaning } from './requests.ts';
 
 /**
  * Whether Claude has something to do for a verb's `lines`: a definition it hasn't been asked about,
  * or a meaning on the card with no preposition.
  */
-export function canImproveVerbMeanings(lines: readonly MeaningLine[]): boolean {
+export function canImproveMeanings(lines: readonly MeaningLine[]): boolean {
   return (
     lines.some((line) => isOffered(line) && line.claude === undefined) ||
     filledMeanings(lines).some(({ preposition }) => preposition === undefined)
   );
 }
 
-export function verbMeaningsRequest(
+export function meaningsRequest(
   { word, pointed, meanings }: { word: string; pointed: string; meanings: readonly MeaningLine[] },
   pickedEntry: DictionaryCandidate | undefined,
-): VerbMeaningsRequest {
+): MeaningsRequest {
   const verb = pickedEntry?.partOfSpeech === 'verb' ? pickedEntry : undefined;
   // Every definition the editor lists, whatever the entry's part of speech.
   const definitions = pickedEntry?.definitions ?? [];
@@ -67,21 +67,21 @@ function definitionAsked(english: string, unanswered: readonly MeaningLine[]): D
 }
 
 /** Whether an answer to `asked` still fits, the word and its picked entry being the same. */
-export function isAboutSameVerb(asked: VerbMeaningsRequest, now: VerbMeaningsRequest): boolean {
+export function isAboutSameWord(asked: MeaningsRequest, now: MeaningsRequest): boolean {
   return (
     asked.word === now.word &&
     JSON.stringify(definitionsIn(asked)) === JSON.stringify(definitionsIn(now))
   );
 }
 
-function definitionsIn({ dictionaryDefinitions }: VerbMeaningsRequest): string[] {
+function definitionsIn({ dictionaryDefinitions }: MeaningsRequest): string[] {
   return dictionaryDefinitions.map(({ english }) => english);
 }
 
 // One of Claude's meanings, with the line it is about: the learner's it came from, or a definition's.
 // A meaning Claude added is about none.
 type Placed = {
-  suggestion: SuggestedVerbMeaning;
+  suggestion: SuggestedMeaning;
   definitions: readonly string[];
   /** Claude's wording for each definition alone, where it gave one. */
   alone: ReadonlyMap<string, string>;
@@ -93,10 +93,10 @@ type Placed = {
  * the answer applies to each line as it is now, and what Claude said of a line since gone is dropped.
  * The typed lines are all still there, in the same order.
  */
-export function withVerbMeaningsImproved(
+export function withMeaningsImproved(
   lines: readonly MeaningLine[],
-  asked: VerbMeaningsRequest,
-  suggested: readonly SuggestedVerbMeaning[],
+  asked: MeaningsRequest,
+  suggested: readonly SuggestedMeaning[],
 ): MeaningLine[] {
   const placed = suggested.map((suggestion) => place(suggestion, lines, asked));
   const used = placed.filter((each) => isUsed(each, placed, lines));
@@ -126,9 +126,9 @@ export function withVerbMeaningsImproved(
 }
 
 function place(
-  suggestion: SuggestedVerbMeaning,
+  suggestion: SuggestedMeaning,
   lines: readonly MeaningLine[],
-  asked: VerbMeaningsRequest,
+  asked: MeaningsRequest,
 ): Placed {
   const definitions = suggestion.fromDefinitionIndices.flatMap(
     (index) => asked.dictionaryDefinitions[index]?.english ?? [],
@@ -153,7 +153,7 @@ function place(
 // English are told apart by their order, and by nothing once one of them is gone.
 function lineAsked(
   lines: readonly MeaningLine[],
-  asked: VerbMeaningsRequest,
+  asked: MeaningsRequest,
   index: number | undefined,
 ): MeaningLine | undefined {
   const row = index === undefined ? undefined : asked.meanings[index];
@@ -186,7 +186,7 @@ function isUsed(each: Placed, placed: readonly Placed[], lines: readonly Meaning
   return about.claude === undefined && !isListed(suggestion, lines);
 }
 
-function isListed(suggestion: SuggestedVerbMeaning, lines: readonly MeaningLine[]): boolean {
+function isListed(suggestion: SuggestedMeaning, lines: readonly MeaningLine[]): boolean {
   return lines.some(
     (line) =>
       line.key === addedKey(suggestion) ||
@@ -334,13 +334,13 @@ function addedLine(
 }
 
 // No definition is a key of this shape, since none ends in a bare preposition.
-function addedKey({ english, preposition }: SuggestedVerbMeaning): string {
+function addedKey({ english, preposition }: SuggestedMeaning): string {
   return `${english} ${preposition}`;
 }
 
 function noteOn(
   preposition: PrepositionChoice,
-  suggestion: SuggestedVerbMeaning,
+  suggestion: SuggestedMeaning,
 ): PrepositionNote | undefined {
   const agrees = preposition === suggestion.preposition;
   if (agrees && suggestion.note === undefined) return undefined;

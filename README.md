@@ -207,7 +207,7 @@ To see how Claude does after you change a prompt or its settings, run an eval. E
 key, a dollar or two a run.
 
 - `pnpm eval check` reviews a set of notes with mistakes planted in them.
-- `pnpm eval verb-meanings` grades the prepositions Claude suggests for a set of verbs.
+- `pnpm eval meanings` grades the prepositions Claude suggests for a set of verbs.
 - `pnpm eval suggest` prints suggestions for you to read.
 
 ### The site

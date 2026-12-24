@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { VerbMeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
+import type { MeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
 import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { fireEvent, screen, waitFor } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
@@ -21,8 +21,8 @@ import {
 import {
   foundInDictionary,
   heldReply,
+  meaningsRequests,
   throwClaudeDeclined,
-  verbMeaningsRequests,
 } from './testing/stub-server.ts';
 
 const amarEntry = realEntry('אמר', 'verb');
@@ -31,7 +31,7 @@ const chikaEntry = realEntry('חיכה', 'verb');
 
 // As Claude split “to keep, guard” for לִשְׁמֹר when the reply in `tests/fixtures/claude/` was
 // first captured, on 2026-11-26.
-const lishmorSplit: VerbMeaningSuggestions = {
+const lishmorSplit: MeaningSuggestions = {
   meanings: [
     { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
     {
@@ -44,7 +44,7 @@ const lishmorSplit: VerbMeaningSuggestions = {
 };
 
 // As Claude overrode the preposition chosen, in a trial of the prompt.
-const laazorOverridden: VerbMeaningSuggestions = {
+const laazorOverridden: MeaningSuggestions = {
   meanings: [
     {
       english: 'to help',
@@ -57,16 +57,16 @@ const laazorOverridden: VerbMeaningSuggestions = {
 };
 
 // What Claude skips stays as Wiktionary wrote it, so only part of the reply in
-// `tests/fixtures/claude/verb-meanings-amar.json`.
-const amarSplit: VerbMeaningSuggestions = {
+// `tests/fixtures/claude/meanings-amar.json`.
+const amarSplit: MeaningSuggestions = {
   meanings: [
     { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
     { english: 'to tell (someone)', preposition: 'ל', fromDefinitionIndices: [0] },
   ],
 };
 
-// Part of the reply in `tests/fixtures/claude/verb-meanings-yashav.json`.
-const yashavCombined: VerbMeaningSuggestions = {
+// Part of the reply in `tests/fixtures/claude/meanings-yashav.json`.
+const yashavCombined: MeaningSuggestions = {
   meanings: [
     {
       english: 'to sit, sit down',
@@ -117,14 +117,14 @@ describe('CardEditor', () => {
   describe('improving a verb’s meanings', () => {
     test('asks with the verb, its niqqud, and each meaning with any preposition chosen', async () => {
       await renderConnectedEditor({
-        verbMeanings: () => lishmorSplit,
+        improveMeanings: () => lishmorSplit,
       });
       await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
       await choosePreposition('to help', 'אֶת');
       await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
       await typeInto(input('English meaning 2'), 'to assist');
       await clickImprove();
-      expect(verbMeaningsRequests()).toEqual([
+      expect(meaningsRequests()).toEqual([
         {
           word: 'לעזור',
           pointed: 'לַעֲזֹר',
@@ -137,14 +137,14 @@ describe('CardEditor', () => {
 
     test('asks without a preposition the human cleared', async () => {
       await renderConnectedEditor({
-        verbMeanings: () => lishmorSplit,
+        improveMeanings: () => lishmorSplit,
       });
       await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
       await choosePreposition('to help', 'אֶת');
       await choosePreposition('to help', 'Choose…');
       expect(chosenPreposition('to help')).toBeUndefined();
       await clickImprove();
-      expect(verbMeaningsRequests()).toEqual([
+      expect(meaningsRequests()).toEqual([
         {
           word: 'לעזור',
           pointed: 'לַעֲזֹר',
@@ -159,7 +159,7 @@ describe('CardEditor', () => {
       await renderConnectedEditor({ lookup: foundInDictionary(chikaEntry) });
       await pickEntry(chikaEntry);
       await clickImprove();
-      expect(verbMeaningsRequests()).toEqual([
+      expect(meaningsRequests()).toEqual([
         {
           word: 'לחכות',
           pointed: 'לְחַכּוֹת',
@@ -176,7 +176,7 @@ describe('CardEditor', () => {
       async function improveAmar() {
         await renderConnectedEditor({
           lookup: foundInDictionary(amarEntry),
-          verbMeanings: () => amarSplit,
+          improveMeanings: () => amarSplit,
         });
         await pickEntry(amarEntry);
         await typeInto(input('Infinitive, without niqqud'), 'לומר');
@@ -241,7 +241,7 @@ describe('CardEditor', () => {
       test('separates them and combines them again, keeping the focus on the way back', async () => {
         await renderConnectedEditor({
           lookup: foundInDictionary(yashavEntry),
-          verbMeanings: () => yashavCombined,
+          improveMeanings: () => yashavCombined,
         });
         await pickEntry(yashavEntry);
         await clickImprove();
@@ -270,7 +270,7 @@ describe('CardEditor', () => {
       test('hides the way back while another meaning is between them', async () => {
         await renderConnectedEditor({
           lookup: foundInDictionary(yashavEntry),
-          verbMeanings: () => yashavCombined,
+          improveMeanings: () => yashavCombined,
         });
         await pickEntry(yashavEntry);
         await clickImprove();
@@ -290,7 +290,7 @@ describe('CardEditor', () => {
 
     describe('with a meaning the learner typed', () => {
       test('fills its preposition, and adds the other meaning', async () => {
-        await renderConnectedEditor({ verbMeanings: () => lishmorSplit });
+        await renderConnectedEditor({ improveMeanings: () => lishmorSplit });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         const row = input('English meaning');
         await fireEvent.click(improveButton());
@@ -305,7 +305,7 @@ describe('CardEditor', () => {
       });
 
       test('brings the button back for another one', async () => {
-        await renderConnectedEditor({ verbMeanings: () => lishmorSplit });
+        await renderConnectedEditor({ improveMeanings: () => lishmorSplit });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickImprove();
         await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
@@ -317,7 +317,7 @@ describe('CardEditor', () => {
 
     describe('when Claude disagrees with a preposition chosen', () => {
       test('keeps it, and says so until another is chosen', async () => {
-        await renderConnectedEditor({ verbMeanings: () => laazorOverridden });
+        await renderConnectedEditor({ improveMeanings: () => laazorOverridden });
         await typeVerb('לעזור', 'לַעֲזֹר', 'to help');
         await choosePreposition('to help', 'אֶת');
         await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
@@ -334,7 +334,7 @@ describe('CardEditor', () => {
 
     describe('when a meaning is still without a preposition', () => {
       test('says so by the button', async () => {
-        await renderConnectedEditor({ verbMeanings: () => ({ meanings: [] }) });
+        await renderConnectedEditor({ improveMeanings: () => ({ meanings: [] }) });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickImprove();
         expect(status()).toBe(
@@ -346,8 +346,8 @@ describe('CardEditor', () => {
 
     describe('when the learner types while Claude answers', () => {
       test('loses nothing typed', async () => {
-        const { reply: verbMeanings, send } = heldReply<VerbMeaningSuggestions>();
-        await renderConnectedEditor({ verbMeanings });
+        const { reply: improveMeanings, send } = heldReply<MeaningSuggestions>();
+        await renderConnectedEditor({ improveMeanings });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await fireEvent.click(improveButton());
         await fireEvent.click(screen.getByRole('button', { name: '+ Another meaning' }));
@@ -360,8 +360,8 @@ describe('CardEditor', () => {
 
     describe('when the word changes while Claude answers', () => {
       test('drops the answer, saying why', async () => {
-        const { reply: verbMeanings, send } = heldReply<VerbMeaningSuggestions>();
-        await renderConnectedEditor({ verbMeanings });
+        const { reply: improveMeanings, send } = heldReply<MeaningSuggestions>();
+        await renderConnectedEditor({ improveMeanings });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await fireEvent.click(improveButton());
         await typeInto(input('Infinitive, without niqqud'), 'לעזור');
@@ -375,7 +375,7 @@ describe('CardEditor', () => {
     describe('when the call fails', () => {
       test('says why', async () => {
         await renderConnectedEditor({
-          verbMeanings: throwClaudeDeclined,
+          improveMeanings: throwClaudeDeclined,
         });
         await typeVerb('לשמור', 'לִשְׁמֹר', 'to keep, guard');
         await clickImprove();

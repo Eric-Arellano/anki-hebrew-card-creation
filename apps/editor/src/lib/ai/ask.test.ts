@@ -12,19 +12,19 @@ import checkKelevPlanted from '@anki-hebrew/tests/fixtures/claude/check-kelev-pl
 import invalidApiKey from '@anki-hebrew/tests/fixtures/claude/invalid-api-key.json' with {
   type: 'json',
 };
+import meaningsLishmor from '@anki-hebrew/tests/fixtures/claude/meanings-lishmor.json' with {
+  type: 'json',
+};
 import spendLimitReached from '@anki-hebrew/tests/fixtures/claude/spend-limit-reached.json' with {
   type: 'json',
 };
 import suggestSefer from '@anki-hebrew/tests/fixtures/claude/suggest-sefer.json' with {
   type: 'json',
 };
-import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meanings-lishmor.json' with {
-  type: 'json',
-};
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { RouteError } from '#lib/api/http.ts';
 import { forwardToAnthropic } from '#lib/server/claude-pass-through.ts';
-import { afterFailure, askForNoteCheck, askForSuggestions, askForVerbMeanings } from './ask.ts';
+import { afterFailure, askForMeanings, askForNoteCheck, askForSuggestions } from './ask.ts';
 
 const PAGE_ORIGIN = 'http://127.0.0.1:5173';
 
@@ -126,10 +126,10 @@ describe('askForSuggestions', () => {
   });
 });
 
-describe('askForVerbMeanings', () => {
+describe('askForMeanings', () => {
   test('answers with Claude’s meanings', async () => {
-    const promptsSent = stubServerAndAnthropic(verbMeaningsLishmor);
-    const { meanings } = await askForVerbMeanings({
+    const promptsSent = stubServerAndAnthropic(meaningsLishmor);
+    const { meanings } = await askForMeanings({
       word: 'לשמור',
       pointed: 'לִשְׁמֹר',
       meanings: [{ english: 'to keep, guard' }],

@@ -39,7 +39,7 @@ export type DefinitionAsked = { english: string } & (
   | { isCovered: false; preposition?: PrepositionChoice }
 );
 
-export type VerbMeaningsRequest = {
+export type MeaningsRequest = {
   word: string;
   pointed: string;
   /**
@@ -56,7 +56,7 @@ export type VerbMeaningsRequest = {
   dictionaryPrepositions: GovernedPreposition[];
 };
 
-export type SuggestedVerbMeaning = {
+export type SuggestedMeaning = {
   english: string;
   preposition: PrepositionChoice;
   /** The index of the request's row this keeps, or gives another preposition. */
@@ -69,4 +69,4 @@ export type SuggestedVerbMeaning = {
   note?: string;
 };
 
-export type VerbMeaningSuggestions = { meanings: SuggestedVerbMeaning[] };
+export type MeaningSuggestions = { meanings: SuggestedMeaning[] };

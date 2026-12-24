@@ -2,10 +2,10 @@
 // note's own text and part of speech, the dictionary's definitions of other entries spelled the
 // same, and, for a verb's meanings, its own entry's definitions and prepositions.
 import type {
+  MeaningSuggestions,
+  MeaningsRequest,
   Suggestions,
   SuggestRequest,
-  VerbMeaningSuggestions,
-  VerbMeaningsRequest,
 } from '@anki-hebrew/card/ai/requests.ts';
 import {
   type ClaudeAccess,
@@ -17,8 +17,8 @@ import { dictionaryIndex } from '#lib/api/dictionary.ts';
 import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { type CheckRequest, checkNote, fieldTexts, type NoteCheck } from './check.ts';
 import { lookUpHomographs } from './homographs.ts';
+import { suggestMeanings } from './meanings.ts';
 import { suggest } from './suggest.ts';
-import { suggestVerbMeanings } from './verb-meanings.ts';
 
 // Our pass-through, `server/claude-pass-through.ts`, which holds the key.
 function claudeThroughOurServer(signal?: AbortSignal): ClaudeMessages {
@@ -36,8 +36,8 @@ export async function askForSuggestions(request: SuggestRequest): Promise<Sugges
   return suggest(request, homographs, claudeThroughOurServer());
 }
 
-export function askForVerbMeanings(request: VerbMeaningsRequest): Promise<VerbMeaningSuggestions> {
-  return suggestVerbMeanings(request, claudeThroughOurServer());
+export function askForMeanings(request: MeaningsRequest): Promise<MeaningSuggestions> {
+  return suggestMeanings(request, claudeThroughOurServer());
 }
 
 export async function askForNoteCheck(

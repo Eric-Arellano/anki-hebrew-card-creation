@@ -1,4 +1,4 @@
-// `pnpm eval <check|verb-meanings|suggest> [efforts] [runs]`: asks the real Claude, at each
+// `pnpm eval <check|meanings|suggest> [efforts] [runs]`: asks the real Claude, at each
 // effort, about every case in that kind's `cases.ts`, and prints what it got wrong and what it
 // cost. Every call is billed, so this runs only when the human asks: the check, three efforts and
 // two runs cost about $3. Set EVAL_VERBOSE to print every answer, not just the wrong ones, and
@@ -12,15 +12,15 @@
 import type { ClaudeMessages } from '@anki-hebrew/claude/client.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { checkNote } from '#lib/ai/check.ts';
+import { suggestMeanings } from '#lib/ai/meanings.ts';
 import { suggest } from '#lib/ai/suggest.ts';
-import { suggestVerbMeanings } from '#lib/ai/verb-meanings.ts';
 import { CHECK_CASES } from './check/cases.ts';
 import { gradeCheck } from './check/grade.ts';
 import type { Graded } from './graded.ts';
+import { MEANINGS_CASES } from './meanings/cases.ts';
+import { gradeMeanings } from './meanings/grade.ts';
 import { SUGGEST_CASES } from './suggest/cases.ts';
 import { gradeSuggestions } from './suggest/grade.ts';
-import { VERB_MEANINGS_CASES } from './verb-meanings/cases.ts';
-import { gradeVerbMeanings } from './verb-meanings/grade.ts';
 
 type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
@@ -68,10 +68,9 @@ const GRADERS: Record<string, () => Grader[]> = {
     only(CHECK_CASES, (c) => c.name).map(
       (c) => async (messages) => gradeCheck(c, await checkNote(c.request, c.homographs, messages)),
     ),
-  'verb-meanings': () =>
-    only(VERB_MEANINGS_CASES, (c) => c.name).map(
-      (c) => async (messages) =>
-        gradeVerbMeanings(c, await suggestVerbMeanings(c.request, messages)),
+  meanings: () =>
+    only(MEANINGS_CASES, (c) => c.name).map(
+      (c) => async (messages) => gradeMeanings(c, await suggestMeanings(c.request, messages)),
     ),
   suggest: () =>
     only(SUGGEST_CASES, (c) => c.request.word).map(

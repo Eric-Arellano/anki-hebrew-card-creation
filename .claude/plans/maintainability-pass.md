@@ -19,7 +19,7 @@ apply to it.
 - **A test takes a dictionary entry from the lookup**, through `realEntry` in
   `packages/dictionary/src/testing/real-entries.ts`, and changes it only where no real entry has the
   case. `fixture-candidates.ts` beside it lists the entries to choose from.
-- **A file is split by subject, not by length.** `prefill.ts`, `ai/verb-meanings.ts` in `card`, and
+- **A file is split by subject, not by length.** `prefill.ts`, `ai/meanings.ts` in `card`, and
   `source.ts` are long, but each does one thing.
 - **The Word section stays in `CardEditor`**, as decided on 2026-12-14. Its pick still feeds
   Meanings, Grammar and Hints, so as a component it would mostly pass props through.

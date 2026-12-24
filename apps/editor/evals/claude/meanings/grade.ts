@@ -1,14 +1,14 @@
-import type { VerbMeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
+import type { MeaningSuggestions } from '@anki-hebrew/card/ai/requests.ts';
 import type { Graded } from '../graded.ts';
-import type { VerbMeaningsCase } from './cases.ts';
+import type { MeaningsCase } from './cases.ts';
 
 function isSameSet(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((index) => b.includes(index));
 }
 
-export function gradeVerbMeanings(
-  { name, request, expected, combined, uncommon }: VerbMeaningsCase,
-  { meanings }: VerbMeaningSuggestions,
+export function gradeMeanings(
+  { name, request, expected, combined, uncommon }: MeaningsCase,
+  { meanings }: MeaningSuggestions,
 ): Graded {
   const wrongPrepositions = expected.flatMap((want) => {
     const matching = meanings.filter(({ english }) => english.includes(want.meaning));

@@ -1,24 +1,20 @@
-import type { DefinitionAsked, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
+import type { DefinitionAsked, MeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
-import verbMeaningsAmar from '@anki-hebrew/tests/fixtures/claude/verb-meanings-amar.json' with {
+import meaningsAmar from '@anki-hebrew/tests/fixtures/claude/meanings-amar.json' with {
   type: 'json',
 };
-import verbMeaningsLishmor from '@anki-hebrew/tests/fixtures/claude/verb-meanings-lishmor.json' with {
+import meaningsLishmor from '@anki-hebrew/tests/fixtures/claude/meanings-lishmor.json' with {
   type: 'json',
 };
-import verbMeaningsYashav from '@anki-hebrew/tests/fixtures/claude/verb-meanings-yashav.json' with {
+import meaningsYashav from '@anki-hebrew/tests/fixtures/claude/meanings-yashav.json' with {
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
-import {
-  suggestVerbMeanings,
-  toVerbMeaningSuggestions,
-  verbMeaningsPrompt,
-} from './verb-meanings.ts';
+import { meaningsPrompt, suggestMeanings, toMeaningSuggestions } from './meanings.ts';
 
 // As the dictionary has שָׁמַר.
-const lishmor: VerbMeaningsRequest = {
+const lishmor: MeaningsRequest = {
   word: 'לשמור',
   pointed: 'לִשְׁמֹר',
   meanings: [{ english: 'to keep, guard' }],
@@ -28,7 +24,7 @@ const lishmor: VerbMeaningsRequest = {
   dictionaryPrepositions: [],
 };
 
-type AnswerLine = Parameters<typeof toVerbMeaningSuggestions>[0]['meanings'][number];
+type AnswerLine = Parameters<typeof toMeaningSuggestions>[0]['meanings'][number];
 
 function answerLine(line: Partial<AnswerLine> = {}): AnswerLine {
   return {
@@ -46,9 +42,9 @@ function unanswered(english: string): DefinitionAsked {
   return { english, isCovered: false };
 }
 
-describe('verbMeaningsPrompt', () => {
+describe('meaningsPrompt', () => {
   test('sends the verb, its niqqud, the dictionary’s definitions and the learner’s lines', () => {
-    expect(verbMeaningsPrompt(lishmor).user).toBe(
+    expect(meaningsPrompt(lishmor).user).toBe(
       [
         'Verb: לשמור',
         'With niqqud: לִשְׁמֹר',
@@ -63,7 +59,7 @@ describe('verbMeaningsPrompt', () => {
   });
 
   test('marks a definition that is covered, or has a preposition chosen', () => {
-    const { user } = verbMeaningsPrompt({
+    const { user } = meaningsPrompt({
       ...lishmor,
       dictionaryDefinitions: [
         { english: 'to guard', isCovered: true },
@@ -75,15 +71,22 @@ describe('verbMeaningsPrompt', () => {
     );
   });
 
+  // After a change you meant, `pnpm --filter @anki-hebrew/editor test lib/ai/meanings -u` rewrites it.
+  test('gives Claude the whole of its rules for a verb', async () => {
+    await expect(`${meaningsPrompt(lishmor).system}\n`).toMatchFileSnapshot(
+      './meanings.verb-prompt.txt',
+    );
+  });
+
   test('gives the help the learner reads', () => {
-    const { system } = verbMeaningsPrompt(lishmor);
+    const { system } = meaningsPrompt(lishmor);
     expect(system).toContain(VERB_MEANING_PREPOSITION_HELP.lead);
     for (const line of VERB_MEANING_PREPOSITION_HELP.cases) expect(system).toContain(`- ${line}`);
   });
 
   describe('with the dictionary’s prepositions', () => {
     test('names them for the whole verb', () => {
-      const { user } = verbMeaningsPrompt({ ...lishmor, dictionaryPrepositions: ['ל'] });
+      const { user } = meaningsPrompt({ ...lishmor, dictionaryPrepositions: ['ל'] });
       expect(user).toContain(
         'Prepositions the dictionary names for the verb, though not for which meaning: ל',
       );
@@ -92,24 +95,24 @@ describe('verbMeaningsPrompt', () => {
 
   describe('with nothing but the verb and a line', () => {
     test('leaves out the niqqud and the meanings', () => {
-      const { user } = verbMeaningsPrompt({ ...lishmor, pointed: ' ', dictionaryDefinitions: [] });
+      const { user } = meaningsPrompt({ ...lishmor, pointed: ' ', dictionaryDefinitions: [] });
       expect(user).toBe('Verb: לשמור\nThe learner’s lines:\n1. to keep, guard [not chosen]');
     });
   });
 
   describe('with no lines yet', () => {
     test('says so', () => {
-      expect(verbMeaningsPrompt({ ...lishmor, meanings: [] }).user).toMatch(
+      expect(meaningsPrompt({ ...lishmor, meanings: [] }).user).toMatch(
         /\nThe learner has written no lines yet\.$/,
       );
     });
   });
 });
 
-describe('toVerbMeaningSuggestions', () => {
+describe('toMeaningSuggestions', () => {
   test('turns Claude’s numbers into indices from 0, and trims what it keeps', () => {
     expect(
-      toVerbMeaningSuggestions(
+      toMeaningSuggestions(
         {
           meanings: [
             answerLine({ from: 1, english: ' to keep, guard ', note: ' ok ' }),
@@ -134,23 +137,23 @@ describe('toVerbMeaningSuggestions', () => {
 
   describe('a `from` that names none of the rows', () => {
     test.each([0, 2])('is a meaning Claude added, for %i', (from) => {
-      expect(
-        toVerbMeaningSuggestions({ meanings: [answerLine({ from })] }, lishmor).meanings,
-      ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitionIndices: [] }]);
+      expect(toMeaningSuggestions({ meanings: [answerLine({ from })] }, lishmor).meanings).toEqual([
+        { english: 'to keep', preposition: 'את', fromDefinitionIndices: [] },
+      ]);
     });
   });
 
   describe('definitions that name none of the dictionary’s, or one twice', () => {
     test('leaves them out', () => {
       expect(
-        toVerbMeaningSuggestions({ meanings: [answerLine({ definitions: [0, 2, 4, 2] })] }, lishmor)
+        toMeaningSuggestions({ meanings: [answerLine({ definitions: [0, 2, 4, 2] })] }, lishmor)
           .meanings,
       ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitionIndices: [1] }]);
     });
   });
 
   describe('a covered definition', () => {
-    const covered: VerbMeaningsRequest = {
+    const covered: MeaningsRequest = {
       ...lishmor,
       dictionaryDefinitions: [
         { english: 'to guard', isCovered: true },
@@ -160,7 +163,7 @@ describe('toVerbMeaningSuggestions', () => {
 
     test('is left out, with a meaning drawn from nothing else', () => {
       expect(
-        toVerbMeaningSuggestions(
+        toMeaningSuggestions(
           {
             meanings: [
               answerLine({ from: 1, definitions: [1] }),
@@ -180,7 +183,7 @@ describe('toVerbMeaningSuggestions', () => {
   describe('a meaning of both a row and a definition', () => {
     test('is one for each', () => {
       expect(
-        toVerbMeaningSuggestions({ meanings: [answerLine({ from: 1, definitions: [2] })] }, lishmor)
+        toMeaningSuggestions({ meanings: [answerLine({ from: 1, definitions: [2] })] }, lishmor)
           .meanings,
       ).toEqual([
         { english: 'to keep', preposition: 'את', fromRowIndex: 0, fromDefinitionIndices: [] },
@@ -192,7 +195,7 @@ describe('toVerbMeaningSuggestions', () => {
   describe('a meaning that combines definitions', () => {
     test('keeps each one’s separate wording that names one of them and passes the guards', () => {
       expect(
-        toVerbMeaningSuggestions(
+        toMeaningSuggestions(
           {
             meanings: [
               answerLine({
@@ -220,10 +223,8 @@ describe('toVerbMeaningSuggestions', () => {
     test('needs no separate wording for one definition', () => {
       const separately = [{ definition: 2, english: 'to keep' }];
       expect(
-        toVerbMeaningSuggestions(
-          { meanings: [answerLine({ definitions: [2], separately })] },
-          lishmor,
-        ).meanings,
+        toMeaningSuggestions({ meanings: [answerLine({ definitions: [2], separately })] }, lishmor)
+          .meanings,
       ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitionIndices: [1] }]);
     });
   });
@@ -231,7 +232,7 @@ describe('toVerbMeaningSuggestions', () => {
   describe('a meaning that repeats an earlier one’s English and preposition', () => {
     test('folds into the earlier one, which is drawn from the definitions of both', () => {
       expect(
-        toVerbMeaningSuggestions(
+        toMeaningSuggestions(
           {
             meanings: [
               answerLine({ definitions: [1], note: 'first' }),
@@ -252,7 +253,7 @@ describe('toVerbMeaningSuggestions', () => {
 
     test('stays where its preposition differs, since a row tells the two apart', () => {
       expect(
-        toVerbMeaningSuggestions(
+        toMeaningSuggestions(
           { meanings: [answerLine(), answerLine({ preposition: 'על' })] },
           lishmor,
         ).meanings,
@@ -271,7 +272,7 @@ describe('toVerbMeaningSuggestions', () => {
       ['nothing', ' '],
     ])('drops the meaning, for %s', (_, english) => {
       expect(
-        toVerbMeaningSuggestions({ meanings: [answerLine({ english })] }, lishmor).meanings,
+        toMeaningSuggestions({ meanings: [answerLine({ english })] }, lishmor).meanings,
       ).toEqual([]);
     });
   });
@@ -279,20 +280,18 @@ describe('toVerbMeaningSuggestions', () => {
   describe('a note that fails a guard', () => {
     test('leaves it off', () => {
       expect(
-        toVerbMeaningSuggestions(
-          { meanings: [answerLine({ note: 'a <b>bold</b> note' })] },
-          lishmor,
-        ).meanings,
+        toMeaningSuggestions({ meanings: [answerLine({ note: 'a <b>bold</b> note' })] }, lishmor)
+          .meanings,
       ).toEqual([{ english: 'to keep', preposition: 'את', fromDefinitionIndices: [] }]);
     });
   });
 });
 
-describe('suggestVerbMeanings', () => {
+describe('suggestMeanings', () => {
   test('answers with Claude’s meanings of a row, each pointing at it', async () => {
     // As the reply was captured, with no entry picked.
-    const withoutEntry: VerbMeaningsRequest = { ...lishmor, dictionaryDefinitions: [] };
-    expect(await suggestVerbMeanings(withoutEntry, fakeClaude(verbMeaningsLishmor))).toEqual({
+    const withoutEntry: MeaningsRequest = { ...lishmor, dictionaryDefinitions: [] };
+    expect(await suggestMeanings(withoutEntry, fakeClaude(meaningsLishmor))).toEqual({
       meanings: [
         {
           english: 'to keep, guard',
@@ -318,14 +317,14 @@ describe('suggestVerbMeanings', () => {
   });
 
   test('answers with the definitions each meaning is drawn from', async () => {
-    const lomar: VerbMeaningsRequest = {
+    const lomar: MeaningsRequest = {
       word: 'לומר',
       pointed: 'לוֹמַר',
       meanings: [],
       dictionaryDefinitions: ['to say, tell', 'to intend', 'to mean'].map(unanswered),
       dictionaryPrepositions: [],
     };
-    expect(await suggestVerbMeanings(lomar, fakeClaude(verbMeaningsAmar))).toEqual({
+    expect(await suggestMeanings(lomar, fakeClaude(meaningsAmar))).toEqual({
       meanings: [
         { english: 'to say', preposition: 'את', fromDefinitionIndices: [0] },
         { english: 'to tell (someone)', preposition: 'ל', fromDefinitionIndices: [0] },
@@ -337,7 +336,7 @@ describe('suggestVerbMeanings', () => {
   });
 
   test('answers with the definitions Claude combined, and a wording for each', async () => {
-    const lashevet: VerbMeaningsRequest = {
+    const lashevet: MeaningsRequest = {
       word: 'לשבת',
       pointed: 'לָשֶׁבֶת',
       meanings: [],
@@ -348,7 +347,7 @@ describe('suggestVerbMeanings', () => {
       ].map(unanswered),
       dictionaryPrepositions: [],
     };
-    const { meanings } = await suggestVerbMeanings(lashevet, fakeClaude(verbMeaningsYashav));
+    const { meanings } = await suggestMeanings(lashevet, fakeClaude(meaningsYashav));
     expect(meanings[0]).toEqual({
       english: 'to sit, sit down',
       preposition: 'none',

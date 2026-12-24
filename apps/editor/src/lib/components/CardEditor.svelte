@@ -1,8 +1,8 @@
 <script lang="ts">
 import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';
+import { meaningsRequest } from '@anki-hebrew/card/ai/meanings.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
-import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import { examplesWithoutWord } from '@anki-hebrew/card/checks/examples.ts';
 import { composeFields } from '@anki-hebrew/card/compose.ts';
 import {
@@ -348,8 +348,8 @@ $effect(() => keepWordInProgress(wordInProgress));
     bind:meanings={draft.inputs.meanings}
     held={marked?.inputs.meanings}
     {prepositions}
-    verbMeanings={prepositions !== undefined && claudeReady
-      ? verbMeaningsRequest(
+    claudeRequest={prepositions !== undefined && claudeReady
+      ? meaningsRequest(
           {
             word: draft.inputs.word,
             pointed: draft.inputs.wordPointed,
