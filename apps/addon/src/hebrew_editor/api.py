@@ -5,26 +5,62 @@ request arrives. The cases in `tests/contract/` hold it to what the Node server 
 
 import json
 import re
+from collections.abc import Callable
+from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
 
 from anki.collection import Collection
 
-from . import ankiconnect, writes
+from . import ankiconnect, dictionary, writes
 from .api_response import ApiError, ApiResponse
 from .draft import draft_file, read_draft, write_draft
 
 NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
 
 
+@dataclass(frozen=True)
+class ReadOnlyFiles:
+    """What `answer_without_collection` reads."""
+
+    dictionary_index: Path
+
+
+def needs_collection(path: str) -> bool:
+    """Whether the request to `path` is one for `answer_api_request`, which must run on Anki's main
+    thread, rather than for `answer_without_collection`, which may block and so must not."""
+    return not path.startswith("/api/dictionary/")
+
+
 def answer_api_request(
     collection: Collection, user_files: Path, method: str, path: str, body: bytes
 ) -> ApiResponse:
     """`user_files` is the add-on's folder of that name, which its updates leave alone."""
+    return _or_refusal(lambda: _route(collection, user_files, method, path, body))
+
+
+def answer_without_collection(
+    files: ReadOnlyFiles, method: str, path: str, body: bytes
+) -> ApiResponse:
+    return _or_refusal(lambda: _route_without_collection(files, method, path, body))
+
+
+def _or_refusal(answer: Callable[[], ApiResponse]) -> ApiResponse:
     try:
-        return _route(collection, user_files, method, path, body)
+        return answer()
     except ApiError as error:
-        return ApiResponse(error.status, {"message": error.message})
+        details = {} if error.details is None else {"details": error.details}
+        return ApiResponse(error.status, {"message": error.message, **details})
+
+
+def _route_without_collection(
+    files: ReadOnlyFiles, method: str, path: str, body: bytes
+) -> ApiResponse:
+    match method, path:
+        case "POST", "/api/dictionary/entries":
+            reply = dictionary.query_entries(files.dictionary_index, _parse_json(body))
+            return ApiResponse(HTTPStatus.OK, reply)
+    raise ApiError(HTTPStatus.NOT_FOUND, "Not found")
 
 
 def _route(
