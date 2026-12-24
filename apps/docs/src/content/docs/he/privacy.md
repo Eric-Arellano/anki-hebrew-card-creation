@@ -33,6 +33,6 @@ changes”, or one of Claude's buttons. Claude gets:
 
 - the word, its part of speech, and the text of its fields;
 - what Wiktionary says about other words spelled the same way;
-- for a verb's meanings, what Wiktionary says about the verb itself.
+- what Wiktionary says about the word itself, when Claude improves its meanings.
 
 Your pictures, your recordings, and the rest of your deck stay on your computer.

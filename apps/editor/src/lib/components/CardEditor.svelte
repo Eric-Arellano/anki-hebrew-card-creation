@@ -348,9 +348,10 @@ $effect(() => keepWordInProgress(wordInProgress));
     bind:meanings={draft.inputs.meanings}
     held={marked?.inputs.meanings}
     {prepositions}
-    claudeRequest={prepositions !== undefined && claudeReady
+    claudeRequest={draft.inputs.partOfSpeech !== undefined && claudeReady
       ? meaningsRequest(
           {
+            partOfSpeech: draft.inputs.partOfSpeech,
             word: draft.inputs.word,
             pointed: draft.inputs.wordPointed,
             meanings: draft.inputs.meanings,

@@ -130,6 +130,7 @@ describe('askForMeanings', () => {
   test('answers with Claude’s meanings', async () => {
     const promptsSent = stubServerAndAnthropic(meaningsLishmor);
     const { meanings } = await askForMeanings({
+      partOfSpeech: 'verb',
       word: 'לשמור',
       pointed: 'לִשְׁמֹר',
       meanings: [{ english: 'to keep, guard' }],

@@ -30,7 +30,7 @@ let {
   held: Held<readonly MeaningLine[]>;
   // Present for a verb.
   prepositions: VerbPrepositions | undefined;
-  // What “Improve with Claude” would ask, for a verb while Claude is ready.
+  // What “Improve with Claude” would ask, once there is a part of speech and while Claude is ready.
   claudeRequest: MeaningsRequest | undefined;
   onclaudeoff?: (access: ClaudeAccess) => void;
 } = $props();
@@ -89,11 +89,14 @@ async function replaceLines(improved: MeaningLine[]) {
     : undefined}
 >
   {#snippet actions()}
-    {#if claudeRequest !== undefined && (asking.kind === 'asking' || canImproveMeanings(meanings))}
+    {#if claudeRequest !== undefined &&
+      (asking.kind === 'asking' || canImproveMeanings(meanings, claudeRequest.partOfSpeech))}
       <ClaudeButton
         label="Improve with Claude"
-        title="Claude shortens the wording, fills in the prepositions and may add meanings. You choose which ones to keep."
-        blocker={claudeRequest.word === '' ? 'Type the verb first.' : undefined}
+        title={claudeRequest.partOfSpeech === 'verb'
+          ? 'Claude shortens the wording, fills in the prepositions, and may add meanings. You choose which ones to keep.'
+          : 'Claude shortens the wording. You choose which meanings to keep.'}
+        blocker={claudeRequest.word === '' ? 'Type the word first.' : undefined}
         {asking}
         failure="Claude couldn't improve the meanings."
         onclick={() => improve(claudeRequest)}

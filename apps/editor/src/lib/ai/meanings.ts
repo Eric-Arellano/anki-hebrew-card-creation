@@ -1,5 +1,6 @@
-// Claude's suggestions for a verb's meanings, each with the preposition it takes. Only the verb, the
-// human's meanings and the picked entry's definitions go in the request.
+// Claude's suggestions for a word's meanings, a verb's each with the preposition it takes. Only the
+// word, its part of speech, the human's meanings and the picked entry's definitions go in the
+// request.
 //
 // Claude answers about every definition, since which ones to learn is the learner's choice. It says
 // which of the human's lines and which definitions each meaning comes from, so the editor can
@@ -23,25 +24,26 @@ import {
 } from '@anki-hebrew/claude/client.ts';
 import { hasHebrewLetters } from '@anki-hebrew/hebrew/letters.ts';
 import { z } from 'zod';
-import { type MeaningRules, VERB_RULES } from './meaning-rules.ts';
+import { MEANING_RULES, type MeaningRules } from './meaning-rules.ts';
 import { isPlainLine } from './plain-text.ts';
 import { REQUEST_SETTINGS } from './settings.ts';
 import { verbMeaningLines } from './verb-prepositions.ts';
 
-const answerSchema = z.object({
-  meanings: z.array(
-    z.object({
-      from: z.number().int().nullable(),
-      definitions: z.array(z.number().int()),
-      english: z.string(),
-      separately: z.array(z.object({ definition: z.number().int(), english: z.string() })),
-      preposition: z.enum(PREPOSITION_CHOICES),
-      note: z.string().nullable(),
-    }),
-  ),
+const meaningSchema = z.object({
+  from: z.number().int().nullable(),
+  definitions: z.array(z.number().int()),
+  english: z.string(),
+  separately: z.array(z.object({ definition: z.number().int(), english: z.string() })),
 });
+const verbMeaningSchema = meaningSchema.extend({
+  preposition: z.enum(PREPOSITION_CHOICES),
+  note: z.string().nullable(),
+});
+const answerSchema = z.object({ meanings: z.array(meaningSchema) });
+const verbAnswerSchema = z.object({ meanings: z.array(verbMeaningSchema) });
 
-type Answer = z.infer<typeof answerSchema>;
+type AnswerMeaning = z.infer<typeof meaningSchema> & Partial<z.infer<typeof verbMeaningSchema>>;
+type Answer = { meanings: AnswerMeaning[] };
 
 function section(heading: string, lines: readonly string[]): string {
   return [heading, ...lines.map((line) => `- ${line}`)].join('\n');
@@ -49,9 +51,12 @@ function section(heading: string, lines: readonly string[]): string {
 
 function systemPrompt(rules: MeaningRules): string {
   return [
-    `You help someone learning Modern Hebrew write a flashcard for one ${rules.called}. ` +
-      `${rules.card} You improve a list of meanings, and the learner then chooses which go on ` +
-      `the card. ${rules.help}`,
+    [
+      `You help someone learning Modern Hebrew write a flashcard for one ${rules.called}.`,
+      rules.card,
+      'You improve a list of meanings, and the learner then chooses which go on the card.',
+      ...rules.help,
+    ].join(' '),
     ...rules.background,
     section('The dictionary’s definitions:', [
       'Cover every definition, however rare, since the learner decides what to learn. Each ' +
@@ -66,7 +71,7 @@ function systemPrompt(rules: MeaningRules): string {
       'A definition that says the same as one of the learner’s lines still gets a meaning of its ' +
         'own, with a null `from`, even in the same words.',
     ]),
-    section(`The learner’s lines${rules.lineFormat}:`, [
+    section(`The learner’s lines${rules.lineFormat ?? ''}:`, [
       'Keep each of them, in order, before the dictionary’s, with its exact wording, and set ' +
         '`from` to its number.',
       ...rules.lines,
@@ -86,6 +91,10 @@ function systemPrompt(rules: MeaningRules): string {
   ].join('\n\n');
 }
 
+function numberedLines(meanings: MeaningsRequest['meanings']): string {
+  return meanings.map(({ english }, index) => `${index + 1}. ${english}`).join('\n');
+}
+
 function definitionLine(definition: DefinitionAsked, index: number): string {
   const line = `${index + 1}. ${definition.english}`;
   if (definition.isCovered) return `${line} — covered`;
@@ -94,14 +103,17 @@ function definitionLine(definition: DefinitionAsked, index: number): string {
 }
 
 export function meaningsPrompt({
+  partOfSpeech,
   word,
   pointed,
   meanings,
   dictionaryDefinitions,
   dictionaryPrepositions,
 }: MeaningsRequest): StructuredRequest<Answer> {
+  const isVerb = partOfSpeech === 'verb';
+  const rules = MEANING_RULES[partOfSpeech];
   const user = [
-    `Verb: ${word}`,
+    `${rules.called.charAt(0).toUpperCase()}${rules.called.slice(1)}: ${word}`,
     ...(pointed.trim() === '' ? [] : [`With niqqud: ${pointed}`]),
     ...(dictionaryDefinitions.length === 0
       ? []
@@ -114,9 +126,13 @@ export function meaningsPrompt({
         ]),
     meanings.length === 0
       ? 'The learner has written no lines yet.'
-      : `The learner’s lines:\n${verbMeaningLines(meanings)}`,
+      : `The learner’s lines:\n${isVerb ? verbMeaningLines(meanings) : numberedLines(meanings)}`,
   ].join('\n');
-  return { system: systemPrompt(VERB_RULES), user, schema: answerSchema };
+  return {
+    system: systemPrompt(rules),
+    user,
+    schema: isVerb ? verbAnswerSchema : answerSchema,
+  };
 }
 
 // Claude's 1-based number as an index among `count` items, or `undefined` where it names none.
@@ -156,7 +172,7 @@ function withoutRepeats(meanings: readonly SuggestedMeaning[]): SuggestedMeaning
 
 // A short wording for each definition a meaning combines, where Claude gave a usable one.
 function separateWordings(
-  separately: Answer['meanings'][number]['separately'],
+  separately: AnswerMeaning['separately'],
   combined: readonly number[],
 ): NonNullable<SuggestedMeaning['separately']> {
   if (combined.length < 2) return [];
@@ -188,8 +204,8 @@ export function toMeaningSuggestions(
       });
       const meaning = {
         english: english.trim(),
-        preposition,
-        ...(note !== null && isPlainLine(note) ? { note: note.trim() } : {}),
+        ...(preposition && { preposition }),
+        ...(note != null && isPlainLine(note) ? { note: note.trim() } : {}),
       };
       const onRow =
         fromRowIndex === undefined ? [] : [{ ...meaning, fromRowIndex, fromDefinitionIndices: [] }];

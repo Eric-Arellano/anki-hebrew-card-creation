@@ -1,6 +1,11 @@
+import { PARTS_OF_SPEECH } from '@anki-hebrew/anki/note-type.ts';
 import type { DefinitionAsked, MeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { fakeClaude } from '@anki-hebrew/claude/testing/fake-claude.ts';
+import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import meaningsAmar from '@anki-hebrew/tests/fixtures/claude/meanings-amar.json' with {
+  type: 'json',
+};
+import meaningsKelev from '@anki-hebrew/tests/fixtures/claude/meanings-kelev.json' with {
   type: 'json',
 };
 import meaningsLishmor from '@anki-hebrew/tests/fixtures/claude/meanings-lishmor.json' with {
@@ -10,17 +15,28 @@ import meaningsYashav from '@anki-hebrew/tests/fixtures/claude/meanings-yashav.j
   type: 'json',
 };
 import { describe, expect, test } from 'vitest';
+import { z } from 'zod';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
 import { meaningsPrompt, suggestMeanings, toMeaningSuggestions } from './meanings.ts';
 
 // As the dictionary has שָׁמַר.
 const lishmor: MeaningsRequest = {
+  partOfSpeech: 'verb',
   word: 'לשמור',
   pointed: 'לִשְׁמֹר',
   meanings: [{ english: 'to keep, guard' }],
   dictionaryDefinitions: ['to guard', '(by extension) to keep', '(computing) to save'].map(
     unanswered,
   ),
+  dictionaryPrepositions: [],
+};
+
+const kelev: MeaningsRequest = {
+  partOfSpeech: 'noun',
+  word: 'כלב',
+  pointed: 'כֶּלֶב',
+  meanings: [{ english: 'dog' }],
+  dictionaryDefinitions: realEntry('כלב', 'noun').definitions.map(unanswered),
   dictionaryPrepositions: [],
 };
 
@@ -84,6 +100,34 @@ describe('meaningsPrompt', () => {
     for (const line of VERB_MEANING_PREPOSITION_HELP.cases) expect(system).toContain(`- ${line}`);
   });
 
+  describe('with a word that isn’t a verb', () => {
+    const others = PARTS_OF_SPEECH.filter((partOfSpeech) => partOfSpeech !== 'verb');
+
+    test('names its part of speech, and lists the learner’s lines without a preposition', () => {
+      expect(meaningsPrompt(kelev).user).toBe(
+        [
+          'Noun: כלב',
+          'With niqqud: כֶּלֶב',
+          'Dictionary definitions:',
+          ...kelev.dictionaryDefinitions.map(({ english }, index) => `${index + 1}. ${english}`),
+          'The learner’s lines:',
+          '1. dog',
+        ].join('\n'),
+      );
+    });
+
+    test.each(others)('gives Claude none of a verb’s rules, for %s', (partOfSpeech) => {
+      const { system } = meaningsPrompt({ ...kelev, partOfSpeech });
+      expect(system).not.toMatch(/\bverbs?\b|“to [a-z]|\p{Script=Hebrew}|`note`|undefined/u);
+      if (partOfSpeech !== 'preposition') expect(system).not.toMatch(/preposition/);
+    });
+
+    test.each(others)('asks for no preposition or note, for %s', (partOfSpeech) => {
+      const { schema } = meaningsPrompt({ ...kelev, partOfSpeech });
+      expect(JSON.stringify(z.toJSONSchema(schema))).not.toMatch(/preposition|note/);
+    });
+  });
+
   describe('with the dictionary’s prepositions', () => {
     test('names them for the whole verb', () => {
       const { user } = meaningsPrompt({ ...lishmor, dictionaryPrepositions: ['ל'] });
@@ -132,6 +176,15 @@ describe('toMeaningSuggestions', () => {
         },
         { english: 'to save', preposition: 'את', fromDefinitionIndices: [2] },
       ],
+    });
+  });
+
+  describe('an answer with no prepositions', () => {
+    test('is meanings with none', () => {
+      const { preposition: _, note: __, ...dog } = answerLine({ definitions: [1], english: 'dog' });
+      expect(toMeaningSuggestions({ meanings: [dog] }, kelev).meanings).toEqual([
+        { english: 'dog', fromDefinitionIndices: [0] },
+      ]);
     });
   });
 
@@ -318,6 +371,7 @@ describe('suggestMeanings', () => {
 
   test('answers with the definitions each meaning is drawn from', async () => {
     const lomar: MeaningsRequest = {
+      partOfSpeech: 'verb',
       word: 'לומר',
       pointed: 'לוֹמַר',
       meanings: [],
@@ -335,8 +389,19 @@ describe('suggestMeanings', () => {
     });
   });
 
+  test('answers with a noun’s meanings, which have no preposition', async () => {
+    const asCaptured: MeaningsRequest = { ...kelev, meanings: [] };
+    expect(await suggestMeanings(asCaptured, fakeClaude(meaningsKelev))).toEqual({
+      meanings: [
+        { english: 'dog', fromDefinitionIndices: [0] },
+        { english: '(derogatory) scoundrel, bastard', fromDefinitionIndices: [1] },
+      ],
+    });
+  });
+
   test('answers with the definitions Claude combined, and a wording for each', async () => {
     const lashevet: MeaningsRequest = {
+      partOfSpeech: 'verb',
       word: 'לשבת',
       pointed: 'לָשֶׁבֶת',
       meanings: [],
