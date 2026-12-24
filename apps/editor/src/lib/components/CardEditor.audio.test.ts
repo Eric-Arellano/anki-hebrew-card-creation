@@ -154,7 +154,7 @@ describe('CardEditor', () => {
   });
 
   describe('adding with audio', () => {
-    test('stores its bytes unchanged, then fills Audio with the name Anki used', async () => {
+    test('stores its bytes, then fills Audio with the name Anki used', async () => {
       const stored = 'pronunciation_he_דג-adf6a331.mp3';
       const requests = await renderConnectedEditor({
         storeMedia: () => Response.json({ filename: stored }),

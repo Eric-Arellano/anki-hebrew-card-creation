@@ -32,3 +32,10 @@ if (typeof Element !== 'undefined') {
     disconnect() {}
   };
 }
+
+// jsdom decodes no audio, so a recording is stored as it came unless a test stubs its own over this.
+globalThis.OfflineAudioContext ??= class {
+  async decodeAudioData() {
+    throw new DOMException('Unable to decode audio data', 'EncodingError');
+  }
+} as never;

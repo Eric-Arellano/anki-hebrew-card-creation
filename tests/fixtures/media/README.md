@@ -4,12 +4,16 @@ pictures.
 
 Each picture is under the name a note in `tests/fixtures/anki/` gives it. Every recording is
 `tone.mp3`, a two-second tone, which the sandbox copies under each name a seeded note or a
-scenario's Forvo folder gives one. Nothing reads a recording's sound. It was made with:
+scenario's Forvo folder gives one. It was made with:
 
 ```sh
 ffmpeg -f lavfi -i "sine=frequency=440:duration=2" -ac 1 -ar 22050 -b:a 32k \
   -map_metadata -1 -fflags +bitexact -flags:a +bitexact -id3v2_version 0 tone.mp3
 ```
+
+`tone-forvo-mono.mp3` and `tone-forvo-stereo.mp3` are shorter tones in the two formats Forvo's
+downloads come in, for the tests that turn a recording up or down. They were made the same way, with
+`duration=0.2` and `-ar 44100`, and `-ac 1 -b:a 64k` or `-ac 2 -b:a 128k`.
 
 Each picture is from Wikimedia Commons, in the public domain or under CC0, so the screenshots that
 show it need no credit. Each is a thumbnail Commons serves, at most 500 pixels wide, with the JPEGs
