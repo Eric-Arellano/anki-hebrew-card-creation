@@ -39,6 +39,11 @@ function meanings(first: Line, ...rest: Line[]): string {
   return meaningsToAnkiFieldHtml([meaning(first), ...rest.map(meaning)]);
 }
 
+// Another part of speech's Meanings, saved the same way without the pills.
+function definitions(first: string, ...rest: string[]): string {
+  return meaningsToAnkiFieldHtml([{ english: first }, ...rest.map((english) => ({ english }))]);
+}
+
 function note(
   name: string,
   partOfSpeech: CheckRequest['partOfSpeech'],
@@ -192,6 +197,73 @@ export const CHECK_CASES: CheckCase[] = [
         ['הוא חבר טוב שלי.', 'He is a good friend of mine.'],
         ['יש לה חבר חדש.', 'She has a new boyfriend.'],
       ),
+    },
+    [],
+  ),
+
+  // Meanings that are Wiktionary's definitions word for word, as the dictionary holds them and as
+  // checking them saves them. Right, so clean, however unlike a learner's words they read.
+  note(
+    'kelev, Wiktionary’s wording',
+    'noun',
+    {
+      ...kelev,
+      meanings: definitions(
+        'dog (the species Canis familiaris (sometimes designated Canis lupus familiaris), ' +
+          'domesticated for thousands of years and of highly variable appearance because of human ' +
+          'breeding)',
+        '(derogatory) scoundrel, bitch',
+      ),
+      examples: examples(['הכלב שלי גדול.', 'My dog is big.'], ['יש לי כלב.', 'I have a dog.']),
+    },
+    [],
+  ),
+  note(
+    'kal, Wiktionary’s wording',
+    'adjective',
+    {
+      word: 'קל',
+      wordPointed: 'קַל',
+      meanings: definitions(
+        'light (of low weight)',
+        '(figuratively) light (of low importance)',
+        '(figuratively) easy (not difficult)',
+      ),
+      root: 'ק־ל־ל',
+      forms: 'f: קַלָּה<br>m.pl: קַלִּים<br>f.pl: קַלּוֹת',
+      examples: examples(
+        ['התיק שלי קל.', 'My bag is light.'],
+        ['המבחן היה קל.', 'The test was easy.'],
+      ),
+    },
+    [],
+  ),
+  note(
+    'lesaper, Wiktionary’s wording',
+    'verb',
+    {
+      word: 'לספר',
+      wordPointed: 'לְסַפֵּר',
+      meanings: meanings(
+        ['(transitive) to tell (a story), to narrate, to recount', 'את'],
+        ['(transitive) to cut the hair of, to give a haircut to', 'את'],
+      ),
+      binyan: "pi'el",
+      root: 'ס־פ־ר',
+      examples: examples(['סיפרתי את הסיפור לילדים.', 'I told the story to the kids.']),
+    },
+    [],
+  ),
+  note(
+    'lehitkasher, Wiktionary’s wording with its preposition',
+    'verb',
+    {
+      word: 'להתקשר',
+      wordPointed: 'לְהִתְקַשֵּׁר',
+      meanings: meanings(['to phone, call someone on a telephone [with לְ־]', 'ל']),
+      binyan: "hitpa'el",
+      root: 'ק־ש־ר',
+      examples: examples(['התקשרתי לאמא שלי.', 'I called my mom.']),
     },
     [],
   ),
