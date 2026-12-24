@@ -26,6 +26,7 @@ from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 from . import bridge
 from .api import ReadOnlyFiles
 from .api_response import ApiResponse
+from .dictionary import INDEX_FILENAME
 
 TITLE = "Hebrew card helper"
 # What Anki files the window under: among its open windows, and for the size and place it saves.
@@ -33,7 +34,7 @@ WINDOW_KEY = "hebrewCardHelper"
 DEFAULT_SIZE = (960, 900)
 # The one folder an update of the add-on keeps.
 USER_FILES = Path(__file__).parent / "user_files"
-DICTIONARY_INDEX = Path(__file__).parent / "hebrew.sqlite"
+DICTIONARY_INDEX = Path(__file__).parent / INDEX_FILENAME
 
 
 def add_menu_item() -> None:
