@@ -12,8 +12,8 @@
 
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
+import { filledMeanings } from '../meanings/filled.ts';
 import {
-  filledMeanings,
   holdsEnglish,
   isBlankMeaning,
   isLearnersChoice,
@@ -24,8 +24,8 @@ import {
   type OtherWording,
   type PrepositionChoice,
   type PrepositionNote,
-  startingMeanings,
-} from '../meanings.ts';
+} from '../meanings/line.ts';
+import { startingMeanings } from '../meanings/rare-senses.ts';
 import type { DefinitionAsked, SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 
 /**

@@ -6,7 +6,7 @@ import {
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
 import { pluralHints } from '@anki-hebrew/card/checks/plural-hints.ts';
-import type { MeaningLine } from '@anki-hebrew/card/meanings.ts';
+import type { MeaningLine } from '@anki-hebrew/card/meanings/line.ts';
 import type { NounDraft } from '@anki-hebrew/card/parts-of-speech/noun.ts';
 import { includesPointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import type { IrregularPlural } from '@anki-hebrew/hebrew/plural.ts';

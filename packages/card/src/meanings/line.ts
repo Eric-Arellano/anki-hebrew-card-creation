@@ -1,0 +1,125 @@
+import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
+import { GOVERNED_PREPOSITIONS, POINTED_PREPOSITIONS } from '@anki-hebrew/hebrew/preposition.ts';
+
+export const PREPOSITION_CHOICES = [...GOVERNED_PREPOSITIONS, 'none'] as const;
+
+export type PrepositionChoice = (typeof PREPOSITION_CHOICES)[number];
+
+/** Pointed, as the card shows it. */
+export function prepositionLabel(choice: PrepositionChoice): string {
+  return choice === 'none' ? 'None' : POINTED_PREPOSITIONS[choice];
+}
+
+// A meaning as the editor holds it. The English is plain text, not HTML. Only a verb's meaning
+// takes a preposition, absent until the human chooses one; another part of speech keeps it only so
+// switching back to a verb loses nothing, and never writes it.
+export type Meaning = { english: string; preposition?: PrepositionChoice };
+
+// What Claude said about a line, which is there once Claude has answered about it.
+export type ClaudeAnswered = {
+  /** The wording Claude gave the line, absent where the line kept the wording it had. */
+  english?: string;
+  note?: PrepositionNote;
+};
+
+export type PrepositionNote = {
+  /** The line's preposition when Claude answered, which the note is about. */
+  preposition: PrepositionChoice;
+  /** What Claude would choose, where that isn't the learner's choice. */
+  instead?: PrepositionChoice;
+  /** Claude's own words. */
+  text?: string;
+};
+
+/** The wording a line isn't using, with any edits the learner made while it was. */
+export type OtherWording = { source: 'wiktionary' | 'claude'; english: string };
+
+// A meaning the learner checks to put on the card, from Wiktionary or added by Claude. Its English
+// may be edited, and keeps the edits while unchecked.
+export type OfferedLine = Meaning & {
+  /** Tells the line from the others however it is reworded, so its checkbox keeps the focus. */
+  key: string;
+  /** The definitions it stands for, as Wiktionary wrote them. None for a meaning Claude added. */
+  definitions: readonly string[];
+  checked: boolean;
+  /**
+   * There while the line is checked only because it started so. It goes once the learner checks,
+   * unchecks or moves the line, since Claude may then no longer reorder or uncheck it.
+   */
+  startedChecked?: true;
+  claude?: ClaudeAnswered;
+  /** There once Claude rewords a single definition, for the learner to swap with `english`. */
+  otherWording?: OtherWording;
+  /** On a line that combines definitions: a line for each alone, with any edits, to separate into. */
+  parts?: readonly OfferedLine[];
+  /** On one of those lines, while they are separated: the line to combine them into again. */
+  combinedAs?: OfferedLine;
+};
+
+// One the learner typed has no `checked`, since it is always on the card.
+type TypedLine = Meaning & {
+  key?: never;
+  definitions?: never;
+  checked?: never;
+  startedChecked?: never;
+  claude?: ClaudeAnswered;
+  otherWording?: never;
+  parts?: never;
+  combinedAs?: never;
+};
+
+// A line of the draft's meanings. The draft holds unchecked lines too, so undoing a pick drops all
+// that the entry offered, and no code has to match a row to its checkbox by comparing English.
+export type MeaningLine = TypedLine | OfferedLine;
+
+export function blankMeaning(): Meaning {
+  return { english: '' };
+}
+
+export function isBlankMeaning({ english }: Meaning): boolean {
+  return english.trim() === '';
+}
+
+// Compared after NFC, since a meaning copied from Wiktionary can quote Hebrew, like `[with לְ־ ‘for’]`.
+export function holdsEnglish(meaning: Meaning, english: string): boolean {
+  return isSamePointedText(meaning.english.trim(), english.trim());
+}
+
+export function isOffered(line: MeaningLine): line is OfferedLine {
+  return line.key !== undefined;
+}
+
+/** The lines on the card: each one typed or checked. A blank one counts, as a row to type in. */
+export function linesOnCard(lines: readonly MeaningLine[]): MeaningLine[] {
+  return lines.filter((line) => !isOffered(line) || line.checked);
+}
+
+export function toMeaning({ english, preposition }: MeaningLine): Meaning {
+  return preposition === undefined ? { english } : { english, preposition };
+}
+
+/** What each line on the card says, without where it came from. */
+export function meaningsOnCard(lines: readonly MeaningLine[]): Meaning[] {
+  return linesOnCard(lines).map(toMeaning);
+}
+
+/** Whether the learner put the line on the card, by typing it or by checking it. */
+export function isLearnersChoice(line: MeaningLine): boolean {
+  return !isOffered(line) || (line.checked && line.startedChecked === undefined);
+}
+
+// The wording the line is using, Claude's or Wiktionary's, before the learner edited it.
+export function offeredWording({ claude, definitions, otherWording }: OfferedLine): string {
+  const claudes = otherWording?.source === 'claude' ? undefined : claude?.english;
+  return claudes ?? definitions[0] ?? '';
+}
+
+/** What the line is called, even once emptied. */
+export function englishOrOffered(line: OfferedLine): string {
+  return isBlankMeaning(line) ? offeredWording(line) : line.english;
+}
+
+/** Claude's note about the line's preposition, until the learner chooses another. */
+export function currentNote({ claude, preposition }: MeaningLine): PrepositionNote | undefined {
+  return claude?.note?.preposition === preposition ? claude?.note : undefined;
+}

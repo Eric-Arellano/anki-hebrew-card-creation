@@ -1,0 +1,169 @@
+import { describe, expect, test } from 'vitest';
+import { offered, swap, TO_MEAN, TO_SAY, toSay } from '../testing/meaning-lines.ts';
+import {
+  holdsMeaning,
+  withDefinitionsOffered,
+  withLineChecked,
+  withLineMoved,
+  withLineOffCard,
+  withLineRestored,
+} from './edit-list.ts';
+import type { OfferedLine } from './line.ts';
+
+// Wiktionary's definitions, as the dictionary gives them for חִכָּה and דַּבֵּר.
+const TO_WAIT = 'to wait, wait for [with לְ־ ‘for’]';
+const SPEAK_IMPERATIVE = 'Masculine singular imperative of דיבר / דִּבֵּר (dibér)';
+
+const STARTED = { checked: true, startedChecked: true } as const;
+
+describe('withDefinitionsOffered', () => {
+  test('starts all but the rare senses checked, in place of a blank row', () => {
+    const wife = '(archaic) to take as a wife';
+    expect(withDefinitionsOffered([{ english: '' }], [TO_SAY, wife, TO_MEAN])).toEqual([
+      offered(TO_SAY, STARTED),
+      offered(wife),
+      offered(TO_MEAN, STARTED),
+    ]);
+  });
+
+  test('keeps the blank row where there is no definition', () => {
+    expect(withDefinitionsOffered([{ english: '' }], [])).toEqual([{ english: '' }]);
+  });
+
+  test('adds each definition no line holds, once, unchecked beside a typed meaning', () => {
+    expect(withDefinitionsOffered([{ english: TO_SAY }], [TO_SAY, TO_MEAN, TO_MEAN])).toEqual([
+      { english: TO_SAY },
+      offered(TO_MEAN),
+    ]);
+  });
+
+  test('keeps a preposition chosen before the pick only for an only definition', () => {
+    const blank = { english: '', preposition: 'ל' as const };
+    expect(withDefinitionsOffered([blank], [TO_WAIT])).toEqual([
+      offered(TO_WAIT, { ...STARTED, preposition: 'ל' }),
+    ]);
+    expect(withDefinitionsOffered([blank], [TO_SAY, TO_MEAN])).toEqual([
+      offered(TO_SAY, STARTED),
+      offered(TO_MEAN, STARTED),
+    ]);
+  });
+});
+
+describe('withLineChecked', () => {
+  test('checks the line where it is, leaving a blank row the learner added', () => {
+    const line = offered(TO_WAIT, { preposition: 'ל' });
+    expect(withLineChecked([line, { english: '' }], line)).toEqual([
+      offered(TO_WAIT, { checked: true, preposition: 'ל' }),
+      { english: '' },
+    ]);
+  });
+});
+
+describe('withLineOffCard', () => {
+  test('removes a line the learner typed', () => {
+    const typed = { english: 'to tell' };
+    expect(withLineOffCard([typed, { english: TO_MEAN }], typed)).toEqual([{ english: TO_MEAN }]);
+  });
+
+  test('unchecks a definition, keeping its edits, and that the learner did so', () => {
+    const edits = { english: 'to say', preposition: 'ל' } as const;
+    const edited = offered(TO_SAY, { ...edits, ...STARTED });
+    const [unchecked] = withLineOffCard([edited], edited) as [OfferedLine];
+    expect(unchecked).toStrictEqual(offered(TO_SAY, edits));
+    expect(withLineChecked([unchecked], unchecked)).toStrictEqual([
+      offered(TO_SAY, { ...edits, checked: true }),
+    ]);
+  });
+
+  test("gives an emptied definition Wiktionary's wording back", () => {
+    const emptied = offered(TO_SAY, { english: ' ', checked: true });
+    expect(withLineOffCard([{ english: 'to tell' }, emptied], emptied)).toEqual([
+      { english: 'to tell' },
+      offered(TO_SAY),
+    ]);
+  });
+
+  test("gives a line emptied since a swap Wiktionary's wording back, not Claude's", () => {
+    const emptied = { ...swap({ ...toSay, checked: true }), english: '' };
+    expect(withLineOffCard([emptied], emptied)[0]).toEqual(swap(toSay));
+  });
+
+  test('adds no blank row while there is a line to check', () => {
+    const only = offered(TO_SAY, { checked: true });
+    expect(withLineOffCard([only, offered(TO_MEAN)], only)).toEqual([
+      offered(TO_SAY),
+      offered(TO_MEAN),
+    ]);
+  });
+
+  test('leaves a blank row in place of the last line', () => {
+    const typed = { english: 'to tell' };
+    expect(withLineOffCard([typed], typed)).toEqual([{ english: '' }]);
+  });
+});
+
+describe('withLineMoved', () => {
+  const first = { english: 'to tell' };
+  const between = offered(TO_SAY);
+  const last = offered(TO_MEAN, { checked: true });
+
+  test('trades places with the next line on the card, past an unchecked one', () => {
+    expect(withLineMoved([first, between, last], last, -1)).toEqual([last, between, first]);
+  });
+
+  test('makes the order of both the learner’s choice', () => {
+    const lines = [offered(TO_SAY, STARTED), offered(TO_MEAN, STARTED)] as const;
+    expect(withLineMoved(lines, lines[1], -1)).toStrictEqual([
+      offered(TO_MEAN, { checked: true }),
+      offered(TO_SAY, { checked: true }),
+    ]);
+  });
+
+  test('changes nothing at the end of the card', () => {
+    expect(withLineMoved([first, last, between], last, 1)).toEqual([first, last, between]);
+  });
+});
+
+describe('withLineRestored', () => {
+  const held = offered(TO_SAY, { english: 'to say', checked: true });
+
+  test('checks its definition again, as Anki holds it, where it is still offered', () => {
+    expect(withLineRestored([{ english: 'to tell' }, offered(TO_SAY)], held, 0)).toEqual([
+      held,
+      { english: 'to tell' },
+    ]);
+  });
+
+  test('adds a typed line once its entry is no longer picked', () => {
+    expect(withLineRestored([{ english: 'to tell' }], held, 1)).toStrictEqual([
+      { english: 'to tell' },
+      { english: 'to say' },
+    ]);
+  });
+
+  test('counts its place among the lines on the card', () => {
+    const lines = [offered(TO_MEAN), { english: 'to tell' }, { english: 'to order' }];
+    expect(withLineRestored(lines, { english: 'to say' }, 1)).toEqual([
+      offered(TO_MEAN),
+      { english: 'to tell' },
+      { english: 'to say' },
+      { english: 'to order' },
+    ]);
+  });
+});
+
+describe('holdsMeaning', () => {
+  test('ignores the spaces around a row', () => {
+    expect(holdsMeaning([{ english: `  ${TO_SAY} ` }], TO_SAY)).toBe(true);
+  });
+
+  test('compares the Hebrew in a meaning after NFC', () => {
+    // דִּבֵּר with each dagesh before its vowel, the order NFC reverses.
+    const typed = 'Masculine singular imperative of דיבר / ד\u05BC\u05B4ב\u05BC\u05B5ר (dibér)';
+    expect(holdsMeaning([{ english: typed }], SPEAK_IMPERATIVE)).toBe(true);
+  });
+
+  test('tells an edited row from the meaning', () => {
+    expect(holdsMeaning([{ english: 'to say' }], TO_SAY)).toBe(false);
+  });
+});

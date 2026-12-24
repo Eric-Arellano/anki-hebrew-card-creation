@@ -10,7 +10,7 @@ import {
   type PartOfSpeech,
 } from '@anki-hebrew/anki/note-type.ts';
 import { examplesFromHtml, isBlankExample } from '@anki-hebrew/card/examples.ts';
-import { meaningsFromHtml } from '@anki-hebrew/card/meanings.ts';
+import { meaningsFromHtml } from '@anki-hebrew/card/meanings/html.ts';
 import {
   askForStructured,
   type ClaudeMessages,

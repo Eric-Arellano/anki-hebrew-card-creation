@@ -122,9 +122,9 @@ three.
 - `claude` asks Claude for a structured answer. The caller passes in where to ask and the request
   settings.
 - `card` turns the editor's inputs into fields and back, and fills them from the dictionary and
-  from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, what Claude is
-  asked and how its answers fill the inputs in `ai/`, and what only advises the human, never
-  filling a field, in `checks/`. It is pure like `hebrew`.
+  from Claude's answers. A part of speech's own inputs go in `parts-of-speech/`, the list of
+  meanings in `meanings/`, what Claude is asked and how its answers fill the inputs in `ai/`, and
+  what only advises the human, never filling a field, in `checks/`. It is pure like `hebrew`.
 
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
 imports allow:
