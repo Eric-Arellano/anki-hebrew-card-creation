@@ -64,7 +64,7 @@ through AnkiConnect on 2026-12-17:
   grammar for a language I can't read breaks "never guess" and real fixtures.* A plain
   fallback language (word, meanings, examples, media) could come later as one more module.
 - **A language seam, built only once Spanish's cards are designed.** Each language supplies its
-  text rules, note type, templates, starter deck, parts of speech with their inputs and checks,
+  text rules, note type, templates, decks, parts of speech with their inputs and checks,
   index builder, Claude prompts and field help. Everything else is shared. The test of the seam:
   Spanish arrives as a new package and a build target, with no `if (language === …)` in shared
   code.
@@ -73,7 +73,8 @@ through AnkiConnect on 2026-12-17:
 ## PR 1: Move Hebrew's note type behind a language
 
 - `packages/anki/src/note-type.ts`'s deck, note type and fields become what the Hebrew language
-  supplies, and so do the templates and starter deck.
+  supplies, and so do the templates and what `set_up.py` creates
+  (`anki-setup-and-template-sync.md`).
 
 ## PR 2: Move Hebrew's parts of speech and checks behind a language
 
@@ -116,7 +117,7 @@ through AnkiConnect on 2026-12-17:
 - After each prefactor PR, the Hebrew add-on behaves exactly as before:
   `pnpm lint && pnpm check && pnpm test`, `pnpm test:screenshots` with no changed images, and
   `just lint && just check && just test`.
-- The Spanish add-on runs in the sandbox with a Spanish starter deck.
+- The Spanish add-on sets up the sandbox and runs in it.
 - A friend makes a first card without my help.
 
 ## Before any code
@@ -127,7 +128,7 @@ through AnkiConnect on 2026-12-17:
    shared deck holds those words. Then the editor saves them the work my old deck shows, even if
    all they forget is the word itself.
 2. Design the Spanish note type and cards by hand in Anki, starting from "Card design to try by
-   hand", and give my friends a starter deck. See which cards they actually study before
+   hand", and send my friends the deck. See which cards they actually study before
    building the editor for them.
 
 ## Card design to try by hand

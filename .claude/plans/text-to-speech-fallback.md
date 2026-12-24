@@ -11,9 +11,8 @@ My own templates already speak (below), and the editor's Audio hint and the site
 say so. What's left is letting the learner hear the voice in the editor before deciding whether to
 attach a recording, and letting a visitor to the site hear the cards they try there.
 
-Getting the speaking templates to new learners is the starter deck's rebuild in
-`anki-setup-and-template-sync.md`. Until then, a learner who imports `starter-deck/Hebrew.apkg`
-gets templates with no `{{tts}}` tag, and The cards overstates what theirs do.
+New learners get the speaking templates when their first word sets up Anki, in
+`anki-setup-and-template-sync.md`.
 
 ### What was established
 
@@ -101,10 +100,6 @@ gets templates with no `{{tts}}` tag, and The cards overstates what theirs do.
   stubs the browser's voice list, since the gate's Linux browser has no Hebrew voice.
 - The Listen button speaks in Chrome and Safari on my Mac, and is absent with no local Hebrew
   voice. So do the site's cards, and in Safari on my iPhone.
-
-## Steps for me in Anki
-
-- **Share the deck** as the site's `/sharing/` page says, so my partner gets the templates.
 
 ## Open
 

@@ -128,8 +128,13 @@ the add-on has to handle:
     and pytest against the add-on, until the Node server goes; then they stay the add-on's spec. The
     pass-through's have yet to run against the add-on.
 - **The add-on touches as little of Anki as it can**: `mw.col`'s note, model and media calls, work
-  on the main thread through `mw.taskman`, one window, and the Tools menu items and key dialog. Each
-  piece is something an Anki release can break.
+  on the main thread through `mw.taskman`, one window, one link in the top bar, and the Tools menu
+  items and key dialog. Each piece is something an Anki release can break.
+- **A link in Anki's top bar opens the card helper**, beside “Add”, “Browse” and “Sync”, as well as
+  the Tools menu item. A learner opens it every time they make a word, and the “Add” already there
+  leads to Anki's own form, with 20 raw fields. *Rejected: also opening the window by itself after
+  the install, because the add-on would have to remember that it had, and the link is in sight
+  anyway.*
 - **A write tells Anki's own windows what it changed**, through the `changes` of its `ApiResponse`,
   which `window.py` passes to Anki. Otherwise Undo wouldn't offer it, and an open Browser could save
   its old copy of a note over the new one.
@@ -215,9 +220,9 @@ the add-on has to handle:
   its own PR, last.
 - **My GitHub and AnkiWeb accounts can push code to learners' machines**, so both use 2FA.
 - **When the add-on lands, rewrite these hard rules in `AGENTS.md`:**
-  - the allowlist's home: the add-on's contract for the editor, including the setup and template
-    writes from `anki-setup-and-template-sync.md`, and `packages/anki/src/client.ts` and
-    `.claude/hooks/anki-guard.sh`, reads only, for my own AnkiConnect;
+  - the allowlist's home: the add-on's contract for the editor, including what
+    `anki-setup-and-template-sync.md` has an add or a save set up, and `packages/anki/src/client.ts`
+    and `.claude/hooks/anki-guard.sh`, reads only, for my own AnkiConnect;
   - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
     `user_files/claude-key`;
   - that Claude is reached only through the Node server's pass-through, now the add-on's, plus the
@@ -254,7 +259,13 @@ the add-on has to handle:
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 2: Use the add-on in my own Anki, and under `pnpm dev`
+## PR 2: Open the card helper from Anki's top bar
+
+- A “Hebrew card helper” link through `gui_hooks.top_toolbar_did_init_links` and the toolbar's
+  `create_link`. It opens the window as the menu item does.
+- `test_window.py` opens the editor from the link too.
+
+## PR 3: Use the add-on in my own Anki, and under `pnpm dev`
 
 The add-on now answers the whole contract, so what I use every day can move to it.
 
@@ -268,21 +279,25 @@ The add-on now answers the whole contract, so what I use every day can move to i
   would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
   until the Node server goes, since the screenshot gate still runs through it.
 
-## PR 3: Packaging, licensing and the first GitHub release
+## PR 4: Packaging, licensing and the first GitHub release
+
+- Needs "The first word sets up Anki" and "Later words keep Anki current" from
+  `anki-setup-and-template-sync.md`, since importing my deck breaks my partner's Deck Overrides.
 
 - The release workflows under Decisions.
-- A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, the starter
-  deck, a license file for the index, a `manifest.json`, and no `__pycache__` or `user_files/`. It
-  leaves out the modules only this checkout runs, `DEV_ONLY` in `dev_anki/data_folder.py`, as
-  `install_addon` beside it does. The license file names CC BY-SA 4.0, credits Wiktionary with a
-  link, and gives the kaikki.org file it was built from and its dump date as the source.
+- A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, a license file
+  for the index, a `manifest.json`, and no `__pycache__` or `user_files/`. It leaves out the modules
+  only this checkout runs, `DEV_ONLY` in `dev_anki/data_folder.py`, as `install_addon` beside it
+  does. The license file names CC BY-SA 4.0, credits Wiktionary with a link, and gives the
+  kaikki.org file it was built from and its dump date as the source.
 - The add-on's own license is MIT, which AnkiWeb's terms accept.
 - The editor shows the same credit.
-- Give the file to my partner from GitHub Releases. Nothing updates it until the AnkiWeb listing, so each new
+- Give the file to my partner from GitHub Releases, for the first session in
+  `learner-onboarding.md`. Nothing updates it until the AnkiWeb listing, so each new
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 4: Retire the Node server
+## PR 5: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
@@ -292,25 +307,26 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 5: List the add-on on AnkiWeb
+## PR 6: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
 - Upload the `.ankiaddon` from the latest GitHub Release as "Hebrew Card Helper". Anyone who
   installed from GitHub Releases installs the AnkiWeb copy once, in its place, to get updates.
-- A release for a classmate waits for this listing, for "Set up Anki with one button, in the
-  add-on" in `anki-setup-and-template-sync.md` and for the guide in `learner-onboarding.md`.
+- A release for a classmate waits for this listing and for "Get started" in
+  `learner-onboarding.md`.
 
 ## Verification
 
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
   `just lint && just check && just test`, which CI runs on Linux and Windows.
 
-After PR 5, on a fresh macOS user account:
+After PR 6, on a fresh macOS user account:
 
-1. Install Anki, install the add-on from AnkiWeb and set up the deck from the editor.
-2. Make a card without a Claude key. Then set a key
-   from the Tools menu and make one with it. Confirm nothing the page receives contains the key.
+1. Install Anki, and install the add-on from AnkiWeb.
+2. Open the card helper from the top bar and make a word without a Claude key, which sets up the
+   deck. Then set a key from the Tools menu and make one with it. Confirm nothing the page receives
+   contains the key.
 3. Paste a mistyped key and confirm the dialog refuses it. Replace the key with a new one, revoke
    the old one in the Console, and confirm the next Claude click works without restarting Anki.
    Then confirm a revoked key that was already set makes the editor say it was refused.

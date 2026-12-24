@@ -27,6 +27,10 @@ from the fields. The review step names the cards a word makes, from `cardsMadeBy
   read. It stores no attachment either, since a draft's media reaches Anki only when it is added
   (`SaveBar.svelte`). The page swaps each new attachment's name in the rendered card for the file
   it holds.
+- **Open:** previewing the first word. Anki can't make even an unsaved note without the note type,
+  which that word's add creates (`anki-setup-and-template-sync.md`), and a preview writes nothing.
+  Showing no preview until the second word is the simplest answer, but the first is when a newcomer
+  most needs to picture a card.
 - **The cards previewed are the ones the review step names**, from `cardsMadeBy`, so the list
   and the preview can't disagree.
 - **The review step shows one card at a time**, with a tab per card named as the list names it,
