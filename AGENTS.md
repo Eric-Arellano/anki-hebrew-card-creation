@@ -129,7 +129,7 @@ three.
 A directory under `apps/editor/src/lib/` says what its files may touch, so put a module where its
 imports allow:
 
-- `media/` is what the browser does with an attachment before it is stored.
+- `media/` is what the browser does with an attachment, up to storing it.
 - `api/` is the browser's calls to our routes, and the types those routes answer with.
 - `anki/` is what the browser makes of Anki's reads, which it asks for by name through
   `api/anki.ts`'s `readOnlyAnki`. The add-on will answer the same reads.

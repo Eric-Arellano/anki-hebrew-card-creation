@@ -95,7 +95,7 @@ export type ServerReplies = {
   forvoFilenames?: () => readonly string[] | { unreadable: string };
   // How Wiktionary reads a spelling, by default in no way it knows.
   readings?: (spelling: string) => string[];
-  forvoFile?: (filename: string) => Response;
+  forvoFile?: (filename: string) => Response | Promise<Response>;
   // By default, Claude suggests nothing and finds no problems.
   suggest?: (request: SuggestRequest) => Suggestions | Promise<Suggestions>;
   improveMeanings?: (request: MeaningsRequest) => MeaningSuggestions | Promise<MeaningSuggestions>;
