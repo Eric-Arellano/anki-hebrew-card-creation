@@ -138,7 +138,7 @@ describe('checkPrompt', () => {
     expect(system).toContain('Most notes have none, and then the right answer is no findings.');
   });
 
-  test('asks for findings only on the fields the human wrote or chose, Gender and Binyan', () => {
+  test('asks for findings only on the fields the human or Claude wrote, Gender and Binyan', () => {
     const { schema } = checkPrompt(kelev, []);
     const finding = { problem: 'Wrong.', rewrite: null };
     expect(schema.safeParse(answer([{ ...finding, field: 'Gender' }])).success).toBe(true);
@@ -149,10 +149,11 @@ describe('checkPrompt', () => {
     expect(schema.safeParse(answer([{ ...finding, field: 'Root' }])).success).toBe(false);
   });
 
-  test('says whose wording the Meanings may be, and judges only a meaning that is wrong', () => {
+  test('says whose wording the fields may be, and judges only a meaning that is wrong', () => {
     const { system } = checkPrompt(kelev, []);
     expect(system).toContain('its niqqud, Gender, Binyan, Root and Forms come from Wiktionary');
     expect(system).toContain('wording may be their own, Wiktionary’s or Claude’s');
+    expect(system).toContain('or had Claude suggest the Examples, Production context or Reading');
     expect(system).toContain('A meaning in the Meanings that the word, as it is pointed');
     expect(system).toContain('A meaning that is right, however it is worded');
   });

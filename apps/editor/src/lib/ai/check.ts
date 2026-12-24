@@ -52,7 +52,7 @@ const SENT_FIELDS = [
   'notes',
 ] as const satisfies readonly FieldKey[];
 
-// What a finding may name: the fields the human wrote, and the two a contradiction in the
+// What a finding may name: the fields the human or Claude wrote, and the two a contradiction in the
 // examples can call into question. The rest come from Wiktionary and are only context.
 // `Meanings` may hold Wiktionary's definitions or Claude's wording, but the human chose each one.
 const JUDGED_FIELDS = [
@@ -178,7 +178,7 @@ const VERB_NON_FAULTS =
 function systemPrompt(partOfSpeech: PartOfSpeech): string {
   const isVerb = partOfSpeech === 'verb';
   return [
-    'You review a flashcard note that someone learning Modern Hebrew wrote for one word, just ' +
+    'You review a flashcard note that someone learning Modern Hebrew made for one word, just ' +
       'before they save it to their deck. They will drill whatever it says for years, and as a ' +
       'learner they can’t easily tell when its Hebrew is off. So a mistake you miss costs them, ' +
       'but so does a false alarm, which wastes their time and teaches them to doubt what is ' +
@@ -200,7 +200,8 @@ function systemPrompt(partOfSpeech: PartOfSpeech): string {
       (isVerb ? VERB_STUDY : '') +
       'The word, its niqqud, Gender, Binyan, Root and Forms come from Wiktionary. The learner ' +
       'chose each of the Meanings, whose wording may be their own, Wiktionary’s or Claude’s. ' +
-      'They wrote the other fields with this help beside each:\n' +
+      'The other fields have this help beside each. The learner wrote them, or had Claude suggest ' +
+      'the Examples, Production context or Reading context:\n' +
       `- Production context: ${guidanceText(FIELD_HELP.productionContext[partOfSpeech])}\n` +
       `- Reading context: ${guidanceText(FIELD_HELP.readingContext[partOfSpeech])}\n` +
       `- Variants: ${GROUP_HELP['Unusual variants']}\n` +
