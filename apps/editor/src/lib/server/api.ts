@@ -1,6 +1,6 @@
 // The contract between the page and its backend: every request the page makes under `/api/`, except
-// `/api/draft`, which it makes only inside Anki. The add-on will answer the same requests, so nothing
-// here depends on how the page is served.
+// `/api/draft`, which it makes only inside Anki. The add-on answers the same requests, so nothing here
+// depends on how the page is served.
 import { createAnkiClient } from '@anki-hebrew/anki/client.ts';
 import { claudeAccess } from '@anki-hebrew/claude/client.ts';
 import { dictionaryPaths } from '@anki-hebrew/dictionary/paths.ts';

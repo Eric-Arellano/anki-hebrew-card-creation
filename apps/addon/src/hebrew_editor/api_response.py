@@ -6,21 +6,29 @@ from anki.collection import OpChanges
 
 
 @dataclass(frozen=True)
+class FileBody:
+    content: bytes
+    content_type: str
+
+
+@dataclass(frozen=True)
 class ApiResponse:
     status: HTTPStatus
-    # Sent as JSON.
+    # Sent as JSON, unless it is a `FileBody`.
     body: object
     # What the request changed in the collection, which Anki's own windows must hear of.
     changes: OpChanges | None = None
 
 
 class ApiError(Exception):
-    """The request is refused, with a message the page shows."""
+    """The request is refused, with a message the page shows. `details` is for whoever set up the
+    app, when only they can fix what the message says."""
 
-    def __init__(self, status: HTTPStatus, message: str) -> None:
+    def __init__(self, status: HTTPStatus, message: str, details: str | None = None) -> None:
         super().__init__(message)
         self.status = status
         self.message = message
+        self.details = details
 
 
 def answer_or_refusal(answer: Callable[[], ApiResponse]) -> ApiResponse:
@@ -28,4 +36,5 @@ def answer_or_refusal(answer: Callable[[], ApiResponse]) -> ApiResponse:
     try:
         return answer()
     except ApiError as error:
-        return ApiResponse(error.status, {"message": error.message})
+        details = {} if error.details is None else {"details": error.details}
+        return ApiResponse(error.status, {"message": error.message, **details})

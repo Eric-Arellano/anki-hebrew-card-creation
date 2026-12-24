@@ -11,12 +11,23 @@ type FoundForvoDownloads = { kind: 'found'; downloads: ForvoDownload[] } | Unrea
 
 /** The pronunciations of `word` in Downloads, in name order. */
 export async function fetchForvoDownloads(word: string): Promise<FoundForvoDownloads> {
-  const listing = await getJson<ForvoFilenames>('/api/forvo/downloads');
+  const listing = await listForvoFilenames();
   if (listing.kind === 'unreadable') return listing;
   return {
     kind: 'found',
     downloads: listing.filenames.flatMap((filename) => forvoDownloadOf(filename, word) ?? []),
   };
+}
+
+let unansweredListing: Promise<ForvoFilenames> | undefined;
+
+// One at a time, because in the add-on each holds a thread for as long as macOS's question about
+// Downloads goes unanswered. The dictionary shares those threads, as does Anki's own work.
+function listForvoFilenames(): Promise<ForvoFilenames> {
+  unansweredListing ??= getJson<ForvoFilenames>('/api/forvo/downloads').finally(() => {
+    unansweredListing = undefined;
+  });
+  return unansweredListing;
 }
 
 /** The bytes of the download Downloads holds as `filename`. */

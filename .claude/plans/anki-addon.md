@@ -11,8 +11,8 @@ An Anki add-on installs the way Anki users install any add-on, and it replaces A
 is the one thing to install besides Anki. The editor is already a static page that runs only in the
 browser and asks for everything through a narrow contract. What's left is to answer that contract
 from Python inside Anki, give the add-on to my partner, then to a classmate. So far the add-on opens
-the editor, reads the collection, adds and saves notes, and keeps the word in progress. It can't yet
-look a word up in Wiktionary, list Forvo downloads or ask Claude. The lasting cost is upkeep: the
+the editor, reads the collection, adds and saves notes, looks words up in Wiktionary, attaches Forvo
+downloads and keeps the word in progress. It can't yet ask Claude. The lasting cost is upkeep: the
 add-on leans on Anki's `aqt` internals, which can change with each release.
 
 ### Anki's webview
@@ -26,19 +26,14 @@ the add-on has to handle:
   the URL in the default browser instead. That is also why the editor's links open there.
 - **The page's storage doesn't survive a restart.** Anki's webviews use an off-the-record
   profile, so localStorage and IndexedDB start empty each time Anki opens.
-- **Anki's `evalWithCallback` waits for a message only Anki's own pages send.** Qt's
-  `runJavaScript` works.
 - **The bridge is fast enough**: 1 MB in about 20 ms. Fetch-shaped requests answered later from a
   thread, as a Claude call would be, resolve concurrently.
-- **Reading `~/Downloads` can freeze Anki.** The first read makes macOS ask permission, and
-  blocks its thread until the learner answers. Don't Allow makes the read fail with
-  `PermissionError`. `tccutil reset SystemPolicyDownloadsFolder net.ankiweb.anki` brings the
-  question back.
+- **macOS asks the learner once whether Anki may read Downloads.** `tccutil reset
+  SystemPolicyDownloadsFolder net.ankiweb.anki` brings the question back.
 - **Anki lets the page's copy of `index.html` stay cached for an hour**, so a window reopened after a
   rebuild, without restarting Anki, can ask for scripts the rebuild deleted.
 - **macOS opens a file named on Python's command line in Anki**, which then complains of its type.
   So `just anki` starts a module with `-m`, not a script.
-- **Anki's Python ships `sqlite3`**, so the add-on can query the index.
 
 ### Distribution and licensing
 
@@ -109,8 +104,17 @@ the add-on has to handle:
   What to read and what to make of it stays TypeScript, beside its tests.
   - Reads refuse whatever `READ_ACTIONS` leaves out, in `packages/anki/src/client.ts` and in its
     Python copy in `ankiconnect.py`, and answer in AnkiConnect's envelope.
-  - The dictionary query copies the SQL in `packages/dictionary/src/local-index.ts`. The add-on has
-    no dictionary file to compare, so its `staleIndex` is always false.
+  - The dictionary query copies the SQL in `packages/dictionary/src/local-index.ts`, and a test
+    compares the two's answers. The add-on has no dictionary file to compare, so its `staleIndex` is
+    always false. It refuses an index whose version isn't the one its code expects.
+  - The Forvo listing names every download, and the page picks out the word's, since matching a word
+    takes `packages/hebrew`. The page also looks up the word's readings itself.
+- **Every answer comes back one way**: Python has the page run `receiveAnkiReply` with the request's id,
+  so an answer can come at once or from a thread. `api.route` says which. One that needs the
+  collection runs on Anki's main thread. One that may be slow runs in the background, and is never
+  handed the collection. An answer that comes after the window closes is dropped.
+- **The add-on reads the index as `hebrew.sqlite` in its own folder.** `just anki` copies it there from
+  `data/`. It sits outside `web/`, which Anki serves to any page.
 - **The write checks are in Python, in `writes.py`, rather than left to the page**, because they are
   what keep the collection safe. They match `add-note.ts`, `save-note.ts` and `store-media.ts` under
   `apps/editor/src/lib/server/anki/`.
@@ -119,10 +123,10 @@ the add-on has to handle:
 - **The Python checks can't drift from the TypeScript.**
   - Python reads the note type's fields from a generated `note-type.json`, and a vitest test
     fails when it no longer matches `note-type.ts`.
-  - The reads, the write checks and the Claude pass-through are each specified once, as shared cases
-    in `tests/contract/`. Vitest runs them against the Node server and pytest against the add-on,
-    until the Node server goes; then they stay the add-on's spec. The pass-through's have yet to run
-    against the add-on.
+  - The reads, the write checks, the requests for files and the Claude pass-through are each
+    specified once, as shared cases in `tests/contract/`. Vitest runs them against the Node server
+    and pytest against the add-on, until the Node server goes; then they stay the add-on's spec. The
+    pass-through's have yet to run against the add-on.
 - **The add-on touches as little of Anki as it can**: `mw.col`'s note, model and media calls, work
   on the main thread through `mw.taskman`, one window, one link in the top bar, and the Tools menu
   items and key dialog. Each piece is something an Anki release can break.
@@ -236,26 +240,13 @@ the add-on has to handle:
 - *Rejected: syncing through AnkiWeb from a server, because it would hold every learner's AnkiWeb
   login and a full copy of their collection.*
 
-## PR 1: Wiktionary and Forvo in the add-on
-
-- The dictionary query by key, with `sqlite3` on the index. In the dev data folder, the add-on
-  reads `data/hebrew.sqlite`; the packaging PR bundles it.
-- Answers that come later, or as bytes. `bridge.answer_message` returns its answer at once, as JSON, so
-  a request that runs off the main thread needs another way back, such as Qt's `runJavaScript`. The
-  Claude pass-through uses it too.
-- Listing and reading Forvo downloads. Both take a query, and the file is answered as bytes, so
-  `api.route`, which matches a whole path and answers JSON, grows to handle each. The listing runs off the main thread, through
-  `mw.taskman.run_in_background`, since it needs no collection, and macOS's
-  permission question blocks whichever thread reads. A refused read is the listing's `unreadable`
-  state, whose message names Anki under System Settings → Privacy & Security → Files & Folders, and
-  says the learner can drop the mp3 onto the editor instead. The smoke test checks that Downloads is
-  found where Qt says it is.
-
-## PR 2: Claude in the add-on
+## PR 1: Claude in the add-on
 
 - `/api/claude/access`, from whether a key is set.
 - The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
-  cases the Node server's does.
+  cases the Node server's does. It waits on the network, so it runs in the background, beside the
+  dictionary and Forvo. The page hands the bridge a method, a path and a body, but no headers, so
+  the ones the cases expect need a way across.
 - The "Claude key…" menu item and its dialog, with the key check.
 - The refused-key state in the editor, as under Decisions.
 - The last step of the site's `/he/claude/`, which until now has whoever set up the editor add the
@@ -268,20 +259,21 @@ the add-on has to handle:
   certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
   test should pin the headers this app sends.
 
-## PR 3: Use the add-on in my own Anki, and under `pnpm dev`
+## PR 2: Use the add-on in my own Anki, and under `pnpm dev`
 
 The add-on now answers the whole contract, so what I use every day can move to it.
 
 - The script under Decisions that builds the editor and symlinks this checkout's add-on into my
   real Anki. `user_files/`, with the draft and the Claude key, then sits in the checkout, so git has
-  to ignore it, and `install_addon` in `dev_anki/data_folder.py` must not copy it.
+  to ignore it, and `install_addon` in `dev_anki/data_folder.py` must not copy it. The built editor and
+  the index have to appear in that folder too, as `web/` and `hebrew.sqlite`.
 - Reopening the window after a rebuild loads the new build, past Anki's cache of `index.html`.
 - The sandbox serves the contract over HTTP, for `vite dev` in a browser to forward `/api/` to, in
   place of `devApi` in `apps/editor/vite.config.ts`. Any earlier, `pnpm dev` and `pnpm sandbox`
   would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
   until the Node server goes, since the screenshot gate still runs through it.
 
-## PR 4: Packaging, licensing and the first GitHub release
+## PR 3: Packaging, licensing and the first GitHub release
 
 - Needs "The first word sets up Anki" and "Later words keep Anki current" from
   `anki-setup-and-template-sync.md`, since importing my deck breaks my partner's Deck Overrides.
@@ -299,7 +291,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 5: Retire the Node server
+## PR 4: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
@@ -309,7 +301,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 6: List the add-on on AnkiWeb
+## PR 5: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -323,7 +315,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
   `just lint && just check && just test`, which CI runs on Linux and Windows.
 
-After PR 6, on a fresh macOS user account:
+After PR 5, on a fresh macOS user account:
 
 1. Install Anki, and install the add-on from AnkiWeb.
 2. Open the card helper from the top bar and make a word without a Claude key, which sets up the
@@ -332,7 +324,9 @@ After PR 6, on a fresh macOS user account:
 3. Paste a mistyped key and confirm the dialog refuses it. Replace the key with a new one, revoke
    the old one in the Console, and confirm the next Claude click works without restarting Anki.
    Then confirm a revoked key that was already set makes the editor say it was refused.
-4. Attach a Forvo download, edit an existing note and save it.
+4. Click Don't Allow when macOS asks about Downloads, and confirm Anki stays responsive and the audio
+   box says how to allow it. Then allow it, attach a Forvo download, edit an existing note and save
+   it.
 5. Upload a new version and confirm the update arrives.
 
 ## Open

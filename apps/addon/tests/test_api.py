@@ -1,17 +1,19 @@
 import json
 import re
+import shutil
 from collections.abc import Callable
 from http import HTTPStatus
+from pathlib import Path
 
 import pytest
 
-from hebrew_editor import ankiconnect
+from hebrew_editor import ankiconnect, api
 from hebrew_editor.api_response import ApiResponse
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
-PAGE_READS_CONTRACT = json.loads(
-    (REPO_ROOT / "tests" / "contract" / "page-reads.json").read_text(encoding="utf-8")
-)
+CONTRACTS = REPO_ROOT / "tests" / "contract"
+PAGE_READS_CONTRACT = json.loads((CONTRACTS / "page-reads.json").read_text(encoding="utf-8"))
+PAGE_FILES_CONTRACT = json.loads((CONTRACTS / "page-files.json").read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize("case", PAGE_READS_CONTRACT["cases"], ids=lambda case: case["name"])
@@ -24,6 +26,51 @@ def test_reads_keep_the_contract_they_share_with_the_node_server(
     response = ask(request["method"], request["path"], body)
 
     assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
+
+
+@pytest.mark.parametrize("case", PAGE_FILES_CONTRACT["cases"], ids=lambda case: case["name"])
+def test_requests_for_files_keep_the_contract_they_share_with_the_node_server(
+    ask: Callable[[str, str, bytes], ApiResponse],
+    files: api.AddonFiles,
+    dictionary_index: Path,
+    case: dict,
+) -> None:
+    shutil.copyfile(dictionary_index, files.dictionary_index)
+    for name in PAGE_FILES_CONTRACT["downloads"]:
+        (files.downloads / name).touch()
+    request = case["request"]
+    body = json.dumps(request["body"]).encode() if "body" in request else b""
+
+    response = ask(request["method"], request["path"], body)
+
+    assert {"status": response.status, "body": response.body} == case["expectedAnswer"]
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("POST", "/api/dictionary/entries"),
+        ("GET", "/api/forvo/downloads"),
+        ("GET", "/api/forvo/downloads/file?filename=a.mp3"),
+    ],
+)
+def test_what_may_be_slow_is_answered_in_the_background(
+    files: api.AddonFiles, method: str, path: str
+) -> None:
+    assert isinstance(api.route(files, method, path, b""), api.InBackground)
+
+
+def test_a_refusal_gives_its_details(ask: Callable[[str, str, bytes], ApiResponse]) -> None:
+    response = ask("POST", "/api/dictionary/entries", b'{"lookupKeys": []}')
+
+    assert response == ApiResponse(
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        {
+            "message": "This app can't look words up in Wiktionary yet. "
+            "Send the details to whoever set up the app for you.",
+            "details": "The add-on has no dictionary index.",
+        },
+    )
 
 
 @pytest.mark.parametrize("body", [b"", b"{", b'["version"]', b"\xff"])

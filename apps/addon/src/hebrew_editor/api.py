@@ -9,11 +9,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from anki.collection import Collection
 
-from . import ankiconnect, writes
-from .api_response import ApiError, ApiResponse
+from . import ankiconnect, dictionary, forvo, writes
+from .api_response import ApiError, ApiResponse, FileBody
 from .draft import draft_file, read_draft, write_draft
 
 NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
@@ -25,6 +26,9 @@ class AddonFiles:
 
     # The add-on's folder of that name, which its updates leave alone.
     user_files: Path
+    dictionary_index: Path
+    # The learner's folder, which is never written to.
+    downloads: Path
 
 
 @dataclass(frozen=True)
@@ -34,9 +38,19 @@ class OnMainThread:
     answer: Callable[[Collection], ApiResponse]
 
 
-def route(files: AddonFiles, method: str, path: str, body: bytes) -> OnMainThread:
+@dataclass(frozen=True)
+class InBackground:
+    """An answer that may be slow, and would freeze Anki on its main thread."""
+
+    answer: Callable[[], ApiResponse]
+
+
+def route(
+    files: AddonFiles, method: str, path_and_query: str, body: bytes
+) -> OnMainThread | InBackground:
     """How to answer a request. An answer raises `ApiError` to refuse it."""
-    match method, path:
+    url = urlsplit(path_and_query)
+    match method, url.path:
         case "POST", "/api/anki/read":
             return OnMainThread(lambda collection: _answer_anki_read(collection, _parse_json(body)))
         case "POST", "/api/anki/notes":
@@ -52,7 +66,17 @@ def route(files: AddonFiles, method: str, path: str, body: bytes) -> OnMainThrea
         # No key can be set yet.
         case "GET", "/api/claude/access":
             return OnMainThread(lambda _: ApiResponse(HTTPStatus.OK, {"kind": "noKey"}))
-    note_path = NOTE_PATH.fullmatch(path)
+        case "POST", "/api/dictionary/entries":
+            return InBackground(
+                lambda: _answer_dictionary_query(files.dictionary_index, _parse_json(body))
+            )
+        case "GET", "/api/forvo/downloads":
+            return InBackground(
+                lambda: ApiResponse(HTTPStatus.OK, forvo.list_downloads(files.downloads))
+            )
+        case "GET", "/api/forvo/downloads/file":
+            return InBackground(lambda: _answer_forvo_file(files.downloads, url.query))
+    note_path = NOTE_PATH.fullmatch(url.path)
     if method == "POST" and note_path is not None:
         return OnMainThread(
             lambda collection: writes.save_note(collection, note_path[1], _parse_json(body))
@@ -67,6 +91,18 @@ def _answer_draft(collection: Collection, user_files: Path) -> ApiResponse:
 def _keep_draft(collection: Collection, user_files: Path, body: bytes) -> ApiResponse:
     write_draft(draft_file(user_files, collection), _parse_draft(body))
     return ApiResponse(HTTPStatus.OK, None)
+
+
+def _answer_dictionary_query(index: Path, query: object) -> ApiResponse:
+    return ApiResponse(HTTPStatus.OK, dictionary.query_entries(index, query))
+
+
+def _answer_forvo_file(downloads: Path, query: str) -> ApiResponse:
+    filename = parse_qs(query).get("filename", [None])[0]
+    if filename is None:
+        raise ApiError(HTTPStatus.BAD_REQUEST, "filename is required")
+    content = forvo.read_download(downloads, filename)
+    return ApiResponse(HTTPStatus.OK, FileBody(content, "audio/mpeg"))
 
 
 # Text that isn't JSON is `None`, which every write and read refuses as the wrong shape.

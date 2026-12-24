@@ -1,12 +1,18 @@
 // The page's requests when it runs in the add-on's window. Python answers them over Anki's bridge, in
 // `apps/addon/src/hebrew_editor/bridge.py`, so nothing listens on a port.
 
+import { fromBase64 } from './base64.ts';
+
 export type BridgeRequest = { method: 'POST'; headers: Record<string, string>; body: string };
 
-export type BridgeReply = { status: number; body: unknown };
+// A file's bytes come as base64, and anything else as JSON.
+export type BridgeReply = { status: number } & (
+  | { body: unknown }
+  | { base64: string; type: string }
+);
 
-// Anki's bridge: `pycmd` hands Python a string. Python then calls `receiveAnkiReply`
-// with its answer.
+// Anki's bridge: `pycmd` hands Python a string. Python then calls `receiveAnkiReply`, at once or
+// when a slower answer is ready.
 export type AnkiGlobals = {
   qt?: unknown;
   pycmd?: (message: string) => void;
@@ -40,11 +46,13 @@ export async function askAnki(path: string, request?: BridgeRequest): Promise<Re
     path,
     body: request?.body ?? '',
   });
-  const { status, body } = await new Promise<BridgeReply>((resolve) => {
+  const reply = await new Promise<BridgeReply>((resolve) => {
     awaitingReply.set(id, resolve);
     pycmd(message);
   });
-  return Response.json(body, { status });
+  const { status } = reply;
+  if ('base64' in reply) return new Response(fromBase64(reply.base64, reply.type), { status });
+  return Response.json(reply.body, { status });
 }
 
 // Anki defines `pycmd` a moment after the page loads, with no event to wait for, and the page's

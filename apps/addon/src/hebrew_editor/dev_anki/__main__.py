@@ -9,6 +9,8 @@ from hebrew_editor.dev_anki.dev_server import dev_server, load_editor_from
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
 DATA_FOLDER = REPO_ROOT / "apps" / "addon" / ".anki"
+# As `pnpm build-index` leaves it.
+DICTIONARY_INDEX = REPO_ROOT / "data" / "hebrew.sqlite"
 
 
 def main() -> None:
@@ -30,7 +32,11 @@ def run_anki(dev_server_url: str | None = None) -> None:
 
     if not DATA_FOLDER.exists():
         make_data_folder(DATA_FOLDER)
-    install_addon(DATA_FOLDER, with_build=dev_server_url is None)
+    install_addon(
+        DATA_FOLDER,
+        with_build=dev_server_url is None,
+        dictionary_index=DICTIONARY_INDEX if DICTIONARY_INDEX.exists() else None,
+    )
     if dev_server_url is not None:
         aqt.gui_hooks.main_window_did_init.append(lambda: load_editor_from(dev_server_url))
     sys.argv = ["anki", "-b", str(DATA_FOLDER)]
