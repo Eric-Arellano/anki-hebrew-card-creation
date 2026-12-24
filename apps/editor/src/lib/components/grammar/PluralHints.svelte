@@ -1,13 +1,9 @@
 <script lang="ts">
-import {
-  type FieldKey,
-  type FieldValues,
-  VARIANT_ANSWERS,
-  type VariantPrompt,
-} from '@anki-hebrew/anki/note-type.ts';
+import { type FieldKey, type FieldValues, VARIANT_ANSWERS } from '@anki-hebrew/anki/note-type.ts';
 import { pluralHints } from '@anki-hebrew/card/checks/plural-hints.ts';
 import type { MeaningLine } from '@anki-hebrew/card/meanings/line.ts';
 import type { NounDraft } from '@anki-hebrew/card/parts-of-speech/noun.ts';
+import { VARIANT_PROMPTS } from '@anki-hebrew/card/variants.ts';
 import { includesPointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import type { IrregularPlural } from '@anki-hebrew/hebrew/plural.ts';
 
@@ -18,9 +14,9 @@ const REASONS = {
 } satisfies Record<IrregularPlural, string>;
 
 // Each variant's fields, and the number the editor's labels give it.
-const VARIANT_FIELDS = Object.entries(VARIANT_ANSWERS).map(([prompt, field], index) => ({
-  prompt: prompt as VariantPrompt,
-  field,
+const VARIANT_FIELDS = VARIANT_PROMPTS.map((prompt, index) => ({
+  prompt,
+  field: VARIANT_ANSWERS[prompt],
   number: index + 1,
 }));
 

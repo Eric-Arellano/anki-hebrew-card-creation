@@ -4,11 +4,11 @@ import {
   type FieldKey,
   type FieldValues,
   toAnkiFields,
-  VARIANT_ANSWERS,
   type VariantPrompt,
 } from '@anki-hebrew/anki/note-type.ts';
 import type { Attachment, NewAttachment } from './attachments.ts';
 import type { MediaDraft, Recordings } from './draft.ts';
+import { VARIANT_PROMPTS } from './variants.ts';
 
 type AttachmentsByField = Partial<
   Record<'images' | 'audio' | VariantPrompt, readonly Attachment[]>
@@ -29,14 +29,14 @@ function attachmentsReachingNote(
   media: MediaDraft,
   { shownFields, withVerbPast }: MediaShown,
 ): AttachmentsByField {
-  const prompts = Object.keys(VARIANT_ANSWERS) as VariantPrompt[];
   return {
     images: media.images,
     audio: recordingsInNote(media.audio, withVerbPast),
     ...Object.fromEntries(
-      prompts
-        .filter((prompt) => shownFields.includes(prompt))
-        .map((prompt) => [prompt, media.promptImages[prompt]]),
+      VARIANT_PROMPTS.filter((prompt) => shownFields.includes(prompt)).map((prompt) => [
+        prompt,
+        media.promptImages[prompt],
+      ]),
     ),
   };
 }

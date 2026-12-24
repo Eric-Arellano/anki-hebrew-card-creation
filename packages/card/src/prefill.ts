@@ -244,13 +244,6 @@ function keepInfinitive(
   return held;
 }
 
-// Retyping keeps the entry while the word still spells it, ignoring ו and י, as when `אוירון` is
-// written `אווירון`. Typing into a word the entry left blank, like an infinitive it gives only
-// pointed, keeps it too.
-export function stillSpellsEntry(word: string, filledWord: string): boolean {
-  return filledWord === '' || toDefectiveKey(word) === toDefectiveKey(filledWord);
-}
-
 // The human's spelling stands in for one the dictionary lacks, so long as it is this infinitive.
 function unpointedInfinitive({ pointed, unpointed }: DictionaryInfinitive, typed: string): string {
   if (unpointed !== undefined) return unpointed;

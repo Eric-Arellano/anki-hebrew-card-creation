@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { draftFromNote } from './from-note.ts';
 import { type CardInputsDraft, emptyInputsDraft } from './inputs.ts';
 import type { OfferedLine } from './meanings/line.ts';
-import { prefillBlanks, prefillDraft, stillSpellsEntry } from './prefill.ts';
+import { prefillBlanks, prefillDraft } from './prefill.ts';
 
 const kelev = realEntry('כלב', 'noun');
 const shulchan = realEntry('שולחן', 'noun');
@@ -478,17 +478,5 @@ describe('prefillBlanks', () => {
       expect([draft.word, draft.wordPointed]).toEqual(['דבר', 'דֻּבַּר']);
       expect(choices).toEqual({ word: ['דובר'] });
     });
-  });
-});
-
-describe('stillSpellsEntry', () => {
-  test.each([
-    ['אווירון', 'אוירון', true],
-    ['שלחן', 'שולחן', true],
-    ['כל', 'כלב', false],
-    ['חתול', 'כלב', false],
-    ['ל', '', true],
-  ])('answers %s typed over %j with %s', (word, filledWord, expected) => {
-    expect(stillSpellsEntry(word, filledWord)).toBe(expected);
   });
 });
