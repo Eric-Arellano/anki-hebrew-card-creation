@@ -20,71 +20,69 @@ NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
 
 
 @dataclass(frozen=True)
-class ReadOnlyFiles:
-    """What `answer_without_collection` reads."""
+class AddonFiles:
+    """Where the add-on finds what isn't in the collection."""
 
+    # The add-on's folder of that name, which its updates leave alone.
+    user_files: Path
     dictionary_index: Path
 
 
-def needs_collection(path: str) -> bool:
-    """Whether `path` is for `answer_with_collection`, which must run on Anki's main thread. Any
-    other is for `answer_without_collection`, which may block and so must run off it."""
-    return not path.startswith("/api/dictionary/")
+@dataclass(frozen=True)
+class OnMainThread:
+    """An answer given at once, on the only thread that may touch the collection."""
+
+    answer: Callable[[Collection], ApiResponse]
 
 
-def answer_with_collection(
-    collection: Collection, user_files: Path, method: str, path: str, body: bytes
-) -> ApiResponse:
-    """`user_files` is the add-on's folder of that name, which its updates leave alone."""
-    return _or_refusal(lambda: _route_with_collection(collection, user_files, method, path, body))
+@dataclass(frozen=True)
+class InBackground:
+    """An answer that may be slow, and would freeze Anki on its main thread."""
+
+    answer: Callable[[], ApiResponse]
 
 
-def answer_without_collection(
-    files: ReadOnlyFiles, method: str, path: str, body: bytes
-) -> ApiResponse:
-    return _or_refusal(lambda: _route_without_collection(files, method, path, body))
-
-
-def _or_refusal(answer: Callable[[], ApiResponse]) -> ApiResponse:
-    try:
-        return answer()
-    except ApiError as error:
-        details = {} if error.details is None else {"details": error.details}
-        return ApiResponse(error.status, {"message": error.message, **details})
-
-
-def _route_without_collection(
-    files: ReadOnlyFiles, method: str, path: str, body: bytes
-) -> ApiResponse:
-    match method, path:
-        case "POST", "/api/dictionary/entries":
-            reply = dictionary.query_entries(files.dictionary_index, _parse_json(body))
-            return ApiResponse(HTTPStatus.OK, reply)
-    raise ApiError(HTTPStatus.NOT_FOUND, "Not found")
-
-
-def _route_with_collection(
-    collection: Collection, user_files: Path, method: str, path: str, body: bytes
-) -> ApiResponse:
+def route(files: AddonFiles, method: str, path: str, body: bytes) -> OnMainThread | InBackground:
+    """How to answer a request. An answer raises `ApiError` to refuse it."""
     match method, path:
         case "POST", "/api/anki/read":
-            return _answer_anki_read(collection, _parse_json(body))
+            return OnMainThread(lambda collection: _answer_anki_read(collection, _parse_json(body)))
         case "POST", "/api/anki/notes":
-            return writes.add_note(collection, _parse_json(body))
+            return OnMainThread(lambda collection: writes.add_note(collection, _parse_json(body)))
         case "POST", "/api/anki/media":
-            return writes.store_media(collection, _parse_json(body))
+            return OnMainThread(
+                lambda collection: writes.store_media(collection, _parse_json(body))
+            )
         case "GET", "/api/draft":
-            return ApiResponse(HTTPStatus.OK, read_draft(draft_file(user_files, collection)))
+            return OnMainThread(lambda collection: _answer_draft(collection, files.user_files))
         case "POST", "/api/draft":
-            write_draft(draft_file(user_files, collection), _parse_draft(body))
-            return ApiResponse(HTTPStatus.OK, None)
+            return OnMainThread(lambda collection: _keep_draft(collection, files.user_files, body))
         # No key can be set yet.
         case "GET", "/api/claude/access":
-            return ApiResponse(HTTPStatus.OK, {"kind": "noKey"})
+            return OnMainThread(lambda _: ApiResponse(HTTPStatus.OK, {"kind": "noKey"}))
+        case "POST", "/api/dictionary/entries":
+            return InBackground(
+                lambda: _answer_dictionary_query(files.dictionary_index, _parse_json(body))
+            )
     note_path = NOTE_PATH.fullmatch(path)
     if method == "POST" and note_path is not None:
-        return writes.save_note(collection, note_path[1], _parse_json(body))
-    raise ApiError(HTTPStatus.NOT_FOUND, "Not found")
+        return OnMainThread(
+            lambda collection: writes.save_note(collection, note_path[1], _parse_json(body))
+        )
+    return OnMainThread(lambda _: ApiResponse(HTTPStatus.NOT_FOUND, {"message": "Not found"}))
+
+
+def _answer_draft(collection: Collection, user_files: Path) -> ApiResponse:
+    return ApiResponse(HTTPStatus.OK, read_draft(draft_file(user_files, collection)))
+
+
+def _keep_draft(collection: Collection, user_files: Path, body: bytes) -> ApiResponse:
+    write_draft(draft_file(user_files, collection), _parse_draft(body))
+    return ApiResponse(HTTPStatus.OK, None)
+
+
+def _answer_dictionary_query(index: Path, query: object) -> ApiResponse:
+    return ApiResponse(HTTPStatus.OK, dictionary.query_entries(index, query))
 
 
 # Text that isn't JSON is `None`, which every write and read refuses as the wrong shape.

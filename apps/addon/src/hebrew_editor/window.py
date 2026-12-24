@@ -24,7 +24,7 @@ from aqt.utils import restoreGeom, saveGeom, tr
 from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 
 from . import bridge
-from .api import ReadOnlyFiles
+from .api import AddonFiles
 from .api_response import ApiResponse
 from .dictionary import INDEX_FILENAME
 
@@ -113,8 +113,7 @@ class EditorWebView(AnkiWebView):
             return
         bridge.answer_message(
             aqt.mw.col,
-            USER_FILES,
-            ReadOnlyFiles(DICTIONARY_INDEX),
+            AddonFiles(user_files=USER_FILES, dictionary_index=DICTIONARY_INDEX),
             message,
             run_in_background=_run_in_background,
             run_script=self._run_script,

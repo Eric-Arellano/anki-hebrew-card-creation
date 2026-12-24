@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 from anki.collection import Collection
 
+from hebrew_editor import api
+from hebrew_editor.api_response import ApiResponse, answer_or_refusal
 from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
 
 
@@ -14,6 +16,28 @@ def collection(tmp_path: Path) -> Iterator[Collection]:
     collection = starter_collection(tmp_path)
     yield collection
     collection.close()
+
+
+@pytest.fixture
+def files(tmp_path: Path) -> api.AddonFiles:
+    """None of these exist until a test puts them there."""
+    return api.AddonFiles(
+        user_files=tmp_path / "user_files", dictionary_index=tmp_path / "hebrew.sqlite"
+    )
+
+
+@pytest.fixture
+def ask(collection: Collection, files: api.AddonFiles) -> Callable[[str, str, bytes], ApiResponse]:
+    """Answers a method, path and body at once, whichever thread Anki would answer on."""
+
+    def ask(method: str, path: str, body: bytes) -> ApiResponse:
+        match api.route(files, method, path, body):
+            case api.OnMainThread(answer_from):
+                return answer_or_refusal(lambda: answer_from(collection))
+            case api.InBackground(answer):
+                return answer_or_refusal(answer)
+
+    return ask
 
 
 @pytest.fixture(scope="session")

@@ -6,32 +6,32 @@ import logging
 from collections.abc import Callable
 from concurrent.futures import Future
 from http import HTTPStatus
-from pathlib import Path
 
 from anki.collection import Collection, OpChanges
 
 from . import api
-from .api_response import ApiResponse
+from .api_response import ApiResponse, answer_or_refusal
 
 logger = logging.getLogger(__name__)
+
+# Runs the first on another thread, then calls the second on this one.
+type RunInBackground = Callable[
+    [Callable[[], ApiResponse], Callable[[Future[ApiResponse]], None]], None
+]
 
 
 def answer_message(
     collection: Collection,
-    user_files: Path,
-    read_only_files: api.ReadOnlyFiles,
+    files: api.AddonFiles,
     message: str,
     *,
-    run_in_background: Callable[
-        [Callable[[], ApiResponse], Callable[[Future[ApiResponse]], None]], None
-    ],
+    run_in_background: RunInBackground,
     run_script: Callable[[str], None],
     on_change: Callable[[OpChanges], None],
 ) -> None:
     """Answer `message`, the JSON of a request's id, method, path and body, by having the page run a
-    script. That happens before this returns, unless the request goes to `run_in_background`, which
-    takes a task and what to call on this thread once it is done. `on_change` hears what the request
-    changed in the collection, if anything."""
+    script. That happens before this returns, unless the answer runs in the background. `on_change`
+    hears what the request changed in the collection, if anything."""
     try:
         request = json.loads(message)
         request_id, method, path = request["id"], request["method"], request["path"]
@@ -44,7 +44,7 @@ def answer_message(
     def reply(answer: Callable[[], ApiResponse]) -> None:
         # The page would wait for good if this raised.
         try:
-            response = answer()
+            response = answer_or_refusal(answer)
             if response.changes is not None:
                 on_change(response.changes)
             script = _reply_script(request_id, response)
@@ -54,13 +54,11 @@ def answer_message(
             script = _reply_script(request_id, error)
         run_script(script)
 
-    if api.needs_collection(path):
-        reply(lambda: api.answer_with_collection(collection, user_files, method, path, body))
-    else:
-        run_in_background(
-            lambda: api.answer_without_collection(read_only_files, method, path, body),
-            lambda done: reply(done.result),
-        )
+    match api.route(files, method, path, body):
+        case api.OnMainThread(answer_from):
+            reply(lambda: answer_from(collection))
+        case api.InBackground(answer):
+            run_in_background(answer, lambda done: reply(done.result))
 
 
 def _reply_script(request_id: str, response: ApiResponse) -> str:

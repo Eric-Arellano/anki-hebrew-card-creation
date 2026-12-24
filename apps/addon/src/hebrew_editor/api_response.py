@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
 
@@ -22,3 +23,12 @@ class ApiError(Exception):
         self.status = status
         self.message = message
         self.details = details
+
+
+def answer_or_refusal(answer: Callable[[], ApiResponse]) -> ApiResponse:
+    """What `answer` returns, or the response that tells the page why it refused."""
+    try:
+        return answer()
+    except ApiError as error:
+        details = {} if error.details is None else {"details": error.details}
+        return ApiResponse(error.status, {"message": error.message, **details})
