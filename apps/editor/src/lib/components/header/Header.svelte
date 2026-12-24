@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { AnkiProblem, AnkiStatus } from '#lib/anki/status.ts';
+import ConfirmReplace from '../ui/ConfirmReplace.svelte';
 import ClaudeStatus from './ClaudeStatus.svelte';
 import ConnectionStatus from './ConnectionStatus.svelte';
 
@@ -8,6 +9,8 @@ let {
   word,
   meanings,
   editing,
+  canStartOver,
+  replacesDraft,
   claude,
   ankiStatus,
   ankiProblem,
@@ -19,6 +22,10 @@ let {
   meanings: readonly string[];
   // Whether the word is a note from Anki, rather than a new one.
   editing: boolean;
+  // Offered for a word that opened filled in, and not one the learner is typing anew.
+  canStartOver: boolean;
+  // Whether starting over would lose something typed, so it asks first.
+  replacesDraft: boolean;
   claude: ClaudeAccess;
   // `undefined` while Anki is being checked.
   ankiStatus: AnkiStatus | undefined;
@@ -29,6 +36,17 @@ let {
 
 const titled = $derived(word.trim() !== '');
 const label = $derived(editing ? 'Editing' : 'New word');
+// Starts again whenever `replacesDraft` changes. A save leaves nothing to ask about, and typing after
+// it must not bring the question back.
+let confirming = $derived.by((): boolean => {
+  void replacesDraft;
+  return false;
+});
+
+function askToStartOver() {
+  if (replacesDraft) confirming = true;
+  else onnextcard?.();
+}
 </script>
 
 <!-- Once there is a word, it is the page's headline, and what the page does steps back above it. -->
@@ -49,8 +67,20 @@ const label = $derived(editing ? 'Editing' : 'New word');
         <h1>{label}</h1>
       {/if}
     </hgroup>
-    {#if editing}
-      <button type="button" onclick={onnextcard}>Start a new word</button>
+    {#if canStartOver}
+      {#if confirming}
+        <ConfirmReplace
+          confirmLabel="Replace and start"
+          onconfirm={onnextcard}
+          oncancel={() => (confirming = false)}
+        >
+          {#snippet action()}
+            Starting a new word
+          {/snippet}
+        </ConfirmReplace>
+      {:else}
+        <button type="button" onclick={askToStartOver}>Start a new word</button>
+      {/if}
     {/if}
   </div>
   <ClaudeStatus access={claude} />

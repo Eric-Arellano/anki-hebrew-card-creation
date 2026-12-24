@@ -8,7 +8,7 @@ import { readOnlyAnki } from '#lib/api/anki.ts';
 import { fetchForvoBytes } from '#lib/api/forvo.ts';
 import { forvoDownloadOf } from '#lib/media/forvo-filename.ts';
 import { encodeImage } from '#lib/media/image.ts';
-import { leveledRecording } from '#lib/media/level.ts';
+import { levelVolume } from '#lib/media/level-volume.ts';
 
 /** The files on a clipboard. Most copies carry none, and paste as usual. */
 export function pastedFiles(clipboard: DataTransfer | null): File[] {
@@ -46,7 +46,7 @@ export function showingAttachment(attachment: Attachment) {
       return showOnceRead(element, readShowableMedia(attachment.filename));
     }
     return element instanceof HTMLAudioElement
-      ? showOnceRead(element, leveledRecording(attachment.blob))
+      ? showOnceRead(element, levelVolume(attachment.blob))
       : showBlob(element, attachment.blob);
   };
 }
@@ -62,7 +62,7 @@ export function playingForvoDownload(filename: string) {
     showOnceRead(
       element,
       fetchForvoBytes(filename)
-        .then(leveledRecording)
+        .then(levelVolume)
         .catch(() => undefined),
     );
 }

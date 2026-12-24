@@ -8,7 +8,7 @@ import { createNoteCheck } from '#lib/ai/note-check.svelte.ts';
 import { addNote, type LoadedNote, saveNote } from '#lib/api/anki.ts';
 import { errorMessage, RouteError } from '#lib/api/http.ts';
 import { focusOnMount } from '#lib/focus-on-mount.ts';
-import { storeAttachments } from '#lib/media/store.ts';
+import { storeAttachments } from '#lib/media/store-attachments.ts';
 import { blockerMessage, type SaveBlocker, STILL_NEEDED } from '#lib/save-messages.ts';
 import { shortcutKeys } from '#lib/shortcut.ts';
 import ClaudeCost from '../ui/ClaudeCost.svelte';

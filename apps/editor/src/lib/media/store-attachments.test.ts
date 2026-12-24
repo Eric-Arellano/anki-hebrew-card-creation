@@ -3,9 +3,13 @@ import { describe, expect, test, vi } from 'vitest';
 import { fixtureMedia } from '#tests/fixture-media.ts';
 import { QUIET_TONE, QUIET_TONE_STEPS, stubAudioDecoding } from '#tests/stub-audio-decoding.ts';
 import { withGain } from './mp3-gain.ts';
-import { storeAttachments } from './store.ts';
+import { storeAttachments } from './store-attachments.ts';
 
 const forvoTone = fixtureMedia('tone-forvo-mono.mp3');
+
+function base64(bytes: Uint8Array | undefined) {
+  return Buffer.from(bytes ?? []).toString('base64');
+}
 
 describe('storeAttachments', () => {
   const attachments = ['paste-1.jpg', 'paste-2.jpg'].map((filename) => ({
@@ -51,8 +55,8 @@ describe('storeAttachments', () => {
       })),
     );
     expect(fetch.mock.calls.map(([, init]) => JSON.parse(String(init.body)))).toEqual([
-      { filename: 'a.mp3', data: withGain(forvoTone, QUIET_TONE_STEPS)?.toBase64() },
-      { filename: 'a.jpg', data: forvoTone.toBase64() },
+      { filename: 'a.mp3', data: base64(withGain(forvoTone, QUIET_TONE_STEPS)) },
+      { filename: 'a.jpg', data: base64(forvoTone) },
     ]);
   });
 

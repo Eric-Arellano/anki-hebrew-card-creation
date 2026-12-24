@@ -1,28 +1,35 @@
 """The add-on's answers to the page's requests under `/api/`, as `apps/editor/src/lib/server/api.ts`
-lists them. It knows nothing of how a request arrives. The cases in `tests/contract/` hold it to
-what the Node server answers.
+lists them, and to the ones for the draft, which only the add-on keeps. It knows nothing of how a
+request arrives. The cases in `tests/contract/` hold it to what the Node server answers.
 """
 
 import json
 import re
 from http import HTTPStatus
+from pathlib import Path
 
 from anki.collection import Collection
 
 from . import ankiconnect, writes
 from .api_response import ApiError, ApiResponse
+from .draft import draft_file, read_draft, write_draft
 
 NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
 
 
-def answer_api_request(collection: Collection, method: str, path: str, body: bytes) -> ApiResponse:
+def answer_api_request(
+    collection: Collection, user_files: Path, method: str, path: str, body: bytes
+) -> ApiResponse:
+    """`user_files` is the add-on's folder of that name, which its updates leave alone."""
     try:
-        return _route(collection, method, path, body)
+        return _route(collection, user_files, method, path, body)
     except ApiError as error:
         return ApiResponse(error.status, {"message": error.message})
 
 
-def _route(collection: Collection, method: str, path: str, body: bytes) -> ApiResponse:
+def _route(
+    collection: Collection, user_files: Path, method: str, path: str, body: bytes
+) -> ApiResponse:
     match method, path:
         case "POST", "/api/anki/read":
             return _answer_anki_read(collection, _parse_json(body))
@@ -30,6 +37,11 @@ def _route(collection: Collection, method: str, path: str, body: bytes) -> ApiRe
             return writes.add_note(collection, _parse_json(body))
         case "POST", "/api/anki/media":
             return writes.store_media(collection, _parse_json(body))
+        case "GET", "/api/draft":
+            return ApiResponse(HTTPStatus.OK, read_draft(draft_file(user_files, collection)))
+        case "POST", "/api/draft":
+            write_draft(draft_file(user_files, collection), _parse_draft(body))
+            return ApiResponse(HTTPStatus.OK, None)
         # No key can be set yet.
         case "GET", "/api/claude/access":
             return ApiResponse(HTTPStatus.OK, {"kind": "noKey"})
@@ -45,6 +57,14 @@ def _parse_json(body: bytes) -> object:
         return json.loads(body)
     except ValueError:
         return None
+
+
+# Refused rather than read as `None`, which would drop the last draft.
+def _parse_draft(body: bytes) -> object:
+    try:
+        return json.loads(body)
+    except ValueError:
+        raise ApiError(HTTPStatus.BAD_REQUEST, "The body must be JSON") from None
 
 
 # The reply is AnkiConnect's envelope, so a refusal is its `error` rather than an HTTP error.

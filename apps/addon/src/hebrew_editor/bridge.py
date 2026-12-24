@@ -5,6 +5,7 @@ import json
 import logging
 from collections.abc import Callable
 from http import HTTPStatus
+from pathlib import Path
 from typing import TypedDict
 
 from anki.collection import Collection, OpChanges
@@ -20,7 +21,10 @@ class BridgeReply(TypedDict):
 
 
 def answer_message(
-    collection: Collection, message: str, on_change: Callable[[OpChanges], None]
+    collection: Collection,
+    user_files: Path,
+    message: str,
+    on_change: Callable[[OpChanges], None],
 ) -> BridgeReply:
     """The answer to `message`, the JSON of a request's method, path and body. `on_change` hears
     what the request changed in the collection, if anything."""
@@ -28,7 +32,7 @@ def answer_message(
     try:
         request = json.loads(message)
         response = api.answer_api_request(
-            collection, request["method"], request["path"], request["body"].encode()
+            collection, user_files, request["method"], request["path"], request["body"].encode()
         )
         if response.changes is not None:
             on_change(response.changes)

@@ -7,8 +7,8 @@ import {
 import { openNote } from '#lib/anki/notes.ts';
 import { type LoadedNote, readOnlyAnki } from '#lib/api/anki.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import { focusOnMount } from '#lib/focus-on-mount.ts';
 import { afterTypingPauses } from '#lib/typing-pause.ts';
+import ConfirmReplace from '../ui/ConfirmReplace.svelte';
 import FieldLine from '../ui/FieldLine.svelte';
 
 let {
@@ -43,7 +43,11 @@ const search = $derived(
         async () => withoutEditedNote(await findExistingNotes(readOnlyAnki, searchedWords, root)),
       ),
 );
-let confirming: ExistingNote | undefined = $state.raw();
+// Starts again whenever `replacesDraft` changes, as the header's question does.
+let confirming = $derived.by((): ExistingNote | undefined => {
+  void replacesDraft;
+  return undefined;
+});
 let opening = $state(false);
 let openFailure: string | undefined = $state();
 
@@ -152,19 +156,15 @@ async function open(note: ExistingNote) {
           )}
           {#if confirming !== undefined}
             {@const note = confirming}
-            <p role="alert">
-              Editing <bdi lang="he">{displayed(note)}</bdi> replaces what you've typed here.
-            </p>
-            <!-- Focused, so a second Enter is a deliberate one. -->
-            <button
-              type="button"
-              class="button-primary"
-              {@attach focusOnMount}
-              onclick={() => open(note)}
+            <ConfirmReplace
+              confirmLabel="Replace and edit"
+              onconfirm={() => open(note)}
+              oncancel={() => (confirming = undefined)}
             >
-              Replace and edit
-            </button>
-            <button type="button" onclick={() => (confirming = undefined)}>Cancel</button>
+              {#snippet action()}
+                Editing <bdi lang="he">{displayed(note)}</bdi>
+              {/snippet}
+            </ConfirmReplace>
           {/if}
           {#if openFailure !== undefined}
             <p role="alert" class="text-red-400">{openFailure}</p>

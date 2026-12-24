@@ -4,6 +4,7 @@ import {
   changedBeyondWord,
   copyDraft,
   emptyCardDraft,
+  hasChanged,
   isUntouched,
   type MediaDraft,
   neededName,
@@ -175,6 +176,24 @@ describe('changedBeyondWord', () => {
       now.media.audio.word = found;
       expect(changedBeyondWord(start, now)).toBe(true);
     });
+  });
+});
+
+describe('hasChanged', () => {
+  test('is false for the draft it began with', () => {
+    expect(hasChanged(emptyCardDraft(), emptyCardDraft())).toBe(false);
+  });
+
+  test('is true once the word alone is typed', () => {
+    const now = emptyCardDraft();
+    now.inputs.word = 'דג';
+    expect(hasChanged(emptyCardDraft(), now)).toBe(true);
+  });
+
+  test('is true once anything else changes', () => {
+    const now = emptyCardDraft();
+    now.edits.notes = 'freshwater';
+    expect(hasChanged(emptyCardDraft(), now)).toBe(true);
   });
 });
 

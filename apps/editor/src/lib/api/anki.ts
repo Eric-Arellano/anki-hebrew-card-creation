@@ -1,6 +1,7 @@
 // Our `/api/anki/` endpoints: what each answers, and the browser's one way to call each.
 
 import { AnkiError, createAnkiReadClient } from '@anki-hebrew/anki/client.ts';
+import { toBase64 } from '#lib/api/base64.ts';
 import { postJsonForReply, RouteError } from '#lib/api/http.ts';
 
 /** Anki's read actions, by name, through our pass-through. */
@@ -38,16 +39,6 @@ export function addNote(
   { allowDuplicate }: { allowDuplicate: boolean },
 ): Promise<LoadedNote> {
   return postJsonForReply('/api/anki/notes', { fields, allowDuplicate });
-}
-
-function toBase64(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    // The result is a data URL, and only what follows its comma is the bytes.
-    reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
 }
 
 /** Stores a file in Anki's media folder, and answers with the name Anki used, not the one asked. */

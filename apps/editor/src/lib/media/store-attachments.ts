@@ -1,7 +1,7 @@
 import type { NewAttachment } from '@anki-hebrew/card/attachments.ts';
 import { storeMedia } from '#lib/api/anki.ts';
 import { errorMessage } from '#lib/api/http.ts';
-import { leveledRecording } from '#lib/media/level.ts';
+import { levelVolume } from '#lib/media/level-volume.ts';
 
 /**
  * Stores each file in Anki's media folder, leveling a recording first, and answers with the name
@@ -16,7 +16,7 @@ export async function storeAttachments(
     // One at a time, because each body can be megabytes and AnkiConnect handles one request at a
     // time.
     for (const { filename, blob } of attachments) {
-      const ready = filename.endsWith('.mp3') ? await leveledRecording(blob) : blob;
+      const ready = filename.endsWith('.mp3') ? await levelVolume(blob) : blob;
       stored.push([filename, await storeMedia(filename, ready)]);
     }
   } catch (error) {

@@ -5,7 +5,7 @@ import { SAMPLE_RATE, stepsToLevel } from '#lib/media/loudness.ts';
 import { withGain } from '#lib/media/mp3-gain.ts';
 
 /** `recording` at the volume of the others, or as it came when it isn't an MP3 we can read. */
-export async function leveledRecording(recording: Blob): Promise<Blob> {
+export async function levelVolume(recording: Blob): Promise<Blob> {
   const bytes = new Uint8Array(await recording.arrayBuffer());
   const samples = await decodeToMono(bytes);
   if (samples === undefined) return recording;

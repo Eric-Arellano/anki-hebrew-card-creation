@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import sys
 import time
 from collections.abc import Callable, Iterator
@@ -47,11 +48,17 @@ def aqt(tmp_path_factory: pytest.TempPathFactory) -> Iterator[ModuleType]:
 
 @pytest.fixture
 def window(aqt: ModuleType) -> Iterator[Any]:
-    """The editor's window, once its page has read the collection."""
+    """The editor's window, once its page has read the collection, with no word in progress."""
+    # The last test may have left one.
+    shutil.rmtree(user_files(aqt), ignore_errors=True)
     window = open_from_tools_menu(aqt)
     wait_until(lambda: has_read_the_collection(window))
     yield window
     aqt.dialogs.closeAll(lambda: None)
+
+
+def user_files(aqt: ModuleType) -> Path:
+    return Path(aqt.mw.addonManager.addonsFolder(ADDON_FOLDER)) / "user_files"
 
 
 def open_from_tools_menu(aqt: ModuleType) -> Any:
@@ -126,6 +133,27 @@ def test_closing_the_window_keeps_the_word_in_progress(aqt: ModuleType, window: 
     assert typed_word(window) == "כלב"
 
 
+def kept_draft(aqt: ModuleType) -> str:
+    file = user_files(aqt) / "drafts" / f"{aqt.mw.pm.name}.json"
+    return file.read_text(encoding="utf-8") if file.exists() else ""
+
+
+def test_a_word_in_progress_outlives_its_profiles_window(aqt: ModuleType, window: Any) -> None:
+    type_word(window, "כֶּלֶב")
+    wait_until(lambda: "כֶּלֶב" in kept_draft(aqt))
+
+    # As a full sync and quitting Anki do.
+    unloaded: list[bool] = []
+    aqt.mw.unloadProfile(lambda: unloaded.append(True))
+    wait_until(lambda: unloaded)
+    aqt.mw.loadProfile()
+
+    reopened = open_from_tools_menu(aqt)
+    assert reopened is not window
+    wait_until(lambda: has_read_the_collection(reopened))
+    assert typed_word(reopened) == "כֶּלֶב"
+
+
 def click(window: Any, name: str) -> None:
     """Click the button or choice of this name, once it can be clicked."""
     wait_until(
@@ -176,6 +204,7 @@ def test_a_word_is_added_then_saved_and_anki_hears_of_both(aqt: ModuleType, wind
     type_into(window, "Hebrew word, with niqqud", "דָּג")
     type_into(window, "English meaning", "fish")
     click(window, "No image for this word")
+    wait_until(lambda: kept_draft(aqt))
     click(window, "Add")
     click(window, "Add to deck")
     wait_until(lambda: aqt.mw.col.find_notes("Word:דג"))
@@ -184,6 +213,7 @@ def test_a_word_is_added_then_saved_and_anki_hears_of_both(aqt: ModuleType, wind
     [note_id] = aqt.mw.col.find_notes("Word:דג")
     assert aqt.mw.col.get_note(note_id)["Word pointed"] == "דָּג"
     assert "Add Note" in aqt.mw.form.actionUndo.text()
+    wait_until(lambda: not kept_draft(aqt))
 
     heard.clear()
     type_into(window, "English meaning", "carp")
@@ -191,9 +221,24 @@ def test_a_word_is_added_then_saved_and_anki_hears_of_both(aqt: ModuleType, wind
     click(window, "Save changes")
     wait_until(lambda: heard)
     assert "carp" in aqt.mw.col.get_note(note_id)["Meanings"]
+    wait_until(lambda: not kept_draft(aqt))
 
     aqt.gui_hooks.operation_did_execute.remove(hear)
     aqt.mw.col.remove_notes([note_id])
+
+
+def test_installing_the_addon_again_keeps_its_user_files(tmp_path: Path) -> None:
+    install_addon(tmp_path, with_build=False)
+    addon = tmp_path / "addons21" / ADDON_FOLDER
+    (addon / "user_files").mkdir()
+    (addon / "user_files" / "draft.json").write_text("{}", encoding="utf-8")
+    (addon / "gone.py").touch()
+
+    install_addon(tmp_path, with_build=False)
+
+    assert (addon / "user_files" / "draft.json").exists()
+    assert not (addon / "gone.py").exists()
+    assert (addon / "note-type.json").exists()
 
 
 def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) -> None:

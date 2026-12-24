@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { fixtureMedia } from '#tests/fixture-media.ts';
 import { QUIET_TONE, QUIET_TONE_STEPS, stubAudioDecoding } from '#tests/stub-audio-decoding.ts';
-import { leveledRecording } from './level.ts';
+import { levelVolume } from './level-volume.ts';
 import { withGain } from './mp3-gain.ts';
 
 const bytes = fixtureMedia('tone-forvo-mono.mp3');
 const recording = new Blob([bytes], { type: 'audio/mpeg' });
 
-describe('leveledRecording', () => {
+describe('levelVolume', () => {
   test.each([
     ['one channel', [QUIET_TONE]],
     [
@@ -16,18 +16,18 @@ describe('leveledRecording', () => {
     ],
   ])('turns up a quiet recording of %s', async (_, channels) => {
     stubAudioDecoding(...channels);
-    const leveled = await leveledRecording(recording);
+    const leveled = await levelVolume(recording);
     expect(leveled.type).toBe('audio/mpeg');
     expect(new Uint8Array(await leveled.arrayBuffer())).toEqual(withGain(bytes, QUIET_TONE_STEPS));
   });
 
   test('keeps a recording the browser cannot decode', async () => {
-    expect(await leveledRecording(recording)).toBe(recording);
+    expect(await levelVolume(recording)).toBe(recording);
   });
 
   test('keeps a recording whose frames it cannot read', async () => {
     stubAudioDecoding(QUIET_TONE);
     const other = new Blob(['not an MP3']);
-    expect(await leveledRecording(other)).toBe(other);
+    expect(await levelVolume(other)).toBe(other);
   });
 });
