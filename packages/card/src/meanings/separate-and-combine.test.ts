@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { offered } from '../testing/meaning-lines.ts';
+import { withLineOffCard } from './edit-list.ts';
 import type { MeaningLine, OfferedLine } from './line.ts';
-import { withLineOffCard } from './list.ts';
-import { separatedLines, withLineSeparated, withLinesCombined } from './separate.ts';
+import { separatedLines, withLineSeparated, withLinesCombined } from './separate-and-combine.ts';
 
 describe('separating a line that combines definitions', () => {
   // As Claude combined them in `tests/fixtures/claude/verb-meanings-yashav.json`.

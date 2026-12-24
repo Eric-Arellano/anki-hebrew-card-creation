@@ -7,7 +7,7 @@ import {
   filledMeanings,
   type Meanings,
   type VerbMeanings,
-} from './meanings/complete.ts';
+} from './meanings/filled.ts';
 import { blankMeaning, type MeaningLine } from './meanings/line.ts';
 import { type AdjectiveInputs, emptyAdjectiveInputs } from './parts-of-speech/adjective.ts';
 import {

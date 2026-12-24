@@ -2,7 +2,7 @@ import type { Gender } from '@anki-hebrew/hebrew/gender.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { type IrregularPlural, irregularPlural } from '@anki-hebrew/hebrew/plural.ts';
 import { englishPlural } from '../english-plural.ts';
-import { filledMeanings } from '../meanings/complete.ts';
+import { filledMeanings } from '../meanings/filled.ts';
 import type { MeaningLine } from '../meanings/line.ts';
 import type { NounDraft } from '../parts-of-speech/noun.ts';
 import { pluralVariantAnswers } from '../parts-of-speech/tov.ts';

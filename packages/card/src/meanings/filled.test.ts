@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { offered, TO_MEAN, TO_SAY } from '../testing/meaning-lines.ts';
-import { completeVerbMeanings, filledMeanings } from './complete.ts';
+import { completeVerbMeanings, filledMeanings } from './filled.ts';
 
 describe('completeVerbMeanings', () => {
   describe('while a filled meaning’s preposition is unchosen', () => {

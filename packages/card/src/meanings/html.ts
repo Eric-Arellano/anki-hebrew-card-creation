@@ -23,7 +23,7 @@ import {
   type GovernedPreposition,
   POINTED_PREPOSITIONS,
 } from '@anki-hebrew/hebrew/preposition.ts';
-import type { Lines } from './complete.ts';
+import type { Lines } from './filled.ts';
 import type { Meaning, PrepositionChoice } from './line.ts';
 
 function prepositionHtml(preposition: PrepositionChoice | undefined): string {

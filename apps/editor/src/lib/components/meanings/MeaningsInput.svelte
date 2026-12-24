@@ -12,6 +12,12 @@ import {
   withWordingSwapped,
 } from '@anki-hebrew/card/meanings/claudes-wording.ts';
 import {
+  withLineChecked,
+  withLineMoved,
+  withLineOffCard,
+  withLineRestored,
+} from '@anki-hebrew/card/meanings/edit-list.ts';
+import {
   blankMeaning,
   currentNote,
   englishOrOffered,
@@ -23,16 +29,10 @@ import {
   prepositionLabel,
 } from '@anki-hebrew/card/meanings/line.ts';
 import {
-  withLineChecked,
-  withLineMoved,
-  withLineOffCard,
-  withLineRestored,
-} from '@anki-hebrew/card/meanings/list.ts';
-import {
   separatedLines,
   withLineSeparated,
   withLinesCombined,
-} from '@anki-hebrew/card/meanings/separate.ts';
+} from '@anki-hebrew/card/meanings/separate-and-combine.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { tick, untrack } from 'svelte';
 import { inputId } from '#lib/input-ids.ts';

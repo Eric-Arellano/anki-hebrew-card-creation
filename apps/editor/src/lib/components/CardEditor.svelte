@@ -30,7 +30,7 @@ import {
   INPUT_NAMES,
   wordLabel,
 } from '@anki-hebrew/card/inputs.ts';
-import { filledMeanings } from '@anki-hebrew/card/meanings/complete.ts';
+import { filledMeanings } from '@anki-hebrew/card/meanings/filled.ts';
 import { wordUsage } from '@anki-hebrew/card/parts-of-speech/forms.ts';
 import {
   type PrefillChoices,

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { offered, swap, TO_MEAN, TO_SAY, toSay } from '../testing/meaning-lines.ts';
-import type { OfferedLine } from './line.ts';
 import {
   holdsMeaning,
   withDefinitionsOffered,
@@ -8,7 +7,8 @@ import {
   withLineMoved,
   withLineOffCard,
   withLineRestored,
-} from './list.ts';
+} from './edit-list.ts';
+import type { OfferedLine } from './line.ts';
 
 // Wiktionary's definitions, as the dictionary gives them for חִכָּה and דַּבֵּר.
 const TO_WAIT = 'to wait, wait for [with לְ־ ‘for’]';

@@ -12,7 +12,7 @@
 
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
-import { filledMeanings } from '../meanings/complete.ts';
+import { filledMeanings } from '../meanings/filled.ts';
 import {
   holdsEnglish,
   isBlankMeaning,
