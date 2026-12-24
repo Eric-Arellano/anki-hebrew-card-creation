@@ -172,10 +172,7 @@ describe('the page', () => {
         URL.revokeObjectURL = vi.fn();
         const download = 'pronunciation_he_כלב.mp3';
         await renderPageFindingKelev({
-          forvoDownloads: () => ({
-            kind: 'found',
-            downloads: [{ filename: download, storeAs: download }],
-          }),
+          forvoFilenames: () => [download],
         });
         await screen.findByText(download);
         await clickFoundNote();

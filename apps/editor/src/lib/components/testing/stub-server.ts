@@ -17,12 +17,18 @@ import { vi } from 'vitest';
 import { askForMeanings, askForNoteCheck, askForSuggestions } from '#lib/ai/ask.ts';
 import type { CheckRequest, NoteCheck } from '#lib/ai/check.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
-import type { ForvoListing } from '#lib/api/forvo.ts';
+import { fetchReadings } from '#lib/api/dictionary.ts';
 import type { RouteError } from '#lib/api/http.ts';
 
 // Each test says what a lookup answers, rather than which rows the index holds, since a test may
 // change a real entry to reach a case. `lookUp`'s own tests read the index.
 vi.mock('@anki-hebrew/dictionary/lookup.ts', () => ({ lookUp: vi.fn() }));
+
+// And which readings a recording may say, which come from a lookup too. Its own tests read the index.
+vi.mock('#lib/api/dictionary.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('#lib/api/dictionary.ts')>()),
+  fetchReadings: vi.fn(),
+}));
 
 // Each test says what Claude's answer comes to, or throws. `ask.ts`'s own tests ask through the
 // pass-through.
@@ -85,9 +91,11 @@ export type ServerReplies = {
   // Or the error the index's route answered with.
   lookup?: DictionaryLookup | RouteError;
   storeMedia?: (body: { filename: string }) => Response;
-  // `readings` defaults to none.
-  forvoDownloads?: (word: string) => ForvoListing & { readings?: string[] };
-  forvoFile?: (filename: string) => Response;
+  // Every Forvo download in Downloads, or why the folder can't be read. By default, there are none.
+  forvoFilenames?: () => readonly string[] | { unreadable: string };
+  // How Wiktionary reads a spelling, by default in no way it knows.
+  readings?: (spelling: string) => string[];
+  forvoFile?: (filename: string) => Response | Promise<Response>;
   // By default, Claude suggests nothing and finds no problems.
   suggest?: (request: SuggestRequest) => Suggestions | Promise<Suggestions>;
   improveMeanings?: (request: MeaningsRequest) => MeaningSuggestions | Promise<MeaningSuggestions>;
@@ -105,7 +113,8 @@ export function stubServer({
   addNote = addedNote,
   lookup = notInDictionary,
   storeMedia = ({ filename }) => Response.json({ filename }),
-  forvoDownloads = () => ({ kind: 'found', downloads: [] }),
+  forvoFilenames = () => [],
+  readings = () => [],
   forvoFile = () => new Response('mp3 bytes'),
   suggest = () => ({}),
   improveMeanings = () => ({ meanings: [] }),
@@ -119,6 +128,9 @@ export function stubServer({
       if (lookup instanceof Error) throw lookup;
       return lookup;
     });
+  vi.mocked(fetchReadings)
+    .mockReset()
+    .mockImplementation(async (spelling) => readings(spelling));
   vi.mocked(askForSuggestions)
     .mockReset()
     .mockImplementation(async (request) => suggest(request));
@@ -157,7 +169,12 @@ export function stubServer({
     if (input === '/api/anki/media') return storeMedia(body);
     const url = new URL(input, 'http://127.0.0.1');
     if (url.pathname === '/api/forvo/downloads') {
-      return Response.json({ readings: [], ...forvoDownloads(url.searchParams.get('word') ?? '') });
+      const listing = forvoFilenames();
+      return Response.json(
+        'unreadable' in listing
+          ? { kind: 'unreadable', message: listing.unreadable }
+          : { kind: 'listed', filenames: listing },
+      );
     }
     if (url.pathname === '/api/forvo/downloads/file') {
       return forvoFile(url.searchParams.get('filename') ?? '');
@@ -245,6 +262,11 @@ export function checkRequests(): CheckRequest[] {
 /** Each word the editor looked up, in order. */
 export function lookedUpWords(): string[] {
   return vi.mocked(lookUp).mock.calls.map(([word]) => word);
+}
+
+/** Each spelling the editor asked the readings of, in order. */
+export function spellingsRead(): string[] {
+  return vi.mocked(fetchReadings).mock.calls.map(([spelling]) => spelling);
 }
 
 /** The params of each read of `action` the editor asked Anki for, in order. */

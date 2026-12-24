@@ -1,0 +1,114 @@
+{
+  "description": "The page's requests that need files rather than Anki, as a backend answers them with the dictionary index of `tests/fixtures/kaikki/` and a Downloads folder holding each file `downloads` names.",
+  "downloads": [
+    "pronunciation_he_דג.mp3",
+    "pronunciation_he_דג (1).mp3",
+    "pronunciation_he_בית_ספר.mp3",
+    "pronunciation_en_dog.mp3",
+    "pronunciation_he_כלב.mp3.crdownload",
+    "notes.txt"
+  ],
+  "cases": [
+    {
+      "name": "answers with no rows for a key nothing is filed under",
+      "request": {
+        "method": "POST",
+        "path": "/api/dictionary/entries",
+        "body": { "lookupKeys": ["זזזז"] }
+      },
+      "expectedAnswer": { "status": 200, "body": { "rows": [], "staleIndex": false } }
+    },
+    {
+      "name": "refuses a query by anything but keys",
+      "request": {
+        "method": "POST",
+        "path": "/api/dictionary/entries",
+        "body": { "titles": ["כלב"] }
+      },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { lookupKeys } or { defectiveKeys }" }
+      }
+    },
+    {
+      "name": "refuses a query by both kinds of key",
+      "request": {
+        "method": "POST",
+        "path": "/api/dictionary/entries",
+        "body": { "lookupKeys": ["כלב"], "defectiveKeys": ["כלב"] }
+      },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { lookupKeys } or { defectiveKeys }" }
+      }
+    },
+    {
+      "name": "refuses keys that aren't a list",
+      "request": {
+        "method": "POST",
+        "path": "/api/dictionary/entries",
+        "body": { "lookupKeys": "כלב" }
+      },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { lookupKeys } or { defectiveKeys }" }
+      }
+    },
+    {
+      "name": "refuses a key that isn't a string",
+      "request": {
+        "method": "POST",
+        "path": "/api/dictionary/entries",
+        "body": { "defectiveKeys": [1] }
+      },
+      "expectedAnswer": {
+        "status": 400,
+        "body": { "message": "The body must be { lookupKeys } or { defectiveKeys }" }
+      }
+    },
+    {
+      "name": "queries the dictionary only by POST",
+      "request": { "method": "GET", "path": "/api/dictionary/entries" },
+      "expectedAnswer": { "status": 404, "body": { "message": "Not found" } }
+    },
+    {
+      "name": "lists each Hebrew recording from Forvo, and no other file, in name order",
+      "request": { "method": "GET", "path": "/api/forvo/downloads" },
+      "expectedAnswer": {
+        "status": 200,
+        "body": {
+          "kind": "listed",
+          "filenames": [
+            "pronunciation_he_בית_ספר.mp3",
+            "pronunciation_he_דג (1).mp3",
+            "pronunciation_he_דג.mp3"
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuses to send a file Forvo didn't name",
+      "request": { "method": "GET", "path": "/api/forvo/downloads/file?filename=notes.txt" },
+      "expectedAnswer": {
+        "status": 404,
+        "body": { "message": "notes.txt is not a Forvo download" }
+      }
+    },
+    {
+      "name": "refuses to send a file by its path",
+      "request": {
+        "method": "GET",
+        "path": "/api/forvo/downloads/file?filename=..%2Fpronunciation_he_a.mp3"
+      },
+      "expectedAnswer": {
+        "status": 404,
+        "body": { "message": "../pronunciation_he_a.mp3 is not a Forvo download" }
+      }
+    },
+    {
+      "name": "refuses to send a file without its name",
+      "request": { "method": "GET", "path": "/api/forvo/downloads/file" },
+      "expectedAnswer": { "status": 400, "body": { "message": "filename is required" } }
+    }
+  ]
+}

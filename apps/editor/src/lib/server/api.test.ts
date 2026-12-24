@@ -79,15 +79,6 @@ describe('answerApi', () => {
     expect((await response.json()).message).toContain(message);
   });
 
-  test.each([
-    ['/api/forvo/downloads', 'word is required'],
-    ['/api/forvo/downloads/file', 'filename is required'],
-  ])('has the route at %s answer', async (path, message) => {
-    const response = await answerApi(SETTINGS, get(path));
-    expect(response.status).toBe(400);
-    expect((await response.json()).message).toBe(message);
-  });
-
   test("answers an error with its status, message and details, as the page's `RouteError` reads", async () => {
     const response = await answerApi(
       SETTINGS,
@@ -114,7 +105,7 @@ describe('answerApi', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     // A folder's path that no file system takes.
     const broken = { ...SETTINGS, forvoDirectory: '\0' };
-    const response = await answerApi(broken, get('/api/forvo/downloads?word=a'));
+    const response = await answerApi(broken, get('/api/forvo/downloads'));
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ message: 'Internal Error' });
     expect(log).toHaveBeenCalledOnce();

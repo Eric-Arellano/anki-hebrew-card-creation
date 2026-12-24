@@ -3,8 +3,7 @@ import { FIELD_NAMES, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
 import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import contract from '@anki-hebrew/tests/contract/page-writes.json' with { type: 'json' };
 import { describe, expect, test, vi } from 'vitest';
-import { answerApi } from './api.ts';
-import type { Settings } from './settings.ts';
+import { answerFromNodeServer, type ContractRequest } from './testing/contract.ts';
 
 type Fields = Record<string, string>;
 
@@ -20,18 +19,10 @@ type AnkiRequest =
 
 type ContractCase = {
   name: string;
-  request: { method: string; path: string; body: unknown };
+  request: ContractRequest;
   expectedWrite?: Write;
   ankiRefusal?: string;
   expectedAnswer: { status: number; body?: unknown };
-};
-
-const HOST = '127.0.0.1:3000';
-const SETTINGS: Settings = {
-  ankiUrl: 'http://127.0.0.1:8765',
-  claude: { apiKey: undefined, baseURL: undefined },
-  dictionaryDirectory: '/nonexistent',
-  forvoDirectory: '/nonexistent',
 };
 
 function withFields(note: NoteInfo, fields: Fields): NoteInfo {
@@ -99,21 +90,11 @@ describe('answerApi, by the contract for writes it shares with the add-on', () =
       Response.json(answer(JSON.parse(String(init.body)))),
     );
 
-    const response = await answerApi(
-      SETTINGS,
-      new Request(`http://${HOST}${request.path}`, {
-        method: request.method,
-        headers: { host: HOST, origin: `http://${HOST}`, 'content-type': 'application/json' },
-        body: JSON.stringify(request.body),
-      }),
-    );
-
-    // SvelteKit's `error()` repeats the status in the body, which the page never reads.
-    const { status: _, ...body } = await response.json();
+    const { status, body } = await answerFromNodeServer(request);
     expect(writes).toEqual(expectedWrite === undefined ? [] : [expectedWrite]);
-    expect({ status: response.status, body }).toEqual({
+    expect({ status, body }).toEqual({
       status: expectedAnswer.status,
-      body: expectedAnswer.body ?? asThePageLoadsIt(notes.get(body.noteId)),
+      body: expectedAnswer.body ?? asThePageLoadsIt(notes.get((body as { noteId: number }).noteId)),
     });
   });
 });
