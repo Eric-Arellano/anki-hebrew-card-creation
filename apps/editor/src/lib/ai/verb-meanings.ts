@@ -15,7 +15,11 @@ import type {
   VerbMeaningSuggestions,
   VerbMeaningsRequest,
 } from '@anki-hebrew/card/ai/requests.ts';
-import { holdsEnglish, type Meaning, PREPOSITION_CHOICES } from '@anki-hebrew/card/meanings.ts';
+import {
+  holdsEnglish,
+  type Meaning,
+  PREPOSITION_CHOICES,
+} from '@anki-hebrew/card/meanings/line.ts';
 import {
   askForStructured,
   type ClaudeMessages,

@@ -2,14 +2,13 @@ import type { PartOfSpeech, PlainPartOfSpeech } from '@anki-hebrew/anki/note-typ
 import { hasInfinitive } from '@anki-hebrew/hebrew/binyan.ts';
 import { formatRoot } from '@anki-hebrew/hebrew/root.ts';
 import {
-  blankMeaning,
   completeMeanings,
   completeVerbMeanings,
   filledMeanings,
-  type MeaningLine,
   type Meanings,
   type VerbMeanings,
-} from './meanings.ts';
+} from './meanings/complete.ts';
+import { blankMeaning, type MeaningLine } from './meanings/line.ts';
 import { type AdjectiveInputs, emptyAdjectiveInputs } from './parts-of-speech/adjective.ts';
 import {
   completeNoun,

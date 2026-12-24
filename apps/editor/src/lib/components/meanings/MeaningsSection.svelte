@@ -6,7 +6,7 @@ import {
   withVerbMeaningsImproved,
 } from '@anki-hebrew/card/ai/verb-meanings.ts';
 import type { Held } from '@anki-hebrew/card/changed-from.ts';
-import { isOffered, type MeaningLine } from '@anki-hebrew/card/meanings.ts';
+import { isOffered, type MeaningLine } from '@anki-hebrew/card/meanings/line.ts';
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { tick } from 'svelte';

@@ -6,27 +6,33 @@
 
 import { type Held, pairRows } from '@anki-hebrew/card/changed-from.ts';
 import {
-  blankMeaning,
   combinedDefinitions,
+  newFromClaude,
+  swappableWording,
+  withWordingSwapped,
+} from '@anki-hebrew/card/meanings/claudes-wording.ts';
+import {
+  blankMeaning,
   currentNote,
   englishOrOffered,
   isBlankMeaning,
   isOffered,
   linesOnCard,
   type MeaningLine,
-  newFromClaude,
   type OfferedLine,
   prepositionLabel,
-  separatedLines,
-  swappableWording,
+} from '@anki-hebrew/card/meanings/line.ts';
+import {
   withLineChecked,
   withLineMoved,
   withLineOffCard,
   withLineRestored,
+} from '@anki-hebrew/card/meanings/list.ts';
+import {
+  separatedLines,
   withLineSeparated,
   withLinesCombined,
-  withWordingSwapped,
-} from '@anki-hebrew/card/meanings.ts';
+} from '@anki-hebrew/card/meanings/separate.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { tick, untrack } from 'svelte';
 import { inputId } from '#lib/input-ids.ts';

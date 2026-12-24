@@ -1,0 +1,16 @@
+// Wiktionary's labels for Hebrew of another era, and for words that few people say today. An older
+// era's label doesn't count beside “Modern Israeli”, as in “(Medieval, Modern Israeli) France”.
+// Slang and formal words are neither, since a learner meets both.
+const OLDER_HEBREW = /\b(biblical|hapax legomenon|medieval|mishnaic|rabbinic|talmud(ic)?)\b/i;
+const SELDOM_SAID = /\b(archaic|dated|flowery|literary|obsolete|poetic|rare|uncommon)\b/i;
+
+function isRareSense(english: string): boolean {
+  const label = /^\(([^)]*)\)/.exec(english)?.[1] ?? '';
+  return SELDOM_SAID.test(label) || (OLDER_HEBREW.test(label) && !/modern israeli/i.test(label));
+}
+
+/** Which of these meanings start checked: all but the rare senses, or all if every one is rare. */
+export function startingMeanings(meanings: readonly string[]): ReadonlySet<string> {
+  const everyday = meanings.filter((english) => !isRareSense(english));
+  return new Set(everyday.length === 0 ? meanings : everyday);
+}

@@ -3,7 +3,7 @@ import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { describe, expect, test } from 'vitest';
 import { draftFromNote } from './from-note.ts';
 import { type CardInputsDraft, emptyInputsDraft } from './inputs.ts';
-import type { OfferedLine } from './meanings.ts';
+import type { OfferedLine } from './meanings/line.ts';
 import { prefillBlanks, prefillDraft, stillSpellsEntry } from './prefill.ts';
 
 const kelev = realEntry('כלב', 'noun');

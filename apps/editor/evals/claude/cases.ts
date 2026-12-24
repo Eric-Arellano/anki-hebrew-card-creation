@@ -7,13 +7,9 @@
 import type { FieldKey, FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import type { SuggestRequest, VerbMeaningsRequest } from '@anki-hebrew/card/ai/requests.ts';
 import { verbMeaningsRequest } from '@anki-hebrew/card/ai/verb-meanings.ts';
-import {
-  type Meaning,
-  type MeaningLine,
-  meaningsToAnkiFieldHtml,
-  type PrepositionChoice,
-  withDefinitionsOffered,
-} from '@anki-hebrew/card/meanings.ts';
+import { meaningsToAnkiFieldHtml } from '@anki-hebrew/card/meanings/html.ts';
+import type { Meaning, MeaningLine, PrepositionChoice } from '@anki-hebrew/card/meanings/line.ts';
+import { withDefinitionsOffered } from '@anki-hebrew/card/meanings/list.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import type { CheckRequest } from '#lib/ai/check.ts';

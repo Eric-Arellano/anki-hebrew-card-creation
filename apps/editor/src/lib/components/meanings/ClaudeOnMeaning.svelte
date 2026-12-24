@@ -1,10 +1,9 @@
 <script lang="ts">
-import {
-  type NewFromClaude,
-  type PrepositionNote,
-  prepositionLabel,
-  type swappableWording,
-} from '@anki-hebrew/card/meanings.ts';
+import type {
+  NewFromClaude,
+  swappableWording,
+} from '@anki-hebrew/card/meanings/claudes-wording.ts';
+import { type PrepositionNote, prepositionLabel } from '@anki-hebrew/card/meanings/line.ts';
 
 let {
   combined,

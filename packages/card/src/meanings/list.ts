@@ -1,0 +1,110 @@
+import {
+  blankMeaning,
+  englishOrOffered,
+  holdsEnglish,
+  isBlankMeaning,
+  isOffered,
+  linesOnCard,
+  type Meaning,
+  type MeaningLine,
+  type OfferedLine,
+  toMeaning,
+} from './line.ts';
+import { startingMeanings } from './rare-senses.ts';
+
+/** Whether some line holds `english` exactly, give or take the spaces around it. */
+export function holdsMeaning(lines: readonly Meaning[], english: string): boolean {
+  return lines.some((line) => holdsEnglish(line, english));
+}
+
+/**
+ * The lines with each of `definitions` that none of them holds yet, after what the learner typed.
+ * On a card with no meaning yet, all but the rare senses start checked. The lines replace a blank
+ * row, whose preposition an entry's only definition keeps.
+ */
+export function withDefinitionsOffered(
+  lines: readonly MeaningLine[],
+  definitions: readonly string[],
+): MeaningLine[] {
+  const filled = lines.filter((line) => !isBlankMeaning(line));
+  const starting = startingMeanings(filled.length === 0 ? definitions : []);
+  const isOnlyMeaning = filled.length === 0 && definitions.length === 1;
+  const preposition = isOnlyMeaning
+    ? lines.find((line) => line.preposition)?.preposition
+    : undefined;
+  const offered = definitions.map(
+    (definition): OfferedLine => ({
+      english: definition,
+      ...(preposition && { preposition }),
+      key: definition,
+      definitions: [definition],
+      ...(starting.has(definition) ? { checked: true, startedChecked: true } : { checked: false }),
+    }),
+  );
+  // An entry can repeat a definition.
+  const unheld = offered.filter(
+    ({ english }, index) => !holdsMeaning([...lines, ...offered.slice(0, index)], english),
+  );
+  return unheld.length === 0 && filled.length === 0 ? [...lines] : [...filled, ...unheld];
+}
+
+export function withLineChecked(lines: readonly MeaningLine[], line: OfferedLine): MeaningLine[] {
+  return lines.map((other) => (other === line ? { ...line, checked: true } : other));
+}
+
+// Edits are kept for the next time it is checked, but an emptied line would leave nothing to check.
+function unchecked({ startedChecked: _, ...line }: OfferedLine): OfferedLine {
+  return { ...line, english: englishOrOffered(line), checked: false };
+}
+
+/**
+ * The lines with `line` off the card: unchecked if it was offered, or else gone. A blank row takes
+ * the place of the last line, so there is always one to check or to type in.
+ */
+export function withLineOffCard(lines: readonly MeaningLine[], line: MeaningLine): MeaningLine[] {
+  const left = lines.flatMap((other) => {
+    if (other !== line) return [other];
+    return isOffered(other) ? [unchecked(other)] : [];
+  });
+  return left.length === 0 ? [blankMeaning()] : left;
+}
+
+function asLearnersChoice(line: MeaningLine): MeaningLine {
+  if (!isOffered(line)) return line;
+  const { startedChecked: _, ...chosen } = line;
+  return chosen;
+}
+
+/** The lines with `line` traded with its neighbour `by` rows away on the card, if there is one. */
+export function withLineMoved(
+  lines: readonly MeaningLine[],
+  line: MeaningLine,
+  by: -1 | 1,
+): MeaningLine[] {
+  const rows = linesOnCard(lines);
+  const neighbour = rows[rows.indexOf(line) + by];
+  if (neighbour === undefined) return [...lines];
+  return lines.map((other) => {
+    if (other === line) return asLearnersChoice(neighbour);
+    return other === neighbour ? asLearnersChoice(line) : other;
+  });
+}
+
+/**
+ * The lines with `row`, which Anki holds, back as the card's row `at`. It checks its line
+ * again where that is still offered, so a meaning never shows twice.
+ */
+export function withLineRestored(
+  lines: readonly MeaningLine[],
+  row: MeaningLine,
+  at: number,
+): MeaningLine[] {
+  const offered = lines.find((line) => isOffered(line) && !line.checked && line.key === row.key);
+  const others = lines.filter((line) => line !== offered);
+  const next = linesOnCard(others)[at];
+  return others.toSpliced(
+    next === undefined ? others.length : others.indexOf(next),
+    0,
+    offered === undefined ? toMeaning(row) : { ...row },
+  );
+}

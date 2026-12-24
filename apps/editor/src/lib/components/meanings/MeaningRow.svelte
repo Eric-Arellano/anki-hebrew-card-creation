@@ -1,6 +1,6 @@
 <script lang="ts">
 import { type Held, textChange } from '@anki-hebrew/card/changed-from.ts';
-import { isBlankMeaning, type Meaning } from '@anki-hebrew/card/meanings.ts';
+import { isBlankMeaning, type Meaning } from '@anki-hebrew/card/meanings/line.ts';
 import type { GovernedPreposition } from '@anki-hebrew/hebrew/preposition.ts';
 import { tick } from 'svelte';
 import ChangedFrom from '../ui/ChangedFrom.svelte';

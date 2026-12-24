@@ -1,11 +1,7 @@
 import { realEntry } from '@anki-hebrew/dictionary/testing/real-entries.ts';
 import { describe, expect, test } from 'vitest';
-import {
-  type Meaning,
-  type MeaningLine,
-  type OfferedLine,
-  withWordingSwapped,
-} from '../meanings.ts';
+import { withWordingSwapped } from '../meanings/claudes-wording.ts';
+import type { Meaning, MeaningLine, OfferedLine } from '../meanings/line.ts';
 import type { SuggestedVerbMeaning, VerbMeaningsRequest } from './requests.ts';
 import {
   canImproveVerbMeanings,

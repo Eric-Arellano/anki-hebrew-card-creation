@@ -12,7 +12,7 @@ import {
   missingInputs,
   type RequiredInput,
 } from './inputs.ts';
-import { meaningsOnCard } from './meanings.ts';
+import { meaningsOnCard } from './meanings/line.ts';
 
 // A recording of each form the note quizzes: the word, and a verb's past, since neither form
 // predicts the other. Either may be blank.

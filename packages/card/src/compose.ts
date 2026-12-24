@@ -2,7 +2,7 @@ import { textToAnkiFieldHtml } from '@anki-hebrew/anki/html.ts';
 import type { FieldValues } from '@anki-hebrew/anki/note-type.ts';
 import { withoutTrailingMaqaf } from '@anki-hebrew/hebrew/preposition.ts';
 import type { CardInputs } from './inputs.ts';
-import { meaningsToAnkiFieldHtml } from './meanings.ts';
+import { meaningsToAnkiFieldHtml } from './meanings/html.ts';
 import { composeAdjectiveFields } from './parts-of-speech/adjective.ts';
 import { composeNounFields } from './parts-of-speech/noun.ts';
 import { composeVerbFields } from './parts-of-speech/verb.ts';
