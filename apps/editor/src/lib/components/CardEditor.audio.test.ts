@@ -12,10 +12,12 @@ import {
   fillInputs,
   fillVerb,
   imagesWidget,
+  input,
   noteField,
   png,
   renderConnectedEditor,
   skipImage,
+  typeInto,
 } from './testing/editor-page.ts';
 import { mediaRequests } from './testing/stub-server.ts';
 
@@ -40,6 +42,10 @@ async function fillLalechet() {
 
 function box(name: 'Infinitive audio' | 'Past audio') {
   return screen.getByRole('group', { name });
+}
+
+function boxSays(name: 'Infinitive audio' | 'Past audio', message: string) {
+  return within(box(name)).queryByText(message) !== null;
 }
 
 function attachedIn(name: 'Audio' | 'Infinitive audio' | 'Past audio') {
@@ -264,15 +270,28 @@ describe('CardEditor', () => {
       });
     });
 
-    test('says what Anki reads aloud without recordings', async () => {
+    test('says when Anki reads the past aloud too', async () => {
       await renderConnectedEditor();
       await fillLalechet();
+      expect(boxSays('Infinitive audio', 'Anki reads the infinitive aloud.')).toBe(true);
       expect(
-        within(box('Infinitive audio')).getByText('Anki reads the infinitive aloud.'),
-      ).toBeTruthy();
+        boxSays('Past audio', 'Type the past with niqqud, and Anki reads the past aloud too.'),
+      ).toBe(true);
+
+      await typeInto(input('Past for “he”, with niqqud'), 'הָלַךְ');
+      expect(boxSays('Infinitive audio', 'Anki reads the infinitive and the past aloud.')).toBe(
+        true,
+      );
+      expect(boxSays('Past audio', 'Anki reads the past after the infinitive.')).toBe(true);
+    });
+
+    test("says that the infinitive's recording alone leaves the past unsaid", async () => {
+      await renderConnectedEditor();
+      await fillLalechet();
+      await dropFiles([LALECHET], box('Infinitive audio'));
       expect(
-        within(box('Past audio')).getByText("Without a recording, Anki doesn't say the past."),
-      ).toBeTruthy();
+        boxSays('Past audio', "Anki plays only the infinitive's recording, not the past."),
+      ).toBe(true);
     });
 
     test("adds the past's recording alone, and says the cards play nothing else", async () => {
@@ -281,10 +300,8 @@ describe('CardEditor', () => {
       await skipImage();
       await dropFiles([HALACH], box('Past audio'));
       expect(
-        within(box('Infinitive audio')).getByText(
-          "Anki plays only the past's recording, not the infinitive.",
-        ),
-      ).toBeTruthy();
+        boxSays('Infinitive audio', "Anki plays only the past's recording, not the infinitive."),
+      ).toBe(true);
       expect(await addToDeck(requests)).toMatchObject({
         fields: { Audio: `[sound:${HALACH.name}]` },
       });
