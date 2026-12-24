@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { findForvoDownloads, readForvoDownload } from './forvo-downloads.ts';
+import { listForvoFilenames, readForvoDownload } from './forvo-downloads.ts';
 
 let directory: string;
 
@@ -18,26 +18,19 @@ async function download(...filenames: string[]) {
   await Promise.all(filenames.map((name) => writeFile(join(directory, name), `bytes of ${name}`)));
 }
 
-describe('findForvoDownloads', () => {
-  test("lists the word's downloads in name order", async () => {
-    await download(
-      'pronunciation_he_דג (1).mp3',
-      'pronunciation_he_דג.mp3',
-      'pronunciation_he_דגל.mp3',
-    );
-    expect(await findForvoDownloads(directory, 'דג')).toEqual({
-      kind: 'found',
-      downloads: [
-        { filename: 'pronunciation_he_דג (1).mp3', storeAs: 'pronunciation_he_דג.mp3' },
-        { filename: 'pronunciation_he_דג.mp3', storeAs: 'pronunciation_he_דג.mp3' },
-      ],
+describe('listForvoFilenames', () => {
+  test('lists every Forvo download, and nothing else, in name order', async () => {
+    await download('pronunciation_he_דג.mp3', 'pronunciation_he_דג (1).mp3', 'notes.txt');
+    expect(await listForvoFilenames(directory)).toEqual({
+      kind: 'listed',
+      filenames: ['pronunciation_he_דג (1).mp3', 'pronunciation_he_דג.mp3'],
     });
   });
 
   describe('when the directory is missing', () => {
     test('says so, naming the setting', async () => {
       const missing = join(directory, 'missing');
-      expect(await findForvoDownloads(missing, 'דג')).toEqual({
+      expect(await listForvoFilenames(missing)).toEqual({
         kind: 'unreadable',
         message: `${missing} doesn't exist. Set FORVO_DOWNLOADS to where your browser saves downloads.`,
       });

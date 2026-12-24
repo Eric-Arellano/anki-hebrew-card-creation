@@ -3,15 +3,17 @@
 // ever reaches the filesystem.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ForvoListing } from '#lib/api/forvo.ts';
-import { FORVO_FILENAME, forvoDownloadOf } from '#lib/media/forvo-filename.ts';
+import type { ForvoFilenames } from '#lib/api/forvo.ts';
+import { FORVO_FILENAME } from '#lib/media/forvo-filename.ts';
 
-type Listing = { kind: 'listed'; filenames: string[] } | { kind: 'unreadable'; message: string };
-
-async function forvoFilenamesIn(directory: string): Promise<Listing> {
+/** The name of every Forvo download in `directory`, in name order. */
+export async function listForvoFilenames(directory: string): Promise<ForvoFilenames> {
   try {
     const filenames = await readdir(directory);
-    return { kind: 'listed', filenames: filenames.filter((name) => FORVO_FILENAME.test(name)) };
+    return {
+      kind: 'listed',
+      filenames: filenames.filter((name) => FORVO_FILENAME.test(name)).toSorted(),
+    };
   } catch (cause) {
     const code = (cause as NodeJS.ErrnoException).code;
     // macOS asks before a process reads Downloads, and refuses quietly once denied.
@@ -31,16 +33,6 @@ async function forvoFilenamesIn(directory: string): Promise<Listing> {
   }
 }
 
-/** The downloads of `word` in `directory`, in name order. */
-export async function findForvoDownloads(directory: string, word: string): Promise<ForvoListing> {
-  const listing = await forvoFilenamesIn(directory);
-  if (listing.kind === 'unreadable') return listing;
-  return {
-    kind: 'found',
-    downloads: listing.filenames.toSorted().flatMap((name) => forvoDownloadOf(name, word) ?? []),
-  };
-}
-
 export type ForvoFile =
   | { kind: 'read'; bytes: Uint8Array<ArrayBuffer> }
   | { kind: 'not-listed' }
@@ -48,7 +40,7 @@ export type ForvoFile =
 
 /** The bytes of `filename`, only if `directory` lists it as a Forvo download. */
 export async function readForvoDownload(directory: string, filename: string): Promise<ForvoFile> {
-  const listing = await forvoFilenamesIn(directory);
+  const listing = await listForvoFilenames(directory);
   if (listing.kind === 'unreadable') return listing;
   if (!listing.filenames.includes(filename)) return { kind: 'not-listed' };
   return { kind: 'read', bytes: await readFile(join(directory, filename)) };
