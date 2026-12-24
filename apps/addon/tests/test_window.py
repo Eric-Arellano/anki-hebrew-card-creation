@@ -80,13 +80,13 @@ def installed(module: str) -> Any:
     return sys.modules[f"{ADDON_FOLDER}.{module}"]
 
 
-def open_from_tools_menu(aqt: ModuleType) -> Any:
-    [action] = [
-        action
-        for action in aqt.mw.form.menuTools.actions()
-        if action.text() == "Hebrew card helper"
-    ]
+def choose_from_tools_menu(aqt: ModuleType, label: str) -> None:
+    [action] = [action for action in aqt.mw.form.menuTools.actions() if action.text() == label]
     action.trigger()
+
+
+def open_from_tools_menu(aqt: ModuleType) -> Any:
+    choose_from_tools_menu(aqt, "Hebrew card helper")
     return aqt.dialogs.getInstance("hebrewCardHelper")
 
 
@@ -322,11 +322,7 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
 
     may_answer.set()
     wait_until(answered.is_set)
-    wait_until(lambda: background_threads() == [])
-    # Anki calls back on the main thread, in the order it was asked to.
-    called_back: list[object] = []
-    aqt.mw.taskman.run_on_main(lambda: called_back.append(None))
-    wait_until(lambda: called_back)
+    run_what_threads_left_for_the_main_one(aqt)
 
     assert raised == []
 
@@ -334,6 +330,14 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
 def background_threads() -> list[threading.Thread]:
     name = installed("background").THREAD_NAME
     return [thread for thread in threading.enumerate() if thread.name == name]
+
+
+def run_what_threads_left_for_the_main_one(aqt: ModuleType) -> None:
+    wait_until(lambda: background_threads() == [])
+    # Anki calls back in the order it was asked to.
+    called_back: list[object] = []
+    aqt.mw.taskman.run_on_main(lambda: called_back.append(None))
+    wait_until(lambda: called_back)
 
 
 def test_quitting_anki_does_not_wait_for_a_slow_answer(
@@ -351,27 +355,120 @@ def test_quitting_anki_does_not_wait_for_a_slow_answer(
     may_answer.set()
 
 
-def test_claude_answers_and_the_page_never_sees_the_key(
+KEY = "sk-ant-the-learners-key"
+
+
+@pytest.fixture
+def key_dialog(
     aqt: ModuleType, window: Any, anthropic: FakeAnthropic, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    key = "sk-ant-the-learners-key"
+) -> Any:
+    """The key dialog, over an open editor with no key. Anthropic takes any key by default."""
     monkeypatch.setattr(installed("anthropic_api"), "ORIGIN", anthropic.origin)
+    choose_from_tools_menu(aqt, "Claude key…")
+    return aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
+
+
+def save_key(dialog: Any, key: str) -> None:
+    dialog.input.setText(key)
+    dialog.save_button.click()
+    wait_until(dialog.save_button.isEnabled)
+
+
+def says(window: Any, text: str) -> bool:
+    return evaluate(window, f"document.body.innerText.includes({json.dumps(text)})")
+
+
+def test_a_saved_key_turns_claude_on_and_never_reaches_the_page(
+    window: Any, key_dialog: Any, anthropic: FakeAnthropic, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scripts = record_scripts(monkeypatch)
+    assert key_dialog.status.text() == "The card helper has no key yet."
+    assert says(window, "Claude is off")
+
+    save_key(key_dialog, f" {KEY}\n")
+
+    assert key_dialog.status.text() == "The card helper uses the key that ends in “-key”."
+    assert key_dialog.input.text() == ""
+    wait_until(lambda: not says(window, "Claude is off"))
+
     anthropic.headers = {"content-type": "application/json"}
     anthropic.content = (CLAUDE_FIXTURES / "suggest-sefer.json").read_bytes()
-    scripts = record_scripts(monkeypatch)
-    # The page asks whether there is a key as it opens.
-    aqt.dialogs.closeAll(lambda: None)
-    installed("claude_key").keep_key(user_files(aqt), key)
-    reopened = open_from_tools_menu(aqt)
-    wait_until(lambda: has_read_the_collection(reopened))
+    suggest_for_sefer(window)
 
-    suggest_for_sefer(reopened)
-
-    [sent] = anthropic.requests
+    sent = anthropic.requests[-1]
     assert (sent.method, sent.path) == ("POST", "/v1/messages")
-    assert sent.headers["x-api-key"] == key
+    assert sent.headers["x-api-key"] == KEY
     assert any("cookbook" in script for script in scripts)
-    assert all(key not in script for script in scripts)
+    assert all(KEY not in script for script in scripts)
+
+
+def test_removing_the_key_turns_claude_off(aqt: ModuleType, window: Any, key_dialog: Any) -> None:
+    save_key(key_dialog, KEY)
+    wait_until(lambda: not says(window, "Claude is off"))
+
+    key_dialog.remove_button.click()
+
+    wait_until(lambda: says(window, "Claude is off"))
+    assert not (user_files(aqt) / "claude-key").exists()
+    assert not key_dialog.remove_button.isEnabled()
+
+
+@pytest.mark.parametrize(
+    ("status", "pasted", "message"),
+    [
+        (401, "sk-ant-mistyped", "Anthropic refused the key"),
+        (529, "sk-ant-new", "Anthropic couldn't check the key"),
+        (200, "not a key", "isn't a key"),
+        (200, "", "Paste a key first"),
+    ],
+)
+def test_a_key_that_cannot_be_checked_leaves_the_last_one(
+    aqt: ModuleType,
+    key_dialog: Any,
+    anthropic: FakeAnthropic,
+    status: int,
+    pasted: str,
+    message: str,
+) -> None:
+    save_key(key_dialog, KEY)
+    anthropic.status = status
+
+    save_key(key_dialog, pasted)
+
+    assert message in key_dialog.message.text()
+    assert key_dialog.input.text() == pasted
+    assert (user_files(aqt) / "claude-key").read_text(encoding="utf-8") == KEY
+
+
+def test_replacing_a_key_says_the_old_one_can_go(key_dialog: Any) -> None:
+    save_key(key_dialog, KEY)
+    save_key(key_dialog, KEY)
+    assert key_dialog.message.text() == "The key works, so Claude is on."
+
+    save_key(key_dialog, "sk-ant-another")
+
+    assert "delete the old key" in key_dialog.message.text()
+
+
+def test_closing_the_key_dialog_during_the_check_keeps_no_key(
+    aqt: ModuleType, key_dialog: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    may_answer = threading.Event()
+
+    def check_slowly(_key: str) -> str:
+        may_answer.wait(TIMEOUT_SECONDS)
+        return "accepted"
+
+    monkeypatch.setattr(installed("key_dialog"), "check_key", check_slowly)
+    key_dialog.input.setText(KEY)
+    key_dialog.save_button.click()
+    key_dialog.close()
+    assert aqt.dialogs.getInstance("hebrewCardHelperClaudeKey") is None
+
+    may_answer.set()
+    run_what_threads_left_for_the_main_one(aqt)
+
+    assert not (user_files(aqt) / "claude-key").exists()
 
 
 def record_scripts(monkeypatch: pytest.MonkeyPatch) -> list[str]:

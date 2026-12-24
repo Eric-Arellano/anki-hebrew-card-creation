@@ -3,7 +3,7 @@
 import { noteInfo } from '@anki-hebrew/anki/testing/real-notes.ts';
 import { emptyCardDraft } from '@anki-hebrew/card/draft.ts';
 import { type ClaudeOff, ClaudeOffError } from '@anki-hebrew/claude/client.ts';
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
 import { MISSING_NOTE_MESSAGE } from '#lib/anki/notes.ts';
 import type { LoadedNote } from '#lib/api/anki.ts';
@@ -272,6 +272,12 @@ describe('the page', () => {
       await addWithCheckFindingOff(access);
       expect(claudeStatus()).toEqual([status]);
       expect(screen.queryByRole('button', { name: 'Turn on Claude' })).toBeNull();
+    });
+
+    test('turns Claude on once the learner saves another key in Anki', async () => {
+      await addWithCheckFindingOff({ kind: 'keyRefused' });
+      dispatchEvent(new CustomEvent('claudeaccess', { detail: { kind: 'ready' } }));
+      await waitFor(() => expect(screen.queryByText(/Claude is off/)).toBeNull());
     });
 
     test('keeps Claude off for the next word', async () => {

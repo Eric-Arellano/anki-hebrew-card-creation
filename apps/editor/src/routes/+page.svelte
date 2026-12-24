@@ -2,6 +2,7 @@
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
 import { untrack } from 'svelte';
 import type { LoadedNote } from '#lib/api/anki.ts';
+import { watchClaudeAccess } from '#lib/api/claude.ts';
 import type { WordInProgress } from '#lib/api/draft.ts';
 import CardEditor from '#lib/components/CardEditor.svelte';
 import type { PageProps } from './$types';
@@ -16,6 +17,7 @@ let restoredWord: WordInProgress | undefined = $state.raw(untrack(() => data.res
 // Above the `{#key}`, so once a reply turns Claude off, it stays off for every later card until
 // the learner turns it back on.
 let claude: ClaudeAccess = $derived(data.claude);
+$effect(() => watchClaudeAccess((access) => (claude = access)));
 
 function start(next: LoadedNote | undefined) {
   note = next;

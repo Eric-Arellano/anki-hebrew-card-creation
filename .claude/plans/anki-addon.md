@@ -10,10 +10,9 @@ takes git, Node, a dictionary download, a `.env`, AnkiConnect and a launch agent
 An Anki add-on installs the way Anki users install any add-on, and it replaces AnkiConnect, so it
 is the one thing to install besides Anki. The editor is already a static page that runs only in the
 browser and asks for everything through a narrow contract. What's left is to answer that contract
-from Python inside Anki, give the add-on to my partner, then to a classmate. So far the add-on opens
-the editor, reads the collection, adds and saves notes, looks words up in Wiktionary, attaches Forvo
-downloads and keeps the word in progress. It can't yet ask Claude. The lasting cost is upkeep: the
-add-on leans on Anki's `aqt` internals, which can change with each release.
+from Python inside Anki, which the add-on now does in full, give the add-on to my partner, then to a
+classmate. What's left is moving my own use to it, packaging it and listing it. The lasting cost is
+upkeep: the add-on leans on Anki's `aqt` internals, which can change with each release.
 
 ### Anki's webview
 
@@ -91,7 +90,7 @@ the add-on has to handle:
     the Node server. `send` in `apps/editor/src/lib/api/http.ts` picks between them, and
     `test_window.py` runs the bridge in Anki itself.
 - **The window loads only the editor's own URL, and only its page reaches the bridge handler**,
-  since the bridge adds, saves and will spend Claude credit. `window.py` holds both limits, and a PR
+  since the bridge adds, saves and spends Claude credit. `window.py` holds both limits, and a PR
   that adds to the bridge keeps them. Only `just anki-dev` changes that URL, by replacing
   `editor_url` from outside the add-on, so nothing that ships can.
 - *Rejected: a browser tab served by the add-on, because it needs a port that any site can reach,
@@ -112,7 +111,9 @@ the add-on has to handle:
 - **Every answer comes back one way**: Python has the page run `receiveAnkiReply` with the request's id,
   so an answer can come at once or from a thread. `api.route` says which. One that needs the
   collection runs on Anki's main thread. One that may be slow runs in the background, and is never
-  handed the collection. An answer that comes after the window closes is dropped.
+  handed the collection. An answer that comes after the window closes is dropped. A page that stops
+  waiting, as when the learner starts another card, doesn't stop the request, so Claude still
+  finishes and charges for it.
 - **The add-on reads the index as `hebrew.sqlite` in its own folder.** `just anki` copies it there from
   `data/`. It sits outside `web/`, which Anki serves to any page.
 - **The write checks are in Python, in `writes.py`, rather than left to the page**, because they are
@@ -125,8 +126,7 @@ the add-on has to handle:
     fails when it no longer matches `note-type.ts`.
   - The reads, the write checks, the requests for files and the Claude pass-through are each
     specified once, as shared cases in `tests/contract/`. Vitest runs them against the Node server
-    and pytest against the add-on, until the Node server goes; then they stay the add-on's spec. The
-    pass-through's have yet to run against the add-on.
+    and pytest against the add-on, until the Node server goes; then they stay the add-on's spec.
 - **The add-on touches as little of Anki as it can**: `mw.col`'s note, model and media calls, work
   on the main thread through `mw.taskman`, one window, one link in the top bar, and the Tools menu
   items and key dialog. Each piece is something an Anki release can break.
@@ -159,11 +159,12 @@ the add-on has to handle:
   - replaces the key with a pasted one, or clears it;
   - checks a pasted key before keeping it, with `GET /v1/models`, which costs nothing, so a typo
     shows in the dialog rather than on the first Claude click;
-  - links to the Claude walkthrough from `learner-onboarding.md`, and says to set a spend limit,
-    which is the real cap on a leaked key.
+  - links to the Console's keys and spend limits, and says to set a limit, which is the real cap on
+    a leaked key. "The Claude page" in `learner-onboarding.md` replaces those links with its own.
 
-  With no key, `ClaudeStatus.svelte` says where that menu item is. The key never travels to or
-  from the page, so nothing the page calls writes it either.
+  With no key, or a refused one, `ClaudeStatus.svelte` says where that menu item is. The key never
+  travels to or from the page, so nothing the page calls writes it either. The page only hears
+  whether there is a key, when it loads and again when the dialog changes it.
 - **The add-on keeps the key in `user_files/claude-key`, mode `0600`.** `user_files/` survives
   updates, so the key is set once. The pass-through reads the file on each request, so a
   replacement takes effect on the next click without restarting Anki. Any process running as the
@@ -173,9 +174,9 @@ the add-on has to handle:
 - *Rejected: the macOS Keychain, because an item written through `security` is readable by any
   process of the same user anyway, and it is one more per-platform path.*
 - **Rotating the key is replace-then-revoke.** The learner makes a new key in the Console, pastes
-  it into the dialog, then revokes the old one. A key Anthropic refuses, revoked or mistyped, is a
-  `ClaudeAccess` variant like a reached spend limit: the editor says the key was refused, names the
-  menu item, and keeps Claude off until the page reloads.
+  it into the dialog, then revokes the old one. A key Anthropic refuses is a `ClaudeAccess` variant
+  like a reached spend limit: the editor says the key was refused, names the menu item, and keeps
+  Claude off until the dialog keeps another key.
 - **My real Anki runs the add-on from my checkout, so a change reaches my deck without a
   release.** A script builds the editor and symlinks the repo's add-on into my real Anki's
   `addons21/`. After an editor change I rebuild and reopen the editor; after a Python change I
@@ -223,10 +224,7 @@ the add-on has to handle:
   - the allowlist's home: the add-on's contract for the editor, including what
     `anki-setup-and-template-sync.md` has an add or a save set up, and `packages/anki/src/client.ts`
     and `.claude/hooks/anki-guard.sh`, reads only, for my own AnkiConnect;
-  - that the key is only read from `ANTHROPIC_API_KEY`, now also from the add-on's
-    `user_files/claude-key`;
-  - that Claude is reached only through the Node server's pass-through, now the add-on's, plus the
-    dialog's key check;
+  - that Claude is reached through either pass-through, once only the add-on's is left;
   - "never download the dictionary", now that the index ships to learners;
   - the comment on `ankiUrl` in `server/settings.ts` that card contents may only go to this
     machine, which still holds, in-process.
@@ -240,26 +238,7 @@ the add-on has to handle:
 - *Rejected: syncing through AnkiWeb from a server, because it would hold every learner's AnkiWeb
   login and a full copy of their collection.*
 
-## PR 1: Claude in the add-on
-
-- `/api/claude/access`, from whether a key is set.
-- The Claude pass-through, which adds the key from `user_files/claude-key`, and passes the shared
-  cases the Node server's does. It waits on the network, so it runs in the background, beside the
-  dictionary and Forvo. The page hands the bridge a method, a path and a body, but no headers, so
-  the ones the cases expect need a way across.
-- The "Claude key…" menu item and its dialog, with the key check.
-- The refused-key state in the editor, as under Decisions.
-- The last step of the site's `/he/claude/`, which until now has whoever set up the editor add the
-  key, becomes pasting it into the dialog.
-- A spent prepaid balance as a `ClaudeAccess` variant too, like a reached spend limit. It is a 400
-  `invalid_request_error` whose message starts "Your credit balance is too low to access the
-  Anthropic API". A real body, request id included, is in the error log of
-  [anthropics/claude-code#114296](https://github.com/anthropics/claude-code/issues/114296), from
-  2026-12-05, to copy as a fixture. The same message has also come back for a funded key sent
-  certain beta headers ([#111897](https://github.com/anthropics/claude-code/issues/111897)), so a
-  test should pin the headers this app sends.
-
-## PR 2: Use the add-on in my own Anki, and under `pnpm dev`
+## PR 1: Use the add-on in my own Anki, and under `pnpm dev`
 
 The add-on now answers the whole contract, so what I use every day can move to it.
 
@@ -273,7 +252,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
   until the Node server goes, since the screenshot gate still runs through it.
 
-## PR 3: Packaging, licensing and the first GitHub release
+## PR 2: Packaging, licensing and the first GitHub release
 
 - Needs "The first word sets up Anki" and "Later words keep Anki current" from
   `anki-setup-and-template-sync.md`, since importing my deck breaks my partner's Deck Overrides.
@@ -291,7 +270,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 4: Retire the Node server
+## PR 3: Retire the Node server
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
@@ -301,7 +280,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 5: List the add-on on AnkiWeb
+## PR 4: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -315,7 +294,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
   `just lint && just check && just test`, which CI runs on Linux and Windows.
 
-After PR 5, on a fresh macOS user account:
+After PR 4, on a fresh macOS user account:
 
 1. Install Anki, and install the add-on from AnkiWeb.
 2. Open the card helper from the top bar and make a word without a Claude key, which sets up the

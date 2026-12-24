@@ -6,12 +6,19 @@ to that. The key never goes to the page.
 import os
 import re
 import tempfile
+from http import HTTPStatus
 from pathlib import Path
 from typing import Literal, TypedDict
+
+from .anthropic_api import AnthropicUnreachable, ask_anthropic
 
 FILENAME = "claude-key"
 # What an HTTP header may hold. Python refuses to send anything else, with an error that quotes it.
 SENDABLE = re.compile(r"[!-~]+")
+CHECK_TIMEOUT_SECONDS = 30
+
+# "unclear" is an answer that says nothing of the key, such as Anthropic being overloaded.
+type KeyCheck = Literal["accepted", "refused", "unreachable", "unclear"]
 
 
 class ClaudeAccess(TypedDict):
@@ -31,6 +38,25 @@ def read_key(user_files: Path) -> str | None:
         return parse_key((user_files / FILENAME).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
+
+
+def check_key(key: str) -> KeyCheck:
+    """Whether Anthropic takes `key`, asked by listing the models, which costs nothing."""
+    try:
+        reply = ask_anthropic(
+            "/v1/models?limit=1",
+            key=key,
+            headers={"anthropic-version": "2026-10-21"},
+            timeout_seconds=CHECK_TIMEOUT_SECONDS,
+        )
+    except AnthropicUnreachable:
+        return "unreachable"
+    match reply.status:
+        case HTTPStatus.OK:
+            return "accepted"
+        case HTTPStatus.UNAUTHORIZED:
+            return "refused"
+    return "unclear"
 
 
 def keep_key(user_files: Path, key: str) -> None:
