@@ -1,4 +1,4 @@
-// What “Improve with Claude” asks about a verb's meanings, and how the answer improves the list.
+// What “Improve with Claude” asks about a word's meanings, and how the answer improves the list.
 //
 // Claude edits the list, and the learner chooses from it. So an answer never takes a definition out
 // of the list, or changes what the learner typed, checked or unchecked. A line Claude adds starts
@@ -10,6 +10,7 @@
 // *Rejected: swapping the learner's row for Claude's, and giving it back on unchecking, because the
 // rule takes a page to explain.*
 
+import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import type { DictionaryCandidate } from '@anki-hebrew/dictionary/types.ts';
 import { isSamePointedText } from '@anki-hebrew/hebrew/normalize.ts';
 import { filledMeanings } from '../meanings/filled.ts';
@@ -29,21 +30,37 @@ import { startingMeanings } from '../meanings/rare-senses.ts';
 import type { DefinitionAsked, MeaningsRequest, SuggestedMeaning } from './requests.ts';
 
 /**
- * Whether Claude has something to do for a verb's `lines`: a definition it hasn't been asked about,
- * or a meaning on the card with no preposition.
+ * Whether Claude has something to do for `lines`: a definition it hasn't been asked about or, for a
+ * verb, a meaning on the card with no preposition.
  */
-export function canImproveMeanings(lines: readonly MeaningLine[]): boolean {
+export function canImproveMeanings(
+  lines: readonly MeaningLine[],
+  partOfSpeech: PartOfSpeech,
+): boolean {
   return (
     lines.some((line) => isOffered(line) && line.claude === undefined) ||
-    filledMeanings(lines).some(({ preposition }) => preposition === undefined)
+    (partOfSpeech === 'verb' &&
+      filledMeanings(lines).some(({ preposition }) => preposition === undefined))
   );
 }
 
 export function meaningsRequest(
-  { word, pointed, meanings }: { word: string; pointed: string; meanings: readonly MeaningLine[] },
+  {
+    partOfSpeech,
+    word,
+    pointed,
+    meanings: lines,
+  }: {
+    partOfSpeech: PartOfSpeech;
+    word: string;
+    pointed: string;
+    meanings: readonly MeaningLine[];
+  },
   pickedEntry: DictionaryCandidate | undefined,
 ): MeaningsRequest {
-  const verb = pickedEntry?.partOfSpeech === 'verb' ? pickedEntry : undefined;
+  const isVerb = partOfSpeech === 'verb';
+  // A line keeps the preposition chosen while the word was a verb, which Claude would only puzzle at.
+  const meanings = isVerb ? lines : lines.map(({ preposition: _, ...line }) => line);
   // Every definition the editor lists, whatever the entry's part of speech.
   const definitions = pickedEntry?.definitions ?? [];
   const worded = linesOnCard(meanings).filter(
@@ -51,11 +68,13 @@ export function meaningsRequest(
   );
   const unanswered = meanings.filter((line) => line.claude === undefined && !worded.includes(line));
   return {
+    partOfSpeech,
     word: word.trim(),
     pointed: pointed.trim(),
     meanings: filledMeanings(worded),
     dictionaryDefinitions: definitions.map((definition) => definitionAsked(definition, unanswered)),
-    dictionaryPrepositions: verb?.verb.prepositions ?? [],
+    dictionaryPrepositions:
+      isVerb && pickedEntry?.partOfSpeech === 'verb' ? pickedEntry.verb.prepositions : [],
   };
 }
 
@@ -70,6 +89,7 @@ function definitionAsked(english: string, unanswered: readonly MeaningLine[]): D
 export function isAboutSameWord(asked: MeaningsRequest, now: MeaningsRequest): boolean {
   return (
     asked.word === now.word &&
+    asked.partOfSpeech === now.partOfSpeech &&
     JSON.stringify(definitionsIn(asked)) === JSON.stringify(definitionsIn(now))
   );
 }
@@ -193,15 +213,20 @@ function isListed(suggestion: SuggestedMeaning, lines: readonly MeaningLine[]): 
       ([line, line.otherWording].some(
         (wording) => wording !== undefined && holdsEnglish(wording, suggestion.english),
       ) &&
-        line.preposition === suggestion.preposition),
+        takesSamePreposition(line, suggestion)),
   );
+}
+
+// A meaning with none suggested isn't a verb's, whose line may still hold one from when it was.
+function takesSamePreposition(line: MeaningLine, suggestion: SuggestedMeaning): boolean {
+  return suggestion.preposition === undefined || line.preposition === suggestion.preposition;
 }
 
 // Of Claude's meanings for one line, the one the line itself becomes. The others go beside it.
 function keptOn(line: MeaningLine, placed: readonly Placed[]): Placed | undefined {
   const parts = placed.filter(({ about }) => about === line);
   return (
-    parts.find(({ suggestion }) => suggestion.preposition === line.preposition) ??
+    parts.find(({ suggestion }) => takesSamePreposition(line, suggestion)) ??
     parts.find(({ suggestion }) => holdsEnglish(line, suggestion.english)) ??
     parts[0]
   );
@@ -219,8 +244,8 @@ function combinesInto(
   { suggestion, definitions }: Placed,
   kept: MeaningLine | undefined,
 ): boolean {
-  function fits({ preposition }: MeaningLine): boolean {
-    return preposition === undefined || preposition === suggestion.preposition;
+  function fits(other: MeaningLine): boolean {
+    return other.preposition === undefined || takesSamePreposition(other, suggestion);
   }
   return (
     hasWiktionarysWording(line) &&
@@ -239,14 +264,14 @@ function improvedLine(
   const preposition = line.preposition ?? suggestion.preposition;
   const note = noteOn(preposition, suggestion) ?? line.claude?.note;
   const claude = { ...line.claude, ...(note && { note }) };
-  if (!hasWiktionarysWording(line)) return { ...line, preposition, claude };
+  if (!hasWiktionarysWording(line)) return { ...line, ...(preposition && { preposition }), claude };
   const { english } = suggestion;
   const definitions = [...line.definitions, ...combined.flatMap((other) => other.definitions)];
   return {
     ...withoutCheck(line),
     ...checkAmong([line, ...combined], starts),
     english,
-    preposition,
+    ...(preposition && { preposition }),
     definitions,
     claude: { ...claude, english },
     ...wiktionarysWording(definitions, english),
@@ -321,7 +346,7 @@ function addedLine(
   const drawnFrom = definitions.filter((definition) => covered.includes(definition));
   return {
     english,
-    preposition,
+    ...(preposition && { preposition }),
     key,
     definitions: drawnFrom,
     ...(combined.length === 0 && starts && !isOfUnchecked
@@ -333,15 +358,16 @@ function addedLine(
   };
 }
 
-// No definition is a key of this shape, since none ends in a bare preposition.
+// No definition is a key of this shape, since none ends in a bare preposition or in this word.
 function addedKey({ english, preposition }: SuggestedMeaning): string {
-  return `${english} ${preposition}`;
+  return `${english} ${preposition ?? 'added'}`;
 }
 
 function noteOn(
-  preposition: PrepositionChoice,
+  preposition: PrepositionChoice | undefined,
   suggestion: SuggestedMeaning,
 ): PrepositionNote | undefined {
+  if (preposition === undefined || suggestion.preposition === undefined) return undefined;
   const agrees = preposition === suggestion.preposition;
   if (agrees && suggestion.note === undefined) return undefined;
   return {

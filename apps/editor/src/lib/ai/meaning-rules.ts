@@ -2,24 +2,25 @@
 // The rules every word shares are in `meanings.ts`. An example belongs here, since a verb's would
 // only distract Claude from a noun.
 
+import type { PartOfSpeech } from '@anki-hebrew/anki/note-type.ts';
 import { VERB_MEANING_PREPOSITION_HELP } from '#lib/field-help.ts';
 import { PREPOSITION_RULES } from './verb-prepositions.ts';
 
 export type MeaningRules = {
-  /** What the prompt calls the word. */
+  /** What the prompt calls the word, in lowercase. */
   called: string;
   /** What the card does with the meanings. */
   card: string;
   /** What the learner reads beside them. */
-  help: string;
+  help: string[];
   /** Sections for this part of speech alone, before those on the definitions and the lines. */
   background: string[];
   /** Dictionary labels that an everyday meaning drops. */
   droppedLabels: string;
   /** When a definition becomes several meanings, and when several become one. */
   definitions: string[];
-  /** What a line of the learner's looks like, after “The learner’s lines”. */
-  lineFormat: string;
+  /** What a line of the learner's holds beyond its English, after “The learner’s lines”. */
+  lineFormat?: string;
   lines: string[];
   /** Sections on the meanings Claude may add. */
   adding: string[];
@@ -36,12 +37,12 @@ const VERB_HELP = [
 
 // Trials set these rules. Without them Claude kept the two “to sit” definitions of ישב apart, combined
 // “to eat” with “to devour”, and replaced a None the human chose where מ fits too.
-export const VERB_RULES: MeaningRules = {
+const VERB_RULES: MeaningRules = {
   called: 'verb',
   card:
     'The card lists the verb’s English meanings, each with the preposition the verb takes in that ' +
     'meaning, and quizzes the learner on each preposition.',
-  help: `This is the help they see when they choose a preposition:\n\n${VERB_HELP}`,
+  help: [`This is the help they see when they choose a preposition:\n\n${VERB_HELP}`],
   background: [`Prepositions:\n${PREPOSITION_RULES}`],
   droppedLabels: '“(transitive)” and “(computing)”',
   definitions: [
@@ -85,4 +86,88 @@ export const VERB_RULES: MeaningRules = {
       'is as common in this meaning. Then say why in a few words of English, naming the Hebrew ' +
       'preposition. The learner’s choice stays on their card, so don’t say you changed it.',
   ],
+};
+
+/** The rules for a word whose meanings take no preposition, with examples of its own kind. */
+function rulesWithoutPrepositions({
+  called,
+  droppedLabels,
+  combining,
+  english,
+}: Pick<MeaningRules, 'called' | 'droppedLabels' | 'english'> & {
+  /** When several definitions become one meaning. */
+  combining: string;
+}): MeaningRules {
+  return {
+    called,
+    card:
+      `The card lists the ${called}’s English meanings. It quizzes the learner on them from the ` +
+      'Hebrew, and on the Hebrew from them.',
+    help: [],
+    background: [],
+    droppedLabels,
+    definitions: ['Never make several meanings of one definition.', combining],
+    lines: [],
+    adding: [
+      'Never add a meaning that neither the dictionary nor the learner has. A meaning with a null ' +
+        '`from` always has a number in `definitions`.',
+    ],
+    english,
+    answerFields: [],
+  };
+}
+
+const NOUN_RULES = rulesWithoutPrepositions({
+  called: 'noun',
+  droppedLabels: '“(uncountable)”, “(anatomy)” and “(Modern Israeli)”',
+  combining:
+    'Combine definitions into one meaning only when they name the same thing in other words, like ' +
+    '“place (location or position)” and “place, locality, spot”. Definitions stay apart when they ' +
+    'name different things, even close ones, like “arm” and “hand”, or when one is narrower than ' +
+    'the other, like “friend” and “boyfriend”.',
+  english:
+    'English with no “a” or “the”, short, with commas between words for one sense (“bag, ' +
+    'satchel”). Name the thing rather than describe it, so leave out what an encyclopedia would ' +
+    'add. Add a few words in parentheses only when the English alone could be taken for another ' +
+    'thing (“case (in court)”).',
+});
+
+const ADJECTIVE_RULES = rulesWithoutPrepositions({
+  called: 'adjective',
+  droppedLabels: '“(figuratively)” and “(of a person)”',
+  combining:
+    'Combine definitions into one meaning only when they give the same quality, told apart by no ' +
+    'more than what has it, like “open (of a door)” and “open (of a box)”. Definitions stay apart ' +
+    'when they give different qualities, even under one English word, like “hard (resistant to ' +
+    'pressure)” and “hard (difficult)”.',
+  english:
+    'the English adjective alone, short, with commas between words for one sense (“comfortable, ' +
+    'easy”). Add a few words in parentheses only when the English alone could be taken for another ' +
+    'quality (“hard (to the touch)”).',
+});
+
+function plainRules(called: string): MeaningRules {
+  return rulesWithoutPrepositions({
+    called,
+    droppedLabels: '“(literally)” and “(interrogative)”',
+    combining:
+      'Combine definitions into one meaning only when the same English says them both, like “how”, ' +
+      'asked directly, and “how”, asked indirectly. Definitions stay apart when they need different ' +
+      'English, like “before (earlier than)” and “in front of”.',
+    english:
+      'English that could stand in for the Hebrew in a sentence, short, with commas between words ' +
+      'for one sense (“as usual, as always”). Where the dictionary only describes a use, give the ' +
+      'English said in that use. Add a few words in parentheses only when the English alone could ' +
+      'be taken another way (“you’re welcome (after thanks)”).',
+  });
+}
+
+export const MEANING_RULES: Record<PartOfSpeech, MeaningRules> = {
+  verb: VERB_RULES,
+  noun: NOUN_RULES,
+  adjective: ADJECTIVE_RULES,
+  adverb: plainRules('adverb'),
+  preposition: plainRules('preposition'),
+  phrase: plainRules('phrase'),
+  other: plainRules('word'),
 };
