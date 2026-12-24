@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import { describe, expect, test, vi } from 'vitest';
+import { fixtureMedia } from '#tests/fixture-media.ts';
+import { QUIET_TONE, QUIET_TONE_STEPS, stubAudioDecoding } from '#tests/stub-audio-decoding.ts';
 import { stubImageDecoding } from '#tests/stub-image-decoding.ts';
 import {
   audioAttachment,
@@ -15,9 +17,17 @@ import {
   showingAttachment,
   withAttached,
 } from './attach.ts';
+import { withGain } from './mp3-gain.ts';
 
 const png = new File(['png'], 'image.png', { type: 'image/png' });
 const pdf = new File(['pdf'], 'notes.pdf', { type: 'application/pdf' });
+const forvoTone = fixtureMedia('tone-forvo-mono.mp3');
+
+/** The bytes the page last gave an element to show. */
+async function shownBytes() {
+  const [blob] = vi.mocked(URL.createObjectURL).mock.lastCall ?? [];
+  return blob instanceof Blob ? new Uint8Array(await blob.arrayBuffer()) : undefined;
+}
 
 describe('pastedFiles', () => {
   function clipboard(...items: Partial<DataTransferItem>[]) {
@@ -95,6 +105,17 @@ describe('showingAttachment', () => {
       expect(image.getAttribute('src')).toBe('blob:preview');
       stopShowing?.();
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
+    });
+  });
+
+  describe('for a new recording', () => {
+    test('plays it leveled, as it will be stored', async () => {
+      stubAudioDecoding(QUIET_TONE);
+      URL.createObjectURL = vi.fn(() => 'blob:preview');
+      const player = document.createElement('audio');
+      showingAttachment({ kind: 'new', filename: 'a.mp3', blob: new Blob([forvoTone]) })(player);
+      await vi.waitFor(() => expect(player.getAttribute('src')).toBe('blob:preview'));
+      expect(await shownBytes()).toEqual(withGain(forvoTone, QUIET_TONE_STEPS));
     });
   });
 
@@ -289,6 +310,16 @@ describe('withAttached', () => {
 });
 
 describe('playingForvoDownload', () => {
+  test('plays it leveled, as it will be stored', async () => {
+    stubAudioDecoding(QUIET_TONE);
+    vi.stubGlobal('fetch', async () => new Response(forvoTone));
+    URL.createObjectURL = vi.fn(() => 'blob:download');
+    const player = document.createElement('audio');
+    playingForvoDownload('pronunciation_he_דג.mp3')(player);
+    await vi.waitFor(() => expect(player.getAttribute('src')).toBe('blob:download'));
+    expect(await shownBytes()).toEqual(withGain(forvoTone, QUIET_TONE_STEPS));
+  });
+
   test('plays the bytes of the file it names, until the element stops', async () => {
     const fetch = vi.fn(async (_: string) => new Response('mp3'));
     vi.stubGlobal('fetch', fetch);
