@@ -6,6 +6,7 @@ import pytest
 from anki.collection import Collection
 
 from hebrew_editor import ankiconnect, api
+from hebrew_editor.api_response import ApiResponse
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
 PAGE_READS_CONTRACT = json.loads(
@@ -39,7 +40,7 @@ def test_answer_api_request_reports_params_an_action_does_not_take_as_a_refusal(
 ) -> None:
     body = json.dumps({"action": "version", "params": {"query": ""}}).encode()
 
-    assert api.answer_api_request(collection, "POST", "/api/anki/read", body) == api.ApiResponse(
+    assert api.answer_api_request(collection, "POST", "/api/anki/read", body) == ApiResponse(
         HTTPStatus.OK,
         {"result": None, "error": "version: got an unexpected keyword argument 'query'"},
     )
