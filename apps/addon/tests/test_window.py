@@ -403,6 +403,26 @@ def test_a_dropped_file_is_attached(window: Any, file: Path, attached: str) -> N
     wait_until(lambda: evaluate(window, f'document.querySelector("{attached}") !== null'))
 
 
+def test_a_dropped_recording_is_leveled(window: Any) -> None:
+    """Anki's browser leaves out some audio formats, so this checks that it decodes an MP3."""
+    # The page may not `fetch` a blob URL, so this reads the bytes as it makes one.
+    evaluate(
+        window,
+        """const createObjectURL = URL.createObjectURL;
+        URL.createObjectURL = (blob) => {
+          blob.arrayBuffer().then((buffer) => (window.played = [...new Uint8Array(buffer)]));
+          return createObjectURL(blob);
+        }; 0""",
+    )
+
+    drop(window, TONE)
+
+    wait_until(lambda: evaluate(window, "window.played !== undefined"))
+    played = bytes(int(byte) for byte in evaluate(window, "window.played"))
+    assert len(played) == TONE.stat().st_size
+    assert played != TONE.read_bytes()
+
+
 def drop(window: Any, file: Path) -> None:
     from aqt.qt import (
         QApplication,
