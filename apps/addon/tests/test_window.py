@@ -356,6 +356,7 @@ def test_quitting_anki_does_not_wait_for_a_slow_answer(
 
 
 KEY = "sk-ant-the-learners-key"
+KEY_MENU_ITEM = "Set up Claude for Hebrew card helper"
 
 
 @pytest.fixture
@@ -364,14 +365,14 @@ def key_dialog(
 ) -> Any:
     """The key dialog, over an open editor with no key. Anthropic takes any key by default."""
     monkeypatch.setattr(installed("anthropic_api"), "ORIGIN", anthropic.origin)
-    choose_from_tools_menu(aqt, "Set up Claude for Hebrew card helper")
+    choose_from_tools_menu(aqt, KEY_MENU_ITEM)
     return aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
 
 
 def save_key(dialog: Any, key: str) -> None:
     dialog.key_input.setText(key)
     dialog.save_button.click()
-    wait_until(dialog.save_button.isEnabled)
+    wait_until(dialog.key_input.isEnabled)
 
 
 def says(window: Any, text: str) -> bool:
@@ -382,15 +383,14 @@ def test_a_saved_key_turns_claude_on_and_never_reaches_the_page(
     window: Any, key_dialog: Any, anthropic: FakeAnthropic, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     scripts = record_scripts(monkeypatch)
-    assert key_dialog.current_key.text() == "The card helper has no Claude key yet."
+    assert key_dialog.setup_steps.isVisible()
+    assert not key_dialog.remove_button.isVisible()
     # The header is Svelte's, and the menu item Python's.
-    assert says(window, "choose “Set up Claude for Hebrew card helper” in Anki's Tools menu")
+    assert says(window, f"choose “{KEY_MENU_ITEM}” in Anki's Tools menu")
 
     save_key(key_dialog, f" {KEY}\n")
 
-    assert (
-        key_dialog.current_key.text() == "The card helper uses the Claude key that ends in “-key”."
-    )
+    assert key_dialog.feedback.text() == "Your key worked, so Claude is on."
     assert key_dialog.key_input.text() == ""
     wait_until(lambda: not says(window, "Claude is off"))
 
@@ -413,7 +413,22 @@ def test_removing_the_key_turns_claude_off(aqt: ModuleType, window: Any, key_dia
 
     wait_until(lambda: says(window, "Claude is off"))
     assert not (user_files(aqt) / "claude-key").exists()
-    assert not key_dialog.remove_button.isEnabled()
+    assert key_dialog.setup_steps.isVisible()
+    assert not key_dialog.remove_button.isVisible()
+
+
+def test_reopening_the_key_dialog_shows_the_saved_key(aqt: ModuleType, key_dialog: Any) -> None:
+    save_key(key_dialog, KEY)
+    key_dialog.close()
+
+    choose_from_tools_menu(aqt, KEY_MENU_ITEM)
+    reopened = aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
+
+    assert reopened.saved_key.isVisible()
+    assert reopened.saved_key.text() == "✓ Your saved key ends in “-key”."
+    assert reopened.remove_button.isVisible()
+    assert not reopened.setup_steps.isVisible()
+    assert not reopened.save_button.isEnabled()
 
 
 @pytest.mark.parametrize(
@@ -422,7 +437,6 @@ def test_removing_the_key_turns_claude_off(aqt: ModuleType, window: Any, key_dia
         (401, "sk-ant-mistyped", "Anthropic refused the key"),
         (529, "sk-ant-new", "Anthropic couldn't check the key"),
         (200, "not a key", "isn't a key"),
-        (200, "", "Paste a key first"),
     ],
 )
 def test_a_key_that_cannot_be_checked_leaves_the_last_one(
@@ -446,7 +460,7 @@ def test_a_key_that_cannot_be_checked_leaves_the_last_one(
 def test_replacing_a_key_says_the_old_one_can_go(key_dialog: Any) -> None:
     save_key(key_dialog, KEY)
     save_key(key_dialog, KEY)
-    assert key_dialog.feedback.text() == "The key works, so Claude is on."
+    assert key_dialog.feedback.text() == "Your key worked, so Claude is on."
 
     save_key(key_dialog, "sk-ant-another")
 

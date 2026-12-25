@@ -6,6 +6,7 @@ from concurrent.futures import Future
 from pathlib import Path
 
 import aqt
+from aqt import colors
 from aqt.qt import (
     QDialog,
     QHBoxLayout,
@@ -16,6 +17,7 @@ from aqt.qt import (
     QVBoxLayout,
     qconnect,
 )
+from aqt.theme import theme_manager
 
 from .background import run_in_background
 from .claude_key import (
@@ -34,9 +36,12 @@ KEY_DIALOG_TITLE = "Set up Claude for Hebrew card helper"
 # What Anki files the dialog under among its open windows, so it keeps to one.
 KEY_DIALOG_NAME = "hebrewCardHelperClaudeKey"
 WIDTH = 460
+# By Anki's theme. Anki's own green is too pale to read on its light background.
+GREEN = {"light": "#15803d", "dark": "#4ade80"}
+RED = {"light": "#b91c1c", "dark": "#f87171"}
 
 # The credit is also the most that anyone who gets hold of the key can spend.
-INTRODUCTION = """
+SETUP_STEPS = """
 <p>Claude is optional. With Claude, the card helper can suggest hints and check each word.
 Anthropic, the company that makes Claude, charges a little for each click.</p>
 <ol>
@@ -45,6 +50,10 @@ Claude stops when the credit runs out, as long as you leave auto-reload off.</li
 <li><a href="https://platform.claude.com/settings/keys">Create a key</a>, and copy the key.</li>
 <li>Paste the key here.</li>
 </ol>
+"""
+REPLACE_KEY_STEPS = """
+To use another key, <a href="https://platform.claude.com/settings/keys">create a key</a>, and paste
+the key here.
 """
 CHECK_FAILURE_MESSAGES: dict[KeyCheckFailure, str] = {
     "refused": (
@@ -77,28 +86,43 @@ class KeyDialog(QDialog):
         self.setWindowTitle(KEY_DIALOG_TITLE)
         self.setMinimumWidth(WIDTH)
 
-        introduction = _wrapped_label(INTRODUCTION)
-        introduction.setOpenExternalLinks(True)
-        self.current_key = _wrapped_label()
+        self.setup_steps = _wrapped_label(SETUP_STEPS)
+        self.saved_key = _wrapped_label()
+        _set_color(self.saved_key, GREEN)
+        self.replace_key_steps = _wrapped_label(REPLACE_KEY_STEPS)
         self.key_input = QLineEdit()
         self.key_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.key_input.setPlaceholderText("Paste a key")
         self.key_input.setAccessibleName("Claude key")
         # What came of the last click.
         self.feedback = _wrapped_label()
+        self.feedback.hide()
 
         layout = QVBoxLayout(self)
-        for widget in (introduction, self.current_key, self.key_input, self.feedback):
+        for widget in (
+            self.setup_steps,
+            self.saved_key,
+            self.replace_key_steps,
+            self.key_input,
+            self.feedback,
+        ):
             layout.addWidget(widget)
+        # Takes any spare height, which the labels would otherwise share out between them.
+        layout.addStretch()
         layout.addLayout(self._make_buttons())
 
-        self._show_current_key()
+        self._show_whether_key_is_saved()
         self.key_input.setFocus()
         self.show()
 
     def _make_buttons(self) -> QHBoxLayout:
         self.save_button = QPushButton("Save key")
         self.save_button.setDefault(True)
+        self.save_button.setEnabled(False)
+        qconnect(
+            self.key_input.textChanged,
+            lambda text: self.save_button.setEnabled(bool(text.strip())),
+        )
         self.remove_button = QPushButton("Remove key")
         close_button = QPushButton("Close")
         # Otherwise Enter in the input could press whichever was focused last.
@@ -121,27 +145,28 @@ class KeyDialog(QDialog):
         aqt.dialogs.markClosed(KEY_DIALOG_NAME)
         super().done(a0)
 
-    def _show_current_key(self) -> None:
+    def _show_whether_key_is_saved(self) -> None:
         key = read_key(self._user_files)
-        # Enough to tell which of the Console's keys it is, and no more.
-        self.current_key.setText(
-            "The card helper has no Claude key yet."
-            if key is None
-            else f"The card helper uses the Claude key that ends in “{key[-4:]}”."
-        )
-        self.remove_button.setEnabled(key is not None)
+        if key is not None:
+            # Enough to tell which of the Console's keys it is, and no more.
+            self.saved_key.setText(f"✓ Your saved key ends in “{key[-4:]}”.")
+        self.setup_steps.setVisible(key is None)
+        for widget in (self.saved_key, self.replace_key_steps, self.remove_button):
+            widget.setVisible(key is not None)
+
+    def _give_feedback(self, text: str, color: dict[str, str] = colors.FG) -> None:
+        self.feedback.setText(text)
+        _set_color(self.feedback, color)
+        self.feedback.show()
+        self.adjustSize()
 
     def _check_then_save(self) -> None:
-        pasted = self.key_input.text()
-        if not pasted.strip():
-            self.feedback.setText("Paste a key first.")
-            return
-        key = parse_key(pasted)
+        key = parse_key(self.key_input.text())
         if key is None:
-            self.feedback.setText(NOT_A_KEY_MESSAGE)
+            self._give_feedback(NOT_A_KEY_MESSAGE, RED)
             return
         self._set_checking(True)
-        self.feedback.setText("Checking the key with Anthropic…")
+        self._give_feedback("Checking the key with Anthropic…")
         run_in_background(
             lambda: check_key(key), lambda checked: self._save_if_accepted(key, checked)
         )
@@ -151,25 +176,28 @@ class KeyDialog(QDialog):
         if not self._is_open:
             return
         self._set_checking(False)
+        # Disabling the input took its focus.
+        self.key_input.setFocus()
         check = checked.result()
         if check != "accepted":
-            self.feedback.setText(CHECK_FAILURE_MESSAGES[check])
+            self._give_feedback(CHECK_FAILURE_MESSAGES[check], RED)
             return
         replaces_another = read_key(self._user_files) not in (None, key)
         save_key(self._user_files, key)
         self.key_input.clear()
-        self._show_current_key()
-        self.feedback.setText(
-            "The new key works. You can now delete the old key in the Claude Console."
+        self._show_whether_key_is_saved()
+        self._give_feedback(
+            "Your new key worked. You can now delete the old key in the Claude Console."
             if replaces_another
-            else "The key works, so Claude is on."
+            else "Your key worked, so Claude is on.",
+            GREEN,
         )
         self._on_key_change()
 
     def _remove(self) -> None:
         remove_key(self._user_files)
-        self._show_current_key()
-        self.feedback.setText(
+        self._show_whether_key_is_saved()
+        self._give_feedback(
             "Claude is off. The key still works until you delete the key in the Claude Console."
         )
         self._on_key_change()
@@ -177,10 +205,15 @@ class KeyDialog(QDialog):
     def _set_checking(self, checking: bool) -> None:
         self.key_input.setEnabled(not checking)
         self.save_button.setEnabled(not checking)
-        self.remove_button.setEnabled(not checking and read_key(self._user_files) is not None)
+        self.remove_button.setEnabled(not checking)
 
 
 def _wrapped_label(text: str = "") -> QLabel:
     label = QLabel(text)
     label.setWordWrap(True)
+    label.setOpenExternalLinks(True)
     return label
+
+
+def _set_color(label: QLabel, color: dict[str, str]) -> None:
+    label.setStyleSheet(f"color: {theme_manager.var(color)}")
