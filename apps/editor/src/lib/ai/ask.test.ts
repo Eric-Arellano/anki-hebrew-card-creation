@@ -3,7 +3,7 @@
 import { fromAnkiFields } from '@anki-hebrew/anki/note-type.ts';
 import { realNote } from '@anki-hebrew/anki/testing/real-notes.ts';
 import type { SuggestRequest } from '@anki-hebrew/card/ai/requests.ts';
-import { AiError, SpendLimitError } from '@anki-hebrew/claude/client.ts';
+import { AiError, ClaudeOffError } from '@anki-hebrew/claude/client.ts';
 import { localIndex } from '@anki-hebrew/dictionary/local-index.ts';
 import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
 import checkKelevPlanted from '@anki-hebrew/tests/fixtures/claude/check-kelev-planted.json' with {
@@ -111,7 +111,9 @@ describe('askForSuggestions', () => {
   describe('when the account reached its spend limit', () => {
     test('fails as a spend limit', async () => {
       stubServerAndAnthropic(spendLimitReached, 400);
-      await expect(askForSuggestions(sefer)).rejects.toEqual(new SpendLimitError('own'));
+      await expect(askForSuggestions(sefer)).rejects.toEqual(
+        new ClaudeOffError({ kind: 'spendLimit', limit: 'own' }),
+      );
     });
   });
 
@@ -178,7 +180,7 @@ describe('afterFailure', () => {
   });
 
   test('turns access off once a spend limit is reached', () => {
-    expect(afterFailure(new SpendLimitError('tier')).access).toEqual({
+    expect(afterFailure(new ClaudeOffError({ kind: 'spendLimit', limit: 'tier' })).access).toEqual({
       kind: 'spendLimit',
       limit: 'tier',
     });
