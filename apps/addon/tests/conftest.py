@@ -35,7 +35,7 @@ def ask(collection: Collection, files: api.AddonFiles) -> Callable[[str, str, by
     """Answers a method, path and body at once, whichever thread Anki would answer on."""
 
     def ask(method: str, path: str, body: bytes) -> ApiResponse:
-        match api.route(files, method, path, body):
+        match api.route(files, api.ApiRequest(method, path, {}, body)):
             case api.OnMainThread(answer_from):
                 return answer_or_refusal(lambda: answer_from(collection))
             case api.InBackground(answer):
