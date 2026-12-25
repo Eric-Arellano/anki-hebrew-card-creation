@@ -153,7 +153,7 @@ the add-on has to handle:
 - *Rejected: proxying learners' keys through a server of mine, because one compromised deploy
   would leak every learner's key.*
 - **In the add-on, the key is set from Anki, not from the editor.** A Tools menu item, "Set up
-  Claude", opens a Qt dialog with a password field. The dialog:
+  Claude for Hebrew card helper", opens a Qt dialog with a password field. The dialog:
   - shows whether a key is set, by its last four characters only, so the learner can tell which
     Console key it is;
   - replaces the key with a pasted one, or clears it;

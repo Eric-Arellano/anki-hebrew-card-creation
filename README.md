@@ -174,8 +174,8 @@ in `apps/addon/.anki/`. Delete that folder to start over. Your own Anki may stay
 After a change to the editor or the Python, quit it and run both commands again.
 
 Each launch gives this Anki the key from `.env`, so Claude is on there and its clicks are billed. To
-try the add-on without a key, choose Tools → Set up Claude and click Remove key, which lasts until the
-next launch.
+try the add-on without a key, choose Tools → Set up Claude for Hebrew card helper and click Remove
+key, which lasts until the next launch.
 
 Set the key once, in the main worktree's `.env`. Worktrunk and Claude Code desktop copy `.env` into
 each worktree they make. When you change the key, change `.env` in each worktree you still use.

@@ -28,16 +28,17 @@ from .claude_key import (
     save_key,
 )
 
-# Also the label of the Tools menu item that opens the dialog, which `ClaudeStatus.svelte` names.
-KEY_DIALOG_TITLE = "Set up Claude"
+# Also the label of the Tools menu item that opens the dialog, which `ClaudeStatus.svelte` names. It
+# says whose Claude this is, since the menu holds Anki's own items and other add-ons'.
+KEY_DIALOG_TITLE = "Set up Claude for Hebrew card helper"
 # What Anki files the dialog under among its open windows, so it keeps to one.
 KEY_DIALOG_NAME = "hebrewCardHelperClaudeKey"
 WIDTH = 460
 
 # The credit is also the most that anyone who gets hold of the key can spend.
 INTRODUCTION = """
-<p>Claude is optional. Claude can suggest hints and check each word. Anthropic, the company that
-makes Claude, charges a little for each click.</p>
+<p>Claude is optional. With Claude, the card helper can suggest hints and check each word.
+Anthropic, the company that makes Claude, charges a little for each click.</p>
 <ol>
 <li><a href="https://platform.claude.com/spending/billing">Buy credit</a> in the Claude Console.
 Claude stops when the credit runs out, as long as you leave auto-reload off.</li>

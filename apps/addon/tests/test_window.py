@@ -364,7 +364,7 @@ def key_dialog(
 ) -> Any:
     """The key dialog, over an open editor with no key. Anthropic takes any key by default."""
     monkeypatch.setattr(installed("anthropic_api"), "ORIGIN", anthropic.origin)
-    choose_from_tools_menu(aqt, "Set up Claude")
+    choose_from_tools_menu(aqt, "Set up Claude for Hebrew card helper")
     return aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
 
 
@@ -384,7 +384,7 @@ def test_a_saved_key_turns_claude_on_and_never_reaches_the_page(
     scripts = record_scripts(monkeypatch)
     assert key_dialog.current_key.text() == "The card helper has no Claude key yet."
     # The header is Svelte's, and the menu item Python's.
-    assert says(window, "choose “Set up Claude” in Anki's Tools menu")
+    assert says(window, "choose “Set up Claude for Hebrew card helper” in Anki's Tools menu")
 
     save_key(key_dialog, f" {KEY}\n")
 

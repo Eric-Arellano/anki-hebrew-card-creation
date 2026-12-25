@@ -141,9 +141,9 @@ errors and status are left, below.
   branches off it: the key dialog and the no-key Claude status both link to `/he/claude/`. The voice
   branches off it too, from The cards and from Studying.
 - **The Claude page** steps through making a Console account, buying a little credit,
-  leaving auto-reload off, creating a key and pasting it into Tools › Set up Claude. It says what a
-  click costs (`CLAUDE_CALL_COST`) in terms a learner can budget with, and that the editor works
-  without Claude.
+  leaving auto-reload off, creating a key and pasting it into Tools › Set up Claude for Hebrew card helper.
+  It says what a click costs (`CLAUDE_CALL_COST`) in terms a learner can budget with, and that the
+  editor works without Claude.
 - **Claude being off stays one quiet line in the header**, because most learners won't add a key
   and the editor hides what Claude would do, so that line is the one place they learn what they
   are missing. The Claude page PR makes it link to `/he/claude/`.
