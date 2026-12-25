@@ -57,7 +57,7 @@ those two facts.
   write until it reports nothing.
 - **No secrets, and no absolute home paths**, in code, config or fixtures. AnkiConnect is called
   without an API key, and the Anthropic key is only read from `ANTHROPIC_API_KEY`, or in the
-  add-on from its `user_files/claude-key`.
+  add-on from its `user_files/claude-key`, which `just anki` fills from that variable.
 
 ## Verifying a change
 

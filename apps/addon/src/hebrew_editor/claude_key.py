@@ -12,13 +12,14 @@ from typing import Literal, TypedDict
 
 from .anthropic_api import AnthropicUnreachable, ask_anthropic
 
-FILENAME = "claude-key"
+KEY_FILENAME = "claude-key"
 # What an HTTP header may hold. Python refuses to send anything else, with an error that quotes it.
 SENDABLE = re.compile(r"[!-~]+")
 CHECK_TIMEOUT_SECONDS = 30
 
 # "unclear" is an answer that says nothing of the key, such as Anthropic being overloaded.
-type KeyCheck = Literal["accepted", "refused", "unreachable", "unclear"]
+type KeyCheckFailure = Literal["refused", "unreachable", "unclear"]
+type KeyCheck = Literal["accepted"] | KeyCheckFailure
 
 
 class ClaudeAccess(TypedDict):
@@ -35,7 +36,7 @@ def parse_key(text: str) -> str | None:
 
 def read_key(user_files: Path) -> str | None:
     try:
-        return parse_key((user_files / FILENAME).read_text(encoding="utf-8"))
+        return parse_key((user_files / KEY_FILENAME).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
 
@@ -59,19 +60,19 @@ def check_key(key: str) -> KeyCheck:
     return "unclear"
 
 
-def keep_key(user_files: Path, key: str) -> None:
-    """Keep `key` in place of the last one."""
+def save_key(user_files: Path, key: str) -> None:
+    """Save `key` in place of the last one."""
     user_files.mkdir(parents=True, exist_ok=True)
     # Made readable by this account alone, then swapped in, so the key is never in a file others may
     # read, nor half in one.
-    descriptor, partial = tempfile.mkstemp(dir=user_files, prefix=FILENAME)
+    descriptor, partial = tempfile.mkstemp(dir=user_files, prefix=KEY_FILENAME)
     with os.fdopen(descriptor, "w", encoding="utf-8") as file:
         file.write(key)
-    Path(partial).replace(user_files / FILENAME)
+    Path(partial).replace(user_files / KEY_FILENAME)
 
 
 def remove_key(user_files: Path) -> None:
-    (user_files / FILENAME).unlink(missing_ok=True)
+    (user_files / KEY_FILENAME).unlink(missing_ok=True)
 
 
 def claude_access(user_files: Path) -> ClaudeAccess:

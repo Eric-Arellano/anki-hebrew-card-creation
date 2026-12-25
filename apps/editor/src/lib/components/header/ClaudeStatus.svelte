@@ -26,7 +26,7 @@ function canBeFixedInConsole(off: ClaudeOff): boolean {
     <span>
       {#if isInsideAnki()}
         Claude is off. For hints and a check of each word, at {CLAUDE_CALL_COST} a click, choose
-        “Claude key…” in Anki's Tools menu.
+        “Set up Claude” in Anki's Tools menu.
       {:else}
         Claude is off. Claude could suggest hints and check each word, for {CLAUDE_CALL_COST} a
         click.
@@ -46,7 +46,7 @@ function canBeFixedInConsole(off: ClaudeOff): boolean {
       {#if access.kind === 'keyRefused'}
         Claude is off because Anthropic refused the key this app uses. Adding and saving still work.
         {#if isInsideAnki()}
-          To use another key, choose “Claude key…” in Anki's Tools menu.
+          To use another key, choose “Set up Claude” in Anki's Tools menu.
         {:else}
           Ask whoever set up the app for you for a new key.
         {/if}

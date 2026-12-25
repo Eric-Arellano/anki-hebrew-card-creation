@@ -152,15 +152,16 @@ the add-on has to handle:
   `packages/claude/src/client.ts`.
 - *Rejected: proxying learners' keys through a server of mine, because one compromised deploy
   would leak every learner's key.*
-- **In the add-on, the key is set from Anki, not from the editor.** A Tools menu item, "Claude
-  key…", opens a Qt dialog with a password field. The dialog:
+- **In the add-on, the key is set from Anki, not from the editor.** A Tools menu item, "Set up
+  Claude", opens a Qt dialog with a password field. The dialog:
   - shows whether a key is set, by its last four characters only, so the learner can tell which
     Console key it is;
   - replaces the key with a pasted one, or clears it;
   - checks a pasted key before keeping it, with `GET /v1/models`, which costs nothing, so a typo
     shows in the dialog rather than on the first Claude click;
-  - links to the Console's keys and spend limits, and says to set a limit, which is the real cap on
-    a leaked key. "The Claude page" in `learner-onboarding.md` replaces those links with its own.
+  - links to the Console's billing and keys, and says to leave auto-reload off, so the credit
+    bought is the real cap on a leaked key. A spend limit is optional, and one more step to
+    explain. "The Claude page" in `learner-onboarding.md` replaces those links with its own.
 
   With no key, or a refused one, `ClaudeStatus.svelte` says where that menu item is. The key never
   travels to or from the page, so nothing the page calls writes it either. The page only hears
@@ -168,7 +169,10 @@ the add-on has to handle:
 - **The add-on keeps the key in `user_files/claude-key`, mode `0600`.** `user_files/` survives
   updates, so the key is set once. The pass-through reads the file on each request, so a
   replacement takes effect on the next click without restarting Anki. Any process running as the
-  learner can still read it; the spend limit is what bounds that.
+  learner can still read it; the credit bought is what bounds that.
+- **In development, `.env` is the one place I set the key.** `pnpm dev`, `pnpm eval` and `just anki`
+  all take it from there, and each new worktree copies it. The add-on itself never reads `.env`:
+  `just anki` saves the key into its data folder at each launch.
 - *Rejected: the add-on's config, because Anki's Config dialog shows it in plain text to anyone
   at the screen.*
 - *Rejected: the macOS Keychain, because an item written through `security` is readable by any
@@ -274,9 +278,9 @@ The add-on now answers the whole contract, so what I use every day can move to i
 
 - Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
   the Node backend: `scripts/serve.ts` and `src/lib/server/`.
-  Keep `build-index` and the evals. The contract cases stay, run by pytest only. The sandbox's
-  AnkiConnect layer goes too, and `packages/anki/src/client.ts` keeps only the read actions, for
-  my own AnkiConnect.
+  Keep `build-index`, the evals, and `.env`, which the evals and `just anki` read. The contract
+  cases stay, run by pytest only. The sandbox's AnkiConnect layer goes too, and
+  `packages/anki/src/client.ts` keeps only the read actions, for my own AnkiConnect.
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 

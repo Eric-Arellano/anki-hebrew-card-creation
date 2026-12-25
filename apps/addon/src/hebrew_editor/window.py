@@ -30,7 +30,7 @@ from .api import AddonFiles
 from .background import run_in_background
 from .claude_key import claude_access
 from .dictionary import INDEX_FILENAME
-from .key_dialog import DIALOG_KEY, MENU_LABEL, KeyDialog
+from .key_dialog import KEY_DIALOG_NAME, KEY_DIALOG_TITLE, KeyDialog
 
 TITLE = "Hebrew card helper"
 # What Anki files the window under: among its open windows, and for the size and place it saves.
@@ -47,11 +47,13 @@ def add_to_anki() -> None:
     addons.setWebExports(__name__, r"web/.*")
     # Anki then keeps to one window, and closes it before it closes the profile's collection.
     aqt.dialogs.register_dialog(WINDOW_KEY, EditorWindow)
-    aqt.dialogs.register_dialog(DIALOG_KEY, lambda: KeyDialog(USER_FILES, _tell_page_of_key))
+    aqt.dialogs.register_dialog(
+        KEY_DIALOG_NAME, lambda: KeyDialog(USER_FILES, _tell_page_claude_access)
+    )
     gui_hooks.webview_will_show_context_menu.append(_add_paste)
 
     _add_to_tools_menu(TITLE, _open_window)
-    _add_to_tools_menu(MENU_LABEL, _open_key_dialog)
+    _add_to_tools_menu(KEY_DIALOG_TITLE, _open_key_dialog)
     gui_hooks.top_toolbar_did_init_links.append(_add_top_bar_link)
 
 
@@ -67,11 +69,11 @@ def _open_window() -> None:
 
 
 def _open_key_dialog() -> None:
-    aqt.dialogs.open(DIALOG_KEY)
+    aqt.dialogs.open(KEY_DIALOG_NAME)
 
 
 # The page asks for Claude's access only as it loads, and closing its window doesn't unload it.
-def _tell_page_of_key() -> None:
+def _tell_page_claude_access() -> None:
     window = aqt.dialogs.getInstance(WINDOW_KEY)
     if window is not None:
         window.web.tell_claude_access()

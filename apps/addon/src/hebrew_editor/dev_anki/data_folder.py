@@ -2,6 +2,7 @@ import shutil
 from pathlib import Path
 
 import hebrew_editor
+from hebrew_editor.claude_key import save_key
 from hebrew_editor.dictionary import INDEX_FILENAME
 from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
 
@@ -47,7 +48,7 @@ def install_addon(
     `dictionary_index`, the add-on can't look words up."""
     if with_build and not (EDITOR_BUILD / "index.html").is_file():
         raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
-    addon = base / "addons21" / ADDON_FOLDER
+    addon = _addon_path(base)
     if addon.exists():
         _remove_last_install(addon)
     shutil.copytree(
@@ -60,6 +61,15 @@ def install_addon(
         shutil.copytree(EDITOR_BUILD, addon / "web")
     if dictionary_index is not None:
         shutil.copyfile(dictionary_index, addon / INDEX_FILENAME)
+
+
+def set_claude_key(base: Path, key: str) -> None:
+    """Give the installed add-on `key`, as its key dialog would."""
+    save_key(_addon_path(base) / "user_files", key)
+
+
+def _addon_path(base: Path) -> Path:
+    return base / "addons21" / ADDON_FOLDER
 
 
 # Anki's own update keeps `user_files/` too.
