@@ -14,7 +14,7 @@ let note: LoadedNote | undefined = $state.raw(untrack(() => data.restoredWord?.n
 // The word the last window left unfinished, which only the first card goes on with.
 let restoredWord: WordInProgress | undefined = $state.raw(untrack(() => data.restoredWord));
 // Above the `{#key}`, so once a reply turns Claude off, it stays off for every later card until
-// the page reloads.
+// the learner turns it back on.
 let claude: ClaudeAccess = $derived(data.claude);
 
 function start(next: LoadedNote | undefined) {
@@ -33,6 +33,7 @@ function start(next: LoadedNote | undefined) {
     {restoredWord}
     {claude}
     onclaudeoff={(off) => (claude = off)}
+    onclaudeon={() => (claude = { kind: 'ready' })}
     onnextcard={() => start(undefined)}
     onopennote={start}
   />

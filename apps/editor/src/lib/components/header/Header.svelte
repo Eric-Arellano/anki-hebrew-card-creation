@@ -12,6 +12,7 @@ let {
   canStartOver,
   replacesDraft,
   claude,
+  onclaudeon,
   ankiStatus,
   ankiProblem,
   onrecheck,
@@ -27,6 +28,7 @@ let {
   // Whether starting over would lose something typed, so it asks first.
   replacesDraft: boolean;
   claude: ClaudeAccess;
+  onclaudeon?: () => void;
   // `undefined` while Anki is being checked.
   ankiStatus: AnkiStatus | undefined;
   ankiProblem: AnkiProblem | undefined;
@@ -83,6 +85,6 @@ function askToStartOver() {
       {/if}
     {/if}
   </div>
-  <ClaudeStatus access={claude} />
+  <ClaudeStatus access={claude} onturnon={onclaudeon} />
   <ConnectionStatus status={ankiStatus} problem={ankiProblem} {onrecheck} />
 </header>

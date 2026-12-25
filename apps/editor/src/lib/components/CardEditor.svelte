@@ -66,6 +66,7 @@ let {
   restoredWord,
   claude,
   onclaudeoff,
+  onclaudeon,
   onnextcard,
   onopennote,
 }: {
@@ -77,6 +78,8 @@ let {
   claude: ClaudeAccess;
   // Called when a reply says Claude can no longer answer, such as at a spend limit.
   onclaudeoff?: (access: ClaudeAccess) => void;
+  // Called when the learner says Claude can answer again.
+  onclaudeon?: () => void;
   onnextcard?: () => void;
   onopennote?: (note: LoadedNote) => void;
 } = $props();
@@ -283,6 +286,7 @@ $effect(() => keepWordInProgress(wordInProgress));
     canStartOver={editedWord !== undefined || restoredWord !== undefined}
     {replacesDraft}
     {claude}
+    {onclaudeon}
     {ankiStatus}
     {ankiProblem}
     onrecheck={checkAnki}

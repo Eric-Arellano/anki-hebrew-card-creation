@@ -1,4 +1,3 @@
-import { AiError } from '@anki-hebrew/claude/client.ts';
 import { z } from 'zod';
 import { askAnki, type BridgeRequest, isInsideAnki } from './bridge.ts';
 
@@ -8,7 +7,6 @@ export function errorMessage(error: unknown): string {
 
 /** What only whoever set up the app can act on, for Copy details, if `error` carries any. */
 export function errorDetails(error: unknown): string | undefined {
-  if (error instanceof AiError) return error.details;
   return error instanceof RouteError ? error.body.details : undefined;
 }
 
