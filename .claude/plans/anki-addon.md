@@ -154,10 +154,11 @@ the add-on has to handle:
   would leak every learner's key.*
 - **In the add-on, the key is set from Anki, not from the editor.** A Tools menu item, "Set up
   Claude for Hebrew card helper", opens a Qt dialog with a password field. The dialog:
-  - opens with the setup steps when there is no key, and otherwise with the saved key's last four
-    characters only, so the learner can tell which Console key it is;
+  - opens with the setup steps when there is no key, and otherwise says whether the saved key still
+    works, asking Anthropic each time. *Rejected: showing the key's last four characters, because a
+    classmate reads them as jargon.*
   - replaces the key with a pasted one, or clears it;
-  - checks a pasted key before keeping it, with `GET /v1/models`, which costs nothing, so a typo
+  - checks a pasted key before saving it, with `GET /v1/models`, which costs nothing, so a typo
     shows in the dialog rather than on the first Claude click;
   - links to the Console's billing and keys, and says to leave auto-reload off, so the credit
     bought is the real cap on a leaked key. A spend limit is optional, and one more step to

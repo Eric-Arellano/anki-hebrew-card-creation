@@ -38,9 +38,9 @@ those two facts.
   through a pass-through, `apps/editor/src/lib/server/claude-pass-through.ts` or the add-on's
   `claude_pass_through.py`, and only when I click a button, Add to deck or Save changes. The
   pass-through adds the key, which never reaches the page. The add-on's key dialog also asks
-  Anthropic whether a key works, when I click Save key. No test reaches the network, a real Anki or
-  the real Anthropic API. The site loads nothing from another host either: no analytics, font
-  service or embed.
+  Anthropic whether a key works, when I click Save key or open the dialog with a key saved. No test
+  reaches the network, a real Anki or the real Anthropic API. The site loads nothing from another
+  host either: no analytics, font service or embed.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
   or from a script such as `pnpm eval`. Every call costs money. The sandbox's Claude replays
   recorded replies, so there a click needs no asking.

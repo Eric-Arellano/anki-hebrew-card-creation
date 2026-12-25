@@ -42,34 +42,44 @@ RED = {"light": "#b91c1c", "dark": "#f87171"}
 
 # The credit is also the most that anyone who gets hold of the key can spend.
 SETUP_STEPS = """
-<p>Claude is optional. With Claude, the card helper can suggest hints and check each word.
-Anthropic, the company that makes Claude, charges a little for each click.</p>
+<p>Claude is optional. Claude can suggest hints and check each word you add. You pay Anthropic, the
+company that makes Claude, a little for each click.</p>
 <ol>
 <li><a href="https://platform.claude.com/spending/billing">Buy credit</a> in the Claude Console.
-Claude stops when the credit runs out, as long as you leave auto-reload off.</li>
-<li><a href="https://platform.claude.com/settings/keys">Create a key</a>, and copy the key.</li>
-<li>Paste the key here.</li>
+Leave auto-reload off, and Claude stops when your credit runs out.</li>
+<li><a href="https://platform.claude.com/settings/keys">Create a key</a>, and copy the key. A key is
+like a password, so keep it private.</li>
+<li>Paste the key below, then click “Save key”.</li>
 </ol>
 """
 REPLACE_KEY_STEPS = """
-To use another key, <a href="https://platform.claude.com/settings/keys">create a key</a>, and paste
-the key here.
+To switch keys, <a href="https://platform.claude.com/settings/keys">create a new key</a>, then paste
+the new key below.
 """
-CHECK_FAILURE_MESSAGES: dict[KeyCheckFailure, str] = {
+NOT_A_KEY_MESSAGE = "What you pasted isn't a key. Copy the whole key, then paste the key again."
+PASTED_KEY_FAILURES: dict[KeyCheckFailure, str] = {
     "refused": (
-        "Anthropic refused the key you pasted. Copy the whole key from the Claude Console, then "
-        "paste the key again."
+        "Anthropic didn't accept the key you pasted. Copy the whole key and paste the key again, "
+        "or create a new key."
     ),
     "unreachable": (
-        "Anki can't reach Anthropic to check the key. Make sure you're online, then click "
-        "“Save key” again."
+        "Anki couldn't reach Anthropic to check the key you pasted. Make sure you're online, then "
+        "click “Save key” again."
     ),
-    "unclear": "Anthropic couldn't check the key. Wait a minute, then click “Save key” again.",
+    "unclear": (
+        "Anthropic couldn't check the key you pasted. Wait a minute, then click “Save key” again."
+    ),
 }
-NOT_A_KEY_MESSAGE = (
-    "What you pasted isn't a key. Copy the whole key from the Claude Console, then paste the key "
-    "here."
-)
+# Only a refusal says anything is wrong with the key.
+SAVED_KEY_STATUSES: dict[KeyCheck, tuple[str, dict[str, str]]] = {
+    "accepted": ("✓ Your key works.", GREEN),
+    "refused": ("Your key doesn't work anymore.", RED),
+    "unreachable": (
+        "Your key is saved, but Anki couldn't check the key. Make sure you're online.",
+        colors.FG,
+    ),
+    "unclear": ("Your key is saved, but Anthropic couldn't check the key just now.", colors.FG),
+}
 
 
 class KeyDialog(QDialog):
@@ -87,21 +97,20 @@ class KeyDialog(QDialog):
         self.setMinimumWidth(WIDTH)
 
         self.setup_steps = _wrapped_label(SETUP_STEPS)
-        self.saved_key = _wrapped_label()
-        _set_color(self.saved_key, GREEN)
+        self.saved_key_status = _wrapped_label("Checking your key…")
         self.replace_key_steps = _wrapped_label(REPLACE_KEY_STEPS)
         self.key_input = QLineEdit()
         self.key_input.setEchoMode(QLineEdit.EchoMode.Password)
-        self.key_input.setPlaceholderText("Paste a key")
+        self.key_input.setPlaceholderText("Paste your key")
         self.key_input.setAccessibleName("Claude key")
-        # What came of the last click.
+        # What came of the last click, unless `saved_key_status` says it.
         self.feedback = _wrapped_label()
         self.feedback.hide()
 
         layout = QVBoxLayout(self)
         for widget in (
             self.setup_steps,
-            self.saved_key,
+            self.saved_key_status,
             self.replace_key_steps,
             self.key_input,
             self.feedback,
@@ -112,6 +121,7 @@ class KeyDialog(QDialog):
         layout.addLayout(self._make_buttons())
 
         self._show_whether_key_is_saved()
+        self._check_saved_key()
         self.key_input.setFocus()
         self.show()
 
@@ -146,17 +156,30 @@ class KeyDialog(QDialog):
         super().done(a0)
 
     def _show_whether_key_is_saved(self) -> None:
+        is_saved = read_key(self._user_files) is not None
+        self.setup_steps.setVisible(not is_saved)
+        for widget in (self.saved_key_status, self.replace_key_steps, self.remove_button):
+            widget.setVisible(is_saved)
+
+    def _check_saved_key(self) -> None:
+        """Ask again, because the key may have been deleted in the Console since."""
         key = read_key(self._user_files)
-        if key is not None:
-            # Enough to tell which of the Console's keys it is, and no more.
-            self.saved_key.setText(f"✓ Your saved key ends in “{key[-4:]}”.")
-        self.setup_steps.setVisible(key is None)
-        for widget in (self.saved_key, self.replace_key_steps, self.remove_button):
-            widget.setVisible(key is not None)
+        if key is None:
+            return
+
+        def show_status(checked: Future[KeyCheck]) -> None:
+            # The learner may have closed the dialog, or replaced or removed the key, meanwhile.
+            if self._is_open and read_key(self._user_files) == key:
+                self._show_saved_key_status(*SAVED_KEY_STATUSES[checked.result()])
+
+        run_in_background(lambda: check_key(key), show_status)
+
+    def _show_saved_key_status(self, text: str, color: dict[str, str]) -> None:
+        _set_text(self.saved_key_status, text, color)
+        self.adjustSize()
 
     def _give_feedback(self, text: str, color: dict[str, str] = colors.FG) -> None:
-        self.feedback.setText(text)
-        _set_color(self.feedback, color)
+        _set_text(self.feedback, text, color)
         self.feedback.show()
         self.adjustSize()
 
@@ -166,7 +189,7 @@ class KeyDialog(QDialog):
             self._give_feedback(NOT_A_KEY_MESSAGE, RED)
             return
         self._set_checking(True)
-        self._give_feedback("Checking the key with Anthropic…")
+        self._give_feedback("Checking the key you pasted…")
         run_in_background(
             lambda: check_key(key), lambda checked: self._save_if_accepted(key, checked)
         )
@@ -180,25 +203,23 @@ class KeyDialog(QDialog):
         self.key_input.setFocus()
         check = checked.result()
         if check != "accepted":
-            self._give_feedback(CHECK_FAILURE_MESSAGES[check], RED)
+            self._give_feedback(PASTED_KEY_FAILURES[check], RED)
             return
         replaces_another = read_key(self._user_files) not in (None, key)
         save_key(self._user_files, key)
         self.key_input.clear()
         self._show_whether_key_is_saved()
-        self._give_feedback(
-            "Your new key worked. You can now delete the old key in the Claude Console."
-            if replaces_another
-            else "Your key worked, so Claude is on.",
-            GREEN,
-        )
+        self.feedback.hide()
+        self._show_saved_key_status("✓ Your key worked, so Claude is on.", GREEN)
+        if replaces_another:
+            self._give_feedback("You can now delete your old key in the Claude Console.")
         self._on_key_change()
 
     def _remove(self) -> None:
         remove_key(self._user_files)
         self._show_whether_key_is_saved()
         self._give_feedback(
-            "Claude is off. The key still works until you delete the key in the Claude Console."
+            "Claude is off. If you won't use your key again, delete the key in the Claude Console."
         )
         self._on_key_change()
 
@@ -215,5 +236,6 @@ def _wrapped_label(text: str = "") -> QLabel:
     return label
 
 
-def _set_color(label: QLabel, color: dict[str, str]) -> None:
+def _set_text(label: QLabel, text: str, color: dict[str, str]) -> None:
+    label.setText(text)
     label.setStyleSheet(f"color: {theme_manager.var(color)}")

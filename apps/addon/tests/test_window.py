@@ -390,7 +390,7 @@ def test_a_saved_key_turns_claude_on_and_never_reaches_the_page(
 
     save_key(key_dialog, f" {KEY}\n")
 
-    assert key_dialog.feedback.text() == "Your key worked, so Claude is on."
+    assert key_dialog.saved_key_status.text() == "✓ Your key worked, so Claude is on."
     assert key_dialog.key_input.text() == ""
     wait_until(lambda: not says(window, "Claude is off"))
 
@@ -417,24 +417,57 @@ def test_removing_the_key_turns_claude_off(aqt: ModuleType, window: Any, key_dia
     assert not key_dialog.remove_button.isVisible()
 
 
-def test_reopening_the_key_dialog_shows_the_saved_key(aqt: ModuleType, key_dialog: Any) -> None:
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [
+        (200, "✓ Your key works."),
+        (401, "Your key doesn't work anymore."),
+        (529, "Your key is saved, but Anthropic couldn't check the key just now."),
+    ],
+)
+def test_reopening_the_key_dialog_checks_the_saved_key_again(
+    aqt: ModuleType, key_dialog: Any, anthropic: FakeAnthropic, status: int, message: str
+) -> None:
     save_key(key_dialog, KEY)
     key_dialog.close()
+    anthropic.status = status
 
     choose_from_tools_menu(aqt, KEY_MENU_ITEM)
     reopened = aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
 
-    assert reopened.saved_key.isVisible()
-    assert reopened.saved_key.text() == "✓ Your saved key ends in “-key”."
     assert reopened.remove_button.isVisible()
     assert not reopened.setup_steps.isVisible()
     assert not reopened.save_button.isEnabled()
+    assert reopened.saved_key_status.text() == "Checking your key…"
+    wait_until(lambda: reopened.saved_key_status.text() == message)
+
+
+def test_a_key_removed_during_its_check_stays_removed(
+    aqt: ModuleType, key_dialog: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_key(key_dialog, KEY)
+    key_dialog.close()
+    may_answer = threading.Event()
+
+    def check_slowly(_key: str) -> str:
+        may_answer.wait(TIMEOUT_SECONDS)
+        return "accepted"
+
+    monkeypatch.setattr(installed("key_dialog"), "check_key", check_slowly)
+    choose_from_tools_menu(aqt, KEY_MENU_ITEM)
+    reopened = aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
+    reopened.remove_button.click()
+    may_answer.set()
+    run_what_threads_left_for_the_main_one(aqt)
+
+    assert reopened.setup_steps.isVisible()
+    assert reopened.saved_key_status.text() == "Checking your key…"
 
 
 @pytest.mark.parametrize(
     ("status", "pasted", "message"),
     [
-        (401, "sk-ant-mistyped", "Anthropic refused the key"),
+        (401, "sk-ant-mistyped", "Anthropic didn't accept the key"),
         (529, "sk-ant-new", "Anthropic couldn't check the key"),
         (200, "not a key", "isn't a key"),
     ],
@@ -460,11 +493,11 @@ def test_a_key_that_cannot_be_checked_leaves_the_last_one(
 def test_replacing_a_key_says_the_old_one_can_go(key_dialog: Any) -> None:
     save_key(key_dialog, KEY)
     save_key(key_dialog, KEY)
-    assert key_dialog.feedback.text() == "Your key worked, so Claude is on."
+    assert not key_dialog.feedback.isVisible()
 
     save_key(key_dialog, "sk-ant-another")
 
-    assert "delete the old key" in key_dialog.feedback.text()
+    assert "delete your old key" in key_dialog.feedback.text()
 
 
 def test_closing_the_key_dialog_during_the_check_keeps_no_key(
