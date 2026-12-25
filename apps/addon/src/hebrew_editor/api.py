@@ -15,6 +15,8 @@ from anki.collection import Collection
 
 from . import ankiconnect, dictionary, forvo, writes
 from .api_response import ApiError, ApiResponse
+from .claude_key import claude_access, read_key
+from .claude_pass_through import forward_to_anthropic
 from .draft import draft_file, read_draft, write_draft
 
 NOTE_PATH = re.compile(r"/api/anki/notes/([^/]+)")
@@ -71,9 +73,17 @@ def route(files: AddonFiles, request: ApiRequest) -> OnMainThread | InBackground
             return OnMainThread(lambda collection: _answer_draft(collection, files.user_files))
         case "POST", "/api/draft":
             return OnMainThread(lambda collection: _keep_draft(collection, files.user_files, body))
-        # No key can be set yet.
         case "GET", "/api/claude/access":
-            return OnMainThread(lambda _: ApiResponse(HTTPStatus.OK, {"kind": "noKey"}))
+            return OnMainThread(
+                lambda _: ApiResponse(HTTPStatus.OK, claude_access(files.user_files))
+            )
+        case "POST", "/api/claude/v1/messages":
+            # The key is read each time, so a new one counts from the next click.
+            return InBackground(
+                lambda: forward_to_anthropic(
+                    read_key(files.user_files), request.headers, _parse_json(body)
+                )
+            )
         case "POST", "/api/dictionary/entries":
             return InBackground(
                 lambda: _answer_dictionary_query(files.dictionary_index, _parse_json(body))

@@ -7,7 +7,7 @@ from anki.collection import OpChanges
 
 @dataclass(frozen=True)
 class ApiResponse:
-    status: HTTPStatus
+    status: int
     # Sent as JSON, unless it is `bytes`, which go as they are.
     body: object
     headers: Mapping[str, str] = field(default_factory=dict)

@@ -1,7 +1,6 @@
 """The Anki window the editor runs in, and the Tools menu item and top bar link that open it."""
 
 from collections.abc import Callable
-from concurrent.futures import Future
 from pathlib import Path
 
 import aqt
@@ -27,7 +26,7 @@ from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 
 from . import bridge
 from .api import AddonFiles
-from .api_response import ApiResponse
+from .background import run_in_background
 from .dictionary import INDEX_FILENAME
 
 TITLE = "Hebrew card helper"
@@ -83,13 +82,6 @@ def downloads_folder() -> Path:
     return Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DownloadLocation))
 
 
-def _run_in_background(
-    task: Callable[[], ApiResponse], on_done: Callable[[Future[ApiResponse]], None]
-) -> None:
-    """Run `task` on a thread of its own, then `on_done` on the main one."""
-    aqt.mw.taskman.run_in_background(task, on_done, uses_collection=False)
-
-
 def _tell_ankis_windows(changes: OpChanges) -> None:
     """Have Anki offer Undo and redraw what `changes` touched. An open Browser would otherwise save
     its old copy of the note over the new one."""
@@ -137,7 +129,7 @@ class EditorWebView(AnkiWebView):
                 downloads=downloads_folder(),
             ),
             message,
-            run_in_background=_run_in_background,
+            run_in_background=run_in_background,
             run_script=self._run_script,
             on_change=_tell_ankis_windows,
         )

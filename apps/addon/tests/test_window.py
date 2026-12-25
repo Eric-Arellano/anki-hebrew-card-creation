@@ -1,7 +1,9 @@
 """The add-on inside Anki desktop, headless, installed as a learner's Anki holds it."""
 
+import base64
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -15,7 +17,9 @@ import pytest
 
 from hebrew_editor.dev_anki.data_folder import ADDON_FOLDER, install_addon, make_data_folder
 from hebrew_editor.dev_anki.dev_server import dev_server, load_editor_from
+from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES
 from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, TONE
+from hebrew_editor.sandbox.fake_anthropic import FakeAnthropic
 
 TIMEOUT_SECONDS = 30
 # Where the word is typed.
@@ -47,8 +51,7 @@ def aqt(
     app = aqt._run(["anki", "-b", str(base)], exec=False)
     assert app is not None
     wait_until(lambda: aqt.mw.state == "deckBrowser")
-    addon_window: Any = sys.modules[f"{ADDON_FOLDER}.window"]
-    addon_window.downloads_folder = lambda: downloads
+    installed("window").downloads_folder = lambda: downloads
     yield aqt
     from aqt.qt import sip
 
@@ -70,6 +73,11 @@ def window(aqt: ModuleType) -> Iterator[Any]:
 
 def user_files(aqt: ModuleType) -> Path:
     return Path(aqt.mw.addonManager.addonsFolder(ADDON_FOLDER)) / "user_files"
+
+
+def installed(module: str) -> Any:
+    """A module of the add-on as Anki loaded it, which isn't the one this file could import."""
+    return sys.modules[f"{ADDON_FOLDER}.{module}"]
 
 
 def open_from_tools_menu(aqt: ModuleType) -> Any:
@@ -300,14 +308,13 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
     monkeypatch.setattr(sys, "excepthook", lambda *error: raised.append(error))
     may_answer = threading.Event()
     answered = threading.Event()
-    dictionary: Any = sys.modules[f"{ADDON_FOLDER}.dictionary"]
 
     def answer_slowly(_index: Path, _query: object) -> object:
         may_answer.wait(TIMEOUT_SECONDS)
         answered.set()
         return {"rows": [], "staleIndex": False}
 
-    monkeypatch.setattr(dictionary, "query_entries", answer_slowly)
+    monkeypatch.setattr(installed("dictionary"), "query_entries", answer_slowly)
     web = window.web
     web.onBridgeCmd(bridge_message("a", "POST", "/api/dictionary/entries"))
     aqt.dialogs.closeAll(lambda: None)
@@ -315,12 +322,83 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
 
     may_answer.set()
     wait_until(answered.is_set)
-    # Anki calls back on the main thread, in the order the tasks finished.
+    wait_until(lambda: background_threads() == [])
+    # Anki calls back on the main thread, in the order it was asked to.
     called_back: list[object] = []
-    aqt.mw.taskman.run_in_background(lambda: None, called_back.append, uses_collection=False)
+    aqt.mw.taskman.run_on_main(lambda: called_back.append(None))
     wait_until(lambda: called_back)
 
     assert raised == []
+
+
+def background_threads() -> list[threading.Thread]:
+    name = installed("background").THREAD_NAME
+    return [thread for thread in threading.enumerate() if thread.name == name]
+
+
+def test_quitting_anki_does_not_wait_for_a_slow_answer(
+    window: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    may_answer = threading.Event()
+    monkeypatch.setattr(
+        installed("dictionary"), "query_entries", lambda *_: may_answer.wait(TIMEOUT_SECONDS)
+    )
+    wait_until(lambda: background_threads() == [])
+    window.web.onBridgeCmd(bridge_message("a", "POST", "/api/dictionary/entries"))
+
+    # Python waits for any other kind of thread as it exits.
+    assert [thread.daemon for thread in background_threads()] == [True]
+    may_answer.set()
+
+
+def test_claude_answers_and_the_page_never_sees_the_key(
+    aqt: ModuleType, window: Any, anthropic: FakeAnthropic, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    key = "sk-ant-the-learners-key"
+    monkeypatch.setattr(installed("anthropic_api"), "ORIGIN", anthropic.origin)
+    anthropic.headers = {"content-type": "application/json"}
+    anthropic.content = (CLAUDE_FIXTURES / "suggest-sefer.json").read_bytes()
+    scripts = record_scripts(monkeypatch)
+    # The page asks whether there is a key as it opens.
+    aqt.dialogs.closeAll(lambda: None)
+    installed("claude_key").keep_key(user_files(aqt), key)
+    reopened = open_from_tools_menu(aqt)
+    wait_until(lambda: has_read_the_collection(reopened))
+
+    suggest_for_sefer(reopened)
+
+    [sent] = anthropic.requests
+    assert (sent.method, sent.path) == ("POST", "/v1/messages")
+    assert sent.headers["x-api-key"] == key
+    assert any("cookbook" in script for script in scripts)
+    assert all(key not in script for script in scripts)
+
+
+def record_scripts(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every script the page is sent from here on, with any bytes in it as text."""
+    web_view = installed("window").EditorWebView
+    run_script = web_view._run_script
+    scripts: list[str] = []
+
+    def record_and_run(web: Any, script: str) -> None:
+        encoded = re.search(r'"base64": "([^"]*)"', script)
+        scripts.append(script)
+        if encoded is not None:
+            scripts.append(base64.b64decode(encoded[1]).decode("utf-8", "replace"))
+        run_script(web, script)
+
+    monkeypatch.setattr(web_view, "_run_script", record_and_run)
+    return scripts
+
+
+def suggest_for_sefer(window: Any) -> None:
+    """Ask Claude about סֵפֶר, and wait for the examples of the recorded reply."""
+    type_word(window, "ספר")
+    click(window, "Other")
+    type_into(window, "English meaning", "book")
+    click(window, "Suggest with Claude")
+    example = "[...document.querySelectorAll('input')].some(({ value }) => value === 'ספר בישול')"
+    wait_until(lambda: evaluate(window, example))
 
 
 def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
@@ -333,7 +411,7 @@ def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
 def test_a_forvo_download_attaches_itself_once_the_learner_comes_back(
     aqt: ModuleType, window: Any, downloads: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    forvo: Any = sys.modules[f"{ADDON_FOLDER}.forvo"]
+    forvo = installed("forvo")
     list_downloads = forvo.list_downloads
     listings: list[Any] = []
 
@@ -601,7 +679,7 @@ def test_the_dev_server_replaces_the_built_editor(
 ) -> None:
     from aqt.qt import QUrl, QWebEnginePage
 
-    addon_window: Any = sys.modules[f"{ADDON_FOLDER}.window"]
+    addon_window = installed("window")
     built_url = addon_window.editor_url()
     # So the built editor is back for the next test.
     monkeypatch.setattr(addon_window, "editor_url", addon_window.editor_url)
