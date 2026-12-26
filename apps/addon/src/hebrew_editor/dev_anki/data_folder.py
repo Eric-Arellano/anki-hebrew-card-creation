@@ -13,7 +13,7 @@ EDITOR_BUILD = EDITOR / "build"
 # As `pnpm build-index` leaves it.
 DICTIONARY_INDEX = REPO_ROOT / "data" / INDEX_FILENAME
 # Run from this checkout alone, and never shipped in the add-on.
-DEV_ONLY = {"sandbox", "anki_screens", "dev_anki"}
+DEV_ONLY = {"sandbox", "anki_screens", "dev_anki", "packaging"}
 # AnkiWeb names an add-on's folder for its number. It can't be `hebrew_editor` here: this process
 # has already imported a package of that name, so Anki would take that one and never start the
 # add-on.
@@ -57,16 +57,21 @@ def install_addon(
         raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
     if addon.exists():
         _remove_last_install(addon)
+    copy_addon(addon, with_build=with_build, dictionary_index=dictionary_index)
+
+
+def copy_addon(folder: Path, *, with_build: bool, dictionary_index: Path | None) -> None:
+    """Copy what a learner's Anki runs into `folder`, beside whatever it already holds."""
     shutil.copytree(
         PACKAGE,
-        addon,
-        ignore=shutil.ignore_patterns("__pycache__", *DEV_ONLY),
+        folder,
+        ignore=shutil.ignore_patterns("__pycache__", "user_files", *DEV_ONLY),
         dirs_exist_ok=True,
     )
     if with_build:
-        shutil.copytree(EDITOR_BUILD, addon / "web")
+        shutil.copytree(EDITOR_BUILD, folder / "web")
     if dictionary_index is not None:
-        shutil.copyfile(dictionary_index, addon / INDEX_FILENAME)
+        shutil.copyfile(dictionary_index, folder / INDEX_FILENAME)
 
 
 def set_claude_key_from_env(addon: Path) -> bool:

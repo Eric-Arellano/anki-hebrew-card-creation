@@ -12,6 +12,9 @@ export default defineConfig({
     proxy: process.env.SANDBOX_URL ? { '/api/': process.env.SANDBOX_URL } : undefined,
   },
 
+  // The licenses of the packages bundled into the page, which most of them ask to travel with it.
+  build: { license: { fileName: 'licenses.md' } },
+
   plugins: [
     tailwindcss(),
     sveltekit({

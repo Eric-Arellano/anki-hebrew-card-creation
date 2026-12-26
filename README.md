@@ -209,6 +209,32 @@ To see each change to the editor as you save it, run `just sandbox-anki-dev` ins
 same Anki with the editor from a dev server, and needs no build. A change to the Python still needs a
 restart.
 
+### Releasing the add-on
+
+A release is one file, `hebrew-card-helper.ankiaddon`, which someone installs by opening it. To build
+it from your checkout, which builds the editor and the dictionary index first, run:
+
+```sh
+just package    # apps/addon/dist/hebrew-card-helper.ankiaddon
+```
+
+To release what is on `main`, push a tag. CI builds the file and drafts a GitHub Release with it,
+which you then publish on GitHub:
+
+```sh
+git fetch origin && git tag v0.1.0 origin/main && git push origin v0.1.0
+```
+
+Every release ships the dictionary that
+[`dictionary-source.json`](apps/addon/src/hebrew_editor/packaging/dictionary-source.json) names, and
+`just package` refuses any other. CI takes it from a GitHub Release of its own. To ship a newer one:
+
+1. Download it into `data/`, as in [Run the editor](#run-the-editor).
+2. Put the date of its Wiktionary dump, which kaikki.org's page gives, and its `shasum -a 256` in
+   `dictionary-source.json`.
+3. Run `just upload-dictionary`, which takes the date from that file, and then merge the change. It
+   needs the [GitHub CLI](https://cli.github.com/), signed in.
+
 ### Screenshot tests
 
 `apps/editor/e2e/__screenshots__/` holds an image of each state of the editor that the specs

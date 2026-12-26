@@ -87,8 +87,8 @@ through AnkiConnect on 2026-12-17:
 
 ## PR 4: Build an add-on per language
 
-- The packaging script from `anki-addon.md`'s "Packaging, licensing and the first GitHub release"
-  takes a language and names the add-on, its menu items and its bundled index for it.
+- The packaging script, `just package`, takes a language and names the add-on, its menu items and
+  its bundled index for it.
 
 ## PR 5: The Spanish language package
 

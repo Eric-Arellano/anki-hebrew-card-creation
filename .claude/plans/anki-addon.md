@@ -224,16 +224,20 @@ the add-on has to handle:
 
   A person still checks what no runner has: a Hebrew voice, a Hebrew keyboard, dropping a file
   from Explorer, and installing from AnkiWeb.
-- **CI builds releases, and the index is built once per dictionary refresh.** A refresh is rare
-  and manual: a CI workflow downloads the 57 MB dictionary, builds `hebrew.sqlite`, and attaches
-  it to a GitHub Release named for the dump date. A tag then makes CI build the editor, fetch that
-  4 MB index, zip the `.ankiaddon`, and draft a GitHub Release with it. I publish the draft and,
-  once it is listed, upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
-- *Rejected: downloading the dictionary for each release, because a release would then change
-  whenever kaikki.org does, and the index asset names the dump it was built from.*
+- **CI builds releases, from a dictionary I upload.** Pushing a tag has `release.yml` run
+  `just package` and draft a GitHub Release with the `.ankiaddon`. I publish the draft and, once the
+  add-on is listed, upload the same file to AnkiWeb by hand, since AnkiWeb allows nothing else.
+  - The dictionary comes from a GitHub Release of its own, named for the dump date, which I upload
+    from `data/`. `dictionary-source.json` names the date and the file's checksum, and packaging
+    refuses any other file, so a tag always builds from the same dictionary, and its license file
+    names the right dump.
+  - *Rejected: a CI workflow that downloads the dictionary from kaikki.org, because a refresh is rare
+    and I already download the file to try it.*
+  - *Rejected: publishing the built index rather than the dictionary, because each change to
+    `INDEX_SCHEMA_VERSION` would need another upload before the next release.*
 - **The index stays built from kaikki.org's postprocessed file while it exists**, though its page
   marks it deprecated. `packages/dictionary/src/source.ts` has what a move to the raw extract would
-  lose. A CI refresh would also download 2.9 GB rather than 57 MB.
+  lose. Each refresh would also download 2.9 GB rather than 57 MB.
 - **Publish the add-on to AnkiWeb**, because that is how a classmate gets updates without me. A
   `.ankiaddon` on GitHub Releases is enough for my partner and a few testers, so the listing is
   its own PR, last.
@@ -256,23 +260,19 @@ the add-on has to handle:
 - *Rejected: syncing through AnkiWeb from a server, because it would hold every learner's AnkiWeb
   login and a full copy of their collection.*
 
-## PR 1: Packaging, licensing and the first GitHub release
+## PR 1: The first GitHub release
 
 - Needs "The first word sets up Anki" and "Later words keep Anki current" from
   `anki-setup-and-template-sync.md`, since importing my deck breaks my partner's Deck Overrides.
 
-- The release workflows under Decisions.
-- A script builds the editor and zips the add-on into a `.ankiaddon`, with the index, a license file
-  for the index, a `manifest.json`, and no `__pycache__` or `user_files/`. It leaves out the modules
-  only this checkout runs, `DEV_ONLY` in `dev_anki/data_folder.py`, as `install_addon` beside it
-  does. The license file names CC BY-SA 4.0, credits Wiktionary with a link, and gives the
-  kaikki.org file it was built from and its dump date as the source.
-- The add-on's own license is MIT, which AnkiWeb's terms accept.
-- The editor shows the same credit.
+- The editor credits Wiktionary and names CC BY-SA 4.0, as the add-on's `LICENSE-dictionary.txt`
+  does.
+- Rewrite the README for developers only: learners start from the site.
+- Push the first tag, as the README's "Releasing the add-on" says.
+  `release.yml` has never run, so watch this run, and install the drafted file before publishing it.
 - Give the file to my partner from GitHub Releases, for the first session in
   `learner-onboarding.md`. Nothing updates it until the AnkiWeb listing, so each new
   version is a file to download and install by hand.
-- Rewrite the README for developers only: learners start from the site.
 
 ## PR 2: Retire the Node server
 
