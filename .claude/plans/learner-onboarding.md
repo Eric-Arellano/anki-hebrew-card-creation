@@ -34,9 +34,8 @@ than finding them.
 I wrote every message in the editor for myself, while building it. They are accurate, but many
 were written for an engineer who knows AnkiConnect, note types and why a save was refused. Too
 much help is also its own way to overwhelm someone. What the editor says falls into four kinds:
-- **status**: whether Anki is reachable and whether Claude is on (`ConnectionStatus.svelte`,
-  `ClaudeStatus.svelte`);
-- **errors**: a request failing, or a save refused (`server/route-errors.ts`, `ankiStatusProblem`);
+- **status**: whether Claude is on (`ClaudeStatus.svelte`);
+- **errors**: a request failing, or a save refused (`server/route-errors.ts`, `checkAnkiSetup`);
 - **guidance**: what goes in a field (`field-help.ts`, with the part-of-speech and preposition
   help);
 - **notices**: what Wiktionary filled in, what is already in the deck, what Claude found, and
@@ -170,7 +169,7 @@ errors and status are left, below.
   - *Rejected: a page listing the card helper's features, because it repeated the home page and what
     the card helper shows on screen.*
 - **Errors and status come after the add-on's part**, which changed which failures exist: no
-  AnkiConnect to install, Anki closed while the editor is open, a refused key.
+  AnkiConnect to install, no Anki closed while the editor is open, a refused key.
 
 ## PR 1: The Claude page
 
@@ -186,8 +185,8 @@ errors and status are left, below.
 
 ## PR 2: The first card, in the editor
 
-- Needs "The first word sets up Anki" in `anki-setup-and-template-sync.md`, whose status already
-  says whether Anki holds a word of ours.
+- Needs "The first word sets up Anki" in `anki-setup-and-template-sync.md`, whose setup check
+  already says whether Anki holds a word of ours.
 - The first-run prompt, the message after the first add and the "How this works" link, as under
   Decisions.
 - A sandbox scenario with an empty collection, for the screenshots, since the sandbox otherwise
@@ -203,7 +202,7 @@ errors and status are left, below.
   happened and what to do, and Copy details on those that are the app's bug. Component tests
   cover each state's message.
 - The audit's fixes:
-  - `ankiStatusProblem`'s drift message sends the learner to whoever set up the app for them. A
+  - `checkAnkiSetup`'s drift message sends the learner to whoever set up the app for them. A
     classmate has no such person, so decide what it says instead. "The first word sets up Anki" in
     `anki-setup-and-template-sync.md` settles its other messages.
   - AnkiConnect's own failures ("AnkiConnect answered 500 to addNote", "unexpected reply") and

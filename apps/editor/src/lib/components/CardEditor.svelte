@@ -1,5 +1,10 @@
 <script lang="ts">
-import { type FieldKey, type PartOfSpeech, shownFieldGroups } from '@anki-hebrew/anki/note-type.ts';
+import {
+  FIELD_NAMES,
+  type FieldKey,
+  type PartOfSpeech,
+  shownFieldGroups,
+} from '@anki-hebrew/anki/note-type.ts';
 import { meaningsRequest } from '@anki-hebrew/card/ai/meanings.ts';
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
 import { suggestBlocker, suggestRequest } from '@anki-hebrew/card/ai/suggest.ts';
@@ -36,7 +41,7 @@ import { hasHebrewLetters, hasLatinLetters } from '@anki-hebrew/hebrew/letters.t
 import { onMount, tick, untrack } from 'svelte';
 import { openNote } from '#lib/anki/notes.ts';
 import { findSameMeaningNotes } from '#lib/anki/same-meaning-notes.ts';
-import { type AnkiStatus, ankiStatusProblem, fieldOrder, getAnkiStatus } from '#lib/anki/status.ts';
+import { type AnkiSetup, checkAnkiSetup } from '#lib/anki/setup.ts';
 import { type LoadedNote, readOnlyAnki } from '#lib/api/anki.ts';
 import { dictionaryIndex } from '#lib/api/dictionary.ts';
 import { keepWordInProgress, type WordInProgress } from '#lib/api/draft.ts';
@@ -104,8 +109,7 @@ let baseline: CardDraft = $state.raw(inAnki);
 const marked = $derived(heldNote === undefined ? undefined : baseline);
 // Until the human undoes the pick or types another word.
 let picked: EntryPick | undefined = $state.raw(untrack(() => restoredWord?.picked));
-// `undefined` while Anki is being checked.
-let ankiStatus: AnkiStatus | undefined = $state.raw();
+let ankiSetup: AnkiSetup = $state.raw({ fieldOrder: FIELD_NAMES, problem: undefined });
 let suggested: Suggestions = $state.raw({});
 
 // Composition waits for every input, since each one shapes it. The fields shown depend only on
@@ -115,7 +119,7 @@ const composed = $derived(completed === undefined ? {} : composeFields(completed
 const shownGroups = $derived(
   draft.inputs.partOfSpeech === undefined
     ? []
-    : shownFieldGroups(fieldOrder(ankiStatus), draft.inputs.partOfSpeech),
+    : shownFieldGroups(ankiSetup.fieldOrder, draft.inputs.partOfSpeech),
 );
 const shownFields = $derived(shownGroups.flatMap((group) => group.fields));
 // The `Grammar` group sits with the word's forms, in their own section.
@@ -123,16 +127,15 @@ const grammarFields = $derived(shownGroups.find(({ group }) => group === 'Gramma
 const sectionGroups = $derived(shownGroups.filter(({ group }) => group !== 'Grammar'));
 const withVerbPast = $derived(holdsVerbPast(draft.inputs));
 const attachments = $derived(attachmentsToStore(draft.media, { shownFields, withVerbPast }));
-const ankiProblem = $derived(ankiStatus && ankiStatusProblem(ankiStatus));
 const draftBlocker = $derived.by((): SaveBlocker | undefined => {
-  if (ankiProblem) return { kind: 'ankiProblem' };
+  if (ankiSetup.problem !== undefined) return { kind: 'setupProblem' };
   if (isUntouched(draft)) return { kind: 'untouched' };
   const needed = stillNeeded(draft);
   if (needed.length > 0) {
     const inputs = needed.map((input) => ({ input, name: neededName(input, draft.inputs) }));
     return { kind: 'needed', inputs };
   }
-  return ankiStatus === undefined ? { kind: 'checkingAnki' } : undefined;
+  return undefined;
 });
 
 // English, or Hebrew spelled in English letters. Neither lookup could find it, and "no entry" would
@@ -258,16 +261,15 @@ async function loadAgain() {
   if (heldNote !== undefined) onopennote?.(await openNote(readOnlyAnki, heldNote.noteId));
 }
 
-async function checkAnki() {
-  ankiStatus = undefined;
+async function checkSetup() {
   try {
-    ankiStatus = await getAnkiStatus(readOnlyAnki);
+    ankiSetup = await checkAnkiSetup(readOnlyAnki);
   } catch (error) {
-    ankiStatus = { kind: 'error', message: errorMessage(error) };
+    ankiSetup = { fieldOrder: FIELD_NAMES, problem: { message: errorMessage(error) } };
   }
 }
 
-onMount(checkAnki);
+onMount(checkSetup);
 
 // This runs as a new word starts too, which drops the one the learner left unfinished.
 $effect(() => keepWordInProgress(wordInProgress));
@@ -287,9 +289,8 @@ $effect(() => keepWordInProgress(wordInProgress));
     {replacesDraft}
     {claude}
     {onclaudeon}
-    {ankiStatus}
-    {ankiProblem}
-    onrecheck={checkAnki}
+    setupProblem={ankiSetup.problem}
+    onrecheck={checkSetup}
     {onnextcard}
   />
 

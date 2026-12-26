@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import fieldNames from '@anki-hebrew/tests/fixtures/anki/model-field-names-hebrew.json' with {
   type: 'json',
 };
@@ -20,7 +19,7 @@ import {
   typeInto,
   wholeText,
 } from './testing/editor-page.ts';
-import { addRequests, saveRequests, stubServer } from './testing/stub-server.ts';
+import { addRequests, ankiWithoutDeck, saveRequests, stubServer } from './testing/stub-server.ts';
 
 const kelev = kelevNote();
 
@@ -210,9 +209,9 @@ describe('CardEditor', () => {
 
     describe('while Anki has a problem', () => {
       test('is disabled and says why', async () => {
-        const requests = stubServer({ ankiForReads: 'closed' });
+        const requests = stubServer({ ankiForSetup: ankiWithoutDeck });
         renderEditor();
-        await screen.findByText(closedAnkiMessage);
+        await screen.findByText(/^Anki has no deck named/);
         await fillDag();
         await skipImage();
 
@@ -311,7 +310,6 @@ describe('CardEditor', () => {
         });
         const onopennote = vi.fn();
         renderEditor({ note: kelev, onopennote });
-        await screen.findByText('Connected to Anki');
         await changeMeaning('hound');
         await pressCmdEnter();
         await claudeAnswered();

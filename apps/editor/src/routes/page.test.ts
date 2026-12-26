@@ -37,7 +37,6 @@ function keptWord(): WordInProgress | undefined {
 async function renderPage(replies: ServerReplies = {}, restoredWord?: WordInProgress) {
   const requests = stubServer(replies);
   render(Page, { data: { claude: { kind: 'ready' }, restoredWord }, params: {} });
-  await screen.findByText('Connected to Anki');
   return requests;
 }
 
@@ -98,7 +97,6 @@ describe('the page', () => {
       test('starts over with every input blank and the word focused', async () => {
         await addNote();
         await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
-        await screen.findByText('Connected to Anki');
 
         expect(input('Hebrew word, without niqqud').value).toBe('');
         expect(input('English meaning').value).toBe('');
@@ -110,7 +108,6 @@ describe('the page', () => {
       test('asks for an image again, rather than keeping the last tick', async () => {
         await addNote();
         await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
-        await screen.findByText('Connected to Anki');
 
         const noImage = screen.getByRole('checkbox', { name: 'No image for this word' });
         expect((noImage as HTMLInputElement).checked).toBe(false);
@@ -283,7 +280,6 @@ describe('the page', () => {
     test('keeps Claude off for the next word', async () => {
       await addWithCheckFindingOff({ kind: 'spendLimit', limit: 'own' });
       await fireEvent.click(screen.getByRole('button', { name: 'Next word' }));
-      await screen.findByText('Connected to Anki');
 
       expect(screen.getByText(/Claude is off/)).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Check and add' })).toBeNull();
@@ -350,7 +346,6 @@ describe('the page', () => {
       expect(keptWord()).toEqual(hound(undefined));
 
       await replaceWithNewWord();
-      await screen.findByText('Connected to Anki');
       expect(input('Hebrew word, without niqqud').value).toBe('');
       expect(keptWord()).toBeUndefined();
       expect(screen.queryByRole('button', { name: 'Start a new word' })).toBeNull();
@@ -370,7 +365,6 @@ describe('the page', () => {
       await clickFoundNote();
       await screen.findByRole('heading', { name: 'Editing כֶּלֶב' });
       await fireEvent.click(screen.getByRole('button', { name: 'Start a new word' }));
-      await screen.findByText('Connected to Anki');
 
       expect(screen.queryByRole('heading', { name: /^Editing/ })).toBeNull();
       expect(input('Hebrew word, without niqqud').value).toBe('');
@@ -400,7 +394,6 @@ describe('the page', () => {
         await renderPageFindingKelev();
         await clickFoundNote();
         await screen.findByRole('heading', { name: 'Editing כֶּלֶב' });
-        await screen.findByText('Connected to Anki');
         await typeInto(input('English meaning'), 'hound');
         // The deck's old note names none, and a save needs one.
         await choosePartOfSpeech('Other');

@@ -75,7 +75,7 @@ def window(aqt: ModuleType) -> Iterator[Any]:
     # The last test may have left one.
     shutil.rmtree(user_files(aqt), ignore_errors=True)
     window = open_from_tools_menu(aqt)
-    wait_until(lambda: has_read_the_collection(window))
+    wait_until(lambda: has_rendered(window))
     yield window
     aqt.dialogs.closeAll(lambda: None)
 
@@ -128,9 +128,9 @@ def evaluate_in(webview: Any, script: str) -> Any:
     return results[0]
 
 
-def has_read_the_collection(window: Any) -> bool:
-    # There is no body until the page starts to load.
-    return evaluate(window, "!!document.body?.innerText.includes('Connected to Anki')")
+def has_rendered(window: Any) -> bool:
+    # The page renders only once it has asked the collection for a word in progress.
+    return evaluate(window, f"{FIRST_FIELD} !== null")
 
 
 def bridge_message(request_id: str, method: str, path: str, body: str = "") -> str:
@@ -200,7 +200,7 @@ def test_opening_a_closed_window_loads_a_build_installed_since(
         assert open_from_tools_menu(aqt) is window
 
         wait_until(lambda: evaluate(window, "document.body?.dataset.newer === 'yes'"))
-        wait_until(lambda: has_read_the_collection(window))
+        wait_until(lambda: has_rendered(window))
     finally:
         page.write_text(built, encoding="utf-8")
 
@@ -222,7 +222,7 @@ def test_a_word_in_progress_outlives_its_profiles_window(aqt: ModuleType, window
 
     reopened = open_from_tools_menu(aqt)
     assert reopened is not window
-    wait_until(lambda: has_read_the_collection(reopened))
+    wait_until(lambda: has_rendered(reopened))
     assert typed_word(reopened) == "כֶּלֶב"
 
 
@@ -690,7 +690,7 @@ def test_the_top_bar_link_opens_the_window(aqt: ModuleType) -> None:
 
     wait_until(lambda: aqt.dialogs.getInstance("hebrewCardHelper"))
     opened = aqt.dialogs.getInstance("hebrewCardHelper")
-    wait_until(lambda: has_read_the_collection(opened))
+    wait_until(lambda: has_rendered(opened))
     aqt.dialogs.closeAll(lambda: None)
 
 
@@ -885,7 +885,7 @@ def test_the_window_closes_with_its_profile_and_opens_with_the_next(
 
     aqt.mw.loadProfile()
     reopened = open_from_tools_menu(aqt)
-    wait_until(lambda: has_read_the_collection(reopened))
+    wait_until(lambda: has_rendered(reopened))
 
 
 # Vite's launcher is a shell script, which Windows can't start.
@@ -905,7 +905,7 @@ def test_the_dev_server_replaces_the_built_editor(
     with dev_server() as url:
         load_editor_from(url)
         window = open_from_tools_menu(aqt)
-        wait_until(lambda: has_read_the_collection(window))
+        wait_until(lambda: has_rendered(window))
 
         typed = QWebEnginePage.NavigationType.NavigationTypeTyped
         assert window.web.url() == QUrl(url)

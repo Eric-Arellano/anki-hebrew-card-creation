@@ -11,8 +11,8 @@ import type { LoadedNote } from '#lib/api/anki.ts';
 import CardEditor from '../CardEditor.svelte';
 import { addRequests, type ServerReplies, type ServerRequest, stubServer } from './stub-server.ts';
 
-/** What the server answers for an editor that finds Anki open and set up. */
-export type ConnectedReplies = Omit<ServerReplies, 'ankiForReads'>;
+/** What the server answers for an editor that finds Anki set up. */
+export type ConnectedReplies = Omit<ServerReplies, 'ankiForSetup'>;
 
 /** Renders the editor over whatever `stubServer` was last told to answer. */
 export function renderEditor(props: Partial<ComponentProps<typeof CardEditor>> = {}) {
@@ -26,7 +26,6 @@ export async function renderConnectedEditor(
 ) {
   const requests = stubServer(replies);
   renderEditor({ note, claude });
-  await screen.findByText('Connected to Anki');
   return requests;
 }
 
