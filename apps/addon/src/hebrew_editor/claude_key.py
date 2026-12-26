@@ -15,7 +15,8 @@ from .anthropic_api import AnthropicUnreachable, ask_anthropic
 KEY_FILENAME = "claude-key"
 # What an HTTP header may hold. Python refuses to send anything else, with an error that quotes it.
 SENDABLE = re.compile(r"[!-~]+")
-CHECK_TIMEOUT_SECONDS = 30
+# Someone is watching the dialog, and Anthropic lists models in a second or so.
+CHECK_TIMEOUT_SECONDS = 15
 
 # "unclear" is an answer that says nothing of the key, such as Anthropic being overloaded.
 type KeyCheckFailure = Literal["refused", "unreachable", "unclear"]

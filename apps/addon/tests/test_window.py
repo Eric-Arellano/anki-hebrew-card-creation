@@ -500,6 +500,30 @@ def test_replacing_a_key_says_the_old_one_can_go(key_dialog: Any) -> None:
     assert "delete your old key" in key_dialog.feedback.text()
 
 
+def test_a_bar_moves_while_a_pasted_key_is_checked(
+    key_dialog: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    may_answer = threading.Event()
+
+    def check_slowly(_key: str) -> str:
+        may_answer.wait(TIMEOUT_SECONDS)
+        return "unreachable"
+
+    monkeypatch.setattr(installed("key_dialog"), "check_key", check_slowly)
+    assert not key_dialog.checking_bar.isVisible()
+
+    key_dialog.key_input.setText(KEY)
+    key_dialog.save_button.click()
+    assert key_dialog.checking_bar.isVisible()
+    first_frame = key_dialog.checking_bar.grab().toImage()
+    wait_until(lambda: key_dialog.checking_bar.grab().toImage() != first_frame)
+
+    may_answer.set()
+    wait_until(key_dialog.key_input.isEnabled)
+    assert not key_dialog.checking_bar.isVisible()
+    assert "Anthropic didn't answer" in key_dialog.feedback.text()
+
+
 def test_closing_the_key_dialog_during_the_check_keeps_no_key(
     aqt: ModuleType, key_dialog: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:

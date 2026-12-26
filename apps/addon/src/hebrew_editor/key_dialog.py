@@ -12,6 +12,7 @@ from aqt.qt import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QProgressBar,
     QPushButton,
     Qt,
     QVBoxLayout,
@@ -63,8 +64,8 @@ PASTED_KEY_FAILURES: dict[KeyCheckFailure, str] = {
         "or create a new key."
     ),
     "unreachable": (
-        "Anki couldn't reach Anthropic to check the key you pasted. Make sure you're online, then "
-        "click “Save key” again."
+        "Anthropic didn't answer, so Anki couldn't check the key you pasted. Make sure you're "
+        "online, then click “Save key” again."
     ),
     "unclear": (
         "Anthropic couldn't check the key you pasted. Wait a minute, then click “Save key” again."
@@ -75,7 +76,8 @@ SAVED_KEY_STATUSES: dict[KeyCheck, tuple[str, dict[str, str]]] = {
     "accepted": ("✓ Your key works.", GREEN),
     "refused": ("Your key doesn't work anymore.", RED),
     "unreachable": (
-        "Your key is saved, but Anki couldn't check the key. Make sure you're online.",
+        "Your key is saved, but Anthropic didn't answer when Anki checked the key. Make sure "
+        "you're online.",
         colors.FG,
     ),
     "unclear": ("Your key is saved, but Anthropic couldn't check the key just now.", colors.FG),
@@ -106,6 +108,11 @@ class KeyDialog(QDialog):
         # What came of the last click, unless `saved_key_status` says it.
         self.feedback = _wrapped_label()
         self.feedback.hide()
+        # Its movement says Anki hasn't frozen, however slow Anthropic is.
+        self.checking_bar = QProgressBar()
+        self.checking_bar.setRange(0, 0)
+        self.checking_bar.setTextVisible(False)
+        self.checking_bar.hide()
 
         layout = QVBoxLayout(self)
         for widget in (
@@ -114,6 +121,7 @@ class KeyDialog(QDialog):
             self.replace_key_steps,
             self.key_input,
             self.feedback,
+            self.checking_bar,
         ):
             layout.addWidget(widget)
         # Takes any spare height, which the labels would otherwise share out between them.
@@ -227,6 +235,7 @@ class KeyDialog(QDialog):
         self.key_input.setEnabled(not checking)
         self.save_button.setEnabled(not checking)
         self.remove_button.setEnabled(not checking)
+        self.checking_bar.setVisible(checking)
 
 
 def _wrapped_label(text: str = "") -> QLabel:
