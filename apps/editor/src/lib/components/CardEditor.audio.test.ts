@@ -16,13 +16,12 @@ import {
   png,
   renderConnectedEditor,
   skipImage,
-  wholeText,
 } from './testing/editor-page.ts';
 import { mediaRequests } from './testing/stub-server.ts';
 
 const FILENAME = 'pronunciation_he_דג.mp3';
 const mp3 = new File(['mp3 bytes'], FILENAME, { type: 'audio/mpeg' });
-const READ_ALOUD = 'Optional. Without a recording, Anki reads the pointed word aloud.';
+const READ_ALOUD = 'Anki reads the word aloud.';
 
 beforeEach(() => {
   stubImageDecoding();
@@ -265,12 +264,30 @@ describe('CardEditor', () => {
       });
     });
 
-    test("needs the word's recording before the past's", async () => {
+    test('says what Anki reads aloud without recordings', async () => {
       await renderConnectedEditor();
+      await fillLalechet();
+      expect(
+        within(box('Infinitive audio')).getByText('Anki reads the infinitive aloud.'),
+      ).toBeTruthy();
+      expect(
+        within(box('Past audio')).getByText("Without a recording, Anki doesn't say the past."),
+      ).toBeTruthy();
+    });
+
+    test("adds the past's recording alone, and says the cards play nothing else", async () => {
+      const requests = await renderConnectedEditor();
       await fillLalechet();
       await skipImage();
       await dropFiles([HALACH], box('Past audio'));
-      expect(screen.getByText(wholeText('Still needed: audio'))).toBeTruthy();
+      expect(
+        within(box('Infinitive audio')).getByText(
+          "Anki plays only the past's recording, not the infinitive.",
+        ),
+      ).toBeTruthy();
+      expect(await addToDeck(requests)).toMatchObject({
+        fields: { Audio: `[sound:${HALACH.name}]` },
+      });
     });
   });
 
