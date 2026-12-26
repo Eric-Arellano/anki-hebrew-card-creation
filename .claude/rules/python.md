@@ -20,8 +20,8 @@ TypeScript and Svelte.
   hand it `mw.col`. What only the sandbox needs, such as making a collection or serving HTTP,
   goes in `hebrew_editor/sandbox/`.
 - **`anki` and `aqt` are pinned to the version my Anki runs.** Bump both with Anki, not on their own.
-- **Only `window.py`, `background.py` and `dev_anki/` import `aqt`**, so everything else runs
-  without Qt.
+- **Only `window.py`, `key_dialog.py`, `background.py` and `dev_anki/` import `aqt`**, so everything
+  else runs without Qt.
 - **Tests read the repo's fixtures** (`tests/fixtures/` at the root), which are real data, and
   open a fresh collection each through the `collection` fixture in `tests/conftest.py`. Name a test
   for its subject and situation, as a sentence: `test_add_note_refuses_a_duplicate`.

@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { ClaudeAccess, ClaudeOff } from '@anki-hebrew/claude/client.ts';
+import { isInsideAnki } from '#lib/api/bridge.ts';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 
 let {
@@ -20,10 +21,16 @@ function canBeFixedInConsole(off: ClaudeOff): boolean {
 <!-- Said once, here, rather than on each thing that would ask Claude, which the editor hides. -->
 {#if access.kind === 'noKey'}
   <p class="ml-auto flex items-center gap-2 text-sm text-taupe-400">
-    <span aria-hidden="true" class="size-2 rounded-full bg-taupe-500"></span>
-    <!-- An offer, not a fault: the README says how to set the key. -->
+    <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-taupe-500"></span>
+    <!-- An offer, not a fault. Outside Anki, the README says how to set the key. -->
     <span>
-      Claude is off. Claude could suggest hints and check each word, for {CLAUDE_CALL_COST} a click.
+      {#if isInsideAnki()}
+        Claude is off. For hints and a check of each word, at {CLAUDE_CALL_COST} a click, choose
+        “Set up Claude for Hebrew card helper” in Anki's Tools menu.
+      {:else}
+        Claude is off. Claude could suggest hints and check each word, for {CLAUDE_CALL_COST} a
+        click.
+      {/if}
     </span>
   </p>
 {:else if access.kind !== 'ready'}
@@ -38,7 +45,11 @@ function canBeFixedInConsole(off: ClaudeOff): boolean {
     <p>
       {#if access.kind === 'keyRefused'}
         Claude is off because Anthropic refused the key this app uses. Adding and saving still work.
-        Ask whoever set up the app for you for a new key.
+        {#if isInsideAnki()}
+          To use another key, choose “Set up Claude for Hebrew card helper” in Anki's Tools menu.
+        {:else}
+          Ask whoever set up the app for you for a new key.
+        {/if}
       {:else if access.kind === 'noCredit'}
         Claude is off because the Anthropic account is out of credit. Adding and saving still work.
         <a href="https://platform.claude.com/settings/billing" target="_blank" rel="noreferrer"

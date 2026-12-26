@@ -35,10 +35,12 @@ those two facts.
   mine, so there any of them needs no asking.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
-  through the editor's pass-through, `apps/editor/src/lib/server/claude-pass-through.ts`, and only
-  when I click a button, Add to deck or Save changes. The pass-through adds the key, which never
-  reaches the page. No test reaches the network, a real Anki or the real Anthropic API. The site
-  loads nothing from another host either: no analytics, font service or embed.
+  through a pass-through, `apps/editor/src/lib/server/claude-pass-through.ts` or the add-on's
+  `claude_pass_through.py`, and only when I click a button, Add to deck or Save changes. The
+  pass-through adds the key, which never reaches the page. The add-on's key dialog also asks
+  Anthropic whether a key works, when I click Save key or open the dialog with a key saved. No test
+  reaches the network, a real Anki or the real Anthropic API. The site loads nothing from another
+  host either: no analytics, font service or embed.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
   or from a script such as `pnpm eval`. Every call costs money. The sandbox's Claude replays
   recorded replies, so there a click needs no asking.
@@ -54,7 +56,8 @@ those two facts.
   Svelte MCP server rather than recalling it, and run `svelte-autofixer` on each Svelte file you
   write until it reports nothing.
 - **No secrets, and no absolute home paths**, in code, config or fixtures. AnkiConnect is called
-  without an API key, and the Anthropic key is only read from `ANTHROPIC_API_KEY`.
+  without an API key, and the Anthropic key is only read from `ANTHROPIC_API_KEY`, or in the
+  add-on from its `user_files/claude-key`, which `just anki` fills from that variable.
 
 ## Verifying a change
 

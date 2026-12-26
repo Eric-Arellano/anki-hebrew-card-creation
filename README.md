@@ -75,9 +75,9 @@ it fills in their prepositions. It also checks a note before each add or save, a
 what it finds. The suggestions and the check need the dictionary index. Without an Anthropic API key,
 the editor hides Claude, and everything else works.
 
-To turn Claude on, create a key in the [Claude Console](https://platform.claude.com/) and set a
-monthly spend limit there. Put the key in a `.env` file at the top of this folder, which git
-ignores, and restart the server:
+To turn Claude on, buy credit in the [Claude Console](https://platform.claude.com/) and create a key
+there. Claude stops when the credit runs out, unless you turn on auto-reload. Put the key in a
+`.env` file at the top of this folder, which git ignores, and restart the server:
 
 ```sh
 ANTHROPIC_API_KEY=sk-ant-...
@@ -161,8 +161,8 @@ Wikimedia Commons, and every recording is the same tone.
 
 ### The Anki add-on
 
-The editor is moving into an Anki add-on. So far, the add-on can do everything but ask Claude. To try
-it, open a second Anki that has it installed, with the dictionary index if you have built one:
+The editor is moving into an Anki add-on. To try the add-on, open a second Anki that has it
+installed, with the dictionary index if you have built one:
 
 ```sh
 pnpm build
@@ -172,6 +172,13 @@ just anki
 Then choose Tools → Hebrew card helper. This Anki starts from the starter deck and keeps what you do
 in `apps/addon/.anki/`. Delete that folder to start over. Your own Anki may stay open beside it.
 After a change to the editor or the Python, quit it and run both commands again.
+
+Each launch gives this Anki the key from `.env`, so Claude is on there and its clicks are billed. To
+try the add-on without a key, choose Tools → Set up Claude for Hebrew card helper and click Remove
+key, which lasts until the next launch.
+
+Set the key once, in the main worktree's `.env`. Worktrunk and Claude Code desktop copy `.env` into
+each worktree they make. When you change the key, change `.env` in each worktree you still use.
 
 To see each change to the editor as you save it, run `just anki-dev` instead. It opens the same Anki
 with the editor from a dev server, and needs no build. A change to the Python still needs a restart.

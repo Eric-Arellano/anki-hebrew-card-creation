@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from hebrew_editor.claude_key import claude_access, keep_key, read_key, remove_key
+from hebrew_editor import anthropic_api
+from hebrew_editor.claude_key import check_key, claude_access, read_key, remove_key, save_key
+from hebrew_editor.sandbox.fake_anthropic import FakeAnthropic
 
 
 def test_a_key_is_kept_until_it_is_replaced_or_removed(tmp_path: Path) -> None:
@@ -12,8 +14,8 @@ def test_a_key_is_kept_until_it_is_replaced_or_removed(tmp_path: Path) -> None:
     assert read_key(user_files) is None
     assert claude_access(user_files) == {"kind": "noKey"}
 
-    keep_key(user_files, "sk-ant-first")
-    keep_key(user_files, "sk-ant-second")
+    save_key(user_files, "sk-ant-first")
+    save_key(user_files, "sk-ant-second")
     assert read_key(user_files) == "sk-ant-second"
     assert claude_access(user_files) == {"kind": "ready"}
     assert [file.name for file in user_files.iterdir()] == ["claude-key"]
@@ -25,7 +27,7 @@ def test_a_key_is_kept_until_it_is_replaced_or_removed(tmp_path: Path) -> None:
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such modes")
 def test_only_the_learners_account_may_read_the_key(tmp_path: Path) -> None:
-    keep_key(tmp_path, "sk-ant-key")
+    save_key(tmp_path, "sk-ant-key")
 
     assert stat.S_IMODE((tmp_path / "claude-key").stat().st_mode) == 0o600
 
@@ -40,3 +42,25 @@ def test_read_key_answers_only_what_could_be_a_key(
     (tmp_path / "claude-key").write_text(text, encoding="utf-8")
 
     assert read_key(tmp_path) == key
+
+
+@pytest.mark.parametrize(
+    ("status", "result"),
+    [(200, "accepted"), (401, "refused"), (307, "unclear"), (529, "unclear")],
+)
+def test_check_key_asks_anthropic_for_no_more_than_a_model(
+    anthropic: FakeAnthropic, status: int, result: str
+) -> None:
+    anthropic.status = status
+    anthropic.headers = {"location": f"{anthropic.origin}/elsewhere"}
+
+    assert check_key("sk-ant-key") == result
+    [sent] = anthropic.requests
+    assert (sent.method, sent.path) == ("GET", "/v1/models?limit=1")
+    assert sent.headers["x-api-key"] == "sk-ant-key"
+
+
+def test_check_key_says_when_anthropic_cannot_be_reached(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(anthropic_api, "ORIGIN", "http://127.0.0.1:1")
+
+    assert check_key("sk-ant-key") == "unreachable"

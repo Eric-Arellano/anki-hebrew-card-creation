@@ -1,5 +1,6 @@
-"""The Anki window the editor runs in, and the Tools menu item and top bar link that open it."""
+"""The Anki window the editor runs in, and what the add-on puts in Anki's Tools menu and top bar."""
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -27,7 +28,9 @@ from aqt.webview import AnkiWebPage, AnkiWebView, AnkiWebViewKind
 from . import bridge
 from .api import AddonFiles
 from .background import run_in_background
+from .claude_key import claude_access
 from .dictionary import INDEX_FILENAME
+from .key_dialog import KEY_DIALOG_NAME, KEY_DIALOG_TITLE, KeyDialog
 
 TITLE = "Hebrew card helper"
 # What Anki files the window under: among its open windows, and for the size and place it saves.
@@ -44,16 +47,36 @@ def add_to_anki() -> None:
     addons.setWebExports(__name__, r"web/.*")
     # Anki then keeps to one window, and closes it before it closes the profile's collection.
     aqt.dialogs.register_dialog(WINDOW_KEY, EditorWindow)
+    aqt.dialogs.register_dialog(
+        KEY_DIALOG_NAME, lambda: KeyDialog(USER_FILES, _tell_page_claude_access)
+    )
     gui_hooks.webview_will_show_context_menu.append(_add_paste)
 
-    action = QAction(TITLE, aqt.mw)
-    qconnect(action.triggered, _open_window)
-    aqt.mw.form.menuTools.addAction(action)
+    _add_to_tools_menu(TITLE, _open_window)
+    _add_to_tools_menu(KEY_DIALOG_TITLE, _open_key_dialog)
     gui_hooks.top_toolbar_did_init_links.append(_add_top_bar_link)
+
+
+def _add_to_tools_menu(label: str, on_choose: Callable[[], None]) -> None:
+    action = QAction(label, aqt.mw)
+    # Qt also says whether the item is checked, which none is.
+    qconnect(action.triggered, lambda _checked: on_choose())
+    aqt.mw.form.menuTools.addAction(action)
 
 
 def _open_window() -> None:
     aqt.dialogs.open(WINDOW_KEY)
+
+
+def _open_key_dialog() -> None:
+    aqt.dialogs.open(KEY_DIALOG_NAME)
+
+
+# The page asks for Claude's access only as it loads, and closing its window doesn't unload it.
+def _tell_page_claude_access() -> None:
+    window = aqt.dialogs.getInstance(WINDOW_KEY)
+    if window is not None:
+        window.web.tell_claude_access()
 
 
 # Anki calls this each time it draws the bar, with a new list.
@@ -133,6 +156,12 @@ class EditorWebView(AnkiWebView):
             run_script=self._run_script,
             on_change=_tell_ankis_windows,
         )
+
+    def tell_claude_access(self) -> None:
+        """Say whether there is a key now, to `watchClaudeAccess` in
+        `apps/editor/src/lib/api/claude.ts`."""
+        detail = json.dumps({"detail": claude_access(USER_FILES)})
+        self._run_script(f"dispatchEvent(new CustomEvent('claudeaccess', {detail}))")
 
     def _run_script(self, script: str) -> None:
         # An answer a thread was slow to find can come once the page is gone.
