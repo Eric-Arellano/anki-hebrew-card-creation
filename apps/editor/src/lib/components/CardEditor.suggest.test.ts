@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import type { Suggestions } from '@anki-hebrew/card/ai/requests.ts';
-import { AiError } from '@anki-hebrew/claude/client.ts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test, vi } from 'vitest';
+import { RouteError } from '#lib/api/http.ts';
 import { CLAUDE_CALL_COST } from '#lib/claude-cost.ts';
 import {
   type ConnectedReplies,
@@ -172,7 +172,7 @@ describe('CardEditor', () => {
       });
 
       test('offers the details for whoever set up the app, when there are some', async () => {
-        const details = 'Anthropic refused ANTHROPIC_API_KEY: 401 invalid x-api-key';
+        const details = "There's no dictionary index yet. Run pnpm build-index.";
         const writeText = vi.fn(async () => {});
         vi.stubGlobal(
           'navigator',
@@ -180,7 +180,10 @@ describe('CardEditor', () => {
         );
         await renderWithSuggestions({
           suggest: () => {
-            throw new AiError('Anthropic refused the key.', { details });
+            throw new RouteError(
+              { message: "This app can't look words up in Wiktionary yet.", details },
+              503,
+            );
           },
         });
         await fillSefer();
@@ -192,7 +195,7 @@ describe('CardEditor', () => {
       });
 
       test('shows the details to copy by hand when the clipboard refuses', async () => {
-        const details = 'Anthropic refused ANTHROPIC_API_KEY: 401 invalid x-api-key';
+        const details = "There's no dictionary index yet. Run pnpm build-index.";
         const writeText = vi.fn(async () => {
           throw new Error('Refused');
         });
@@ -202,7 +205,10 @@ describe('CardEditor', () => {
         );
         await renderWithSuggestions({
           suggest: () => {
-            throw new AiError('Anthropic refused the key.', { details });
+            throw new RouteError(
+              { message: "This app can't look words up in Wiktionary yet.", details },
+              503,
+            );
           },
         });
         await fillSefer();

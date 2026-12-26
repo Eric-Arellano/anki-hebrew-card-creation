@@ -11,7 +11,7 @@ from http import HTTPStatus
 from anki.collection import Collection, OpChanges
 
 from . import api
-from .api_response import ApiResponse, FileBody, answer_or_refusal
+from .api_response import ApiResponse, answer_or_refusal
 
 logger = logging.getLogger(__name__)
 
@@ -30,13 +30,18 @@ def answer_message(
     run_script: Callable[[str], None],
     on_change: Callable[[OpChanges], None],
 ) -> None:
-    """Answer `message`, the JSON of a request's id, method, path and body, by having the page run a
-    script. That happens before this returns, unless the answer runs in the background. `on_change`
-    hears what the request changed in the collection, if anything."""
+    """Answer `message`, the JSON of a request and its id, by having the page run a script. That
+    happens before this returns, unless the answer runs in the background. `on_change` hears what
+    the request changed in the collection, if anything."""
     try:
-        request = json.loads(message)
-        request_id, method, path = request["id"], request["method"], request["path"]
-        body = request["body"].encode()
+        fields = json.loads(message)
+        request_id = fields["id"]
+        request = api.ApiRequest(
+            method=fields["method"],
+            path_and_query=fields["path"],
+            headers=fields["headers"],
+            body=fields["body"].encode(),
+        )
     # Without an id, no request is waiting for an answer.
     except Exception:
         logger.exception("Failed to read the page's message")
@@ -55,7 +60,7 @@ def answer_message(
             script = _reply_script(request_id, error)
         run_script(script)
 
-    match api.route(files, method, path, body):
+    match api.route(files, request):
         case api.OnMainThread(answer_from):
             reply(lambda: answer_from(collection))
         case api.InBackground(answer):
@@ -63,10 +68,9 @@ def answer_message(
 
 
 def _reply_script(request_id: str, response: ApiResponse) -> str:
-    if isinstance(response.body, FileBody):
-        content = base64.b64encode(response.body.content).decode("ascii")
-        payload = {"base64": content, "type": response.body.content_type}
+    if isinstance(response.body, bytes):
+        payload = {"base64": base64.b64encode(response.body).decode("ascii")}
     else:
         payload = {"body": response.body}
-    reply = {"status": response.status, **payload}
+    reply = {"status": response.status, "headers": dict(response.headers), **payload}
     return f"receiveAnkiReply({json.dumps(request_id)}, {json.dumps(reply)})"

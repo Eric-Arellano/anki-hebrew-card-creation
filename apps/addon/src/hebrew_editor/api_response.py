@@ -1,21 +1,16 @@
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from http import HTTPStatus
 
 from anki.collection import OpChanges
 
 
 @dataclass(frozen=True)
-class FileBody:
-    content: bytes
-    content_type: str
-
-
-@dataclass(frozen=True)
 class ApiResponse:
-    status: HTTPStatus
-    # Sent as JSON, unless it is a `FileBody`.
+    status: int
+    # Sent as JSON, unless it is `bytes`, which go as they are.
     body: object
+    headers: Mapping[str, str] = field(default_factory=dict)
     # What the request changed in the collection, which Anki's own windows must hear of.
     changes: OpChanges | None = None
 

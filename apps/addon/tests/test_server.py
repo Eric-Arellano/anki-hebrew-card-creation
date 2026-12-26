@@ -15,6 +15,8 @@ import pytest
 from anki.collection import Collection
 from anki.notes import NoteId
 
+from hebrew_editor import anthropic_api
+from hebrew_editor.claude_key import claude_access
 from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES, NOTHING_QUEUED
 from hebrew_editor.sandbox.collection import REPO_ROOT, TONE, picture_fixtures, seed_notes
 from hebrew_editor.sandbox.server import (
@@ -347,12 +349,14 @@ def test_sandbox_reset_keeps_the_sandbox_as_it_was_when_a_scenario_fails() -> No
 
 
 @pytest.fixture
-def sandbox_url() -> Iterator[str]:
-    sandbox = Sandbox()
+def sandbox_url(dictionary_index: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    sandbox = Sandbox(dictionary_index=dictionary_index)
     server = SandboxServer(sandbox)
+    # As the sandbox's own `main` does.
+    monkeypatch.setattr(anthropic_api, "ORIGIN", server.url)
     thread = threading.Thread(target=server.serve_forever)
     thread.start()
-    yield f"http://127.0.0.1:{server.server_port}"
+    yield server.url
     server.shutdown()
     thread.join()
     server.server_close()
@@ -423,6 +427,86 @@ def test_server_refuses_a_reset_to_a_scenario_that_is_not_a_name(sandbox_url: st
         400,
         {"error": "scenario must be a name, or null for the starter deck alone"},
     )
+
+
+def test_server_adds_a_note_for_the_page(sandbox_url: str) -> None:
+    status, note = post(
+        sandbox_url + "/api/anki/notes",
+        json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False}).encode(),
+    )
+
+    assert status == 200
+    assert isinstance(note, dict)
+    assert post(sandbox_url + "/", ankiconnect_request("findNotes", query="Word:דג")) == (
+        200,
+        {"result": [note["noteId"]], "error": None},
+    )
+
+
+def test_server_tells_the_page_why_it_refused(sandbox_url: str) -> None:
+    assert post(sandbox_url + "/api/anki/read", b'{"action": "deleteNotes"}') == (
+        403,
+        {"message": "deleteNotes is not a read this app may ask Anki for"},
+    )
+
+
+def test_server_tells_the_page_when_an_answer_fails(
+    sandbox_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(_index: Path, _query: object) -> object:
+        raise OSError
+
+    monkeypatch.setattr("hebrew_editor.dictionary.query_entries", fail)
+
+    assert post(sandbox_url + "/api/dictionary/entries", b"{}") == (
+        500,
+        {"message": "Internal Error"},
+    )
+
+
+def test_server_looks_a_word_up_for_the_page(sandbox_url: str) -> None:
+    status, reply = post(
+        sandbox_url + "/api/dictionary/entries", '{"lookupKeys": ["ספר"]}'.encode()
+    )
+
+    assert status == 200
+    assert isinstance(reply, dict)
+    assert reply["rows"] != []
+
+
+def test_server_sends_the_page_a_forvo_download(sandbox_url: str) -> None:
+    post(sandbox_url + "/sandbox/reset", b'{"scenario": "forvo-lalechet"}')
+    [filename, _] = LALECHET_DOWNLOADS
+
+    assert get(f"{sandbox_url}/api/forvo/downloads/file?filename={quote(filename)}") == (
+        200,
+        "audio/mpeg",
+        TONE.read_bytes(),
+    )
+
+
+def test_server_replays_claude_through_the_addons_pass_through(sandbox_url: str) -> None:
+    post(sandbox_url + "/sandbox/reset", b'{"scenario": "claude-suggest-sefer"}')
+    contract = REPO_ROOT / "tests" / "contract" / "claude-pass-through.json"
+    asked = json.loads(contract.read_text(encoding="utf-8"))["request"]
+    request = urllib.request.Request(
+        sandbox_url + "/api/claude/v1/messages",
+        data=json.dumps(asked["body"]).encode(),
+        headers=asked["headers"],
+    )
+
+    with urllib.request.urlopen(request) as response:
+        assert response.read() == (CLAUDE_FIXTURES / "suggest-sefer.json").read_bytes()
+
+
+def test_a_sandbox_without_a_claude_key_has_none_after_a_reset() -> None:
+    sandbox = Sandbox(has_claude_key=False)
+    try:
+        sandbox.reset("bayit")
+
+        assert claude_access(sandbox.addon_files.user_files) == {"kind": "noKey"}
+    finally:
+        sandbox.close()
 
 
 def get(url: str) -> tuple[int, str, bytes]:

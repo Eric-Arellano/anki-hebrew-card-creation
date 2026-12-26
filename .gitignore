@@ -12,7 +12,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# The data folder of the Anki that `just anki` opens.
+# The data folder of the Anki that `just sandbox-anki` opens.
 apps/addon/.anki/
 
 # Vite

@@ -1,0 +1,39 @@
+"""The last step of `just install-addon`, which first builds the editor and the index. This copies
+them into my real Anki, with the add-on."""
+
+import sys
+from pathlib import Path
+
+from hebrew_editor.dev_anki.data_folder import (
+    DICTIONARY_INDEX,
+    install_addon,
+    set_claude_key_from_env,
+)
+
+# Never a number, as `ADDON_FOLDER` is: this Anki asks AnkiWeb for updates, and would replace the
+# folder with whatever add-on has that number.
+REAL_ADDON_FOLDER = "hebrew_card_helper"
+
+
+def main() -> None:
+    from aqt.profiles import ProfileManager
+
+    # Where Anki itself would look, `ANKI_BASE` included.
+    install_in(ProfileManager.get_created_base_folder(None))
+
+
+def install_in(base: Path) -> None:
+    """Put the add-on beside the others of the Anki whose data folder is `base`."""
+    if not (base / "prefs21.db").is_file():
+        sys.exit(f"Anki has never run on {base}. Open Anki once first.")
+    addon = base / "addons21" / REAL_ADDON_FOLDER
+    try:
+        install_addon(addon, dictionary_index=DICTIONARY_INDEX)
+    except FileNotFoundError as error:
+        sys.exit(str(error))
+    set_claude_key_from_env(addon)
+    print(
+        f"Installed the card helper in {addon}.\n"
+        "Restart Anki to run it. If only the editor changed, closing the card helper's window and "
+        "opening it again is enough."
+    )

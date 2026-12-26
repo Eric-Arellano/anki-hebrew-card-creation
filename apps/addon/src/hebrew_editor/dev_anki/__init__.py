@@ -1,2 +1,2 @@
-"""Anki desktop with this checkout's add-on, on a data folder of its own, so my real Anki and its
-collection are never opened."""
+"""Puts this checkout's add-on in Anki desktop: in a sandbox one, on a data folder of its own, or in
+my real one."""

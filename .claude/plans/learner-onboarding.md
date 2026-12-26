@@ -140,10 +140,10 @@ errors and status are left, below.
   editor (first card) → the message after the first add → Studying → the phone. Claude
   branches off it: the key dialog and the no-key Claude status both link to `/he/claude/`. The voice
   branches off it too, from The cards and from Studying.
-- **The Claude page** steps through making a Console account, adding a little credit, setting a
-  spend limit, creating a key and pasting it into Tools › Claude key…. It says what a click costs
-  (`CLAUDE_CALL_COST`) in terms a learner can budget with, and that the editor works without
-  Claude.
+- **The Claude page** steps through making a Console account, buying a little credit,
+  leaving auto-reload off, creating a key and pasting it into Tools › Set up Claude for Hebrew card helper.
+  It says what a click costs (`CLAUDE_CALL_COST`) in terms a learner can budget with, and that the
+  editor works without Claude.
 - **Claude being off stays one quiet line in the header**, because most learners won't add a key
   and the editor hides what Claude would do, so that line is the one place they learn what they
   are missing. The Claude page PR makes it link to `/he/claude/`.
@@ -153,11 +153,9 @@ errors and status are left, below.
   classmate will do. The pages and the first run land before that release. *Rejected: an earlier
   session on the Node server, because I would set up their laptop by hand, move them to the add-on
   later, and never see anyone install it.*
-- **A page says what is true when it lands, and the PR that changes that rewrites it.** Two passages
-  name today's setup: `/he/claude/`'s last step, which "Claude in the add-on" in `anki-addon.md`
-  rewrites, and the home page's "Try the cards in your own Anki". "Delete the starter deck" in
-  `anki-setup-and-template-sync.md` takes the samples out of that one, and Get started rewrites the
-  rest.
+- **A page says what is true when it lands, and the PR that changes that rewrites it.** One passage
+  names today's setup, the home page's "Try the cards in your own Anki". "Delete the starter deck" in
+  `anki-setup-and-template-sync.md` takes the samples out of it, and Get started rewrites the rest.
 - **Learners call the editor the card helper**, the name on its tab, since Anki's own Add and
   Browse windows are editors too. `AGENTS.md` § What the editor says holds the rule, and the add-on's
   top bar link and Tools menu item take the name. "Editor" stays the code's name and this plan's.
@@ -171,15 +169,14 @@ errors and status are left, below.
     point in one tap.*
   - *Rejected: a page listing the card helper's features, because it repeated the home page and what
     the card helper shows on screen.*
-- **Errors and status wait for the add-on.** `anki-addon.md` changes which failures exist: no
+- **Errors and status come after the add-on's part**, which changed which failures exist: no
   AnkiConnect to install, Anki closed while the editor is open, a refused key.
 
 ## PR 1: The Claude page
 
-- `/he/claude/`, with the steps under Decisions, up to creating a key.
-- Until "Claude in the add-on" in `anki-addon.md`, the last step says that whoever set up the
-  editor on the learner's computer adds the key there. That PR replaces it with Tools › Claude
-  key….
+- `/he/claude/`, with the steps under Decisions.
+- The key dialog, `apps/addon/src/hebrew_editor/key_dialog.py`, links to it, in place of its own
+  links to the Console.
 - The no-key Claude status links to it, through `apps/editor/src/lib/site.ts`, which this PR
   creates. Code links to the site from one such module per app, so a URL change is one file. The home page's
   Claude section links to it too.
@@ -202,8 +199,6 @@ errors and status are left, below.
 
 ## PR 3: Errors and status, after the add-on
 
-- Needs "Claude in the add-on" in `anki-addon.md`, the last of the add-on PRs that change which
-  failures exist.
 - Every error and status the editor can show, except the no-key Claude status, each saying what
   happened and what to do, and Copy details on those that are the app's bug. Component tests
   cover each state's message.

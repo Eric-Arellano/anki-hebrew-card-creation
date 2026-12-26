@@ -9,10 +9,15 @@ import type { z } from 'zod';
 export type SpendLimit = 'own' | 'tier' | 'contract';
 
 // Whether the editor can ask Claude. When it can't, it hides what would ask.
-export type ClaudeAccess =
-  | { kind: 'ready' }
-  | { kind: 'noKey' }
-  | { kind: 'spendLimit'; limit: SpendLimit };
+export type ClaudeAccess = { kind: 'ready' } | { kind: 'noKey' } | ClaudeOff;
+
+// Why Claude can't be asked any more, as a reply from Anthropic told it. Asking again won't help.
+export type ClaudeOff =
+  | { kind: 'spendLimit'; limit: SpendLimit }
+  // The account's prepaid balance is spent.
+  | { kind: 'noCredit' }
+  // The key was mistyped, revoked or disabled.
+  | { kind: 'keyRefused' };
 
 // The error type of an answer the editor's pass-through gives itself, rather than Anthropic. Its
 // message is already in words the editor can show.
@@ -27,23 +32,23 @@ export type RequestSettings = Omit<
 /** What went wrong asking Claude, in words the editor can show as they are. */
 export class AiError extends Error {
   override name = 'AiError';
-  // For whoever set up the app, when only they can fix it.
-  readonly details: string | undefined;
-
-  constructor(message: string, options?: ErrorOptions & { details?: string }) {
-    super(message, options);
-    this.details = options?.details;
-  }
 }
 
-/** Anthropic refused because the account reached a spend limit, so asking again won't help. */
-export class SpendLimitError extends AiError {
-  override name = 'SpendLimitError';
-  readonly limit: SpendLimit;
+// The header says what to do about each.
+const CLAUDE_OFF_MESSAGES: Record<ClaudeOff['kind'], string> = {
+  spendLimit: 'Claude reached the Anthropic account’s spend limit.',
+  noCredit: 'The Anthropic account is out of credit.',
+  keyRefused: 'Anthropic refused the key this app uses for Claude.',
+};
 
-  constructor(limit: SpendLimit, options?: ErrorOptions) {
-    super('Claude reached the Anthropic account’s spend limit.', options);
-    this.limit = limit;
+/** Claude can't be asked any more, for the reason in `access`. */
+export class ClaudeOffError extends AiError {
+  override name = 'ClaudeOffError';
+  readonly access: ClaudeOff;
+
+  constructor(access: ClaudeOff, options?: ErrorOptions) {
+    super(CLAUDE_OFF_MESSAGES[access.kind], options);
+    this.access = access;
   }
 }
 
@@ -65,14 +70,19 @@ export function claudeAccess(apiKey: string | undefined): ClaudeAccess {
 }
 
 /**
- * Claude, asked through the pass-through at `baseURL`, until `signal` aborts. The SDK demands a key
- * and an opt-in in a browser, but the key here is a placeholder: the pass-through adds the real one.
+ * Claude, asked through the pass-through at `baseURL`, until `signal` aborts. Requests go by `fetch`,
+ * or the browser's own without one. The SDK demands a key and an opt-in in a browser, but the key
+ * here is a placeholder: the pass-through adds the real one.
  */
-export function passThroughMessages(baseURL: string, signal?: AbortSignal): ClaudeMessages {
+export function passThroughMessages(
+  baseURL: string,
+  { signal, fetch }: { signal?: AbortSignal; fetch?: typeof globalThis.fetch } = {},
+): ClaudeMessages {
   const { messages } = new Anthropic({
     apiKey: 'placeholder',
     baseURL,
     dangerouslyAllowBrowser: true,
+    fetch,
   }).beta;
   return { create: (params) => messages.create(params, { signal }) };
 }
@@ -111,29 +121,31 @@ async function withSdkErrorsAsAiErrors<T>(call: () => Promise<T>): Promise<T> {
     return await call();
   } catch (cause) {
     if (!(cause instanceof Anthropic.AnthropicError)) throw cause;
-    const limit = reachedSpendLimit(cause);
-    if (limit !== undefined) throw new SpendLimitError(limit, { cause });
-    // The learner was handed the key, so only whoever set up the app can replace it.
-    if (cause instanceof Anthropic.AuthenticationError) {
-      throw new AiError(
-        'Anthropic refused the key this app uses for Claude. Send the details to whoever set up the app for you.',
-        { cause, details: `Anthropic refused ANTHROPIC_API_KEY: ${cause.message}` },
-      );
-    }
+    const off = whyClaudeIsOff(cause);
+    if (off !== undefined) throw new ClaudeOffError(off, { cause });
     throw new AiError(sdkErrorMessage(cause), { cause });
   }
 }
 
 // A tier's monthly cap and a contract's are 429s with their own error codes. A limit the account
-// set itself is a 400 with no code, so only its message tells it apart; Anthropic documents that
-// message as starting this way, for an organization's limit and a workspace's alike.
-function reachedSpendLimit(error: AnthropicError): SpendLimit | undefined {
-  if (error instanceof Anthropic.EnforcedSpendLimitReachedError) return 'tier';
-  if (error instanceof Anthropic.ContractSpendLimitReachedError) return 'contract';
-  const own =
-    error instanceof Anthropic.BadRequestError &&
-    (error.apiMessage ?? '').startsWith('You have reached your specified');
-  return own ? 'own' : undefined;
+// set itself and a spent balance are 400s with no code, so only their messages tell them apart.
+// Anthropic documents the limit's message as starting this way, for an organization's limit and a
+// workspace's alike. A funded account has been sent the balance's message for a beta header
+// (github.com/anthropics/claude-code/issues/111897), so `ask.test.ts` pins the headers we send.
+function whyClaudeIsOff(error: AnthropicError): ClaudeOff | undefined {
+  if (error instanceof Anthropic.EnforcedSpendLimitReachedError) {
+    return { kind: 'spendLimit', limit: 'tier' };
+  }
+  if (error instanceof Anthropic.ContractSpendLimitReachedError) {
+    return { kind: 'spendLimit', limit: 'contract' };
+  }
+  if (error instanceof Anthropic.AuthenticationError) return { kind: 'keyRefused' };
+  if (!(error instanceof Anthropic.BadRequestError)) return undefined;
+  const message = error.apiMessage ?? '';
+  if (message.startsWith('You have reached your specified')) {
+    return { kind: 'spendLimit', limit: 'own' };
+  }
+  return message.startsWith('Your credit balance is too low') ? { kind: 'noCredit' } : undefined;
 }
 
 // Widened, since the SDK types only the types Anthropic answers with.
@@ -158,7 +170,6 @@ function sdkErrorMessage(error: AnthropicError): string {
   if (error instanceof Anthropic.InternalServerError) {
     return 'Claude is overloaded or down. Try again shortly.';
   }
-  // A 400 is where a spent credit balance shows up, and Anthropic's own words say so best.
   if (error instanceof Anthropic.APIError) {
     return `Anthropic answered ${error.status}: ${error.apiMessage ?? error.message}`;
   }

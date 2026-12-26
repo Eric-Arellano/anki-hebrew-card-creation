@@ -1,7 +1,9 @@
+import os
 import shutil
 from pathlib import Path
 
 import hebrew_editor
+from hebrew_editor.claude_key import parse_key, save_key
 from hebrew_editor.dictionary import INDEX_FILENAME
 from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
 
@@ -42,14 +44,17 @@ def make_data_folder(base: Path) -> None:
     starter_collection(profile_folder).close()
 
 
+def addon_path(base: Path) -> Path:
+    return base / "addons21" / ADDON_FOLDER
+
+
 def install_addon(
-    base: Path, *, with_build: bool = True, dictionary_index: Path | None = None
+    addon: Path, *, with_build: bool = True, dictionary_index: Path | None = None
 ) -> None:
-    """Put a copy of the add-on, with the built editor, in the data folder's add-ons. Without
+    """Make the folder `addon` a copy of the add-on, with the built editor. Without
     `dictionary_index`, the add-on can't look words up."""
     if with_build and not (EDITOR_BUILD / "index.html").is_file():
         raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
-    addon = base / "addons21" / ADDON_FOLDER
     if addon.exists():
         _remove_last_install(addon)
     copy_addon(addon, with_build=with_build, dictionary_index=dictionary_index)
@@ -67,6 +72,16 @@ def copy_addon(folder: Path, *, with_build: bool, dictionary_index: Path | None)
         shutil.copytree(EDITOR_BUILD, folder / "web")
     if dictionary_index is not None:
         shutil.copyfile(dictionary_index, folder / INDEX_FILENAME)
+
+
+def set_claude_key_from_env(addon: Path) -> bool:
+    """Give the installed add-on the key in `ANTHROPIC_API_KEY`, as its key dialog would. False when
+    there is none, which leaves the add-on's own key."""
+    key = parse_key(os.environ.get("ANTHROPIC_API_KEY", ""))
+    if key is None:
+        return False
+    save_key(addon / "user_files", key)
+    return True
 
 
 # Anki's own update keeps `user_files/` too.

@@ -1,4 +1,3 @@
-import { AiError } from '@anki-hebrew/claude/client.ts';
 import { z } from 'zod';
 import { askAnki, type BridgeRequest, isInsideAnki } from './bridge.ts';
 
@@ -8,7 +7,6 @@ export function errorMessage(error: unknown): string {
 
 /** What only whoever set up the app can act on, for Copy details, if `error` carries any. */
 export function errorDetails(error: unknown): string | undefined {
-  if (error instanceof AiError) return error.details;
   return error instanceof RouteError ? error.body.details : undefined;
 }
 
@@ -41,7 +39,7 @@ async function failure(response: Response): Promise<RouteError> {
   );
 }
 
-// Every request the page makes under `/api/`, except Claude's, which the SDK sends.
+// Every request the page makes under `/api/`, except Claude's, which the SDK sends from `ai/ask.ts`.
 function send(path: string, init?: BridgeRequest, fetch = globalThis.fetch): Promise<Response> {
   return isInsideAnki() ? askAnki(path, init) : fetch(path, init);
 }

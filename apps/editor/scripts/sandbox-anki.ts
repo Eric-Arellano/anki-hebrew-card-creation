@@ -13,12 +13,26 @@ export type SandboxAnki = {
   forvoDownloads: string;
 };
 
-/** Starts the sandbox, holding `scenario` or the starter deck alone, and resolves once it serves.
- * SIGTERM is what has it delete its collection and its Forvo folder. */
-export function startSandboxAnki(scenario?: string): Promise<SandboxAnki> {
+type SandboxOptions = {
+  // The starter deck alone without one.
+  scenario?: string;
+  // What the add-on's own answers look words up in. The Node server's look in its own.
+  dictionaryIndex?: string;
+};
+
+/** Starts the sandbox, and resolves once it serves. SIGTERM is what has it delete its collection and
+ * its Forvo folder. */
+export function startSandboxAnki({
+  scenario,
+  dictionaryIndex,
+}: SandboxOptions = {}): Promise<SandboxAnki> {
   const child = spawn(
     'uv',
-    ['run', '--project', ADDON, 'sandbox', ...(scenario ? [scenario] : [])],
+    [
+      ...['run', '--project', ADDON, 'sandbox'],
+      ...(scenario ? [scenario] : []),
+      ...(dictionaryIndex ? ['--dictionary-index', dictionaryIndex] : []),
+    ],
     {
       // uv uses apps/addon/.venv whatever virtualenv the shell has active, and warns about the one it
       // ignores. The sandbox's own errors pass straight through.

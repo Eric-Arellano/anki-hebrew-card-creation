@@ -6,9 +6,10 @@ from pathlib import Path
 import pytest
 from anki.collection import Collection
 
-from hebrew_editor import api
+from hebrew_editor import anthropic_api, api
 from hebrew_editor.api_response import ApiResponse, answer_or_refusal
 from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
+from hebrew_editor.sandbox.fake_anthropic import FakeAnthropic, fake_anthropic
 
 
 @pytest.fixture
@@ -35,13 +36,20 @@ def ask(collection: Collection, files: api.AddonFiles) -> Callable[[str, str, by
     """Answers a method, path and body at once, whichever thread Anki would answer on."""
 
     def ask(method: str, path: str, body: bytes) -> ApiResponse:
-        match api.route(files, method, path, body):
+        match api.route(files, api.ApiRequest(method, path, {}, body)):
             case api.OnMainThread(answer_from):
                 return answer_or_refusal(lambda: answer_from(collection))
             case api.InBackground(answer):
                 return answer_or_refusal(answer)
 
     return ask
+
+
+@pytest.fixture
+def anthropic(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeAnthropic]:
+    with fake_anthropic() as fake:
+        monkeypatch.setattr(anthropic_api, "ORIGIN", fake.origin)
+        yield fake
 
 
 @pytest.fixture(scope="session")

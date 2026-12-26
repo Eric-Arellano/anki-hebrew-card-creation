@@ -1,7 +1,7 @@
 // Forwards the page's requests to Anthropic with the key added, so the key never reaches the page.
 // `request-guard.ts` keeps other sites out. The rules here bound what the page itself, or a bug or
 // script in it, can send and spend: only the request this app makes, only to one address. They
-// are `tests/contract/claude-pass-through.json`, which the add-on's pass-through will keep too.
+// are `tests/contract/claude-pass-through.json`, which the add-on's pass-through keeps too.
 //
 // It logs nothing, since a request holds the key and a learner's words.
 import { PASS_THROUGH_ERROR_TYPE } from '@anki-hebrew/claude/client.ts';

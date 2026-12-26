@@ -1,7 +1,9 @@
 """The add-on inside Anki desktop, headless, installed as a learner's Anki holds it."""
 
+import base64
 import json
 import os
+import re
 import shutil
 import sys
 import threading
@@ -16,12 +18,15 @@ import pytest
 from hebrew_editor.dev_anki.data_folder import (
     ADDON_FOLDER,
     DEV_ONLY,
+    addon_path,
     install_addon,
     make_data_folder,
 )
 from hebrew_editor.dev_anki.dev_server import dev_server, load_editor_from
 from hebrew_editor.packaging.addon_file import PACKAGE_NAME, write_addon_file
+from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES
 from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, TONE
+from hebrew_editor.sandbox.fake_anthropic import FakeAnthropic
 
 TIMEOUT_SECONDS = 30
 # Where the word is typed.
@@ -39,7 +44,9 @@ def aqt(
     tmp_path_factory: pytest.TempPathFactory, dictionary_index: Path, downloads: Path
 ) -> Iterator[ModuleType]:
     """Anki, running on a data folder that holds the starter deck and the add-on."""
-    # Set before the import, because `aqt` and Qt read them as they load.
+    # Set before the import, because `aqt` and Qt read them as they load. Without the key, this
+    # would hand its launch to my real Anki.
+    assert "aqt" not in sys.modules, "another test imported aqt first"
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     # The offscreen window has no GPU surface, and Chromium fills the log with failures to get one.
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--disable-gpu"
@@ -48,13 +55,12 @@ def aqt(
 
     base = tmp_path_factory.mktemp("anki") / "base"
     make_data_folder(base)
-    install_addon(base, dictionary_index=dictionary_index)
+    install_addon(addon_path(base), dictionary_index=dictionary_index)
     # Held here, since Qt stops when Python drops the app.
     app = aqt._run(["anki", "-b", str(base)], exec=False)
     assert app is not None
     wait_until(lambda: aqt.mw.state == "deckBrowser")
-    addon_window: Any = sys.modules[f"{ADDON_FOLDER}.window"]
-    addon_window.downloads_folder = lambda: downloads
+    installed("window").downloads_folder = lambda: downloads
     yield aqt
     from aqt.qt import sip
 
@@ -78,13 +84,18 @@ def user_files(aqt: ModuleType) -> Path:
     return Path(aqt.mw.addonManager.addonsFolder(ADDON_FOLDER)) / "user_files"
 
 
-def open_from_tools_menu(aqt: ModuleType) -> Any:
-    [action] = [
-        action
-        for action in aqt.mw.form.menuTools.actions()
-        if action.text() == "Hebrew card helper"
-    ]
+def installed(module: str) -> Any:
+    """A module of the add-on as Anki loaded it, which isn't the one this file could import."""
+    return sys.modules[f"{ADDON_FOLDER}.{module}"]
+
+
+def choose_from_tools_menu(aqt: ModuleType, label: str) -> None:
+    [action] = [action for action in aqt.mw.form.menuTools.actions() if action.text() == label]
     action.trigger()
+
+
+def open_from_tools_menu(aqt: ModuleType) -> Any:
+    choose_from_tools_menu(aqt, "Hebrew card helper")
     return aqt.dialogs.getInstance("hebrewCardHelper")
 
 
@@ -122,10 +133,16 @@ def has_read_the_collection(window: Any) -> bool:
     return evaluate(window, "!!document.body?.innerText.includes('Connected to Anki')")
 
 
+def bridge_message(request_id: str, method: str, path: str, body: str = "") -> str:
+    return json.dumps(
+        {"id": request_id, "method": method, "path": path, "headers": {}, "body": body}
+    )
+
+
 def ask_over_the_bridge(window: Any, path: str) -> Any:
     """The add-on's answer to a GET. For a path that needs the collection, it comes after every
     message the page sent before it."""
-    request = json.dumps(json.dumps({"id": "test", "method": "GET", "path": path, "body": ""}))
+    request = json.dumps(bridge_message("test", "GET", path))
     evaluate(
         window,
         f"""
@@ -144,7 +161,7 @@ def ask_over_the_bridge(window: Any, path: str) -> Any:
 def test_the_bridge_answers_the_page(window: Any) -> None:
     reply = ask_over_the_bridge(window, "/api/claude/access")
 
-    assert reply == {"status": 200, "body": {"kind": "noKey"}}
+    assert reply == {"status": 200, "headers": {}, "body": {"kind": "noKey"}}
 
 
 def type_word(window: Any, word: str) -> None:
@@ -170,6 +187,22 @@ def test_closing_the_window_keeps_the_word_in_progress(aqt: ModuleType, window: 
     assert open_from_tools_menu(aqt) is window
     assert window.isVisible()
     assert typed_word(window) == "כלב"
+
+
+def test_opening_a_closed_window_loads_a_build_installed_since(
+    aqt: ModuleType, window: Any
+) -> None:
+    page = Path(aqt.mw.addonManager.addonsFolder(ADDON_FOLDER)) / "web" / "index.html"
+    built = page.read_text(encoding="utf-8")
+    window.close()
+    page.write_text(built.replace("<body", '<body data-newer="yes"'), encoding="utf-8")
+    try:
+        assert open_from_tools_menu(aqt) is window
+
+        wait_until(lambda: evaluate(window, "document.body?.dataset.newer === 'yes'"))
+        wait_until(lambda: has_read_the_collection(window))
+    finally:
+        page.write_text(built, encoding="utf-8")
 
 
 def kept_draft(aqt: ModuleType) -> str:
@@ -267,13 +300,13 @@ def test_a_word_is_added_then_saved_and_anki_hears_of_both(aqt: ModuleType, wind
 
 
 def test_installing_the_addon_again_keeps_its_user_files(tmp_path: Path) -> None:
-    install_addon(tmp_path, with_build=False)
-    addon = tmp_path / "addons21" / ADDON_FOLDER
+    addon = tmp_path / "addon"
+    install_addon(addon, with_build=False)
     (addon / "user_files").mkdir()
     (addon / "user_files" / "draft.json").write_text("{}", encoding="utf-8")
     (addon / "gone.py").touch()
 
-    install_addon(tmp_path, with_build=False)
+    install_addon(addon, with_build=False)
 
     assert (addon / "user_files" / "draft.json").exists()
     assert not (addon / "gone.py").exists()
@@ -305,9 +338,7 @@ def test_a_closed_window_answers_its_page_no_more(aqt: ModuleType, window: Any) 
     aqt.dialogs.closeAll(lambda: None)
     body = json.dumps({"fields": {"Word": "דג"}, "allowDuplicate": False})
 
-    web.onBridgeCmd(
-        json.dumps({"id": "a", "method": "POST", "path": "/api/anki/notes", "body": body})
-    )
+    web.onBridgeCmd(bridge_message("a", "POST", "/api/anki/notes", body))
 
     assert aqt.mw.col.find_notes("Word:דג") == []
 
@@ -322,29 +353,268 @@ def test_an_answer_that_comes_after_the_window_closes_is_dropped(
     monkeypatch.setattr(sys, "excepthook", lambda *error: raised.append(error))
     may_answer = threading.Event()
     answered = threading.Event()
-    dictionary: Any = sys.modules[f"{ADDON_FOLDER}.dictionary"]
 
     def answer_slowly(_index: Path, _query: object) -> object:
         may_answer.wait(TIMEOUT_SECONDS)
         answered.set()
         return {"rows": [], "staleIndex": False}
 
-    monkeypatch.setattr(dictionary, "query_entries", answer_slowly)
+    monkeypatch.setattr(installed("dictionary"), "query_entries", answer_slowly)
     web = window.web
-    web.onBridgeCmd(
-        json.dumps({"id": "a", "method": "POST", "path": "/api/dictionary/entries", "body": ""})
-    )
+    web.onBridgeCmd(bridge_message("a", "POST", "/api/dictionary/entries"))
     aqt.dialogs.closeAll(lambda: None)
     wait_until(lambda: sip.isdeleted(web))
 
     may_answer.set()
     wait_until(answered.is_set)
-    # Anki calls back on the main thread, in the order the tasks finished.
-    called_back: list[object] = []
-    aqt.mw.taskman.run_in_background(lambda: None, called_back.append, uses_collection=False)
-    wait_until(lambda: called_back)
+    run_what_threads_left_for_the_main_one(aqt)
 
     assert raised == []
+
+
+def background_threads() -> list[threading.Thread]:
+    name = installed("background").THREAD_NAME
+    return [thread for thread in threading.enumerate() if thread.name == name]
+
+
+def run_what_threads_left_for_the_main_one(aqt: ModuleType) -> None:
+    wait_until(lambda: background_threads() == [])
+    # Anki calls back in the order it was asked to.
+    called_back: list[object] = []
+    aqt.mw.taskman.run_on_main(lambda: called_back.append(None))
+    wait_until(lambda: called_back)
+
+
+def test_quitting_anki_does_not_wait_for_a_slow_answer(
+    window: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    may_answer = threading.Event()
+    monkeypatch.setattr(
+        installed("dictionary"), "query_entries", lambda *_: may_answer.wait(TIMEOUT_SECONDS)
+    )
+    wait_until(lambda: background_threads() == [])
+    window.web.onBridgeCmd(bridge_message("a", "POST", "/api/dictionary/entries"))
+
+    # Python waits for any other kind of thread as it exits.
+    assert [thread.daemon for thread in background_threads()] == [True]
+    may_answer.set()
+
+
+KEY = "sk-ant-the-learners-key"
+KEY_MENU_ITEM = "Set up Claude for Hebrew card helper"
+
+
+@pytest.fixture
+def key_dialog(
+    aqt: ModuleType, window: Any, anthropic: FakeAnthropic, monkeypatch: pytest.MonkeyPatch
+) -> Any:
+    """The key dialog, over an open editor with no key. Anthropic takes any key by default."""
+    monkeypatch.setattr(installed("anthropic_api"), "ORIGIN", anthropic.origin)
+    choose_from_tools_menu(aqt, KEY_MENU_ITEM)
+    return aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
+
+
+def save_key(dialog: Any, key: str) -> None:
+    dialog.key_input.setText(key)
+    dialog.save_button.click()
+    wait_until(dialog.key_input.isEnabled)
+
+
+def says(window: Any, text: str) -> bool:
+    return evaluate(window, f"document.body.innerText.includes({json.dumps(text)})")
+
+
+def test_a_saved_key_turns_claude_on_and_never_reaches_the_page(
+    window: Any, key_dialog: Any, anthropic: FakeAnthropic, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scripts = record_scripts(monkeypatch)
+    assert key_dialog.setup_steps.isVisible()
+    assert not key_dialog.remove_button.isVisible()
+    # The header is Svelte's, and the menu item Python's.
+    assert says(window, f"choose “{KEY_MENU_ITEM}” in Anki's Tools menu")
+
+    save_key(key_dialog, f" {KEY}\n")
+
+    assert key_dialog.saved_key_status.text() == "✓ Your key worked, so Claude is on."
+    assert key_dialog.key_input.text() == ""
+    wait_until(lambda: not says(window, "Claude is off"))
+
+    anthropic.headers = {"content-type": "application/json"}
+    anthropic.content = (CLAUDE_FIXTURES / "suggest-sefer.json").read_bytes()
+    suggest_for_sefer(window)
+
+    sent = anthropic.requests[-1]
+    assert (sent.method, sent.path) == ("POST", "/v1/messages")
+    assert sent.headers["x-api-key"] == KEY
+    assert any("cookbook" in script for script in scripts)
+    assert all(KEY not in script for script in scripts)
+
+
+def test_removing_the_key_turns_claude_off(aqt: ModuleType, window: Any, key_dialog: Any) -> None:
+    save_key(key_dialog, KEY)
+    wait_until(lambda: not says(window, "Claude is off"))
+
+    key_dialog.remove_button.click()
+
+    wait_until(lambda: says(window, "Claude is off"))
+    assert not (user_files(aqt) / "claude-key").exists()
+    assert key_dialog.setup_steps.isVisible()
+    assert not key_dialog.remove_button.isVisible()
+
+
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [
+        (200, "✓ Your key works."),
+        (401, "Your key doesn't work anymore."),
+        (529, "Your key is saved, but Anthropic couldn't check the key just now."),
+    ],
+)
+def test_reopening_the_key_dialog_checks_the_saved_key_again(
+    aqt: ModuleType, key_dialog: Any, anthropic: FakeAnthropic, status: int, message: str
+) -> None:
+    save_key(key_dialog, KEY)
+    key_dialog.close()
+    anthropic.status = status
+
+    choose_from_tools_menu(aqt, KEY_MENU_ITEM)
+    reopened = aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
+
+    assert reopened.remove_button.isVisible()
+    assert not reopened.setup_steps.isVisible()
+    assert not reopened.save_button.isEnabled()
+    assert reopened.saved_key_status.text() == "Checking your key…"
+    wait_until(lambda: reopened.saved_key_status.text() == message)
+
+
+def test_a_key_removed_during_its_check_stays_removed(
+    aqt: ModuleType, key_dialog: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_key(key_dialog, KEY)
+    key_dialog.close()
+    may_answer = threading.Event()
+
+    def check_slowly(_key: str) -> str:
+        may_answer.wait(TIMEOUT_SECONDS)
+        return "accepted"
+
+    monkeypatch.setattr(installed("key_dialog"), "check_key", check_slowly)
+    choose_from_tools_menu(aqt, KEY_MENU_ITEM)
+    reopened = aqt.dialogs.getInstance("hebrewCardHelperClaudeKey")
+    reopened.remove_button.click()
+    may_answer.set()
+    run_what_threads_left_for_the_main_one(aqt)
+
+    assert reopened.setup_steps.isVisible()
+    assert reopened.saved_key_status.text() == "Checking your key…"
+
+
+@pytest.mark.parametrize(
+    ("status", "pasted", "message"),
+    [
+        (401, "sk-ant-mistyped", "Anthropic didn't accept the key"),
+        (529, "sk-ant-new", "Anthropic couldn't check the key"),
+        (200, "not a key", "isn't a key"),
+    ],
+)
+def test_a_key_that_cannot_be_checked_leaves_the_last_one(
+    aqt: ModuleType,
+    key_dialog: Any,
+    anthropic: FakeAnthropic,
+    status: int,
+    pasted: str,
+    message: str,
+) -> None:
+    save_key(key_dialog, KEY)
+    anthropic.status = status
+
+    save_key(key_dialog, pasted)
+
+    assert message in key_dialog.feedback.text()
+    assert key_dialog.key_input.text() == pasted
+    assert (user_files(aqt) / "claude-key").read_text(encoding="utf-8") == KEY
+
+
+def test_replacing_a_key_says_the_old_one_can_go(key_dialog: Any) -> None:
+    save_key(key_dialog, KEY)
+    save_key(key_dialog, KEY)
+    assert not key_dialog.feedback.isVisible()
+
+    save_key(key_dialog, "sk-ant-another")
+
+    assert "delete your old key" in key_dialog.feedback.text()
+
+
+def test_a_bar_moves_while_a_pasted_key_is_checked(
+    key_dialog: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    may_answer = threading.Event()
+
+    def check_slowly(_key: str) -> str:
+        may_answer.wait(TIMEOUT_SECONDS)
+        return "unreachable"
+
+    monkeypatch.setattr(installed("key_dialog"), "check_key", check_slowly)
+    assert not key_dialog.checking_bar.isVisible()
+
+    key_dialog.key_input.setText(KEY)
+    key_dialog.save_button.click()
+    assert key_dialog.checking_bar.isVisible()
+    first_frame = key_dialog.checking_bar.grab().toImage()
+    wait_until(lambda: key_dialog.checking_bar.grab().toImage() != first_frame)
+
+    may_answer.set()
+    wait_until(key_dialog.key_input.isEnabled)
+    assert not key_dialog.checking_bar.isVisible()
+    assert "Anthropic didn't answer" in key_dialog.feedback.text()
+
+
+def test_closing_the_key_dialog_during_the_check_keeps_no_key(
+    aqt: ModuleType, key_dialog: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    may_answer = threading.Event()
+
+    def check_slowly(_key: str) -> str:
+        may_answer.wait(TIMEOUT_SECONDS)
+        return "accepted"
+
+    monkeypatch.setattr(installed("key_dialog"), "check_key", check_slowly)
+    key_dialog.key_input.setText(KEY)
+    key_dialog.save_button.click()
+    key_dialog.close()
+    assert aqt.dialogs.getInstance("hebrewCardHelperClaudeKey") is None
+
+    may_answer.set()
+    run_what_threads_left_for_the_main_one(aqt)
+
+    assert not (user_files(aqt) / "claude-key").exists()
+
+
+def record_scripts(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every script the page is sent from here on, with any bytes in it as text."""
+    web_view = installed("window").EditorWebView
+    run_script = web_view._run_script
+    scripts: list[str] = []
+
+    def record_and_run(web: Any, script: str) -> None:
+        encoded = re.search(r'"base64": "([^"]*)"', script)
+        scripts.append(script)
+        if encoded is not None:
+            scripts.append(base64.b64decode(encoded[1]).decode("utf-8", "replace"))
+        run_script(web, script)
+
+    monkeypatch.setattr(web_view, "_run_script", record_and_run)
+    return scripts
+
+
+def suggest_for_sefer(window: Any) -> None:
+    """Ask Claude about סֵפֶר, and wait for the examples of the recorded reply."""
+    type_word(window, "ספר")
+    click(window, "Other")
+    type_into(window, "English meaning", "book")
+    click(window, "Suggest with Claude")
+    example = "[...document.querySelectorAll('input')].some(({ value }) => value === 'ספר בישול')"
+    wait_until(lambda: evaluate(window, example))
 
 
 def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
@@ -357,7 +627,7 @@ def test_a_word_is_looked_up_in_wiktionary(window: Any) -> None:
 def test_a_forvo_download_attaches_itself_once_the_learner_comes_back(
     aqt: ModuleType, window: Any, downloads: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    forvo: Any = sys.modules[f"{ADDON_FOLDER}.forvo"]
+    forvo = installed("forvo")
     list_downloads = forvo.list_downloads
     listings: list[Any] = []
 
@@ -619,13 +889,15 @@ def test_the_window_closes_with_its_profile_and_opens_with_the_next(
 
 
 # Vite's launcher is a shell script, which Windows can't start.
-@pytest.mark.skipif(sys.platform == "win32", reason="`just anki-dev` doesn't run on Windows")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="`just sandbox-anki-dev` doesn't run on Windows"
+)
 def test_the_dev_server_replaces_the_built_editor(
     aqt: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from aqt.qt import QUrl, QWebEnginePage
 
-    addon_window: Any = sys.modules[f"{ADDON_FOLDER}.window"]
+    addon_window = installed("window")
     built_url = addon_window.editor_url()
     # So the built editor is back for the next test.
     monkeypatch.setattr(addon_window, "editor_url", addon_window.editor_url)

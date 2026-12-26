@@ -101,6 +101,15 @@
       }
     },
     {
+      "name": "answers with Anthropic's own status for being overloaded",
+      "anthropicReply": {
+        "status": 529,
+        "headers": { "x-should-retry": "true" },
+        "bodyFixture": null
+      },
+      "expectedAnswer": { "status": 529, "headers": { "x-should-retry": "true" } }
+    },
+    {
       "name": "follows no redirect, and doesn't say where it led",
       "anthropicReply": {
         "status": 307,

@@ -1,3 +1,9 @@
+import creditBalanceSpent from '@anki-hebrew/tests/fixtures/claude/credit-balance-spent.json' with {
+  type: 'json',
+};
+import invalidApiKey from '@anki-hebrew/tests/fixtures/claude/invalid-api-key.json' with {
+  type: 'json',
+};
 import spendCapReached from '@anki-hebrew/tests/fixtures/claude/spend-cap-reached.json' with {
   type: 'json',
 };
@@ -11,10 +17,10 @@ import {
   AiError,
   askForStructured as askWith,
   type ClaudeMessages,
+  ClaudeOffError,
   claudeAccess,
   PASS_THROUGH_ERROR_TYPE,
   type RequestSettings,
-  SpendLimitError,
   type StructuredRequest,
 } from './client.ts';
 import { claudeMessage, failingClaude, fakeClaude, textBlock } from './testing/fake-claude.ts';
@@ -116,10 +122,7 @@ describe('askForStructured', () => {
     test.each([
       [apiError(429, 'rate_limit_error'), 'Claude is rate limited. Try again in a minute.'],
       [apiError(529, 'Overloaded'), 'Claude is overloaded or down. Try again shortly.'],
-      [
-        apiError(400, 'Your credit balance is too low to access the Anthropic API.'),
-        'Anthropic answered 400: Your credit balance is too low to access the Anthropic API.',
-      ],
+      [apiError(400, 'prompt is too long'), 'Anthropic answered 400: prompt is too long'],
       [new Anthropic.APIConnectionTimeoutError(), 'Claude took too long to answer.'],
       [
         new Anthropic.APIConnectionError({ message: 'Connection error.' }),
@@ -143,25 +146,13 @@ describe('askForStructured', () => {
       );
     });
 
-    test('rejects a refused key, with details for whoever set up the app', async () => {
-      const rejection = askForStructured(
-        request,
-        failingClaude(apiError(401, 'invalid x-api-key')),
-      );
-      await expect(rejection).rejects.toThrow(
-        'Anthropic refused the key this app uses for Claude. Send the details to whoever set up the app for you.',
-      );
-      await expect(rejection).rejects.toHaveProperty(
-        'details',
-        expect.stringContaining('ANTHROPIC_API_KEY'),
-      );
-    });
-
     // Through the SDK itself, which picks the error's class from its status and code.
     test.each([
-      ['a limit the account set', 400, spendLimitReached, 'own'],
-      ['its tier’s monthly cap', 429, spendCapReached, 'tier'],
-    ])('rejects reaching %s as a spend limit', async (_, status, body, limit) => {
+      ['a limit the account set', 400, spendLimitReached, { kind: 'spendLimit', limit: 'own' }],
+      ['its tier’s monthly cap', 429, spendCapReached, { kind: 'spendLimit', limit: 'tier' }],
+      ['a spent balance', 400, creditBalanceSpent, { kind: 'noCredit' }],
+      ['a refused key', 401, invalidApiKey, { kind: 'keyRefused' }],
+    ])('rejects %s as Claude being off', async (_, status, body, access) => {
       const anthropicAnswering = new Anthropic({
         apiKey: 'test',
         maxRetries: 0,
@@ -169,8 +160,8 @@ describe('askForStructured', () => {
       }).beta.messages;
 
       const rejection = askForStructured(request, anthropicAnswering);
-      await expect(rejection).rejects.toBeInstanceOf(SpendLimitError);
-      await expect(rejection).rejects.toHaveProperty('limit', limit);
+      await expect(rejection).rejects.toBeInstanceOf(ClaudeOffError);
+      await expect(rejection).rejects.toHaveProperty('access', access);
     });
 
     test('lets an error from outside the SDK through', async () => {

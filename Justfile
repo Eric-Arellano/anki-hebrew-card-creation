@@ -7,6 +7,9 @@ set working-directory := "apps/addon"
 # ignores.
 export VIRTUAL_ENV := ""
 
+# Holds ANTHROPIC_API_KEY. Only the recipes that need the key load it, and uv refuses a missing file.
+env_file := if path_exists(justfile_directory() / ".env") == "true" { "--env-file ../../.env" } else { "" }
+
 # List the recipes.
 default:
     @just --list --unsorted
@@ -33,18 +36,21 @@ check:
 test *args:
     uv run pytest {{ args }}
 
-# Run the sandbox Anki, optionally at a scenario from tests/scenarios/, as in `just sandbox bayit`.
-sandbox *args:
-    uv run sandbox {{ args }}
-
 # With `-m`, because macOS has Anki open a script named on the command line as a file to import.
-# Open Anki desktop with this checkout's add-on and last `pnpm build`, on a data folder of its own.
-anki:
-    uv run python -m hebrew_editor.dev_anki
+# Open a second Anki with this checkout's add-on and last `pnpm build`. Its Claude is real, and billed.
+sandbox-anki:
+    uv run {{ env_file }} python -m hebrew_editor.dev_anki
 
 # The same Anki, with the editor hot-reloading from a dev server of its own.
-anki-dev:
-    uv run python -m hebrew_editor.dev_anki --dev-server
+sandbox-anki-dev:
+    uv run {{ env_file }} python -m hebrew_editor.dev_anki --dev-server
+
+# Build this checkout's add-on, and copy it into my real Anki.
+install-addon:
+    pnpm --dir ../.. install --frozen-lockfile
+    pnpm --dir ../.. build
+    pnpm --dir ../.. build-index
+    uv run {{ env_file }} install-addon
 
 # Build everything a learner installs into apps/addon/dist/hebrew-card-helper.ankiaddon.
 package version="dev":

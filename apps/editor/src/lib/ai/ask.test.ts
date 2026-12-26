@@ -3,13 +3,11 @@
 import { fromAnkiFields } from '@anki-hebrew/anki/note-type.ts';
 import { realNote } from '@anki-hebrew/anki/testing/real-notes.ts';
 import type { SuggestRequest } from '@anki-hebrew/card/ai/requests.ts';
-import { AiError, SpendLimitError } from '@anki-hebrew/claude/client.ts';
+import { AiError, ClaudeOffError } from '@anki-hebrew/claude/client.ts';
 import { localIndex } from '@anki-hebrew/dictionary/local-index.ts';
 import { buildFixtureIndex } from '@anki-hebrew/dictionary/testing/dictionary-index.ts';
+import contract from '@anki-hebrew/tests/contract/claude-pass-through.json' with { type: 'json' };
 import checkKelevPlanted from '@anki-hebrew/tests/fixtures/claude/check-kelev-planted.json' with {
-  type: 'json',
-};
-import invalidApiKey from '@anki-hebrew/tests/fixtures/claude/invalid-api-key.json' with {
   type: 'json',
 };
 import meaningsLishmor from '@anki-hebrew/tests/fixtures/claude/meanings-lishmor.json' with {
@@ -50,9 +48,10 @@ const kelevWithPlantedNotes = {
   fields: { ...fromAnkiFields(realNote('כלב')), notes: 'כלב is feminine in spoken Hebrew.' },
 } as const;
 
-/** Our server, with `reply` as what Anthropic answers, and the prompts Anthropic is sent. */
+/** Our server, with `reply` as what Anthropic answers, and the prompts and headers it is sent. */
 function stubServerAndAnthropic(reply: unknown, status = 200) {
   const promptsSent: string[] = [];
+  const headersSent: Record<string, string>[] = [];
   vi.stubGlobal('location', { origin: PAGE_ORIGIN });
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
     if (url === '/api/dictionary/entries') {
@@ -60,22 +59,29 @@ function stubServerAndAnthropic(reply: unknown, status = 200) {
     }
     if (url === `${PAGE_ORIGIN}/api/claude/v1/messages`) {
       return forwardToAnthropic(new Request(url, init), {
-        apiKey: 'sk-ant-key',
+        apiKey: contract.apiKey,
         baseURL: undefined,
       });
     }
     if (url === 'https://api.anthropic.com/v1/messages') {
       promptsSent.push(JSON.parse(String(init.body)).messages[0].content);
+      headersSent.push(Object.fromEntries(new Headers(init.headers)));
       return Response.json(reply, { status });
     }
     throw new Error(`the page asked for ${url}`);
   });
-  return promptsSent;
+  return { promptsSent, headersSent };
 }
 
 describe('askForSuggestions', () => {
+  test('sends Anthropic only the headers the pass-through’s contract expects', async () => {
+    const { headersSent } = stubServerAndAnthropic(suggestSefer);
+    await askForSuggestions(sefer);
+    expect(headersSent).toEqual([contract.expectedForwarded.headers]);
+  });
+
   test('answers with Claude’s suggestions, asking with the homographs', async () => {
-    const promptsSent = stubServerAndAnthropic(suggestSefer);
+    const { promptsSent } = stubServerAndAnthropic(suggestSefer);
     expect(await askForSuggestions(sefer)).toEqual({
       examples: [
         { hebrew: 'אני קורא ספר מעניין', english: "I'm reading an interesting book" },
@@ -111,16 +117,8 @@ describe('askForSuggestions', () => {
   describe('when the account reached its spend limit', () => {
     test('fails as a spend limit', async () => {
       stubServerAndAnthropic(spendLimitReached, 400);
-      await expect(askForSuggestions(sefer)).rejects.toEqual(new SpendLimitError('own'));
-    });
-  });
-
-  describe('when Anthropic refuses the key', () => {
-    test('fails with details for whoever set up the app', async () => {
-      stubServerAndAnthropic(invalidApiKey, 401);
-      await expect(askForSuggestions(sefer)).rejects.toHaveProperty(
-        'details',
-        expect.stringContaining('invalid x-api-key'),
+      await expect(askForSuggestions(sefer)).rejects.toEqual(
+        new ClaudeOffError({ kind: 'spendLimit', limit: 'own' }),
       );
     });
   });
@@ -128,7 +126,7 @@ describe('askForSuggestions', () => {
 
 describe('askForMeanings', () => {
   test('answers with Claude’s meanings', async () => {
-    const promptsSent = stubServerAndAnthropic(meaningsLishmor);
+    const { promptsSent } = stubServerAndAnthropic(meaningsLishmor);
     const { meanings } = await askForMeanings({
       partOfSpeech: 'verb',
       word: 'לשמור',
@@ -148,7 +146,7 @@ describe('askForMeanings', () => {
 
 describe('askForNoteCheck', () => {
   test('answers with findings, sending none of the note’s media', async () => {
-    const promptsSent = stubServerAndAnthropic(checkKelevPlanted);
+    const { promptsSent } = stubServerAndAnthropic(checkKelevPlanted);
     const { findings } = await askForNoteCheck(kelevWithPlantedNotes);
     expect(findings.map(({ field }) => field)).toEqual(['notes']);
     expect(promptsSent).toEqual([expect.stringContaining('Variant 1 prompt: female dog\n')]);
@@ -157,7 +155,7 @@ describe('askForNoteCheck', () => {
 
   describe('when abandoned during the lookup', () => {
     test('never asks Claude', async () => {
-      const promptsSent = stubServerAndAnthropic(checkKelevPlanted);
+      const { promptsSent } = stubServerAndAnthropic(checkKelevPlanted);
       const controller = new AbortController();
       const check = askForNoteCheck(kelevWithPlantedNotes, controller.signal);
       controller.abort();
@@ -168,17 +166,24 @@ describe('askForNoteCheck', () => {
 });
 
 describe('afterFailure', () => {
-  test('gives the message and details, with access unchanged', () => {
-    expect(afterFailure(new AiError('Claude declined to answer.', { details: 'refusal' }))).toEqual(
-      {
-        failed: { kind: 'failed', message: 'Claude declined to answer.', details: 'refusal' },
-        access: undefined,
-      },
-    );
+  test('gives the message, with access unchanged', () => {
+    expect(afterFailure(new AiError('Claude declined to answer.'))).toEqual({
+      failed: { kind: 'failed', message: 'Claude declined to answer.', details: undefined },
+      access: undefined,
+    });
+  });
+
+  test('gives the details a route refused with', () => {
+    const refusal = new RouteError({ message: 'No index.', details: 'Run it.' }, 503);
+    expect(afterFailure(refusal).failed).toEqual({
+      kind: 'failed',
+      message: 'No index.',
+      details: 'Run it.',
+    });
   });
 
   test('turns access off once a spend limit is reached', () => {
-    expect(afterFailure(new SpendLimitError('tier')).access).toEqual({
+    expect(afterFailure(new ClaudeOffError({ kind: 'spendLimit', limit: 'tier' })).access).toEqual({
       kind: 'spendLimit',
       limit: 'tier',
     });

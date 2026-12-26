@@ -42,7 +42,9 @@ class Page:
 
     def ask(self, method: str, path: str, body: str = "") -> None:
         """Send a request whose id is its path."""
-        self.send(json.dumps({"id": path, "method": method, "path": path, "body": body}))
+        self.send(
+            json.dumps({"id": path, "method": method, "path": path, "headers": {}, "body": body})
+        )
 
     def _run_in_background(
         self,
@@ -78,7 +80,11 @@ def test_answer_message_answers_a_read_with_its_hebrew_intact(page: Page) -> Non
     found = list(page.collection.find_notes("Word:כלב"))
     assert len(found) == 1
     assert page.replies == {
-        "/api/anki/read": {"status": 200, "body": {"result": found, "error": None}}
+        "/api/anki/read": {
+            "status": 200,
+            "headers": {},
+            "body": {"result": found, "error": None},
+        }
     }
     assert page.changes == []
 
@@ -115,6 +121,7 @@ def test_answer_message_answers_500_when_a_background_task_fails(page: Page) -> 
 
     assert page.replies["/api/dictionary/entries"] == {
         "status": 500,
+        "headers": {},
         "body": {"message": "Internal Error"},
     }
 
@@ -129,13 +136,14 @@ def test_answer_message_sends_a_files_bytes_as_base64(page: Page) -> None:
 
     assert page.replies[path] == {
         "status": 200,
+        "headers": {"content-type": "audio/mpeg"},
         "base64": base64.b64encode(b"\xff\xfb").decode(),
-        "type": "audio/mpeg",
     }
 
 
 @pytest.mark.parametrize(
-    "message", ["domDone", "{}", '{"id": "a", "method": "GET", "path": "/", "body": 1}']
+    "message",
+    ["domDone", "{}", '{"id": "a", "method": "GET", "path": "/", "headers": {}, "body": 1}'],
 )
 def test_answer_message_ignores_what_it_cannot_read(page: Page, message: str) -> None:
     page.send(message)

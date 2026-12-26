@@ -10,9 +10,10 @@ import type {
 import {
   type ClaudeAccess,
   type ClaudeMessages,
+  ClaudeOffError,
   passThroughMessages,
-  SpendLimitError,
 } from '@anki-hebrew/claude/client.ts';
+import { fetchFromAnki, isInsideAnki } from '#lib/api/bridge.ts';
 import { dictionaryIndex } from '#lib/api/dictionary.ts';
 import { errorDetails, errorMessage } from '#lib/api/http.ts';
 import { type CheckRequest, checkNote, fieldTexts, type NoteCheck } from './check.ts';
@@ -20,9 +21,13 @@ import { lookUpHomographs } from './homographs.ts';
 import { suggestMeanings } from './meanings.ts';
 import { suggest } from './suggest.ts';
 
-// Our pass-through, `server/claude-pass-through.ts`, which holds the key.
-function claudeThroughOurServer(signal?: AbortSignal): ClaudeMessages {
-  return passThroughMessages(`${location.origin}/api/claude`, signal);
+// Our pass-through, which holds the key: the add-on's `claude_pass_through.py` inside Anki, and
+// `server/claude-pass-through.ts` in a browser.
+function claudeThroughPassThrough(signal?: AbortSignal): ClaudeMessages {
+  return passThroughMessages(`${location.origin}/api/claude`, {
+    signal,
+    fetch: isInsideAnki() ? fetchFromAnki : undefined,
+  });
 }
 
 export async function askForSuggestions(request: SuggestRequest): Promise<Suggestions> {
@@ -33,11 +38,11 @@ export async function askForSuggestions(request: SuggestRequest): Promise<Sugges
     request.pointed,
     request.partOfSpeech,
   );
-  return suggest(request, homographs, claudeThroughOurServer());
+  return suggest(request, homographs, claudeThroughPassThrough());
 }
 
 export function askForMeanings(request: MeaningsRequest): Promise<MeaningSuggestions> {
-  return suggestMeanings(request, claudeThroughOurServer());
+  return suggestMeanings(request, claudeThroughPassThrough());
 }
 
 export async function askForNoteCheck(
@@ -51,7 +56,7 @@ export async function askForNoteCheck(
     wordPointed,
     request.partOfSpeech,
   );
-  return checkNote(request, homographs, claudeThroughOurServer(signal));
+  return checkNote(request, homographs, claudeThroughPassThrough(signal));
 }
 
 /** What to show once asking failed with `error`, and Claude's access, if the failure changed it. */
@@ -61,7 +66,6 @@ export function afterFailure(error: unknown): {
 } {
   return {
     failed: { kind: 'failed', message: errorMessage(error), details: errorDetails(error) },
-    access:
-      error instanceof SpendLimitError ? { kind: 'spendLimit', limit: error.limit } : undefined,
+    access: error instanceof ClaudeOffError ? error.access : undefined,
   };
 }
