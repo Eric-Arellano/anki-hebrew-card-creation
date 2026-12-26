@@ -9,10 +9,11 @@ takes git, Node, a dictionary download, a `.env`, AnkiConnect and a launch agent
 
 An Anki add-on installs the way Anki users install any add-on, and it replaces AnkiConnect, so it
 is the one thing to install besides Anki. The editor is already a static page that runs only in the
-browser and asks for everything through a narrow contract. What's left is to answer that contract
+browser and asks for everything through a narrow contract. The way there is to answer that contract
 from Python inside Anki, which the add-on now does in full, give the add-on to my partner, then to a
-classmate. What's left is moving my own use to it, packaging it and listing it. The lasting cost is
-upkeep: the add-on leans on Anki's `aqt` internals, which can change with each release.
+classmate. My own Anki can run it too, from my checkout. What's left is packaging it, retiring the
+Node server and listing it. The lasting cost is upkeep: the add-on leans on Anki's `aqt` internals,
+which can change with each release.
 
 ### Anki's webview
 
@@ -29,10 +30,11 @@ the add-on has to handle:
   thread, as a Claude call would be, resolve concurrently.
 - **macOS asks the learner once whether Anki may read Downloads.** `tccutil reset
   SystemPolicyDownloadsFolder net.ankiweb.anki` brings the question back.
-- **Anki lets the page's copy of `index.html` stay cached for an hour**, so a window reopened after a
-  rebuild, without restarting Anki, can ask for scripts the rebuild deleted.
+- **Anki lets the page's copy of `index.html` stay cached for an hour**, and a cached one asks for
+  scripts a newer build deleted. So `editor_url` in `window.py` differs for each build, and opening
+  the window again loads a build installed since.
 - **macOS opens a file named on Python's command line in Anki**, which then complains of its type.
-  So `just anki` starts a module with `-m`, not a script.
+  So `just sandbox-anki` starts a module with `-m`, not a script.
 
 ### Distribution and licensing
 
@@ -86,12 +88,12 @@ the add-on has to handle:
   - Every learner gets the same engine, Anki's Chromium.
   - Nothing listens on a port, so no other site can reach the add-on's writes or the learner's
     Claude credit, and there is no request guard to port.
-  - The cost is two transports: the bridge inside Anki, and HTTP in tests, the sandbox and under
+  - The cost is two transports: the bridge inside Anki, and HTTP in tests, `pnpm sandbox` and under
     the Node server. `send` in `apps/editor/src/lib/api/http.ts` picks between them, and
     `test_window.py` runs the bridge in Anki itself.
 - **The window loads only the editor's own URL, and only its page reaches the bridge handler**,
   since the bridge adds, saves and spends Claude credit. `window.py` holds both limits, and a PR
-  that adds to the bridge keeps them. Only `just anki-dev` changes that URL, by replacing
+  that adds to the bridge keeps them. Only `just sandbox-anki-dev` changes that URL, by replacing
   `editor_url` from outside the add-on, so nothing that ships can.
 - *Rejected: a browser tab served by the add-on, because it needs a port that any site can reach,
   leaves the learner's browser untested, and loses the draft-keeping window. Its one gain, sitting
@@ -114,8 +116,8 @@ the add-on has to handle:
   handed the collection. An answer that comes after the window closes is dropped. A page that stops
   waiting, as when the learner starts another card, doesn't stop the request, so Claude still
   finishes and charges for it.
-- **The add-on reads the index as `hebrew.sqlite` in its own folder.** `just anki` copies it there from
-  `data/`. It sits outside `web/`, which Anki serves to any page.
+- **The add-on reads the index as `hebrew.sqlite` in its own folder.** `install_addon` in
+  `dev_anki/data_folder.py` copies it there from `data/`. It sits outside `web/`, which Anki serves to any page.
 - **The write checks are in Python, in `writes.py`, rather than left to the page**, because they are
   what keep the collection safe. They match `add-note.ts`, `save-note.ts` and `store-media.ts` under
   `apps/editor/src/lib/server/anki/`.
@@ -171,9 +173,9 @@ the add-on has to handle:
   updates, so the key is set once. The pass-through reads the file on each request, so a
   replacement takes effect on the next click without restarting Anki. Any process running as the
   learner can still read it; the credit bought is what bounds that.
-- **In development, `.env` is the one place I set the key.** `pnpm dev`, `pnpm eval` and `just anki`
-  all take it from there, and each new worktree copies it. The add-on itself never reads `.env`:
-  `just anki` saves the key into its data folder at each launch.
+- **`.env` is the one place I set the key.** `pnpm start`, `pnpm eval`, `just sandbox-anki` and
+  `just install-addon` all take it from there, and each new worktree copies it. The add-on itself
+  never reads `.env`: the last two save the key into its `user_files/`.
 - *Rejected: the add-on's config, because Anki's Config dialog shows it in plain text to anyone
   at the screen.*
 - *Rejected: the macOS Keychain, because an item written through `security` is readable by any
@@ -182,23 +184,34 @@ the add-on has to handle:
   it into the dialog, then revokes the old one. A key Anthropic refuses is a `ClaudeAccess` variant
   like a reached spend limit: the editor says the key was refused, names the menu item, and keeps
   Claude off until the dialog keeps another key.
-- **My real Anki runs the add-on from my checkout, so a change reaches my deck without a
-  release.** A script builds the editor and symlinks the repo's add-on into my real Anki's
-  `addons21/`. After an editor change I rebuild and reopen the editor; after a Python change I
-  restart Anki, which loads add-on code only at startup. The AnkiWeb copy isn't installed beside
-  it, since Anki would load both. Releases are tried on a fresh macOS user account instead.
-- **My own flow changes only when I choose.** Until "Retire the Node server", `pnpm dev`,
-  `pnpm sandbox` and the launch agent work as they do today, and no PR migrates my deck. After it:
-  - I open the editor from Anki's top bar, in a window rather than a browser tab.
-  - `vite dev` still hot-reloads, in a browser against the sandbox or in `just anki-dev`. No
-    browser tab reaches my real deck.
-  - Nothing replaces `self-update`, which no one uses. I pull and rebuild by hand.
+- **My real Anki runs a copy of the add-on, which only `just install-addon` replaces.** The command
+  builds the editor and the index, and copies them with the Python into my Anki's `addons21/`, from
+  whichever worktree I run it in. After a change to the editor I open the window again; after one to
+  the Python I restart Anki, which loads add-on code only at startup. Releases are tried on a fresh
+  macOS user account instead.
+  - Its folder is `hebrew_card_helper`. A number would have my Anki update it from AnkiWeb, with
+    whatever add-on has that number. A release that names its package the same replaces this copy
+    and keeps its `user_files/`, where another name would have Anki load both.
+  - *Rejected: a symlink to the checkout, because my Anki would then run an agent's half-finished
+    Python, or another branch's, on my collection at its next start. The draft and the key would sit
+    in the checkout too.*
+- **Each command names the deck it touches.** `pnpm sandbox` opens the editor in a browser, and
+  `just sandbox-anki` and `just sandbox-anki-dev` in a second Anki, all on throwaway decks.
+  `just install-addon` and, until the Node server goes, `pnpm start` and the launch agent are what
+  reach mine. The README has the table. There is no `pnpm dev`, whose name doesn't say.
+- **`pnpm sandbox` answers the page with the add-on's own code.** `sandbox/server.py` passes each
+  request under `/api/` to `api.route`, as `bridge.py` does, and `vite dev` forwards them there. No
+  browser tab hot-reloads against my real deck.
+- **My own flow changes only when I choose.** Until "Retire the Node server", `pnpm start` and the
+  launch agent work as they always have, and no PR migrates my deck. After it, I open the editor
+  from Anki's top bar, in a window rather than a browser tab. Nothing replaces `self-update`, which
+  no one uses. I pull and run `just install-addon` by hand.
 - **The add-on imports its own modules relatively**, because AnkiWeb installs it in a folder named
   for its number. `apps/addon/tests/test_addon_imports.py` checks it.
-- **Work on the add-on's Anki side uses `just anki`**, a second Anki on its own data folder, so a bug
-  there never reaches my collection. `just anki-dev` is the same Anki with the editor hot-reloading.
-- **One way to run the app.** The Node server stays only until my real Anki runs the add-on from my
-  checkout. Then "Retire the Node server" deletes it.
+- **Work on the add-on's Anki side uses `just sandbox-anki`**, a second Anki on its own data folder,
+  so a bug there never reaches my collection. Its Claude is the real one, unlike `pnpm sandbox`'s.
+- **One way to run the app.** The Node server stays only until I have used the add-on in my real Anki
+  for a while. Then "Retire the Node server" deletes it.
 - **Desktop only.** Learners review on their phones through AnkiWeb sync; cards are made on a
   computer.
 - **CI tests the add-on on Windows and Linux**, so a change can't break a platform I can't run.
@@ -243,21 +256,7 @@ the add-on has to handle:
 - *Rejected: syncing through AnkiWeb from a server, because it would hold every learner's AnkiWeb
   login and a full copy of their collection.*
 
-## PR 1: Use the add-on in my own Anki, and under `pnpm dev`
-
-The add-on now answers the whole contract, so what I use every day can move to it.
-
-- The script under Decisions that builds the editor and symlinks this checkout's add-on into my
-  real Anki. `user_files/`, with the draft and the Claude key, then sits in the checkout, so git has
-  to ignore it, and `install_addon` in `dev_anki/data_folder.py` must not copy it. The built editor and
-  the index have to appear in that folder too, as `web/` and `hebrew.sqlite`.
-- Reopening the window after a rebuild loads the new build, past Anki's cache of `index.html`.
-- The sandbox serves the contract over HTTP, for `vite dev` in a browser to forward `/api/` to, in
-  place of `devApi` in `apps/editor/vite.config.ts`. Any earlier, `pnpm dev` and `pnpm sandbox`
-  would lose adding, saving, Wiktionary, Forvo or Claude. The sandbox keeps speaking AnkiConnect
-  until the Node server goes, since the screenshot gate still runs through it.
-
-## PR 2: Packaging, licensing and the first GitHub release
+## PR 1: Packaging, licensing and the first GitHub release
 
 - Needs "The first word sets up Anki" and "Later words keep Anki current" from
   `anki-setup-and-template-sync.md`, since importing my deck breaks my partner's Deck Overrides.
@@ -275,17 +274,20 @@ The add-on now answers the whole contract, so what I use every day can move to i
   version is a file to download and install by hand.
 - Rewrite the README for developers only: learners start from the site.
 
-## PR 3: Retire the Node server
+## PR 2: Retire the Node server
 
-- Once my real Anki runs the add-on from my checkout, delete the launch agent, `self-update` and
-  the Node backend: `scripts/serve.ts` and `src/lib/server/`.
-  Keep `build-index`, the evals, and `.env`, which the evals and `just anki` read. The contract
-  cases stay, run by pytest only. The sandbox's AnkiConnect layer goes too, and
+- First move the screenshot gate to the sandbox's `/api/`, since `apps/editor/e2e/lib/test.ts` still
+  opens the build through `serve.ts`. Its states that only the Node server reaches, Anki closed and an
+  index older than its dictionary, go with that server.
+- Once I have made words with `just install-addon`'s copy for a while, delete the launch agent,
+  `self-update` and the Node backend: `scripts/serve.ts` and `src/lib/server/`. Keep `build-index`,
+  the evals, and `.env`, which the evals, `just sandbox-anki` and `just install-addon` read. The
+  contract cases stay, run by pytest only. The sandbox's AnkiConnect layer goes too, and
   `packages/anki/src/client.ts` keeps only the read actions, for my own AnkiConnect.
 - Rewrite the `AGENTS.md` rules listed under Decisions. The anki-guard hook stays as it is, since
   `curl` still reaches my AnkiConnect.
 
-## PR 4: List the add-on on AnkiWeb
+## PR 3: List the add-on on AnkiWeb
 
 - Check well before this PR that my AnkiWeb account may upload an add-on, since a new account
   waits.
@@ -299,7 +301,7 @@ The add-on now answers the whole contract, so what I use every day can move to i
 - `pnpm lint && pnpm check && pnpm test` and `pnpm test:screenshots` for each PR, and
   `just lint && just check && just test`, which CI runs on Linux and Windows.
 
-After PR 4, on a fresh macOS user account:
+After PR 3, on a fresh macOS user account:
 
 1. Install Anki, and install the add-on from AnkiWeb.
 2. Open the card helper from the top bar and make a word without a Claude key, which sets up the

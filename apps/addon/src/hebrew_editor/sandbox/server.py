@@ -1,4 +1,5 @@
 import json
+import logging
 import mimetypes
 import re
 import shutil
@@ -6,16 +7,20 @@ from collections import deque
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 from typing import cast
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from anki.collection import Collection
 from anki.notes import NoteId
 
-from hebrew_editor import ankiconnect
+from hebrew_editor import ankiconnect, api
+from hebrew_editor.api_response import ApiResponse, answer_or_refusal
+from hebrew_editor.claude_key import save_key
+from hebrew_editor.dictionary import INDEX_FILENAME
 from hebrew_editor.sandbox.cards import MEDIA_PATH, card_page
 from hebrew_editor.sandbox.claude import NOTHING_QUEUED, ClaudeReply, read_reply
 from hebrew_editor.sandbox.collection import (
@@ -28,6 +33,8 @@ from hebrew_editor.sandbox.collection import (
     seed_notes,
     starter_collection,
 )
+
+logger = logging.getLogger(__name__)
 
 # A scenario is `tests/scenarios/<name>.json`. Its `notes` lists `notesInfo` fixtures in
 # `tests/fixtures/anki/`, whose notes join the starter deck's. Its `claude` lists the replies from
@@ -83,10 +90,18 @@ STARTER_DECK_ALONE = Scenario(claude_replies=[], forvo_downloads=[])
 
 
 class Sandbox:
-    """A collection in a folder of its own, Claude's replies to come, and a Forvo folder, all of
-    which a reset replaces."""
+    """A collection in a folder of its own, Claude's replies to come, a Forvo folder, and the
+    add-on's `user_files/`, all of which a reset replaces."""
 
-    def __init__(self, scenario: str | None = None) -> None:
+    def __init__(
+        self,
+        scenario: str | None = None,
+        *,
+        dictionary_index: Path | None = None,
+        has_claude_key: bool = True,
+    ) -> None:
+        self._dictionary_index = dictionary_index
+        self._has_claude_key = has_claude_key
         # The editor reads the Forvo folder from its start, so the folder outlives each reset.
         # The sandbox makes it, rather than being handed one, because a reset empties it.
         self._forvo_folder = TemporaryDirectory(prefix="forvo-downloads-")
@@ -101,6 +116,16 @@ class Sandbox:
         self._folder, self.collection = folder, collection
         self._apply(loaded)
 
+    @property
+    def addon_files(self) -> api.AddonFiles:
+        folder = Path(self._folder.name)
+        return api.AddonFiles(
+            user_files=folder / "user_files",
+            # Without an index, a path to none, which the add-on reports as it would in Anki.
+            dictionary_index=self._dictionary_index or folder / INDEX_FILENAME,
+            downloads=self.forvo_downloads,
+        )
+
     def next_claude_reply(self) -> ClaudeReply:
         return self.claude_replies.popleft() if self.claude_replies else NOTHING_QUEUED
 
@@ -109,6 +134,9 @@ class Sandbox:
         self._forvo_folder.cleanup()
 
     def _apply(self, scenario: Scenario) -> None:
+        if self._has_claude_key:
+            # Never a real one, so nothing done here can bill it.
+            save_key(self.addon_files.user_files, "sandbox-placeholder-key")
         self.claude_replies = deque(scenario.claude_replies)
         for path in self.forvo_downloads.iterdir():
             path.unlink()
@@ -192,15 +220,22 @@ def _forvo_download(filename: object) -> str:
     return filename
 
 
-# Not `ThreadingHTTPServer`: one request at a time, because a collection is not safe to share
-# between threads.
-class SandboxServer(HTTPServer):
-    """AnkiConnect's protocol at `/`, Claude's replies at `/v1/messages`, a reset to a scenario at
-    `/sandbox/reset`, and a card as the reviewer shows it at `/sandbox/card`."""
+class SandboxServer(ThreadingHTTPServer):
+    """The add-on's answers to the page under `/api/`, AnkiConnect's protocol at `/`, Claude's
+    replies at `/v1/messages`, a reset to a scenario at `/sandbox/reset`, and a card as the reviewer
+    shows it at `/sandbox/card`."""
 
     def __init__(self, sandbox: Sandbox, port: int = 0) -> None:
         super().__init__(("127.0.0.1", port), _Handler)
         self.sandbox = sandbox
+        # Held by whatever uses the sandbox, because a collection is not safe to share between
+        # threads. Only the add-on's background answers go without: they never touch the
+        # collection, and one that asks Claude waits for this server to answer `/v1/messages`.
+        self.sandbox_lock = Lock()
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.server_port}"
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -214,17 +249,31 @@ class _Handler(BaseHTTPRequestHandler):
     def _sandbox(self) -> Sandbox:
         return cast(SandboxServer, self.server).sandbox
 
+    @property
+    def _sandbox_lock(self) -> Lock:
+        return cast(SandboxServer, self.server).sandbox_lock
+
     def do_POST(self) -> None:
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         # The SDK asks for `/v1/messages?beta=true`.
-        match urlsplit(self.path).path:
+        path = urlsplit(self.path).path
+        if path.startswith("/api/"):
+            self._answer_page(body)
+            return
+        with self._sandbox_lock:
+            self._answer_post(path, body)
+
+    def _answer_post(self, path: str, body: bytes) -> None:
+        match path:
             case "/":
                 # AnkiConnect answers a refusal with a 200 too.
                 self._reply(HTTPStatus.OK, answer(self._sandbox.collection, body))
             # The request is not read: the reply is the next one queued, whatever was asked.
             case "/v1/messages":
                 reply = self._sandbox.next_claude_reply()
-                self._send(reply.status, reply.body)
+                # The SDK retries a 429 or a 5xx, which here would only take the next reply in the
+                # queue.
+                self._send(reply.status, reply.body, headers={"x-should-retry": "false"})
             case "/sandbox/reset":
                 self._reset(body)
             case _:
@@ -232,12 +281,42 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         url = urlsplit(self.path)
-        if url.path == "/sandbox/card":
-            self._card(parse_qs(url.query))
-        elif url.path.startswith(MEDIA_PATH):
-            self._media(unquote(url.path.removeprefix(MEDIA_PATH)))
+        if url.path.startswith("/api/"):
+            self._answer_page(b"")
+            return
+        with self._sandbox_lock:
+            if url.path == "/sandbox/card":
+                self._card(parse_qs(url.query))
+            elif url.path.startswith(MEDIA_PATH):
+                self._media(unquote(url.path.removeprefix(MEDIA_PATH)))
+            else:
+                self._reply(HTTPStatus.NOT_FOUND, {"error": f"no route {self.path}"})
+
+    # What `bridge.py` does for the page in Anki, over HTTP.
+    def _answer_page(self, body: bytes) -> None:
+        headers = {name.lower(): value for name, value in self.headers.items()}
+        try:
+            response = self._answer_from_addon(
+                api.ApiRequest(self.command, self.path, headers, body)
+            )
+        except Exception:
+            logger.exception("Failed to answer the page")
+            response = ApiResponse(HTTPStatus.INTERNAL_SERVER_ERROR, {"message": "Internal Error"})
+        if isinstance(response.body, bytes):
+            content = response.body
         else:
-            self._reply(HTTPStatus.NOT_FOUND, {"error": f"no route {self.path}"})
+            content = json.dumps(response.body).encode()
+        self._send(response.status, content, headers=response.headers)
+
+    def _answer_from_addon(self, request: api.ApiRequest) -> ApiResponse:
+        with self._sandbox_lock:
+            files = self._sandbox.addon_files
+        match api.route(files, request):
+            case api.OnMainThread(answer_from):
+                with self._sandbox_lock:
+                    return answer_or_refusal(lambda: answer_from(self._sandbox.collection))
+            case api.InBackground(answer_apart):
+                return answer_or_refusal(answer_apart)
 
     # `?word=<word>&card=<card type>&side=front|back`, and `typed=` for what the learner typed.
     def _card(self, query: dict[str, list[str]]) -> None:
@@ -255,7 +334,9 @@ class _Handler(BaseHTTPRequestHandler):
         except ValueError as error:
             self._reply(HTTPStatus.BAD_REQUEST, {"error": str(error)})
             return
-        self._send(HTTPStatus.OK, page.encode(), "text/html; charset=utf-8")
+        self._send(
+            HTTPStatus.OK, page.encode(), headers={"content-type": "text/html; charset=utf-8"}
+        )
 
     def _media(self, filename: str) -> None:
         folder = Path(self._sandbox.collection.media.dir())
@@ -265,7 +346,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._reply(HTTPStatus.NOT_FOUND, {"error": f"no media file {filename}"})
             return
         content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-        self._send(HTTPStatus.OK, path.read_bytes(), content_type)
+        self._send(HTTPStatus.OK, path.read_bytes(), headers={"content-type": content_type})
 
     def _reset(self, body: bytes) -> None:
         try:
@@ -285,13 +366,11 @@ class _Handler(BaseHTTPRequestHandler):
     def _reply(self, status: HTTPStatus, body: dict[str, object]) -> None:
         self._send(status, json.dumps(body).encode())
 
-    def _send(
-        self, status: HTTPStatus, body: bytes, content_type: str = "application/json"
-    ) -> None:
+    # `headers` are by lowercase name.
+    def _send(self, status: int, body: bytes, *, headers: Mapping[str, str] | None = None) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        # The SDK retries a 429 or a 5xx, which here would only take the next reply in the queue.
-        self.send_header("x-should-retry", "false")
+        for name, value in {"content-type": "application/json", **(headers or {})}.items():
+            self.send_header(name, value)
+        self.send_header("content-length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)

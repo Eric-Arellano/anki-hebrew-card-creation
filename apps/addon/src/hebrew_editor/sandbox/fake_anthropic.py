@@ -1,5 +1,6 @@
 """Stands in for Anthropic in the add-on's tests: a server on this machine, so what they check is
-what was really sent. The sandbox's own server replays Claude's replies to the Node server instead.
+what was really sent.
+The sandbox's own server replays recorded replies instead.
 """
 
 from collections.abc import Generator
