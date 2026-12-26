@@ -28,9 +28,6 @@ jobs:
           file=kaikki.org-dictionary-Hebrew.jsonl.gz
           gh release download "dictionary-$dump" --pattern "$file" --dir data
           gunzip "data/$file"
-      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
-        with:
-          just-version: 1.55.1
       - run: just package "${GITHUB_REF_NAME#v}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -232,14 +232,8 @@ Every release ships the dictionary that
 1. Download it into `data/`, as in [Run the editor](#run-the-editor).
 2. Put the date of its Wiktionary dump, which kaikki.org's page gives, and its `shasum -a 256` in
    `dictionary-source.json`.
-3. Upload it, with that date in place of this one, and then merge the change:
-
-   ```sh
-   gzip --keep data/kaikki.org-dictionary-Hebrew.jsonl
-   gh release create dictionary-2026-10-01 data/kaikki.org-dictionary-Hebrew.jsonl.gz \
-     --latest=false --title "Dictionary, 2026-10-01" \
-     --notes "Hebrew entries of English Wiktionary (https://en.wiktionary.org/), by its contributors, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Extracted by https://kaikki.org/dictionary/Hebrew/ from the 2026-10-01 dump."
-   ```
+3. Run `just upload-dictionary`, which takes the date from that file, and then merge the change. It
+   needs the [GitHub CLI](https://cli.github.com/), signed in.
 
 ### Screenshot tests
 

@@ -45,19 +45,23 @@ sandbox-anki:
 sandbox-anki-dev:
     uv run {{ env_file }} python -m hebrew_editor.dev_anki --dev-server
 
-# Build this checkout's add-on, and copy it into my real Anki.
-install-addon:
+# The editor and the dictionary index, which the add-on is copied with.
+_build:
     pnpm --dir ../.. install --frozen-lockfile
     pnpm --dir ../.. build
     pnpm --dir ../.. build-index
+
+# Build this checkout's add-on, and copy it into my real Anki.
+install-addon: _build
     uv run {{ env_file }} install-addon
 
 # Build everything a learner installs into apps/addon/dist/hebrew-card-helper.ankiaddon.
-package version="dev":
-    pnpm --dir ../.. install --frozen-lockfile
-    pnpm --dir ../.. build
-    pnpm --dir ../.. build-index
+package version="dev": _build
     uv run package-addon "{{ version }}"
+
+# Upload the dictionary in data/ to the GitHub Release that CI takes it from. The README says when.
+upload-dictionary:
+    uv run upload-dictionary
 
 # Rewrite the site's pictures of Anki's own windows, from Anki desktop on a scratch folder.
 anki-screens:

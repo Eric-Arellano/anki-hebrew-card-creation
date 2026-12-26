@@ -9,10 +9,7 @@ from hebrew_editor.dev_anki.data_folder import (
     install_addon,
     set_claude_key_from_env,
 )
-
-# Never a number, as `ADDON_FOLDER` is: this Anki asks AnkiWeb for updates, and would replace the
-# folder with whatever add-on has that number.
-REAL_ADDON_FOLDER = "hebrew_card_helper"
+from hebrew_editor.packaging.addon_file import PACKAGE_NAME
 
 
 def main() -> None:
@@ -26,7 +23,10 @@ def install_in(base: Path) -> None:
     """Put the add-on beside the others of the Anki whose data folder is `base`."""
     if not (base / "prefs21.db").is_file():
         sys.exit(f"Anki has never run on {base}. Open Anki once first.")
-    addon = base / "addons21" / REAL_ADDON_FOLDER
+    # Never a number, as `ADDON_FOLDER` is: this Anki asks AnkiWeb for updates, and would replace
+    # the folder with whatever add-on has that number. A release's own name, so installing one
+    # replaces this copy.
+    addon = base / "addons21" / PACKAGE_NAME
     try:
         install_addon(addon, dictionary_index=DICTIONARY_INDEX)
     except FileNotFoundError as error:

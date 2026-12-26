@@ -6,6 +6,9 @@ from datetime import date
 from pathlib import Path
 
 from hebrew_editor.dictionary import INDEX_FILENAME
+from hebrew_editor.sandbox.collection import REPO_ROOT
+
+DICTIONARY = REPO_ROOT / "data" / "kaikki.org-dictionary-Hebrew.jsonl"
 
 _SOURCE = json.loads((Path(__file__).parent / "dictionary-source.json").read_text(encoding="utf-8"))
 # The date of the Wiktionary dump it was extracted from, which the file itself doesn't say.
@@ -35,7 +38,7 @@ https://en.wiktionary.org/wiki/<word>.
 It is licensed under the Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA
 4.0): https://creativecommons.org/licenses/by-sa/4.0/
 
-Source: kaikki.org-dictionary-Hebrew.jsonl, from https://kaikki.org/dictionary/Hebrew/, which
+Source: {DICTIONARY.name}, from https://kaikki.org/dictionary/Hebrew/, which
 Wiktextract extracted from Wiktionary's dump of {DUMP}. Wiktextract is described in Tatu Ylonen,
 "Wiktextract: Wiktionary as Machine-Readable Structured Data", LREC 2022.
 

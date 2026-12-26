@@ -17,6 +17,7 @@ rebuild-starter-deck = "hebrew_editor.sandbox.starter_deck:main"
 install-addon = "hebrew_editor.dev_anki.real_anki:main"
 anki-screens = "hebrew_editor.anki_screens.__main__:main"
 package-addon = "hebrew_editor.packaging.__main__:main"
+upload-dictionary = "hebrew_editor.packaging.upload_dictionary:main"
 
 [dependency-groups]
 dev = [

@@ -4,10 +4,9 @@ import sys
 
 from hebrew_editor.dev_anki.data_folder import DICTIONARY_INDEX
 from hebrew_editor.packaging.addon_file import write_addon_file
-from hebrew_editor.packaging.dictionary_source import require_source
+from hebrew_editor.packaging.dictionary_source import DICTIONARY, require_source
 from hebrew_editor.sandbox.collection import REPO_ROOT
 
-DICTIONARY = REPO_ROOT / "data" / "kaikki.org-dictionary-Hebrew.jsonl"
 # Without the version, so a link to the latest release's file never changes.
 ADDON_FILE = REPO_ROOT / "apps" / "addon" / "dist" / "hebrew-card-helper.ankiaddon"
 
