@@ -371,8 +371,7 @@ function focusUnlessOutdated(element: HTMLElement) {
           {index === 0 ? '' : ', '}<InputLink {input} {name} />
         {/each}
       </p>
-    {:else if blocker !== undefined && blocker.kind !== 'checkingAnki'}
-      <!-- Not while Anki is being checked, since the header already says so. -->
+    {:else if blocker !== undefined}
       <p class="text-taupe-400">{blockerMessage(blocker)}</p>
     {:else if heldNote !== undefined && hasChanges}
       <p class="text-taupe-400">

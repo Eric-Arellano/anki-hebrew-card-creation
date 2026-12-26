@@ -27,8 +27,9 @@ function start(next: LoadedNote | undefined) {
 </script>
 
 <!-- Remounted for each card, so no input, attachment or message of the last one can carry over,
-     including state added later. It also rechecks Anki, which may have closed since. A loaded
-     note is a card too, so the editor reads it once, as its starting draft. -->
+     including state added later. It also rechecks Anki's deck and note
+     type, which may have been renamed since. A loaded note is a card too, so the editor reads it
+     once, as its starting draft. -->
 {#key card}
   <CardEditor
     {note}

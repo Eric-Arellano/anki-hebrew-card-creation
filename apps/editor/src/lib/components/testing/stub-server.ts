@@ -1,6 +1,6 @@
 import type { NoteInfo, ReadAction } from '@anki-hebrew/anki/client.ts';
 import { FIELD_NAMES, NOTE_TYPE } from '@anki-hebrew/anki/note-type.ts';
-import { closedAnkiMessage, type FakeActionHandlers } from '@anki-hebrew/anki/testing/fake-anki.ts';
+import type { FakeActionHandlers } from '@anki-hebrew/anki/testing/fake-anki.ts';
 import type {
   MeaningSuggestions,
   MeaningsRequest,
@@ -41,10 +41,14 @@ vi.mock('#lib/ai/ask.ts', async (importOriginal) => ({
 
 // An Anki with the deck and the note type, its fields as `note-type.ts` has them.
 const ankiWithDeckAndNoteType: FakeActionHandlers = {
-  version: () => 6,
   deckNames: () => ['Default', 'Hebrew'],
   modelNames: () => ['Basic', 'Hebrew'],
   modelFieldNames: () => fieldNames,
+};
+
+export const ankiWithoutDeck: FakeActionHandlers = {
+  ...ankiWithDeckAndNoteType,
+  deckNames: () => ['Default'],
 };
 
 export type ServerRequest = { method: string; path: string; body: unknown };
@@ -73,11 +77,10 @@ export function foundInDictionary(...candidates: DictionaryCandidate[]): Diction
   return { match: 'exact', candidates, titleHasEntry: true, staleIndex: false };
 }
 
-/** How the stub answers each route; a route left out answers as a connected Anki with no notes. */
+/** How the stub answers each route; a route left out answers as an Anki that is set up, with no notes. */
 export type ServerReplies = {
-  // What Anki answers to the status check's reads, or `closed` for none. The notes' reads answer
-  // from the options below.
-  ankiForReads?: FakeActionHandlers | 'closed';
+  // What Anki answers to the setup check's reads. The notes' reads answer from the options below.
+  ankiForSetup?: FakeActionHandlers;
   // The notes Anki's search for the word, the root or the English finds. Each defaults to none.
   foundByWord?: readonly NoteInfo[];
   foundByRoot?: readonly NoteInfo[];
@@ -104,7 +107,7 @@ export type ServerReplies = {
 
 /** Our server, answering the editor's API calls, and recording every request. */
 export function stubServer({
-  ankiForReads = ankiWithDeckAndNoteType,
+  ankiForSetup = ankiWithDeckAndNoteType,
   foundByWord = [],
   foundByRoot = [],
   foundByMeaning = [],
@@ -145,12 +148,7 @@ export function stubServer({
     requests.push({ method: init?.method ?? 'GET', path: input, body });
     if (input === '/api/anki/read') {
       return answerAsReadRoute(
-        ankiForReads === 'closed'
-          ? 'closed'
-          : {
-              ...ankiHolding({ held, foundByWord, foundByRoot, foundByMeaning }),
-              ...ankiForReads,
-            },
+        { ...ankiHolding({ held, foundByWord, foundByRoot, foundByMeaning }), ...ankiForSetup },
         body,
       );
     }
@@ -234,14 +232,12 @@ function ankiHolding({
   };
 }
 
-// As `/api/anki/read` does: Anki's own envelope, or a 502 when Anki is closed.
+// As `/api/anki/read` does, in Anki's own envelope.
 function answerAsReadRoute(
-  ankiForReads: FakeActionHandlers | 'closed',
+  handlers: FakeActionHandlers,
   { action, params }: { action: keyof FakeActionHandlers; params: unknown },
 ): Response {
-  if (ankiForReads === 'closed')
-    return Response.json({ message: closedAnkiMessage }, { status: 502 });
-  const handler = ankiForReads[action] as ((params: unknown) => unknown) | undefined;
+  const handler = handlers[action] as ((params: unknown) => unknown) | undefined;
   if (handler === undefined) throw new Error(`the stub's Anki has no ${action}`);
   return Response.json({ result: handler(params), error: null });
 }

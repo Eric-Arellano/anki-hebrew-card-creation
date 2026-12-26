@@ -1,9 +1,9 @@
 <script lang="ts">
 import type { ClaudeAccess } from '@anki-hebrew/claude/client.ts';
-import type { AnkiProblem, AnkiStatus } from '#lib/anki/status.ts';
+import type { SetupProblem as Problem } from '#lib/anki/setup.ts';
 import ConfirmReplace from '../ui/ConfirmReplace.svelte';
 import ClaudeStatus from './ClaudeStatus.svelte';
-import ConnectionStatus from './ConnectionStatus.svelte';
+import SetupProblem from './SetupProblem.svelte';
 
 let {
   word,
@@ -13,8 +13,7 @@ let {
   replacesDraft,
   claude,
   onclaudeon,
-  ankiStatus,
-  ankiProblem,
+  setupProblem,
   onrecheck,
   onnextcard,
 }: {
@@ -29,9 +28,7 @@ let {
   replacesDraft: boolean;
   claude: ClaudeAccess;
   onclaudeon?: () => void;
-  // `undefined` while Anki is being checked.
-  ankiStatus: AnkiStatus | undefined;
-  ankiProblem: AnkiProblem | undefined;
+  setupProblem: Problem | undefined;
   onrecheck: () => void;
   onnextcard?: () => void;
 } = $props();
@@ -86,5 +83,7 @@ function askToStartOver() {
     {/if}
   </div>
   <ClaudeStatus access={claude} onturnon={onclaudeon} />
-  <ConnectionStatus status={ankiStatus} problem={ankiProblem} {onrecheck} />
+  {#if setupProblem !== undefined}
+    <SetupProblem problem={setupProblem} {onrecheck} />
+  {/if}
 </header>

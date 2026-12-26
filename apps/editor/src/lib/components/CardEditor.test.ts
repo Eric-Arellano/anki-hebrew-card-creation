@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
-import { closedAnkiMessage } from '@anki-hebrew/anki/testing/fake-anki.ts';
-import { fireEvent, screen, within } from '@testing-library/svelte';
+import { fireEvent, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, test } from 'vitest';
 import { FIELD_HELP } from '#lib/field-help.ts';
 import {
@@ -21,7 +20,7 @@ import {
   typeExample,
   typeInto,
 } from './testing/editor-page.ts';
-import { stubServer } from './testing/stub-server.ts';
+import { ankiWithoutDeck, stubServer } from './testing/stub-server.ts';
 
 function imageSearches() {
   return imagesWidget()
@@ -213,29 +212,29 @@ describe('CardEditor', () => {
     });
   });
 
-  describe('the Anki status', () => {
-    describe('when connected', () => {
-      test('shows only the dot, with the words as its tooltip', async () => {
-        await renderConnectedEditor();
-        expect(screen.getByText('Connected to Anki').parentElement?.title).toBe(
-          'Connected to Anki',
-        );
-        expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
-      });
+  describe("when Anki's setup has a problem", () => {
+    test('says it until Check again finds it fixed', async () => {
+      const ankiForSetup = { ...ankiWithoutDeck };
+      stubServer({ ankiForSetup });
+      renderEditor();
+      expect((await screen.findByRole('alert')).textContent).toMatch(/^Anki has no deck named/);
+
+      ankiForSetup.deckNames = () => ['Default', 'Hebrew'];
+      await fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     });
 
-    describe('with a problem', () => {
-      test('says it, and checks again on Check again', async () => {
-        const requests = stubServer({ ankiForReads: 'closed' });
-        renderEditor();
-        expect((await screen.findByRole('alert')).textContent).toBe(closedAnkiMessage);
-        await fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
-        const versionReads = requests.filter(
-          ({ path, body }) =>
-            path === '/api/anki/read' && (body as { action: string }).action === 'version',
-        );
-        expect(versionReads).toHaveLength(2);
+    test('says so when the check itself fails', async () => {
+      stubServer({
+        ankiForSetup: {
+          deckNames: () => {
+            throw new Error('Anki failed');
+          },
+        },
       });
+      renderEditor();
+      expect((await screen.findByRole('alert')).textContent).not.toBe('');
+      expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
     });
   });
 

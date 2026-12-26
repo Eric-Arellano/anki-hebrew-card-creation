@@ -128,7 +128,7 @@ fields, and the draft survives the refusal.
   FSRS. `writes.add_note` calls it, and passes on what it changed, so Anki's deck list shows the new
   deck at once.
 - The page stops treating a missing note type as a problem, as the table above has it.
-  `ankiStatusProblem` no longer mentions a starter deck.
+  `checkAnkiSetup` no longer mentions a starter deck.
 - The review line, on the first word: “This is your first word, so Anki will also make a deck named
   “Hebrew”.” With a `Hebrew` deck already there: “This word will go in the “Hebrew” deck you already
   have.”
