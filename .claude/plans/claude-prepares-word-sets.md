@@ -149,7 +149,8 @@ The home page's part about Claude says what a set is, with a picture from `pnpm 
 
 - `pnpm lint && pnpm check && pnpm test`, `just lint && just check && just test`, and
   `pnpm test:screenshots`.
-- In the sandbox, make a set, change an answer, prepare it, and finish one word. In `just anki`, quit
+- In the sandbox, make a set, change an answer, prepare it, and finish one word. In
+  `just sandbox-anki`, quit
   halfway through a set and confirm it is all there on reopening.
 - With my key, asking first, make a set of each kind in the table and two plain ones. Confirm that the
   questions are ones I'd want, and that a plain set has none.

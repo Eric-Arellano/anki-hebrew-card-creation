@@ -1,14 +1,17 @@
+import os
 import shutil
 from pathlib import Path
 
 import hebrew_editor
-from hebrew_editor.claude_key import save_key
+from hebrew_editor.claude_key import parse_key, save_key
 from hebrew_editor.dictionary import INDEX_FILENAME
 from hebrew_editor.sandbox.collection import REPO_ROOT, starter_collection
 
 PACKAGE = Path(hebrew_editor.__file__).parent
 EDITOR = REPO_ROOT / "apps" / "editor"
 EDITOR_BUILD = EDITOR / "build"
+# As `pnpm build-index` leaves it.
+DICTIONARY_INDEX = REPO_ROOT / "data" / INDEX_FILENAME
 # Run from this checkout alone, and never shipped in the add-on.
 DEV_ONLY = {"sandbox", "anki_screens", "dev_anki"}
 # AnkiWeb names an add-on's folder for its number. It can't be `hebrew_editor` here: this process
@@ -41,14 +44,17 @@ def make_data_folder(base: Path) -> None:
     starter_collection(profile_folder).close()
 
 
+def addon_path(base: Path) -> Path:
+    return base / "addons21" / ADDON_FOLDER
+
+
 def install_addon(
-    base: Path, *, with_build: bool = True, dictionary_index: Path | None = None
+    addon: Path, *, with_build: bool = True, dictionary_index: Path | None = None
 ) -> None:
-    """Put a copy of the add-on, with the built editor, in the data folder's add-ons. Without
+    """Make the folder `addon` a copy of the add-on, with the built editor. Without
     `dictionary_index`, the add-on can't look words up."""
     if with_build and not (EDITOR_BUILD / "index.html").is_file():
         raise FileNotFoundError("There is no built editor yet. Run `pnpm build` first.")
-    addon = _addon_path(base)
     if addon.exists():
         _remove_last_install(addon)
     shutil.copytree(
@@ -63,13 +69,14 @@ def install_addon(
         shutil.copyfile(dictionary_index, addon / INDEX_FILENAME)
 
 
-def set_claude_key(base: Path, key: str) -> None:
-    """Give the installed add-on `key`, as its key dialog would."""
-    save_key(_addon_path(base) / "user_files", key)
-
-
-def _addon_path(base: Path) -> Path:
-    return base / "addons21" / ADDON_FOLDER
+def set_claude_key_from_env(addon: Path) -> bool:
+    """Give the installed add-on the key in `ANTHROPIC_API_KEY`, as its key dialog would. False when
+    there is none, which leaves the add-on's own key."""
+    key = parse_key(os.environ.get("ANTHROPIC_API_KEY", ""))
+    if key is None:
+        return False
+    save_key(addon / "user_files", key)
+    return True
 
 
 # Anki's own update keeps `user_files/` too.

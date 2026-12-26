@@ -132,7 +132,7 @@ fields, and the draft survives the refusal.
 - The review line, on the first word: “This is your first word, so Anki will also make a deck named
   “Hebrew”.” With a `Hebrew` deck already there: “This word will go in the “Hebrew” deck you already
   have.”
-- `just anki` starts on an empty collection, as a learner does.
+- `just sandbox-anki` starts on an empty collection, as a learner does.
 - `AGENTS.md`'s first hard rule says that in the add-on, Add to deck and Save changes also set Anki
   up, and names `set_up.py`.
 - Tests, in pytest alone, since the Node server never sets up:
@@ -175,7 +175,7 @@ fields, and the draft survives the refusal.
 
 - `pnpm lint && pnpm check && pnpm test`, `just lint && just check && just test` and
   `pnpm test:screenshots` for each PR.
-- In `just anki`, from an empty collection:
+- In `just sandbox-anki`, from an empty collection:
   1. Add a word. The `Hebrew` deck appears in the deck list with its subdeck, no dialog opens, and
      each preset holds the settings above.
   2. Study it. Only its Reading card comes up that day.

@@ -15,7 +15,12 @@ from typing import Any
 
 import pytest
 
-from hebrew_editor.dev_anki.data_folder import ADDON_FOLDER, install_addon, make_data_folder
+from hebrew_editor.dev_anki.data_folder import (
+    ADDON_FOLDER,
+    addon_path,
+    install_addon,
+    make_data_folder,
+)
 from hebrew_editor.dev_anki.dev_server import dev_server, load_editor_from
 from hebrew_editor.sandbox.claude import CLAUDE_FIXTURES
 from hebrew_editor.sandbox.collection import MEDIA_FIXTURES, TONE
@@ -37,7 +42,9 @@ def aqt(
     tmp_path_factory: pytest.TempPathFactory, dictionary_index: Path, downloads: Path
 ) -> Iterator[ModuleType]:
     """Anki, running on a data folder that holds the starter deck and the add-on."""
-    # Set before the import, because `aqt` and Qt read them as they load.
+    # Set before the import, because `aqt` and Qt read them as they load. Without the key, this
+    # would hand its launch to my real Anki.
+    assert "aqt" not in sys.modules, "another test imported aqt first"
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     # The offscreen window has no GPU surface, and Chromium fills the log with failures to get one.
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = "--disable-gpu"
@@ -46,7 +53,7 @@ def aqt(
 
     base = tmp_path_factory.mktemp("anki") / "base"
     make_data_folder(base)
-    install_addon(base, dictionary_index=dictionary_index)
+    install_addon(addon_path(base), dictionary_index=dictionary_index)
     # Held here, since Qt stops when Python drops the app.
     app = aqt._run(["anki", "-b", str(base)], exec=False)
     assert app is not None
@@ -180,6 +187,22 @@ def test_closing_the_window_keeps_the_word_in_progress(aqt: ModuleType, window: 
     assert typed_word(window) == "כלב"
 
 
+def test_opening_a_closed_window_loads_a_build_installed_since(
+    aqt: ModuleType, window: Any
+) -> None:
+    page = Path(aqt.mw.addonManager.addonsFolder(ADDON_FOLDER)) / "web" / "index.html"
+    built = page.read_text(encoding="utf-8")
+    window.close()
+    page.write_text(built.replace("<body", '<body data-newer="yes"'), encoding="utf-8")
+    try:
+        assert open_from_tools_menu(aqt) is window
+
+        wait_until(lambda: evaluate(window, "document.body?.dataset.newer === 'yes'"))
+        wait_until(lambda: has_read_the_collection(window))
+    finally:
+        page.write_text(built, encoding="utf-8")
+
+
 def kept_draft(aqt: ModuleType) -> str:
     file = user_files(aqt) / "drafts" / f"{aqt.mw.pm.name}.json"
     return file.read_text(encoding="utf-8") if file.exists() else ""
@@ -275,13 +298,13 @@ def test_a_word_is_added_then_saved_and_anki_hears_of_both(aqt: ModuleType, wind
 
 
 def test_installing_the_addon_again_keeps_its_user_files(tmp_path: Path) -> None:
-    install_addon(tmp_path, with_build=False)
-    addon = tmp_path / "addons21" / ADDON_FOLDER
+    addon = tmp_path / "addon"
+    install_addon(addon, with_build=False)
     (addon / "user_files").mkdir()
     (addon / "user_files" / "draft.json").write_text("{}", encoding="utf-8")
     (addon / "gone.py").touch()
 
-    install_addon(tmp_path, with_build=False)
+    install_addon(addon, with_build=False)
 
     assert (addon / "user_files" / "draft.json").exists()
     assert not (addon / "gone.py").exists()
@@ -844,7 +867,9 @@ def test_the_window_closes_with_its_profile_and_opens_with_the_next(
 
 
 # Vite's launcher is a shell script, which Windows can't start.
-@pytest.mark.skipif(sys.platform == "win32", reason="`just anki-dev` doesn't run on Windows")
+@pytest.mark.skipif(
+    sys.platform == "win32", reason="`just sandbox-anki-dev` doesn't run on Windows"
+)
 def test_the_dev_server_replaces_the_built_editor(
     aqt: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:

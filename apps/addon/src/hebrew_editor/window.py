@@ -36,6 +36,7 @@ TITLE = "Hebrew card helper"
 # What Anki files the window under: among its open windows, and for the size and place it saves.
 WINDOW_KEY = "hebrewCardHelper"
 DEFAULT_SIZE = (960, 900)
+WEB = Path(__file__).parent / "web"
 # The one folder an update of the add-on keeps.
 USER_FILES = Path(__file__).parent / "user_files"
 DICTIONARY_INDEX = Path(__file__).parent / INDEX_FILENAME
@@ -93,10 +94,14 @@ def _add_paste(webview: AnkiWebView, menu: QMenu) -> None:
     qconnect(action.triggered, webview.onPaste)
 
 
-# `just anki-dev` replaces this with its dev server's URL. Nothing a learner runs or sets can.
+# `just sandbox-anki-dev` replaces this with its dev server's URL. Nothing a learner runs or sets
+# can.
 def editor_url() -> QUrl:
     package = aqt.mw.addonManager.addonFromModule(__name__)
-    return QUrl(f"{aqt.mw.serverURL()}_addons/{package}/web/index.html")
+    # Another URL for each build, because Anki lets the page stay cached for an hour, and a cached
+    # one asks for scripts that a new build deleted.
+    build = (WEB / "index.html").stat().st_mtime_ns
+    return QUrl(f"{aqt.mw.serverURL()}_addons/{package}/web/index.html?build={build}")
 
 
 # Asked of Qt, because a learner can move the folder, and Windows and Linux can name it in their
@@ -117,17 +122,21 @@ class EditorPage(AnkiWebPage):
     """A page that loads the editor and nothing else, because whatever loads here can use the
     bridge. Anki's own check would also let its other pages in."""
 
+    # The only URL that may load.
+    editor_url: QUrl | None = None
+
     def acceptNavigationRequest(
         self, url: QUrl, navType: QWebEnginePage.NavigationType, isMainFrame: bool
     ) -> bool:
         # The editor's links each ask for a new tab, which Anki opens in the browser instead.
-        return isMainFrame and url == editor_url()
+        return isMainFrame and url == self.editor_url
 
 
 class EditorWebView(AnkiWebView):
     def __init__(self, parent: QMainWindow) -> None:
         super().__init__(parent)
         page = EditorPage(self._onBridgeCmd, AnkiWebViewKind.DEFAULT, self)
+        self._page = page
         self.setPage(page)
         # The editor is dark in either of Anki's themes, so opening it shouldn't flash white.
         page.setBackgroundColor(Qt.GlobalColor.black)
@@ -175,6 +184,14 @@ class EditorWebView(AnkiWebView):
     def stop_answering(self) -> None:
         self._is_answering = False
 
+    def load_editor(self) -> None:
+        """Load the editor, unless the page already holds the installed build of it."""
+        url = editor_url()
+        if url == self._page.editor_url:
+            return
+        self._page.editor_url = url
+        self.load_url(url)
+
     def load_url(self, url: QUrl) -> None:
         super().load_url(url)
         # Anki discards drops unless told otherwise, and forgets it was told on each load.
@@ -194,12 +211,14 @@ class EditorWindow(QMainWindow):
         self.web = EditorWebView(self)
         self.setCentralWidget(self.web)
         restoreGeom(self, WINDOW_KEY, default_size=DEFAULT_SIZE)
-        self.web.load_url(editor_url())
+        self.web.load_editor()
         self.show()
         self.web.setFocus()
 
     # Anki calls this when asked to open the window and it already exists.
     def reopen(self) -> None:
+        # `just install-addon` may have replaced the editor since.
+        self.web.load_editor()
         self.show()
         self.activateWindow()
         self.raise_()

@@ -11,7 +11,9 @@ from typing import IO
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-ORIGIN = "https://api.anthropic.com"
+# The sandbox replaces this with its own server, which replays recorded replies. Nothing a learner
+# runs or sets can.
+ORIGIN: str = "https://api.anthropic.com"
 
 
 @dataclass(frozen=True)

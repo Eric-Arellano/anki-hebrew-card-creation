@@ -29,10 +29,12 @@ those two facts.
   one: `.claude/hooks/anki-guard.sh` enforces it on `curl`, `packages/anki/src/client.ts` holds
   the app's part, and `ankiconnect.py` and `sandbox/server.py` under
   `apps/addon/src/hebrew_editor/` hold Python's.
-- **Don't call `storeMediaFile`, or click Add to deck or Save changes in a running app, against my
-  real Anki without asking.** `storeMediaFile` writes into my media folder, Add to deck adds a note,
-  and Save changes edits one. The sandbox Anki that `pnpm sandbox` starts holds nothing of
-  mine, so there any of them needs no asking.
+- **Don't call `storeMediaFile`, click Add to deck or Save changes in a running app, or run
+  `just install-addon`, against my real Anki without asking.** `storeMediaFile` writes into my media
+  folder, Add to deck adds a note, Save changes edits one, and `just install-addon` replaces the
+  add-on my Anki runs. The sandbox holds nothing of mine, whether `pnpm sandbox` opens it in a
+  browser or `just sandbox-anki` in Anki desktop, so there any of them needs no asking. To try
+  `just install-addon` itself, point `ANKI_BASE` at a scratch folder.
 - **The app never reaches a third-party site, except `api.anthropic.com`.** No module calls `fetch`
   on an outside host; the tool only builds links I click. The one exception is Claude, reached only
   through a pass-through, `apps/editor/src/lib/server/claude-pass-through.ts` or the add-on's
@@ -42,8 +44,9 @@ those two facts.
   reaches the network, a real Anki or the real Anthropic API. The site loads nothing from another
   host either: no analytics, font service or embed.
 - **Don't call Claude against the real API without asking**, whether by clicking in a running app
-  or from a script such as `pnpm eval`. Every call costs money. The sandbox's Claude replays
-  recorded replies, so there a click needs no asking.
+  or from a script such as `pnpm eval`. Every call costs money. Under `pnpm sandbox`, Claude replays
+  recorded replies, so there a click needs no asking. Under `just sandbox-anki`, Claude is the real
+  one.
 - **Never download the dictionary, and never load it whole.** I put the kaikki.org JSONL in
   `data/`. It is large, so stream it with `grep`, `head` or `readline`.
 - **Follow the Hebrew text rules.** Build keys through `packages/hebrew/`, never by ad hoc string
@@ -57,7 +60,8 @@ those two facts.
   write until it reports nothing.
 - **No secrets, and no absolute home paths**, in code, config or fixtures. AnkiConnect is called
   without an API key, and the Anthropic key is only read from `ANTHROPIC_API_KEY`, or in the
-  add-on from its `user_files/claude-key`, which `just anki` fills from that variable.
+  add-on from its `user_files/claude-key`, which `just sandbox-anki` and `just install-addon` fill
+  from that variable.
 
 ## Verifying a change
 
