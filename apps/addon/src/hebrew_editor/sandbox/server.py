@@ -43,7 +43,8 @@ logger = logging.getLogger(__name__)
 # fields, each `{"id": ..., "fields": {...}}` as `updateNoteFields` takes it, and its `rename`
 # renames decks, note types and the fields of the `Hebrew` note type, each `{"old": "new"}` under
 # `decks`, `noteTypes` or `fields`. Both do what a learner may in Anki, to real notes, so a state
-# that needs a learner's own typing is reached without a fixture no Anki returned. Its
+# that needs a learner's own typing is reached without a fixture no Anki returned. Its `without`
+# lists what the add-on lacks: `claudeKey`, as most learners run it, or `dictionary`. Its
 # `description` says what state it reaches.
 SCENARIOS = REPO_ROOT / "tests" / "scenarios"
 
@@ -84,6 +85,8 @@ class Scenario:
 
     claude_replies: list[ClaudeReply]
     forvo_downloads: list[str]
+    has_claude_key: bool = True
+    has_dictionary: bool = True
 
 
 STARTER_DECK_ALONE = Scenario(claude_replies=[], forvo_downloads=[])
@@ -94,14 +97,9 @@ class Sandbox:
     add-on's `user_files/`, all of which a reset replaces."""
 
     def __init__(
-        self,
-        scenario: str | None = None,
-        *,
-        dictionary_index: Path | None = None,
-        has_claude_key: bool = True,
+        self, scenario: str | None = None, *, dictionary_index: Path | None = None
     ) -> None:
         self._dictionary_index = dictionary_index
-        self._has_claude_key = has_claude_key
         # The editor reads the Forvo folder from its start, so the folder outlives each reset.
         # The sandbox makes it, rather than being handed one, because a reset empties it.
         self._forvo_folder = TemporaryDirectory(prefix="forvo-downloads-")
@@ -119,10 +117,11 @@ class Sandbox:
     @property
     def addon_files(self) -> api.AddonFiles:
         folder = Path(self._folder.name)
+        dictionary_index = self._dictionary_index if self._has_dictionary else None
         return api.AddonFiles(
             user_files=folder / "user_files",
             # Without an index, a path to none, which the add-on reports as it would in Anki.
-            dictionary_index=self._dictionary_index or folder / INDEX_FILENAME,
+            dictionary_index=dictionary_index or folder / INDEX_FILENAME,
             downloads=self.forvo_downloads,
         )
 
@@ -134,7 +133,8 @@ class Sandbox:
         self._forvo_folder.cleanup()
 
     def _apply(self, scenario: Scenario) -> None:
-        if self._has_claude_key:
+        self._has_dictionary = scenario.has_dictionary
+        if scenario.has_claude_key:
             # Never a real one, so nothing done here can bill it.
             save_key(self.addon_files.user_files, "sandbox-placeholder-key")
         self.claude_replies = deque(scenario.claude_replies)
@@ -170,12 +170,23 @@ def load_scenario(collection: Collection, name: str) -> Scenario:
     scenario = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(scenario, dict):
         raise ValueError(f"scenario {name} is not a JSON object")
-    unknown_keys = scenario.keys() - {"description", "notes", "claude", "forvo", "edit", "rename"}
+    unknown_keys = scenario.keys() - {
+        "description",
+        "notes",
+        "claude",
+        "forvo",
+        "edit",
+        "rename",
+        "without",
+    }
     if unknown_keys:
         raise ValueError(f"scenario {name} has unknown keys {sorted(unknown_keys)}")
+    without = _without(scenario.get("without", []))
     loaded = Scenario(
         claude_replies=[read_reply(entry) for entry in scenario.get("claude", [])],
         forvo_downloads=[_forvo_download(filename) for filename in scenario.get("forvo", [])],
+        has_claude_key="claudeKey" not in without,
+        has_dictionary="dictionary" not in without,
     )
     edits = [_note_edit(entry) for entry in scenario.get("edit", [])]
     renames = _renames(scenario.get("rename", {}))
@@ -214,6 +225,14 @@ def _renames(entry: object) -> Renames:
     )
 
 
+def _without(entry: object) -> list[str]:
+    if not isinstance(entry, list) or not all(
+        name in ("claudeKey", "dictionary") for name in entry
+    ):
+        raise ValueError(f"a scenario goes without claudeKey or dictionary, not {entry!r}")
+    return entry
+
+
 def _forvo_download(filename: object) -> str:
     if not isinstance(filename, str) or Path(filename).name != filename:
         raise ValueError(f"a Forvo download is a file name, not {filename!r}")
@@ -223,11 +242,15 @@ def _forvo_download(filename: object) -> str:
 class SandboxServer(ThreadingHTTPServer):
     """The add-on's answers to the page under `/api/`, AnkiConnect's protocol at `/`, Claude's
     replies at `/v1/messages`, a reset to a scenario at `/sandbox/reset`, and a card as the reviewer
-    shows it at `/sandbox/card`."""
+    shows it at `/sandbox/card`. Every other path is a file of `editor_build`, the built page, where
+    there is one: `pnpm sandbox` serves the page from `vite dev` instead."""
 
-    def __init__(self, sandbox: Sandbox, port: int = 0) -> None:
+    def __init__(
+        self, sandbox: Sandbox, port: int = 0, *, editor_build: Path | None = None
+    ) -> None:
         super().__init__(("127.0.0.1", port), _Handler)
         self.sandbox = sandbox
+        self.editor_build = editor_build
         # Held by whatever uses the sandbox, because a collection is not safe to share between
         # threads. Only the add-on's background answers go without: they never touch the
         # collection, and one that asks Claude waits for this server to answer `/v1/messages`.
@@ -290,7 +313,7 @@ class _Handler(BaseHTTPRequestHandler):
             elif url.path.startswith(MEDIA_PATH):
                 self._media(unquote(url.path.removeprefix(MEDIA_PATH)))
             else:
-                self._reply(HTTPStatus.NOT_FOUND, {"error": f"no route {self.path}"})
+                self._editor_file(unquote(url.path))
 
     # What `bridge.py` does for the page in Anki, over HTTP.
     def _answer_page(self, body: bytes) -> None:
@@ -345,8 +368,17 @@ class _Handler(BaseHTTPRequestHandler):
         if Path(filename).name != filename or not path.is_file():
             self._reply(HTTPStatus.NOT_FOUND, {"error": f"no media file {filename}"})
             return
-        content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-        self._send(HTTPStatus.OK, path.read_bytes(), headers={"content-type": content_type})
+        self._send_file(path)
+
+    def _editor_file(self, url_path: str) -> None:
+        build = cast(SandboxServer, self.server).editor_build
+        if build is not None:
+            path = (build / (url_path.lstrip("/") or "index.html")).resolve()
+            # A request never reads outside the build.
+            if path.is_relative_to(build.resolve()) and path.is_file():
+                self._send_file(path)
+                return
+        self._reply(HTTPStatus.NOT_FOUND, {"error": f"no route {self.path}"})
 
     def _reset(self, body: bytes) -> None:
         try:
@@ -365,6 +397,10 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _reply(self, status: HTTPStatus, body: dict[str, object]) -> None:
         self._send(status, json.dumps(body).encode())
+
+    def _send_file(self, path: Path) -> None:
+        content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        self._send(HTTPStatus.OK, path.read_bytes(), headers={"content-type": content_type})
 
     # `headers` are by lowercase name.
     def _send(self, status: int, body: bytes, *, headers: Mapping[str, str] | None = None) -> None:
